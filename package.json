@@ -35,10 +35,10 @@
     ]
   },
   "dependencies": {
-    "@epam/ai-dial-react-file-manager": "^0.5.0-dev.2",
+    "@epam/ai-dial-react-file-manager": "^0.5.0",
     "@epam/ai-dial-shared": "^0.44.8",
     "@epam/ai-dial-typescript-sdk": "^0.2.1",
-    "@epam/ai-dial-ui-kit": "^0.17.0-dev.7",
+    "@epam/ai-dial-ui-kit": "^0.17.0",
     "@epam/ai-dial-visualizer-connector": "^0.48.0",
     "@floating-ui/react": "^0.27.19",
     "@modelcontextprotocol/sdk": "^1.32.1",
@@ -135,15 +135,28 @@
     "@hono/node-server": "2.1.6",
     "smol-toml": "^1.9.0",
     "axios": "1.20.0",
-    "follow-redirects": "1.16.1",
-    "hono": "4.13.16",
+    "follow-redirects": "1.16.2",
+    "hono": "4.13.18",
+    "express-rate-limit": "8.7.2",
+    "qs": "6.16.2",
+    "parse5": "8.1.1",
     "postcss-selector-parser": "^7.1.6",
     "ip-address": "10.7.4",
     "next": {
       "postcss": "^8.5.29"
     },
     "nx": {
-      "brace-expansion": "^5.0.12"
+      "brace-expansion": "^5.0.12",
+      "minimatch": "11.0.1"
+    },
+    "@nx/devkit": {
+      "minimatch": "11.0.1"
+    },
+    "@nx/react": {
+      "minimatch": "11.0.1"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "11.0.1"
     },
     "monaco-editor": {
       "dompurify": "$dompurify"
