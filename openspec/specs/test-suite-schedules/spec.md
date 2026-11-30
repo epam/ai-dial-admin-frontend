@@ -26,9 +26,10 @@ variable is truthy. When the flag is off, the tab SHALL NOT appear and no schedu
 
 ### Requirement: Schedule listing
 The system SHALL list the suite's schedules as cards, one per schedule, under a heading with the schedule count and
-the create action. A card SHALL show the name, the status (**Paused** when the schedule's `paused` is true,
-**Active** otherwise, as text), the description when there is one, the schedule in words (for example "Every day at
-09:00"), the timezone, and the next run, created by and updated values when present. A schedule whose cron has no
+the create action. A card SHALL show the name, the description when there is one, the schedule in words (for example
+"Every day at 09:00"), the timezone, and the next run, created by and updated values when present. A card SHALL NOT
+show a status label: whether a schedule is paused is conveyed by its Pause or Resume action and by the absence of a
+next run. A schedule whose cron has no
 wording (not exactly a preset's shape) SHALL show its raw cron fields (for example `hour=*/2, minute=0`) in place of
 the wording; a preset-shaped schedule SHALL NOT show the raw cron. Next run SHALL be shown only for an active
 schedule. Each card SHALL offer History, Pause (Resume when paused), Edit and Delete as buttons. The system SHALL
@@ -36,11 +37,11 @@ request the first 100 schedules (`size=100`).
 
 #### Scenario: Active schedule
 - **WHEN** a schedule has `paused=false` and a `nextRunTime`
-- **THEN** its card shows Active and the next run time formatted in the user's locale
+- **THEN** its card shows the next run time formatted in the user's locale and a Pause action
 
 #### Scenario: Paused schedule
 - **WHEN** a schedule has `paused=true`
-- **THEN** its card shows Paused, no next run, and a Resume action instead of Pause
+- **THEN** its card shows no next run and a Resume action instead of Pause
 
 #### Scenario: Preset-shaped schedule
 - **WHEN** a schedule's cron is `hour=9, minute=0`
@@ -120,15 +121,15 @@ fields that preset sets, each a plain number (or a weekday name); any other cron
 ### Requirement: Pause and resume
 The system SHALL offer Pause on an active schedule and Resume on a paused one as card actions. After the action the
 card SHALL reflect the schedule returned by the backend. A schedule that stays paused after Resume (its trigger has
-no future fire time) SHALL keep showing Paused.
+no future fire time) SHALL keep showing Resume and no next run.
 
 #### Scenario: Pause
 - **WHEN** a user pauses an active schedule
-- **THEN** its card shows Paused with no next run and the action becomes Resume
+- **THEN** its card shows no next run and the action becomes Resume
 
 #### Scenario: Resume
 - **WHEN** a user resumes a paused schedule
-- **THEN** its card shows Active with a next run time and the action becomes Pause
+- **THEN** its card shows a next run time and the action becomes Pause
 
 #### Scenario: Action fails
 - **WHEN** pause or resume fails
@@ -152,7 +153,8 @@ leave the list and a success notification SHALL show. Runs already started by th
 
 ### Requirement: Accessible schedule controls
 Each schedule card SHALL be an `article` named after the schedule, and its action buttons SHALL have visible text
-labels with their icons hidden from assistive technology. Status SHALL be conveyed by text, not color alone. Each
+labels with their icons hidden from assistive technology. The paused state SHALL be conveyed by the text of the
+Pause or Resume action, not color alone. Each
 cron input SHALL have a visible label.
 
 #### Scenario: Card actions by name
