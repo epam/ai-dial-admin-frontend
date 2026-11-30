@@ -40,7 +40,6 @@ describe('ScheduleCard', () => {
     expect(within(card).getByText(SchedulesI18nKey.SummaryDaily)).toBeTruthy();
     expect(within(card).getByText('Europe/Kyiv')).toBeTruthy();
     expect(within(card).getByText('alice')).toBeTruthy();
-    expect(within(card).getByText(SchedulesI18nKey.StatusActive)).toBeTruthy();
     expect(within(card).getByText(SchedulesI18nKey.ColumnNextRun)).toBeTruthy();
   });
 
@@ -63,7 +62,13 @@ describe('ScheduleCard', () => {
     expect(within(card).queryByText(SchedulesI18nKey.ColumnNextRun)).toBeNull();
     expect(within(card).queryByText(SchedulesI18nKey.ColumnCreatedBy)).toBeNull();
     expect(within(card).queryByText(SchedulesI18nKey.ColumnUpdated)).toBeNull();
-    expect(within(card).getByText(SchedulesI18nKey.StatusPaused)).toBeTruthy();
+  });
+
+  test('offers Resume instead of Pause for a paused schedule', () => {
+    const { card } = renderCard({ paused: true });
+
+    expect(within(card).getByRole('button', { name: ActionMenuOperationI18nKey.Resume })).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: ActionMenuOperationI18nKey.Pause })).toBeNull();
   });
 
   test('calls the handler of each action', async () => {

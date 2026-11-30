@@ -5026,8 +5026,6 @@ export enum SchedulesI18nKey {
   ColumnNextRun = 'Schedules.ColumnNextRun',
   ColumnCreatedBy = 'Schedules.ColumnCreatedBy',
   ColumnUpdated = 'Schedules.ColumnUpdated',
-  StatusActive = 'Schedules.StatusActive',
-  StatusPaused = 'Schedules.StatusPaused',
   ScheduleName = 'Schedules.ScheduleName',
   ScheduleDescription = 'Schedules.ScheduleDescription',
   CronFields = 'Schedules.CronFields',

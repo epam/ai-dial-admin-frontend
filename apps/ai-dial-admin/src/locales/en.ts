@@ -5279,8 +5279,6 @@ export default {
     ColumnNextRun: 'Next run',
     ColumnCreatedBy: 'Created by',
     ColumnUpdated: 'Updated',
-    StatusActive: 'Active',
-    StatusPaused: 'Paused',
     ScheduleName: 'Name',
     ScheduleDescription: 'Description',
     CronFields: 'Cron',

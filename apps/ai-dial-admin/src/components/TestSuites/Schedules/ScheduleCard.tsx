@@ -40,12 +40,7 @@ const ScheduleCard: FC<Props> = ({ schedule, onOpenHistory, onPause, onResume, o
       aria-label={schedule.name}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex flex-row items-center gap-2">
-          <EllipsisTooltip text={schedule.name} />
-          <MetricCardTag>
-            {t(schedule.paused ? SchedulesI18nKey.StatusPaused : SchedulesI18nKey.StatusActive)}
-          </MetricCardTag>
-        </div>
+        <EllipsisTooltip text={schedule.name} />
 
         {schedule.description && (
           <p className="dial-tiny-text text-secondary">
