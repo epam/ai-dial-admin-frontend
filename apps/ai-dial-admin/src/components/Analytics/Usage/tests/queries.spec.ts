@@ -15,6 +15,8 @@ import {
   QueryScope,
   SPEND_ALIAS,
   buildBucketedQuery,
+  buildCallersBucketedQuery,
+  buildCallersQuery,
   buildDimensionBucketedQuery,
   buildDimensionSearchClause,
   buildFilter,
@@ -641,5 +643,33 @@ describe('the tab request order', () => {
     });
 
     expect(query.sort).toEqual([{ field: 'deployment', dir: QuerySortDirection.Asc }]);
+  });
+});
+
+describe('buildCallersQuery', () => {
+  test('counts distinct callers and nothing else, over the same rows as the totals', () => {
+    const scoped = scope({ callerSource: CallerSource.Principal });
+    const query = buildCallersQuery(scoped);
+
+    expect(aliasesOf(query)).toEqual([CALLERS_ALIAS]);
+    expect(query.filter).toEqual(buildTotalsQuery(scoped).filter);
+    expect(query.group_by).toBeUndefined();
+  });
+
+  test('counts the anonymized hash where no caller source is named', () => {
+    expect(JSON.stringify(buildCallersQuery(scope()).select)).not.toContain('user_ref');
+  });
+});
+
+describe('buildCallersBucketedQuery', () => {
+  test('counts distinct callers per bucket of the chart resolution', () => {
+    const scoped = scope({ callerSource: CallerSource.Principal });
+    const query = buildCallersBucketedQuery(scoped, RESOLUTION);
+    const chart = buildBucketedQuery(scoped, RESOLUTION);
+
+    expect(aliasesOf(query)).toEqual([BUCKET_ALIAS, CALLERS_ALIAS]);
+    expect(query.select?.[0]).toEqual(chart.select?.[0]);
+    expect(query.group_by).toEqual([BUCKET_ALIAS]);
+    expect(query.filter).toEqual(chart.filter);
   });
 });

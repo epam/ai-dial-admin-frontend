@@ -1,6 +1,7 @@
 import {
   BucketPoint,
   CallerSource,
+  ComparedCallers,
   ComparedMeasures,
   KpiFigure,
   KpiMetric,
@@ -84,6 +85,7 @@ interface FigureInput {
    * sparkline, having no buckets of those rows to draw it from.
    */
   made?: ComparedMeasures;
+  callers?: ComparedCallers;
 }
 
 const MADE_METRICS = new Set([KpiMetric.TotalSpend, KpiMetric.Tokens, KpiMetric.CostPerMillionTokens]);
@@ -107,8 +109,39 @@ const metricsOf = (view: UsageView, callerSource?: CallerSource): KpiMetric[] =>
     ? VIEW_KPI_METRICS[view].filter((metric) => metric !== KpiMetric.UniqueCallers)
     : VIEW_KPI_METRICS[view];
 
-export const buildKpiFigures = ({ view, callerSource, current, previous, buckets, made }: FigureInput): KpiFigure[] =>
+const countOfWindow = (measures: UsageMeasures | null, count: number | null): number | null =>
+  measuresOfWindow(measures) ? count : null;
+
+const callerFigure = (
+  { current, previous }: Pick<FigureInput, 'current' | 'previous'>,
+  callers: ComparedCallers,
+): KpiFigure => {
+  const toSparkPoint = METRIC_SPARKLINE[KpiMetric.UniqueCallers];
+
+  return {
+    metric: KpiMetric.UniqueCallers,
+    value: {
+      current: countOfWindow(current, callers.current),
+      previous: previous ? countOfWindow(previous, callers.previous) : null,
+    },
+    sparkline: toSparkPoint ? callers.buckets.map(toSparkPoint).filter((point): point is number => point != null) : [],
+  };
+};
+
+export const buildKpiFigures = ({
+  view,
+  callerSource,
+  current,
+  previous,
+  buckets,
+  made,
+  callers,
+}: FigureInput): KpiFigure[] =>
   metricsOf(view, callerSource).map((metric) => {
+    if (callers && metric === KpiMetric.UniqueCallers) {
+      return callerFigure({ current, previous }, callers);
+    }
+
     const source = made && isMadeMetric(metric) ? made : { current, previous };
     const toSparkPoint = source === made ? void 0 : METRIC_SPARKLINE[metric];
     const value: WindowedValue = {
