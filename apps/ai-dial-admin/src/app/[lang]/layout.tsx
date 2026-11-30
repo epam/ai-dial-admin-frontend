@@ -68,6 +68,7 @@ export default async function Layout({ children, params }: { children: ReactNode
     analyticsCustomDashboardsEnabled: getIsCustomDashboardsEnabled(),
     queryAssistantEnabled: isAnalyticsEnabled && !!process.env.DIAL_QUERY_ASSISTANT_DEPLOYMENT,
     policiesEnabled: getIsPoliciesEnabled(),
+    schedulerEnabled: process.env.DIAL_EVAL_API_URL != null && isValueTruthy(process.env.SCHEDULER_ENABLED),
   };
 
   const [themesConfiguration, themesImages] = await Promise.all([

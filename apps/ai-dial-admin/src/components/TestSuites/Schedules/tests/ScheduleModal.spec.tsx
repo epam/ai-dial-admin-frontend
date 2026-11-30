@@ -1,0 +1,137 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import * as testSuiteActions from '@/src/app/[lang]/test-suites/actions';
+import { ButtonsI18nKey, SchedulesI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
+import { TestSuiteSchedule } from '@/src/models/evaluation/schedule';
+
+import ScheduleModal from '../ScheduleModal';
+
+vi.mock('@/src/app/[lang]/test-suites/actions', () => ({
+  getTestSuiteRunConfig: vi.fn(),
+}));
+
+vi.mock('@/src/components/TestSuites/Schedules/utils/timezones', () => ({
+  getViewerTimezone: () => 'Europe/Kyiv',
+}));
+
+const schedule: TestSuiteSchedule = {
+  id: 's1',
+  name: 'Nightly',
+  description: 'Every night',
+  testSuiteId: 'suite-1',
+  cron: { hour: '2', minute: '0' },
+  timezone: 'UTC',
+  runConfig: { numberOfRuns: 3, execution: { concurrencyLevel: 2 } },
+  paused: false,
+};
+
+const renderModal = (props: { schedule?: TestSuiteSchedule; onSubmit?: () => Promise<boolean> } = {}) => {
+  const onClose = vi.fn();
+  const onSubmit = props.onSubmit ?? vi.fn().mockResolvedValue(true);
+  render(<ScheduleModal schedule={props.schedule} onClose={onClose} onSubmit={onSubmit} />);
+  return { onClose, onSubmit };
+};
+
+const getInput = (id: string) => document.getElementById(id) as HTMLInputElement;
+const getSubmit = (key: ButtonsI18nKey) => screen.getByRole('button', { name: key });
+
+describe('ScheduleModal', () => {
+  beforeEach(() => {
+    vi.mocked(testSuiteActions.getTestSuiteRunConfig).mockResolvedValue({
+      success: true,
+      response: { maxConcurrencyLevel: 5 },
+    } as never);
+  });
+
+  test('shows the create title and keeps submit disabled until a name is set', async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    expect(screen.getByText(SchedulesI18nKey.CreateSchedule)).toBeTruthy();
+    expect((getSubmit(ButtonsI18nKey.Create) as HTMLButtonElement).disabled).toBe(true);
+
+    await user.type(getInput('scheduleName'), 'Nightly');
+    expect((getSubmit(ButtonsI18nKey.Create) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  test('starts as a daily schedule at 09:00 without the raw cron fields or a timezone choice', () => {
+    renderModal();
+
+    expect(getInput('scheduleTime').value).toBe('09:00');
+    expect(getInput('scheduleCron-hour')).toBeNull();
+    expect(getInput('scheduleTimezone')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Timezone/ })).toBeNull();
+  });
+
+  test('submits the cron built from the preset in the viewer timezone and closes once it is saved', async () => {
+    const user = userEvent.setup();
+    const { onSubmit, onClose } = renderModal();
+
+    await user.type(getInput('scheduleName'), 'Nightly');
+    await user.click(getSubmit(ButtonsI18nKey.Create));
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(onSubmit).toHaveBeenCalledWith({
+      name: 'Nightly',
+      cron: { hour: '9', minute: '0' },
+      timezone: 'Europe/Kyiv',
+      runConfig: { numberOfRuns: 1, execution: { concurrencyLevel: 1 } },
+    });
+  });
+
+  test('keeps the stored timezone when editing', async () => {
+    const user = userEvent.setup();
+    const { onSubmit } = renderModal({ schedule: { ...schedule, timezone: 'Asia/Tokyo' } });
+
+    await user.click(getSubmit(ButtonsI18nKey.Save));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'Asia/Tokyo' })));
+  });
+
+  test('stays open when the schedule could not be saved', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn().mockResolvedValue(false);
+    const { onClose } = renderModal({ onSubmit });
+
+    await user.type(getInput('scheduleName'), 'Nightly');
+    await user.click(getSubmit(ButtonsI18nKey.Create));
+
+    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  test('prefills a preset-shaped schedule as that preset when editing', () => {
+    renderModal({ schedule });
+
+    expect(screen.getByText(SchedulesI18nKey.EditSchedule)).toBeTruthy();
+    expect(getInput('scheduleName').value).toBe('Nightly');
+    expect(getInput('scheduleTime').value).toBe('02:00');
+    expect(getInput('scheduleCron-hour')).toBeNull();
+    expect(getInput('scheduleNumberOfRuns').value).toBe('3');
+    expect(getInput('scheduleConcurrencyLevel').value).toBe('2');
+    expect(getSubmit(ButtonsI18nKey.Save)).toBeTruthy();
+  });
+
+  test('opens a schedule with any other cron as custom, with its raw fields', () => {
+    renderModal({ schedule: { ...schedule, cron: { hour: '*/2', minute: '0' } } });
+
+    expect(getInput('scheduleCron-hour').value).toBe('*/2');
+    expect(getInput('scheduleCron-minute').value).toBe('0');
+    expect(getInput('scheduleTime')).toBeNull();
+  });
+
+  test('disables submit and shows an error when concurrency exceeds the maximum', async () => {
+    const user = userEvent.setup();
+    renderModal({ schedule });
+
+    await screen.findByText(TestSuitesI18nKey.ParallelTestCasesMaximum);
+    const concurrency = getInput('scheduleConcurrencyLevel');
+    await user.clear(concurrency);
+    await user.type(concurrency, '9');
+
+    expect(await screen.findByText(TestSuitesI18nKey.ParallelTestCasesAboveMaximum)).toBeTruthy();
+    expect((getSubmit(ButtonsI18nKey.Save) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
