@@ -123,7 +123,7 @@ const OutputsEditor: FC<Props> = ({
   );
 
   if (!isReady) {
-    return <span className="text-secondary dial-small">{t(AnalyticsPipelinesI18nKey.TransformEmpty)}</span>;
+    return <span className="text-secondary dial-small-text">{t(AnalyticsPipelinesI18nKey.TransformEmpty)}</span>;
   }
 
   return (

@@ -103,9 +103,9 @@ const ResourceAuthTypeSection: FC<Props> = ({
         {config.icon}
 
         <div className="flex flex-col gap-y-1">
-          <span className="dial-small font-semibold">{config.title}</span>
+          <span className="dial-small-semi-text">{config.title}</span>
           {config.id === ToolsetAuthType.DIAL_NATIVE && (
-            <span className="dial-small text-secondary">{t(ToolsetI18nKey.DialNativeAuthDescription)}</span>
+            <span className="dial-small-text text-secondary">{t(ToolsetI18nKey.DialNativeAuthDescription)}</span>
           )}
         </div>
       </div>

@@ -32,7 +32,7 @@ const ToolSwitcher: FC<Props> = ({ index, isCustomTool, toolName, isActive, isOn
       )}
       onClick={onToolClick}
     >
-      <span className="truncate text-primary dial-small">{toolName}</span>
+      <span className="truncate text-primary dial-small-text">{toolName}</span>
       <Switch
         id={`${index}-${isCustomTool ? 'custom-tool' : 'tool'}-${toolName}`}
         isOn={isOn}

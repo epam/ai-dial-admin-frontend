@@ -1,10 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 
+import { ButtonsI18nKey, EntityFieldsI18nKey } from '@/src/constants/i18n';
 import { DialPrompt } from '@/src/models/dial/prompt';
 import PromptDetails from '../PromptDetails';
-import { ButtonsI18nKey } from '../../../../../constants/i18n';
 
 vi.mock('@/src/components/Assets/Artifacts/Prompts/View/Properties', () => ({
   default: ({ prompt, onChangePrompt, isPublication }: any) => (
@@ -18,41 +18,6 @@ vi.mock('@/src/components/Assets/Artifacts/Prompts/View/Properties', () => ({
   ),
 }));
 
-vi.mock('@/src/components/Common/Accordion/Accordion', () => ({
-  default: ({ header, children, contentClassName }: any) => (
-    <div role="listbox" className={contentClassName}>
-      <div>{header}</div>
-      <div>{children}</div>
-    </div>
-  ),
-}));
-
-vi.mock('@/src/components/Common/EditableTitle/EditableTitle', () => ({
-  default: ({ title, changeTitle, disabled, size }: any) => (
-    <div role="region" aria-label="editable-title">
-      <input aria-label="title-input" value={title} onChange={(e) => changeTitle(e.target.value)} disabled={disabled} />
-    </div>
-  ),
-}));
-
-vi.mock('@epam/ai-dial-ui-kit', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@epam/ai-dial-ui-kit')>();
-
-  return {
-    ...actual,
-    DangerButton: ({ label, onClick, iconBefore }: any) => (
-      <button role="button" aria-label={label} onClick={onClick}>
-        {iconBefore}
-        {label}
-      </button>
-    ),
-  };
-});
-
-vi.mock('@tabler/icons-react', () => ({
-  IconTrashX: (props: any) => <span role="img" aria-label="trash-icon" {...props} />,
-}));
-
 const mockPrompt: DialPrompt = {
   name: 'Test Prompt',
   content: 'Test content',
@@ -61,109 +26,69 @@ const mockPrompt: DialPrompt = {
   id: 'prompt1',
 };
 
-const setup = (props: Partial<{ prompt: DialPrompt; onChange: any; onRemove: any }> = {}) => {
-  const onChange = props.onChange || vi.fn();
-  const onRemove = props.onRemove || vi.fn();
-  const prompt = props.prompt || mockPrompt;
+const setup = (prompt: DialPrompt = mockPrompt) => {
+  const onChange = vi.fn();
+  const onRemove = vi.fn();
+  const user = userEvent.setup();
 
-  const utils = render(<PromptDetails prompt={prompt} onChange={onChange} onRemove={onRemove} />);
+  render(<PromptDetails prompt={prompt} onChange={onChange} onRemove={onRemove} />);
 
-  return { onChange, onRemove, ...utils };
+  const expand = () => user.click(screen.getByRole('button', { name: prompt.name }));
+
+  return { onChange, onRemove, user, expand };
 };
 
-describe('Publications :: PromptDetails', () => {
-  test('renders prompt details with accordion and prompt properties', () => {
+describe('PromptDetails', () => {
+  test('renders a collapsed section named by the prompt name', () => {
     setup();
 
-    expect(screen.getByRole('listbox')).toBeInTheDocument();
-    expect(screen.getByText('Prompt Name: Test Prompt')).toBeInTheDocument();
-    expect(screen.getByText('Is Publication: true')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test Prompt' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('shows the name field and the publication properties once expanded', async () => {
+    const { expand } = setup();
+
+    await expand();
+
+    expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.name })).toHaveValue('Test Prompt');
     expect(screen.getByRole('region', { name: 'prompt-properties' })).toBeInTheDocument();
-  });
-
-  test('renders editable title with prompt name', () => {
-    setup({ prompt: { ...mockPrompt, name: 'My Custom Prompt' } });
-
-    const titleInput = screen.getByRole('textbox', { name: 'title-input' });
-    expect(titleInput).toHaveValue('My Custom Prompt');
-  });
-
-  test('renders a labelled delete button with a decorative trash icon', () => {
-    setup();
-
-    const deleteButton = screen.getByRole('button', { name: ButtonsI18nKey.Delete });
-    expect(deleteButton).toBeInTheDocument();
-    expect(within(deleteButton).getByRole('img', { hidden: true })).toBeInTheDocument();
-  });
-
-  test('calls onChange when prompt name is changed', async () => {
-    const { onChange } = setup();
-
-    const titleInput = screen.getByRole('textbox', { name: 'title-input' });
-
-    await userEvent.type(titleInput, 'X');
-
-    expect(onChange).toHaveBeenCalled();
-
-    const lastCall = onChange.mock.calls[onChange.mock.calls.length - 1];
-    expect(lastCall[0]).toHaveProperty('name');
-    expect(lastCall[0]).toHaveProperty('content');
-    // Prompts are versionless — the changed payload never carries a version.
-    expect(lastCall[0]).not.toHaveProperty('version');
-  });
-
-  test('calls onRemove when delete button is clicked', async () => {
-    const { onRemove } = setup();
-
-    const deleteButton = screen.getByRole('button', { name: ButtonsI18nKey.Delete });
-    await userEvent.click(deleteButton);
-
-    expect(onRemove).toHaveBeenCalledTimes(1);
-  });
-
-  test('passes isPublication prop to PromptProperties', () => {
-    setup();
-
     expect(screen.getByText('Is Publication: true')).toBeInTheDocument();
   });
 
-  test('calls onChange when prompt properties are modified', async () => {
-    const { onChange } = setup();
+  test('calls onChange with the new name and no version when the name is edited', async () => {
+    const { onChange, user, expand } = setup();
 
-    const changePropertiesButton = screen.getByText('Change Prompt Properties');
-    await userEvent.click(changePropertiesButton);
+    await expand();
+    await user.type(screen.getByRole('textbox', { name: EntityFieldsI18nKey.name }), 'X');
 
-    expect(onChange).toHaveBeenCalledWith({
-      ...mockPrompt,
-      content: 'Modified content',
-    });
+    // An exact match: prompts are versionless, so the payload carries no `version`.
+    expect(onChange).toHaveBeenLastCalledWith({ ...mockPrompt, name: 'Test PromptX' });
   });
 
-  test('renders with empty prompt name', () => {
-    setup({ prompt: { ...mockPrompt, name: '' } });
+  test('shows Delete only while expanded and calls onRemove when clicked', async () => {
+    const { onRemove, user, expand } = setup();
 
-    const titleInput = screen.getByRole('textbox', { name: 'title-input' });
-    expect(titleInput).toHaveValue('');
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Delete })).toBeNull();
+
+    await expand();
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Delete }));
+
+    expect(onRemove).toHaveBeenCalledOnce();
   });
 
-  test('applies correct contentClassName to accordion', () => {
-    setup();
+  test('calls onChange when the prompt properties are modified', async () => {
+    const { onChange, user, expand } = setup();
 
-    const accordion = screen.getByRole('listbox');
-    expect(accordion).toHaveClass('h-full justify-between');
-  });
+    await expand();
+    await user.click(screen.getByRole('button', { name: 'Change Prompt Properties' }));
 
-  test('title is not disabled in collapsed state', () => {
-    setup();
-
-    const titleInput = screen.getByRole('textbox', { name: 'title-input' });
-    expect(titleInput).not.toBeDisabled();
+    expect(onChange).toHaveBeenCalledWith({ ...mockPrompt, content: 'Modified content' });
   });
 
   test('renders a prompt whose name contains `__` verbatim — it is part of the name, not a version', () => {
-    setup({ prompt: { ...mockPrompt, name: 'Test Prompt__2.5' } });
+    setup({ ...mockPrompt, name: 'Test Prompt__2.5' });
 
-    expect(screen.getByRole('region', { name: 'prompt-properties' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test Prompt__2.5' })).toBeInTheDocument();
     expect(screen.getByText('Prompt Name: Test Prompt__2.5')).toBeInTheDocument();
   });
 });

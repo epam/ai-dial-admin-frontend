@@ -21,7 +21,7 @@ const BackfillRow: FC<Props> = ({ label, children, isWide, hint, tone }) => (
       {hint && <InfoButton caption={hint} />}
     </dt>
     <dd
-      className={classNames('m-0 dial-small break-words', {
+      className={classNames('m-0 dial-small-text break-words', {
         'text-primary': !tone,
         'text-success': tone === BackfillTone.Success,
         'text-error': tone === BackfillTone.Error,
