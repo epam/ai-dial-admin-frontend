@@ -929,18 +929,29 @@ unknown field, which failed every read on the page rather than only the card. Wh
 served but empty on a row, that row SHALL fall back to the hash as well. Where the schema serves
 neither column, the page SHALL ask for no caller count and SHALL NOT draw the caller card.
 
-Only the reads behind the card SHALL ask for the caller count: the totals of each compared window,
-for its value and delta, and the current window's buckets, for its sparkline. The share chart, the
-breakdown tab and the heatmap SHALL NOT ask for it. Counting it over the principal reference joins
-the identity table over the whole window, and a page that issued that join from every read at once
-exceeded the service's query budget on a week of a large environment.
+The caller count SHALL be read by requests of its own, apart from every other figure: one count per
+compared window, for the card's value and delta, and one per bucket of the current window, for its
+sparkline. Those requests SHALL ask for nothing but the count, and no other read on the page SHALL ask
+for it — the totals, the time series, the share chart, the breakdown tab and the heatmap included.
+Counting it over the principal reference joins the identity table over the whole window: a page that
+issued that join from every read at once exceeded the service's query budget on a week of a large
+environment, and a figure read beside it waited for the join. The caller card SHALL load on its own
+requests, while every other card and the time series show as soon as their reads arrive.
 
 #### Scenario: Only the caller card's reads count callers
 
 - **GIVEN** comparison is on and the schema serves the principal reference
 - **WHEN** the dashboard loads
-- **THEN** the caller count is asked for by the two totals reads and the current window's bucketed read
-- **AND** by no other read on the page
+- **THEN** the caller count is asked for by a count read per window and a bucketed read of the current window
+- **AND** those reads ask for nothing else
+- **AND** no other read on the page asks for it
+
+#### Scenario: The other cards do not wait for the caller count
+
+- **GIVEN** the caller count is still loading
+- **WHEN** the totals have arrived
+- **THEN** every card but the caller card shows its figure
+- **AND** the caller card alone shows as loading
 
 #### Scenario: A schema without the principal reference still loads the dashboard
 
