@@ -11,7 +11,7 @@ fetch.enableMocks();
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
-/** The SDK hands `fetch` a `Request`; the hand-written client hands it a URL string. */
+/** The SDK hands `fetch` a `Request`, so read its `url`, `method` and `headers`. */
 const sentRequest = (index = 0): Request => fetch.mock.calls[index][0] as unknown as Request;
 const sentBody = (index = 0): Promise<string> => sentRequest(index).clone().text();
 
@@ -188,9 +188,6 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
     [ResourceType.MODEL, 'name', 403, undefined],
     [ResourceType.MODEL, 'name', 404, null],
     [ResourceType.MODEL, 'name', 500, null],
-    [ResourceType.APPLICATION, 'platform/name', 403, undefined],
-    [ResourceType.APPLICATION, 'platform/name', 404, null],
-    [ResourceType.APPLICATION, 'platform/name', 500, null],
   ])('a %s content or metadata read of %s answered with %i resolves to %s', async (type, name, status, expected) => {
     fetch.mockResponseOnce('no', { status });
     fetch.mockResponseOnce('no', { status });
@@ -207,19 +204,11 @@ describe('Server :: Core :: AssetApi :: SDK dispatch', () => {
     fetch.resetMocks();
   });
 
-  test('a type with no SDK row yet is still read by the hand-written client at its own URL', async () => {
-    fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
-
-    await instance.getContent(TOKEN_MOCK, ResourceType.APPLICATION, 'platform/my-app');
-
-    expect(fetch.mock.calls[0][0]).toBe(`${CORE_TEST_URL}v1/applications/platform/my-app`);
-  });
-
-  test('a type with neither an SDK row nor a URL fails with an error naming it', async () => {
+  test('a type with no SDK row fails with an error naming it', async () => {
     const unknown = 'unknown-type' as ResourceType;
 
     expect(() => instance.getContent(TOKEN_MOCK, unknown, 'x')).toThrow(
-      'No Core URL or SDK operation for resource type: unknown-type',
+      'No SDK operation for resource type: unknown-type',
     );
     expect(() => instance.getMetadata(TOKEN_MOCK, unknown, 'x')).toThrow('unknown-type');
     expect(() => instance.delete(TOKEN_MOCK, unknown, 'x')).toThrow('unknown-type');

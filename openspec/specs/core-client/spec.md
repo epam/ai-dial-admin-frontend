@@ -68,7 +68,7 @@ An SDK-backed method that returns a value (not an envelope) SHALL resolve to the
 - **THEN** the method resolves to `null`
 
 ### Requirement: Calls the SDK cannot express stay on the hand-written client
-Core calls the SDK cannot express SHALL stay on the hand-written Core client: multipart uploads, file streaming, `text/plain` reads, `v2/skills`, the generic `v1/metadata/{type}` reads of every resource type that has no SDK operation, the MCP client, and streamed chat completion. The SDK-backed calls are `BucketApi.getBucket`, `CoreUtilityApi.getUserInfo`, the deployment lookups `CoreUtilityApi.checkDeploymentByName` and `CoreUtilityApi.getDeploymentById`, the global-settings read and write on `SettingsApi`, the eight publication operations of `CorePublicationsApi` (list, get, create, rule list, approve, reject, delete, update), and the content get, metadata get, save and delete of `AssetApi` for the model, router, role, route, project key, interceptor, translator, plugin, application-type-schema, catalog-schema, policy, policy-assignment, prompt, conversation and alias resource types. The per-resource enrichment calls a publication makes (asset get and put, file, skill and project metadata, file upload) are not publication operations and stay on their own clients.
+Core calls the SDK cannot express SHALL stay on the hand-written Core client: multipart uploads, file streaming, `text/plain` reads, `v2/skills`, the MCP client, and streamed chat completion. The SDK-backed calls are `BucketApi.getBucket`, `CoreUtilityApi.getUserInfo`, the deployment lookups `CoreUtilityApi.checkDeploymentByName` and `CoreUtilityApi.getDeploymentById`, the global-settings read and write on `SettingsApi`, the eight publication operations of `CorePublicationsApi` (list, get, create, rule list, approve, reject, delete, update), the content get, metadata get, save and delete of `AssetApi` for the model, router, role, route, project key, interceptor, translator, plugin, application-type-schema, catalog-schema, policy, policy-assignment, prompt, conversation, alias, application and toolset resource types, and the resource move of `AssetApi` for every resource type. The per-resource enrichment calls a publication makes (asset get and put, file, skill and project metadata, file upload) are not publication operations and stay on their own clients.
 
 #### Scenario: The plain-text Core version read is unchanged
 - **WHEN** the current Core version is requested
@@ -99,12 +99,20 @@ Core calls the SDK cannot express SHALL stay on the hand-written Core client: mu
 - **THEN** it is sent by the SDK to the Core host with the caller's token, with the first path segment as the bucket and the rest as the path, to the same method, path and query the hand-written client used, not by the hand-written client, except that a bare bucket path is sent with a trailing `/`
 
 #### Scenario: An empty bucket is rejected
-- **WHEN** an alias content, metadata, save or delete is requested with an empty path
+- **WHEN** an alias, application or toolset content, metadata, save or delete is requested with an empty path
 - **THEN** no request is sent and the call rejects naming the resource type
 
-#### Scenario: A resource type not yet routed through the SDK stays hand-written
-- **WHEN** the content or metadata of a type that has no SDK route registered yet, such as an application, is requested through the asset client
-- **THEN** it is fetched by the hand-written client at the same URL as before
+#### Scenario: Application and toolset asset operations are SDK-backed
+- **WHEN** the content, metadata, save or delete of an application or a toolset is requested through the asset client for a path in the platform bucket, a custom bucket, or a folder of a custom bucket
+- **THEN** it is sent by the SDK to the Core host with the caller's token, to the same method, path, query and conditional headers the hand-written client used, not by the hand-written client; a path whose first segment is `platform` reaches the platform operation with the remaining path, and any other first segment is the bucket of the custom operation, except that a bare bucket path is sent with a trailing `/`
+
+#### Scenario: A resource move is SDK-backed
+- **WHEN** a resource of any type, including a file, a project or a skill, is moved through the asset client
+- **THEN** it is sent by the SDK as a `POST` to the Core resource-move endpoint with the encoded prefixed source and destination URLs and the overwrite flag, and the caller receives the same success or failure result as before
+
+#### Scenario: A type with no SDK operation is rejected
+- **WHEN** the content, metadata, save or delete is requested through the asset client for a resource type that has no SDK operation, such as a file, a skill or a project
+- **THEN** no request is sent and the call fails naming the resource type
 
 ### Requirement: Callers can add request headers without losing authorization
 An SDK-backed method SHALL be able to send extra request headers, such as `If-Match` or `If-None-Match`, alongside the caller's `authorization` header. Extra headers SHALL be added to the request and SHALL NOT remove, replace, or supply `authorization`, whatever their casing. A header the method does not set SHALL NOT be sent.
@@ -161,7 +169,7 @@ The global-settings singleton SHALL be read and written through the SDK on the `
 - **THEN** the read omits `name` and `status`, keeps the unmodelled field, and a save of that value sends the unmodelled field and neither `name` nor `status`
 
 ### Requirement: Asset operations are dispatched per resource type
-The asset client SHALL send a resource type's content get, metadata get, save and delete through the SDK when the type has an SDK operation registered for that verb, and through the hand-written client otherwise. A request through the SDK SHALL reach Core at exactly the URL and with exactly the query parameters, conditional headers and body the hand-written client sent for the same input. Each path segment SHALL be percent-encoded exactly once, as the hand-written client does, with `/` kept, and the SDK SHALL add no further encoding; so a name that already contains an escape such as `%20` is sent as `%2520`, exactly as before. Query parameters SHALL be sent in the same order as before, with `recursive` always present on a metadata read, and each SHALL decode to the same value as before; their bytes SHALL match the hand-written request except that a space is sent as `%20` instead of `+` and `~ ! ' ( )` are left unencoded. A type that has neither an SDK operation nor a hand-written URL SHALL fail with an error that names the type. A `403` on a content or metadata read SHALL resolve to `undefined`, any other failure to `null`.
+The asset client SHALL send a resource type's content get, metadata get, save and delete through the SDK. A request through the SDK SHALL reach Core at exactly the URL and with exactly the query parameters, conditional headers and body the hand-written client sent for the same input. Each path segment SHALL be percent-encoded exactly once, as the hand-written client does, with `/` kept, and the SDK SHALL add no further encoding; so a name that already contains an escape such as `%20` is sent as `%2520`, exactly as before. Query parameters SHALL be sent in the same order as before, with `recursive` always present on a metadata read, and each SHALL decode to the same value as before; their bytes SHALL match the hand-written request except that a space is sent as `%20` instead of `+` and `~ ! ' ( )` are left unencoded. A type that has no SDK operation SHALL fail with an error that names the type, before any request is built. A `403` on a content or metadata read SHALL resolve to `undefined`, any other failure to `null`.
 
 #### Scenario: A model path reaches Core unchanged
 - **WHEN** the metadata of a platform model is read with `recursive` and a continuation token
@@ -193,6 +201,5 @@ The asset client SHALL send a resource type's content get, metadata get, save an
 - **THEN** the read resolves to `undefined` for the `403` and `null` for the other failure
 
 #### Scenario: An unrouted type fails loudly
-- **WHEN** a content request names a resource type that has no SDK operation and no hand-written URL
+- **WHEN** a content request names a resource type that has no SDK operation
 - **THEN** the call fails with an error that names that type instead of requesting a malformed URL
-
