@@ -1,6 +1,6 @@
 {
   "name": "@dial/source",
-  "version": "0.24.0-rc.0",
+  "version": "0.0.0",
   "license": "Apache-2.0",
   "scripts": {
     "start": "nx serve ai-dial-admin",
@@ -35,10 +35,10 @@
     ]
   },
   "dependencies": {
-    "@epam/ai-dial-react-file-manager": "^0.5.0",
+    "@epam/ai-dial-react-file-manager": "^0.5.0-dev.2",
     "@epam/ai-dial-shared": "^0.44.8",
     "@epam/ai-dial-typescript-sdk": "^0.2.1",
-    "@epam/ai-dial-ui-kit": "^0.17.0",
+    "@epam/ai-dial-ui-kit": "^0.17.0-dev.7",
     "@epam/ai-dial-visualizer-connector": "^0.48.0",
     "@floating-ui/react": "^0.27.19",
     "@modelcontextprotocol/sdk": "^1.32.1",
