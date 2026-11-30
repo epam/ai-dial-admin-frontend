@@ -99,15 +99,23 @@ const RowFacts: FC<FactsProps> = ({ facts }) => {
     const cost = formatSignificantCost(facts.cost);
 
     return (
-      <>
+      <span className="flex min-w-0 items-center gap-2 [&>*+*]:before:mr-2 [&>*+*]:before:text-tertiary [&>*+*]:before:[content:'·'_/_'']">
         {facts.tokens !== null && (
           <span>{t(SessionsTraceI18nKey.SpanTokens, { count: formatCompactNumber(facts.tokens) })}</span>
+        )}
+        {((facts.cacheRead ?? 0) > 0 || (facts.cacheWrite ?? 0) > 0) && (
+          <span>
+            {t(SessionsTraceI18nKey.SpanCache, {
+              read: formatCompactNumber(facts.cacheRead) || '0',
+              write: formatCompactNumber(facts.cacheWrite) || '0',
+            })}
+          </span>
         )}
         {facts.requestMessages !== null && (
           <span>{t(SessionsTraceI18nKey.SpanRequestMessages, { count: facts.requestMessages })}</span>
         )}
         {cost && <span className={COST_TEXT_CLASS}>{cost}</span>}
-      </>
+      </span>
     );
   }
 
@@ -144,9 +152,9 @@ const HopTreeRowView: FC<RowProps> = ({
   const duration = formatHopDuration(node.durationMs);
 
   const cardClassName = classNames(
-    'flex min-w-0 flex-1 items-center gap-2 rounded border bg-layer-3',
-    (isOpenable || children.length > 0) && 'hover:border-hover focus-within:border-hover',
-    isSelected ? 'border-accent-primary' : 'border-secondary',
+    'flex min-w-0 flex-1 items-center gap-2 rounded border bg-layer-sunken',
+    (isOpenable || children.length > 0) && 'hover:border-primary focus-within:border-primary',
+    isSelected ? 'border-accent' : 'border-secondary',
     node.isFailed && 'border-error',
     isDimmed && 'opacity-50',
   );
@@ -186,7 +194,7 @@ const HopTreeRowView: FC<RowProps> = ({
         </span>
       )}
       {node.isMatch && (
-        <span className="shrink-0 rounded border border-accent-primary px-1.5 py-0.5 text-accent-primary dial-caption-text">
+        <span className="shrink-0 rounded border border-accent px-1.5 py-0.5 text-accent dial-caption-text">
           {t(SessionsTraceI18nKey.StreamMatch)}
         </span>
       )}
@@ -301,7 +309,7 @@ const SessionEventStream: FC<Props> = ({ tree, feedbackBySpanId, selectedSpanId,
 
   if (!tree.length) {
     return (
-      <div className="flex flex-1 flex-col justify-center bg-layer-1">
+      <div className="flex flex-1 flex-col justify-center bg-layer-base">
         <NoDataContent
           icon={<IconSubtask size={EMPTY_ICON_SIZE} aria-hidden />}
           title={t(SessionsTraceI18nKey.TraceNoSpans)}

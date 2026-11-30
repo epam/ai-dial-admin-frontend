@@ -8,8 +8,9 @@ import {
   Notification,
   NotificationType,
   NotificationVariant,
+  Tooltip,
 } from '@epam/ai-dial-ui-kit';
-import { IconAlertTriangle, IconChevronRight, IconSubtask } from '@tabler/icons-react';
+import { IconAlertTriangle, IconChevronRight, IconInfoCircle, IconSubtask } from '@tabler/icons-react';
 import classNames from 'classnames';
 import { FC, ReactNode, useEffect, useRef } from 'react';
 
@@ -18,6 +19,7 @@ import SessionTraceChips from '@/src/components/Analytics/SessionsTrace/Detail/S
 import RatingCounts from '@/src/components/Analytics/SessionsTrace/RatingCounts';
 import { COST_TEXT_CLASS, EMPTY_ICON_SIZE, UNAVAILABLE_VALUE } from '@/src/constants/analytics/sessions-trace';
 import { BasicI18nKey, SessionsTraceI18nKey } from '@/src/constants/i18n';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
 import {
   SessionTraceCard,
@@ -27,6 +29,7 @@ import {
 import {
   formatCompactNumber,
   formatDurationMs,
+  formatShare,
   formatSignificantCost,
   toMillis,
 } from '@/src/utils/analytics/session-formatting';
@@ -37,10 +40,25 @@ const ICON_SIZE = 14;
 const NOTIFICATION_ICON_SIZE = 16;
 const LOADER_SIZE = 18;
 
-const PANEL_CLASS = 'flex flex-col gap-2 rounded border border-secondary bg-layer-3 px-3 py-2.5';
+const PANEL_CLASS = 'flex flex-col gap-2 rounded border border-secondary bg-layer-sunken px-3 py-2.5';
 
 // One label/value pair of the middle tier. That tier is card-level throughout, so every value in it is read
 // from the card's own root row — never from the trace. The label is what keeps the two registers legible.
+const TraceTokens: FC<{ group: SessionTraceGroup }> = ({ group }) => {
+  const t = useI18n();
+
+  return (
+    <>
+      <span>{formatCompactNumber(group.tokens) || UNAVAILABLE_VALUE}</span>
+      {group.promptTokens > 0 && (
+        <span>
+          {t(SessionsTraceI18nKey.TraceCachedShare, { share: formatShare(group.cachedTokens, group.promptTokens) })}
+        </span>
+      )}
+    </>
+  );
+};
+
 const Fact: FC<{ label: string; children: ReactNode }> = ({ label, children }) => (
   <span className="flex items-baseline gap-1">
     <span className="text-secondary dial-tiny-text">{label}</span>
@@ -51,7 +69,7 @@ const Fact: FC<{ label: string; children: ReactNode }> = ({ label, children }) =
 const StatusDot: FC<{ isFailed: boolean }> = ({ isFailed }) => (
   <span
     aria-hidden
-    className={classNames('size-1.5 shrink-0 rounded-full', isFailed ? 'bg-error' : 'bg-accent-secondary')}
+    className={classNames('size-1.5 shrink-0 rounded-full', isFailed ? 'bg-error' : 'text-success bg-current')}
   />
 );
 
@@ -71,7 +89,7 @@ const TraceTier: FC<{ group: SessionTraceGroup; hasChevron?: boolean; hasTotals?
           so repeating them per card would present one fact as several. */}
       {hasTotals && (
         <span className="flex shrink-0 items-center gap-3 font-mono text-secondary dial-tiny-text">
-          <span>{formatCompactNumber(group.tokens) || UNAVAILABLE_VALUE}</span>
+          <TraceTokens group={group} />
           <span className={COST_TEXT_CLASS}>{formatSignificantCost(group.price) || UNAVAILABLE_VALUE}</span>
         </span>
       )}
@@ -80,7 +98,7 @@ const TraceTier: FC<{ group: SessionTraceGroup; hasChevron?: boolean; hasTotals?
           {t(SessionsTraceI18nKey.TraceFailuresInside, { count: formatCompactNumber(group.failedSpans) })}
         </span>
       )}
-      <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-accent-primary dial-tiny-text">
+      <span className="ml-auto flex shrink-0 items-center gap-1 font-mono text-accent dial-tiny-text">
         {t(SessionsTraceI18nKey.TraceCardSpans, { count: formatCompactNumber(group.spans) })}
         {hasChevron && <IconChevronRight size={ICON_SIZE} aria-hidden className="shrink-0" />}
       </span>
@@ -111,18 +129,18 @@ const TraceCard: FC<CardProps> = ({ group, card, ratings, traceTier, hasTraceTot
     <button
       type="button"
       onClick={() => onOpenTrace(group, card)}
-      className={classNames(PANEL_CLASS, 'text-left hover:border-hover focus-visible:border-hover')}
+      className={classNames(PANEL_CLASS, 'text-left hover:border-primary focus-visible:border-primary')}
     >
       {/* Top tier: what this call is, then the trace's headline figures right-aligned. */}
       <span className="flex min-w-0 items-center gap-2">
-        <IconSubtask size={ICON_SIZE} aria-hidden className="shrink-0 text-accent-primary" />
+        <IconSubtask size={ICON_SIZE} aria-hidden className="shrink-0 text-accent" />
         <span className="min-w-0 text-primary dial-small-semi-text">
           <EllipsisTooltip text={title} />
         </span>
         {card.isCoreInternal && (
           <IdentityTag label={t(SessionsTraceI18nKey.TraceCardCoreInternal)} colorClassName="text-warning" />
         )}
-        <span className="max-w-[16ch] shrink-0 rounded bg-layer-4 px-1.5 font-mono text-secondary dial-tiny-text">
+        <span className="max-w-[16ch] shrink-0 rounded bg-control-neutral-hover-muted px-1.5 font-mono text-secondary dial-tiny-text">
           <EllipsisTooltip text={card.traceId} />
         </span>
         <span className={classNames('flex shrink-0 items-center gap-1', isFailed && 'text-error')}>
@@ -137,7 +155,7 @@ const TraceCard: FC<CardProps> = ({ group, card, ratings, traceTier, hasTraceTot
           <span>{formatDurationMs(card.durationMs) || UNAVAILABLE_VALUE}</span>
           {hasTraceTotals && (
             <>
-              <span>{formatCompactNumber(group.tokens) || UNAVAILABLE_VALUE}</span>
+              <TraceTokens group={group} />
               <span className={COST_TEXT_CLASS}>{formatSignificantCost(group.price) || UNAVAILABLE_VALUE}</span>
             </>
           )}
@@ -194,21 +212,21 @@ const UnrecordedRoot: FC<UnrecordedProps> = ({ group, onOpenTrace }) => {
     <button
       type="button"
       onClick={() => onOpenTrace(group)}
-      className={classNames(PANEL_CLASS, 'text-left hover:border-hover focus-visible:border-hover')}
+      className={classNames(PANEL_CLASS, 'text-left hover:border-primary focus-visible:border-primary')}
     >
       <span className="flex min-w-0 items-center gap-2">
         <IconAlertTriangle size={ICON_SIZE} aria-hidden className="shrink-0 text-secondary" />
         <span className="min-w-0 text-primary dial-small-semi-text">
           {t(SessionsTraceI18nKey.TraceRootNotRecorded)}
         </span>
-        <span className="max-w-[16ch] shrink-0 rounded bg-layer-4 px-1.5 font-mono text-secondary dial-tiny-text">
+        <span className="max-w-[16ch] shrink-0 rounded bg-control-neutral-hover-muted px-1.5 font-mono text-secondary dial-tiny-text">
           <EllipsisTooltip text={group.traceId} />
         </span>
         {/* The trace's figures are real even though its root is not, so the panel still states them — that is
             what "renders from its trace-level figures" means. Only the middle tier is absent, because there is
             no card to speak for. */}
         <span className="ml-auto flex shrink-0 items-center gap-3 font-mono dial-tiny-text text-secondary">
-          <span>{formatCompactNumber(group.tokens) || UNAVAILABLE_VALUE}</span>
+          <TraceTokens group={group} />
           <span className={COST_TEXT_CLASS}>{formatSignificantCost(group.price) || UNAVAILABLE_VALUE}</span>
         </span>
       </span>
@@ -258,7 +276,7 @@ const TraceGroup: FC<GroupProps> = ({ group, ratings, isCardTheRoot, onOpenTrace
     <div
       role="group"
       aria-label={t(SessionsTraceI18nKey.TraceGroupLabel, { traceId: group.traceId })}
-      className="flex flex-col gap-1.5 rounded border border-secondary bg-layer-2 p-2"
+      className="flex flex-col gap-1.5 rounded border border-secondary bg-layer-raised p-2"
     >
       {group.cards.map((card) => (
         <TraceCard
@@ -296,6 +314,8 @@ interface Props {
   // The heading and the rule line name what one panel stands for, which differs by listing.
   title?: string;
   rule?: string;
+  headerAction?: ReactNode;
+  emptyState?: ReactNode;
   // False where a card is a call somewhere inside its trace — an entity's call — rather than the trace's root.
   isCardTheRoot?: boolean;
   hasMore: boolean;
@@ -310,6 +330,8 @@ const SessionTraceList: FC<Props> = ({
   traceRatings,
   title,
   rule,
+  headerAction,
+  emptyState,
   isCardTheRoot = true,
   hasMore,
   isLoading,
@@ -339,38 +361,65 @@ const SessionTraceList: FC<Props> = ({
     // change, so the observer was never recreated and no further page was ever requested.
   }, [hasMore, isLoading, onLoadMore]);
 
+  const ruleText = rule ?? t(SessionsTraceI18nKey.TraceSectionRule);
+
+  // States the rule the listing follows, so a reader knows what one panel stands for without having to infer
+  // it. Deliberately not "turn": the data records no turn index.
+  const header = (
+    <div className="sticky top-0 z-10 -mt-4 flex flex-wrap items-center justify-between gap-2 bg-layer-base pb-2 pt-4">
+      <span className="flex min-w-0 items-center gap-1">
+        <h3 className="text-primary dial-small-semi-text">{title ?? t(SessionsTraceI18nKey.TraceSectionTitle)}</h3>
+        <Tooltip tooltip={ruleText} asChild>
+          <IconInfoCircle
+            {...BASE_BUTTON_ICON_PROPS}
+            role="img"
+            aria-label={ruleText}
+            tabIndex={0}
+            className="shrink-0 text-secondary"
+          />
+        </Tooltip>
+      </span>
+      {headerAction}
+    </div>
+  );
+
   if (!groups.length && !isLoading) {
+    const emptyContent =
+      !hasLoadError && emptyState ? (
+        emptyState
+      ) : (
+        <div className="flex flex-1 flex-col justify-center">
+          <NoDataContent
+            icon={
+              hasLoadError ? (
+                <IconAlertTriangle size={EMPTY_ICON_SIZE} aria-hidden className="text-error" />
+              ) : (
+                <IconSubtask size={EMPTY_ICON_SIZE} aria-hidden />
+              )
+            }
+            title={t(hasLoadError ? SessionsTraceI18nKey.TraceListLoadFailed : SessionsTraceI18nKey.TraceListEmpty)}
+            description={t(
+              hasLoadError ? SessionsTraceI18nKey.TraceListLoadFailedHint : SessionsTraceI18nKey.TraceListEmptyHintLive,
+            )}
+            className="max-w-[520px] self-center p-6"
+            titleClassName="dial-tiny-semi-text"
+            descriptionClassName="dial-small-text"
+          />
+        </div>
+      );
+
     return (
-      <div className="flex flex-1 flex-col justify-center bg-layer-1">
-        <NoDataContent
-          icon={
-            hasLoadError ? (
-              <IconAlertTriangle size={EMPTY_ICON_SIZE} aria-hidden className="text-error" />
-            ) : (
-              <IconSubtask size={EMPTY_ICON_SIZE} aria-hidden />
-            )
-          }
-          title={t(hasLoadError ? SessionsTraceI18nKey.TraceListLoadFailed : SessionsTraceI18nKey.TraceListEmpty)}
-          description={t(
-            hasLoadError ? SessionsTraceI18nKey.TraceListLoadFailedHint : SessionsTraceI18nKey.TraceListEmptyHintLive,
-          )}
-          className="max-w-[520px] self-center p-6"
-          titleClassName="dial-tiny-semi-text"
-          descriptionClassName="dial-small-text"
-        />
+      <div className="flex min-h-0 flex-1 flex-col bg-layer-base">
+        {(headerAction || emptyState) && <div className="px-4 pt-4">{header}</div>}
+        {emptyContent}
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-layer-1">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-layer-base">
       <div className="flex flex-col gap-1.5 p-4">
-        {/* States the rule the listing follows, so a reader knows what one panel stands for without having to
-            infer it. Deliberately not "turn": the data records no turn index. */}
-        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-1">
-          <h3 className="text-primary dial-small-semi-text">{title ?? t(SessionsTraceI18nKey.TraceSectionTitle)}</h3>
-          <p className="font-mono text-secondary dial-tiny-text">{rule ?? t(SessionsTraceI18nKey.TraceSectionRule)}</p>
-        </div>
+        {header}
         {hasLoadError && (
           <Notification
             type={NotificationType.SectionMessage}
