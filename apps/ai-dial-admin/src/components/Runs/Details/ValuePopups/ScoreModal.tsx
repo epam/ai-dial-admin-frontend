@@ -18,12 +18,14 @@ interface Props {
   runs: CompareRun[];
   hasComparedMatch: boolean;
   getRunLabel: (run: CompareRun) => string;
+  /** Comparison popups hold several columns, so they default to the widest size. */
+  size?: PopupSize;
   onClose: () => void;
 }
 
 const NO_DIFF: TextDiffRanges = { original: [], modified: [] };
 
-const ScoreModal: FC<Props> = ({ field, runs, hasComparedMatch, getRunLabel, onClose }) => {
+const ScoreModal: FC<Props> = ({ field, runs, hasComparedMatch, getRunLabel, size = PopupSize.Lg, onClose }) => {
   const t = useI18n();
   const columns = useMemo<ScoreRunData[]>(
     () => runs.map((run) => getScoreRunData(field, run, getRunLabel(run), hasComparedMatch)),
@@ -54,7 +56,7 @@ const ScoreModal: FC<Props> = ({ field, runs, hasComparedMatch, getRunLabel, onC
       headerDivider
       portalId="ScoreModal"
       open
-      size={PopupSize.Lg}
+      size={size}
       className="md:h-[80vh] bg-layer-sunken"
     >
       <div
