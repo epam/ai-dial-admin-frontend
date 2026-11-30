@@ -188,9 +188,9 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
     [ResourceType.MODEL, 'name', 403, undefined],
     [ResourceType.MODEL, 'name', 404, null],
     [ResourceType.MODEL, 'name', 500, null],
-    [ResourceType.ALIAS, 'platform/name', 403, undefined],
-    [ResourceType.ALIAS, 'platform/name', 404, null],
-    [ResourceType.ALIAS, 'platform/name', 500, null],
+    [ResourceType.APPLICATION, 'platform/name', 403, undefined],
+    [ResourceType.APPLICATION, 'platform/name', 404, null],
+    [ResourceType.APPLICATION, 'platform/name', 500, null],
   ])('a %s content or metadata read of %s answered with %i resolves to %s', async (type, name, status, expected) => {
     fetch.mockResponseOnce('no', { status });
     fetch.mockResponseOnce('no', { status });
@@ -210,9 +210,9 @@ describe('Server :: Core :: AssetApi :: SDK dispatch', () => {
   test('a type with no SDK row yet is still read by the hand-written client at its own URL', async () => {
     fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
 
-    await instance.getContent(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
+    await instance.getContent(TOKEN_MOCK, ResourceType.APPLICATION, 'platform/my-app');
 
-    expect(fetch.mock.calls[0][0]).toBe(`${CORE_TEST_URL}v1/aliases/platform/my-alias`);
+    expect(fetch.mock.calls[0][0]).toBe(`${CORE_TEST_URL}v1/applications/platform/my-app`);
   });
 
   test('a type with neither an SDK row nor a URL fails with an error naming it', async () => {
