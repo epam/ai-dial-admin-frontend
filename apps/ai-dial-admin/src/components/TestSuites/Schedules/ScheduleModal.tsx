@@ -26,6 +26,7 @@ import { getViewerTimezone } from '@/src/components/TestSuites/Schedules/utils/t
 import { MIN_CONCURRENCY, MIN_RUNS } from '@/src/components/TestSuites/Runs/constants';
 import { ButtonsI18nKey, SchedulesI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
+import { TestSuiteRunConfig } from '@/src/models/evaluation/run';
 import { ScheduleCron, TestSuiteSchedule, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
 
 interface Props {
@@ -69,7 +70,7 @@ const ScheduleModal: FC<Props> = ({ schedule, onClose, onSubmit }) => {
   useEffect(() => {
     getTestSuiteRunConfig()
       .then((res) => {
-        const max = (res?.response as { maxConcurrencyLevel?: number } | undefined)?.maxConcurrencyLevel;
+        const max = (res?.response as TestSuiteRunConfig | undefined)?.maxConcurrencyLevel;
         setMaxConcurrencyLevel(typeof max === 'number' && max >= MIN_CONCURRENCY ? max : undefined);
       })
       .catch(() => setMaxConcurrencyLevel(undefined));
