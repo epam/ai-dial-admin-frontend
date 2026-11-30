@@ -151,3 +151,38 @@ describe('buildKpiFigures with a separate money source', () => {
     expect(figures.find((figure) => figure.metric === KpiMetric.Requests)?.sparkline).toEqual([2]);
   });
 });
+
+describe('buildKpiFigures with a separate caller count', () => {
+  const own = { ...EMPTY_MEASURES, calls: 4 };
+  const callerOf = (figures: ReturnType<typeof buildKpiFigures>) =>
+    figures.find((figure) => figure.metric === KpiMetric.UniqueCallers);
+
+  test('reads the caller card from its own count and buckets', () => {
+    const figure = callerOf(
+      buildKpiFigures({
+        view: UsageView.Llm,
+        current: own,
+        previous: own,
+        buckets: [bucket(0, own)],
+        callers: { current: 3, previous: 2, buckets: [bucket(0, { callers: 1 }), bucket(1, { callers: 3 })] },
+      }),
+    );
+
+    expect(figure?.value).toEqual({ current: 3, previous: 2 });
+    expect(figure?.sparkline).toEqual([1, 3]);
+  });
+
+  test('leaves the caller card blank for a window that recorded no calls', () => {
+    const figure = callerOf(
+      buildKpiFigures({
+        view: UsageView.Llm,
+        current: EMPTY_MEASURES,
+        previous: null,
+        buckets: [],
+        callers: { current: 0, previous: null, buckets: [] },
+      }),
+    );
+
+    expect(figure?.value).toEqual({ current: null, previous: null });
+  });
+});
