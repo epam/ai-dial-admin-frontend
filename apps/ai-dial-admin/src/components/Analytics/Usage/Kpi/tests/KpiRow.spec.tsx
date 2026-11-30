@@ -5,6 +5,7 @@ import KpiRow from '@/src/components/Analytics/Usage/Kpi/KpiRow';
 import {
   CallerSource,
   BucketPoint,
+  CallerCounts,
   ComparePeriod,
   RequestState,
   UsageMeasures,
@@ -27,6 +28,12 @@ const FULL = measures({
   completionTokens: 60_700_000,
 });
 
+const callersOf = (count: number | null): CallerCounts => ({
+  current: loaded(count),
+  previous: loaded<number | null>(null),
+  buckets: loaded<BucketPoint[]>([]),
+});
+
 const renderRow = (props?: {
   totals?: RequestState<UsageMeasures | null>;
   previousTotals?: RequestState<UsageMeasures | null>;
@@ -42,6 +49,7 @@ const renderRow = (props?: {
       previousTotals={props?.previousTotals ?? loaded<UsageMeasures | null>(null)}
       buckets={props?.buckets ?? loaded<BucketPoint[]>([])}
       compare={props?.compare ?? ComparePeriod.Off}
+      callers={callersOf(FULL.callers)}
     />,
   );
 
@@ -141,6 +149,7 @@ describe('KpiRow with a separate money source', () => {
         buckets={loaded<BucketPoint[]>([])}
         compare={ComparePeriod.Off}
         madeTotals={{ current: PENDING, previous: loaded<UsageMeasures | null>(null) }}
+        callers={callersOf(FULL.callers)}
       />,
     );
 

@@ -38,7 +38,7 @@ interface Props {
   compare: ComparePeriod;
   /** Where the money and token cards read from instead of `totals`, loading included. */
   madeTotals?: ComparedTotals;
-  callers?: CallerCounts;
+  callers: CallerCounts;
 }
 
 const TITLE_KEY: Record<KpiMetric, AnalyticsUsageI18nKey> = {
@@ -124,7 +124,7 @@ const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets
           current: madeTotals.current.data ?? null,
           previous: isComparisonOn ? (madeTotals.previous.data ?? null) : null,
         },
-        callers: callers && {
+        callers: {
           current: callers.current.data,
           previous: isComparisonOn ? callers.previous.data : null,
           buckets: callers.buckets.data ?? [],
@@ -171,7 +171,7 @@ const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets
     <div ref={rowRef} className="flex flex-wrap gap-3">
       {figures.map((figure) => {
         const request = madeTotals && isMadeMetric(figure.metric) ? madeTotals.current : totals;
-        const callerRequest = callers && figure.metric === KpiMetric.UniqueCallers ? callers.current : null;
+        const callerRequest = figure.metric === KpiMetric.UniqueCallers ? callers.current : null;
 
         return (
           <KpiCard
