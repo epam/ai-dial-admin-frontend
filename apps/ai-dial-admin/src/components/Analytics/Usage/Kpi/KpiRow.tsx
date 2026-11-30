@@ -6,6 +6,7 @@ import KpiCard from '@/src/components/Analytics/Usage/Kpi/KpiCard';
 import { KPI_CARD_MIN_WIDTH } from '@/src/components/Analytics/Usage/constants';
 import {
   BucketPoint,
+  CallerCounts,
   CallerSource,
   ComparePeriod,
   ComparedTotals,
@@ -37,6 +38,7 @@ interface Props {
   compare: ComparePeriod;
   /** Where the money and token cards read from instead of `totals`, loading included. */
   madeTotals?: ComparedTotals;
+  callers?: CallerCounts;
 }
 
 const TITLE_KEY: Record<KpiMetric, AnalyticsUsageI18nKey> = {
@@ -91,7 +93,7 @@ const formatFootnoteValue = (metric: KpiMetric, value: number): string => {
   return `${formatted.value}${formatted.unit ?? ''}`;
 };
 
-const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets, compare, madeTotals }) => {
+const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets, compare, madeTotals, callers }) => {
   const isComparisonOn = compare !== ComparePeriod.Off;
   const t = useI18n();
   const rowRef = useRef<HTMLDivElement>(null);
@@ -122,8 +124,13 @@ const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets
           current: madeTotals.current.data ?? null,
           previous: isComparisonOn ? (madeTotals.previous.data ?? null) : null,
         },
+        callers: callers && {
+          current: callers.current.data,
+          previous: isComparisonOn ? callers.previous.data : null,
+          buckets: callers.buckets.data ?? [],
+        },
       }),
-    [view, callerSource, totals.data, previousTotals.data, buckets.data, isComparisonOn, madeTotals],
+    [view, callerSource, totals.data, previousTotals.data, buckets.data, isComparisonOn, madeTotals, callers],
   );
 
   const cardBasis = getCardBasis(getCardsPerRow(figures.length, rowWidth));
@@ -164,6 +171,7 @@ const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets
     <div ref={rowRef} className="flex flex-wrap gap-3">
       {figures.map((figure) => {
         const request = madeTotals && isMadeMetric(figure.metric) ? madeTotals.current : totals;
+        const callerRequest = callers && figure.metric === KpiMetric.UniqueCallers ? callers.current : null;
 
         return (
           <KpiCard
@@ -171,8 +179,8 @@ const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets
             card={toCard(figure)}
             className="min-w-[196px] grow"
             style={{ flexBasis: cardBasis }}
-            isLoading={request.isLoading}
-            hasFailed={request.hasFailed}
+            isLoading={request.isLoading || Boolean(callerRequest?.isLoading)}
+            hasFailed={request.hasFailed || Boolean(callerRequest?.hasFailed)}
           />
         );
       })}

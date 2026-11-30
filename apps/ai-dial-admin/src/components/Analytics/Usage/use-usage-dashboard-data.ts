@@ -12,6 +12,7 @@ import {
   BreakdownRow,
   BreakdownTab,
   BucketPoint,
+  CallerCounts,
   CallerSource,
   ComparedWindows,
   DimensionBucketPoint,
@@ -24,10 +25,13 @@ import {
   UsageView,
 } from '@/src/components/Analytics/Usage/models';
 import {
+  CALLERS_ALIAS,
   CALLS_ALIAS,
   QueryScope,
   SPEND_ALIAS,
   buildBucketedQuery,
+  buildCallersBucketedQuery,
+  buildCallersQuery,
   buildDimensionBucketedQuery,
   buildSpendBucketedQuery,
   buildTabQuery,
@@ -39,6 +43,7 @@ import {
   foldDimensionBuckets,
   foldSpendBuckets,
   readMeasures,
+  toNumber,
 } from '@/src/components/Analytics/Usage/utils/folds';
 import { padSpendBuckets } from '@/src/components/Analytics/Usage/utils/buckets';
 import { getSpendResolution } from '@/src/components/Analytics/Usage/utils/spend-resolution';
@@ -77,6 +82,7 @@ export interface UsageDashboardData {
   totals: RequestState<UsageMeasures | null>;
   previousTotals: RequestState<UsageMeasures | null>;
   buckets: RequestState<BucketPoint[]>;
+  callers: CallerCounts;
   donutRows: RequestState<BreakdownRow[]>;
   donutRowsMetric: DonutMetric;
   dimensionBuckets: RequestState<DimensionBucketPoint[]>;
@@ -114,6 +120,9 @@ export const useUsageDashboardData = ({
   const [totals, setTotals] = useState<RequestState<UsageMeasures | null>>(pending);
   const [previousTotals, setPreviousTotals] = useState<RequestState<UsageMeasures | null>>(loaded(null));
   const [buckets, setBuckets] = useState<RequestState<BucketPoint[]>>(pending);
+  const [callerCount, setCallerCount] = useState<RequestState<number | null>>(pending);
+  const [previousCallerCount, setPreviousCallerCount] = useState<RequestState<number | null>>(loaded(null));
+  const [callerBuckets, setCallerBuckets] = useState<RequestState<BucketPoint[]>>(pending);
   const [donutRows, setDonutRows] = useState<RequestState<BreakdownRow[]>>(pending);
   /**
    * The measure the rows on screen were ranked by, which lags the selected one while a re-ranking
@@ -132,6 +141,7 @@ export const useUsageDashboardData = ({
 
   // A superseded response must not overwrite a newer one.
   const viewGeneration = useRef(0);
+  const callerGeneration = useRef(0);
   const tabGeneration = useRef(0);
   const splitGeneration = useRef(0);
   const spendGeneration = useRef(0);
@@ -147,7 +157,7 @@ export const useUsageDashboardData = ({
   ].join('|');
   const donutScopeKey = useRef(donutScope);
 
-  const kpiScope = useMemo(() => ({ view, callerSource, ...rows }), [view, callerSource, rows]);
+  const callerScope = useMemo(() => ({ view, callerSource, ...rows }), [view, callerSource, rows]);
   const baseScope = useMemo(() => ({ view, callerSource: CallerSource.None, ...rows }), [view, rows]);
   const madeScope = useMemo(
     () => (madeRows ? { view, callerSource: CallerSource.None, ...madeRows } : null),
@@ -187,7 +197,7 @@ export const useUsageDashboardData = ({
     reset();
     setBuckets(pending);
     setTotals(pending);
-    const currentScope: QueryScope = { ...kpiScope, window: windows.current };
+    const currentScope: QueryScope = { ...baseScope, window: windows.current };
 
     void runQuery(buildBucketedQuery(currentScope, resolution)).then(({ result, error, isCancelled }) => {
       if (!isCurrent() || isCancelled) return;
@@ -207,14 +217,60 @@ export const useUsageDashboardData = ({
 
     setPreviousTotals(pending);
 
-    void runQuery(buildTotalsQuery({ ...kpiScope, window: windows.previous })).then(
+    void runQuery(buildTotalsQuery({ ...baseScope, window: windows.previous })).then(
       ({ result, error, isCancelled }) => {
         if (!isCurrent() || isCancelled) return;
         const row = result?.rows?.[0];
         setPreviousTotals(result ? loaded(row ? readMeasures(row) : null) : reportFailed(error));
       },
     );
-  }, [kpiScope, windows, resolution, refreshToken, runQuery, reset, reportFailed]);
+  }, [baseScope, windows, resolution, refreshToken, runQuery, reset, reportFailed]);
+
+  useEffect(() => {
+    callerGeneration.current += 1;
+    const generation = callerGeneration.current;
+    const isCurrent = () => generation === callerGeneration.current;
+    const readCount = (row?: Record<string, unknown>) => (row ? toNumber(row[CALLERS_ALIAS]) : null);
+
+    if (callerSource === CallerSource.None) {
+      setCallerCount(loaded(null));
+      setPreviousCallerCount(loaded(null));
+      setCallerBuckets(loaded([]));
+      return;
+    }
+
+    setCallerCount(pending);
+    setCallerBuckets(pending);
+    const currentScope: QueryScope = { ...callerScope, window: windows.current };
+
+    void runQuery(buildCallersBucketedQuery(currentScope, resolution)).then(({ result, error, isCancelled }) => {
+      if (!isCurrent() || isCancelled) return;
+      setCallerBuckets(result ? loaded(foldBucketPoints(result)) : reportFailed(error));
+    });
+
+    void runQuery(buildCallersQuery(currentScope)).then(({ result, error, isCancelled }) => {
+      if (!isCurrent() || isCancelled) return;
+      setCallerCount(result ? loaded(readCount(result.rows?.[0])) : reportFailed(error));
+    });
+
+    if (!windows.previous) {
+      setPreviousCallerCount(loaded(null));
+      return;
+    }
+
+    setPreviousCallerCount(pending);
+    void runQuery(buildCallersQuery({ ...callerScope, window: windows.previous })).then(
+      ({ result, error, isCancelled }) => {
+        if (!isCurrent() || isCancelled) return;
+        setPreviousCallerCount(result ? loaded(readCount(result.rows?.[0])) : reportFailed(error));
+      },
+    );
+  }, [callerScope, callerSource, windows, resolution, refreshToken, runQuery, reportFailed]);
+
+  const callers = useMemo(
+    () => ({ current: callerCount, previous: previousCallerCount, buckets: callerBuckets }),
+    [callerCount, previousCallerCount, callerBuckets],
+  );
 
   // The stack plots the same entities the share chart names, so it waits for that ranking rather
   // than ranking again — and it is issued only while the split view is the one being read.
@@ -389,6 +445,9 @@ export const useUsageDashboardData = ({
     totals,
     previousTotals,
     buckets,
+    callerCount,
+    previousCallerCount,
+    callerBuckets,
     donutRows,
     dimensionBuckets,
     spendBuckets,
@@ -402,6 +461,7 @@ export const useUsageDashboardData = ({
     totals,
     previousTotals,
     buckets,
+    callers,
     donutRows,
     donutRowsMetric,
     dimensionBuckets,

@@ -221,6 +221,11 @@ export const ERROR_RATE_ALIAS = 'error_rate';
 export const AVG_LATENCY_ALIAS = 'avg_latency';
 export const CALLERS_ALIAS = 'callers';
 export const BUCKET_ALIAS = 'bucket';
+
+const callersMeasure = (source: CallerSource) => ({
+  expr: fn('count', [callerExpr(source)], true),
+  as: CALLERS_ALIAS,
+});
 /** Names a row states before it falls back to counting them. */
 const GROUP_NAMES_LIMIT = 6;
 export const GROUP_NAMES_SEPARATOR = ', ';
@@ -266,9 +271,7 @@ const commonMeasures = ({ view, callerSource = CallerSource.Hash }: QueryScope) 
      * and where it is present but unpopulated the column is null on every row; the hash covers both.
      * The fallback costs nothing where the enrichment is there: the two agree row by row.
      */
-    ...(callerSource === CallerSource.None
-      ? []
-      : [{ expr: fn('count', [callerExpr(callerSource)], true), as: CALLERS_ALIAS }]),
+    ...(callerSource === CallerSource.None ? [] : [callersMeasure(callerSource)]),
     {
       expr: fn('sum', [
         fn('if', [field('success'), value('0', QueryValueType.Integer), value('1', QueryValueType.Integer)]),
@@ -323,22 +326,20 @@ const BUCKET_UNIT: Record<ChartResolution['unit'], string> = { m: 'minute', h: '
  * a single aggregate cannot split its own rows into two windows — the caller asks per window and
  * the bucketed response is cut by bucket timestamp on the client.
  */
+const bucketColumn = (resolution: ChartResolution) => ({
+  expr: fn('date_bin', [
+    value(String(resolution.value), QueryValueType.Integer),
+    value(BUCKET_UNIT[resolution.unit]),
+    field('request_time'),
+  ]),
+  as: BUCKET_ALIAS,
+});
+
 export const buildBucketedQuery = (scope: QueryScope, resolution: ChartResolution): StructuredQuery => ({
   entity: USAGE_ENTITY,
   mode: QueryMode.Aggregate,
   filter: buildFilter(scope),
-  select: [
-    {
-      expr: fn('date_bin', [
-        value(String(resolution.value), QueryValueType.Integer),
-        value(BUCKET_UNIT[resolution.unit]),
-        field('request_time'),
-      ]),
-      as: BUCKET_ALIAS,
-    },
-    ...commonMeasures(scope),
-    ...latencyPercentiles(),
-  ],
+  select: [bucketColumn(resolution), ...commonMeasures(scope), ...latencyPercentiles()],
   group_by: [BUCKET_ALIAS],
   sort: [{ field: BUCKET_ALIAS, dir: QuerySortDirection.Asc }],
   page: { type: 'offset', offset: 0, limit: BUCKET_ROW_LIMIT, include_total: false } as StructuredQuery['page'],
@@ -353,6 +354,23 @@ export const buildTotalsQuery = (scope: QueryScope): StructuredQuery => ({
   mode: QueryMode.Aggregate,
   filter: buildFilter(scope),
   select: commonMeasures(scope),
+});
+
+export const buildCallersQuery = (scope: QueryScope): StructuredQuery => ({
+  entity: USAGE_ENTITY,
+  mode: QueryMode.Aggregate,
+  filter: buildFilter(scope),
+  select: [callersMeasure(scope.callerSource ?? CallerSource.Hash)],
+});
+
+export const buildCallersBucketedQuery = (scope: QueryScope, resolution: ChartResolution): StructuredQuery => ({
+  entity: USAGE_ENTITY,
+  mode: QueryMode.Aggregate,
+  filter: buildFilter(scope),
+  select: [bucketColumn(resolution), callersMeasure(scope.callerSource ?? CallerSource.Hash)],
+  group_by: [BUCKET_ALIAS],
+  sort: [{ field: BUCKET_ALIAS, dir: QuerySortDirection.Asc }],
+  page: { type: 'offset', offset: 0, limit: BUCKET_ROW_LIMIT, include_total: false } as StructuredQuery['page'],
 });
 
 /**

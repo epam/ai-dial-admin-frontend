@@ -113,6 +113,18 @@ export interface ComparedTotals {
   previous: RequestState<UsageMeasures | null>;
 }
 
+export interface ComparedCallers {
+  current: number | null;
+  previous: number | null;
+  buckets: BucketPoint[];
+}
+
+export interface CallerCounts {
+  current: RequestState<number | null>;
+  previous: RequestState<number | null>;
+  buckets: RequestState<BucketPoint[]>;
+}
+
 export interface ComparedWindows {
   current: TimeRange;
   previous?: TimeRange;

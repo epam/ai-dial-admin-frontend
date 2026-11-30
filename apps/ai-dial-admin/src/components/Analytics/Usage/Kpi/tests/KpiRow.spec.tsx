@@ -147,3 +147,25 @@ describe('KpiRow with a separate money source', () => {
     expect(screen.getAllByRole('status')).toHaveLength(3);
   });
 });
+
+describe('KpiRow with a separate caller count', () => {
+  test('shows only the caller card loading while its count is, and the rest settled', () => {
+    render(
+      <KpiRow
+        callerSource={CallerSource.Principal}
+        view={UsageView.Llm}
+        totals={loaded<UsageMeasures | null>(FULL)}
+        previousTotals={loaded<UsageMeasures | null>(null)}
+        buckets={loaded<BucketPoint[]>([])}
+        compare={ComparePeriod.Off}
+        callers={{
+          current: { data: null, isLoading: true, hasFailed: false },
+          previous: loaded<number | null>(null),
+          buckets: loaded<BucketPoint[]>([]),
+        }}
+      />,
+    );
+
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+  });
+});
