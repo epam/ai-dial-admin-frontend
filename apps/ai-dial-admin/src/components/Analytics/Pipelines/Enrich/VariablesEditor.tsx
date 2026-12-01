@@ -53,7 +53,7 @@ const VariablesEditor: FC<Props> = ({ vars, fields, isReady, hasError, onChange 
   // the add control says the rest.
   if (!isReady) {
     return hasError ? (
-      <span className="text-error dial-small">{t(AnalyticsPipelinesI18nKey.SourceFieldsLoadFailed)}</span>
+      <span className="text-error dial-small-text">{t(AnalyticsPipelinesI18nKey.SourceFieldsLoadFailed)}</span>
     ) : null;
   }
 

@@ -48,7 +48,7 @@ const DeletePlatformAssetsModal: FC<Props> = ({ view, isOpen, itemsToDelete, onR
       size={PopupSize.Md}
       className="bg-layer-raised"
     >
-      <div className="px-6 dial-small mb-6">
+      <div className="px-6 dial-small-text mb-6">
         <p className="text-secondary mt-2 mb-6">{getDeleteModalDescription(view, t, itemsToDelete.length, false)}</p>
         <div className="max-h-[60vh] overflow-auto">
           <GridView

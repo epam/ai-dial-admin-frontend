@@ -617,7 +617,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
         {/* Its own row rather than a share of the title row, so it spans the full header width instead of
             whatever the actions leave over. Clamped rather than ellipsised: a description is written to be
             read, and a tooltip asks for a hover no keyboard can give. */}
-        {table.description && <ClampedDescription text={table.description} className="text-primary dial-small" />}
+        {table.description && <ClampedDescription text={table.description} className="text-primary dial-small-text" />}
       </div>
 
       {isActive ? activeSurface : draftSurface}
@@ -630,7 +630,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
           description={
             <div className="flex flex-col gap-y-2">
               <span>{t(AnalyticsTablesI18nKey.DeleteConfirmDescription)}</span>
-              <div className="flex flex-row items-center gap-x-1 text-primary dial-small">
+              <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
                 <span className="text-secondary shrink-0">{t(AnalyticsTablesI18nKey.Name)}:</span>
                 <EllipsisTooltip text={name} />
               </div>

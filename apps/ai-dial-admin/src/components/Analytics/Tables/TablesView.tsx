@@ -283,7 +283,7 @@ const TablesView: FC<Props> = ({ initialTables }) => {
           description={
             <div className="flex flex-col gap-y-2">
               <span>{t(AnalyticsTablesI18nKey.DeleteConfirmDescription)}</span>
-              <div className="flex flex-row items-center gap-x-1 text-primary dial-small">
+              <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
                 <span className="text-secondary shrink-0">{t(AnalyticsTablesI18nKey.Name)}:</span>
                 <EllipsisTooltip text={deleteTarget} />
               </div>

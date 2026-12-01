@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { EntityFieldsI18nKey } from '@/src/constants/i18n';
+import { EntityFieldsI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
 import { Container } from '@/src/models/deployments/containers';
 import { CONTAINER_SOURCE_TYPE, CONTAINER_STATUS, CONTAINER_TYPE } from '@/src/types/deployments/containers';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -71,18 +71,20 @@ describe('ContainerCompute', () => {
 
   test('does not show error indicator when validation is valid', () => {
     renderCompute();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: EntityFieldsI18nKey.Compute })).toBeInTheDocument();
   });
 
   test('shows error indicator when a tracked field is invalid', () => {
     saveValidationMock.set({ isValid: false, errorFields: new Map([['cpuRequest', false]]) });
     renderCompute();
-    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: `${EntityFieldsI18nKey.Compute}, ${ErrorI18nKey.Error}` }),
+    ).toBeInTheDocument();
   });
 
   test('does not show error indicator for unrelated error keys', () => {
     saveValidationMock.set({ isValid: false, errorFields: new Map([['somethingElse', false]]) });
     renderCompute();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: EntityFieldsI18nKey.Compute })).toBeInTheDocument();
   });
 });

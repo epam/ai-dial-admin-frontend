@@ -32,7 +32,7 @@ const AddNewTool: FC<Props> = ({ toolName, error, onDelete, onChange }) => {
         <h2>{toolName}</h2>
         <RemoveButton label={t(ButtonsI18nKey.Delete)} onClick={onDelete} />
       </div>
-      <span className="text-primary dial-small block mb-4">{t(ToolsetI18nKey.CustomToolDescription)}</span>
+      <span className="text-primary dial-small-text block mb-4">{t(ToolsetI18nKey.CustomToolDescription)}</span>
       <Input
         containerClassName={STANDARD_CONTROL_WIDTH}
         id="customToolName"

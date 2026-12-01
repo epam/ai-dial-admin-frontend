@@ -129,7 +129,7 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
             icon={<IconArrowLeft {...BASE_BUTTON_ICON_PROPS} />}
             onClick={onBack}
           />
-          <span className="dial-small font-semibold">
+          <span className="dial-small-semi-text">
             {editState.originalId ? t(ExternalServiceI18nKey.EditService) : t(ExternalServiceI18nKey.AddService)}
           </span>
         </div>
@@ -196,7 +196,7 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
 
       <div className="flex flex-col gap-y-2 rounded border border-secondary p-4">
         {Object.keys(services).length === 0 && (
-          <p className="dial-small text-secondary">{t(ExternalServiceI18nKey.NoServices)}</p>
+          <p className="dial-small-text text-secondary">{t(ExternalServiceI18nKey.NoServices)}</p>
         )}
 
         <div className="flex flex-col gap-y-2">
@@ -218,8 +218,8 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
                 className="flex items-center gap-x-2 rounded bg-layer-sunken border border-tertiary px-4 py-2"
               >
                 <div className="flex-1 min-w-0">
-                  <div className="dial-small font-semibold truncate">{service.display_name || serviceId}</div>
-                  {service.display_name && <div className="dial-small text-secondary truncate">{serviceId}</div>}
+                  <div className="dial-small-semi-text truncate">{service.display_name || serviceId}</div>
+                  {service.display_name && <div className="dial-small-text text-secondary truncate">{serviceId}</div>}
                 </div>
 
                 <div className="flex items-center gap-x-1 shrink-0">
@@ -257,7 +257,9 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
                     />
                   )}
                   {isUnrecognisedAuthType(service) && (
-                    <span className="dial-small text-secondary">{t(ExternalServiceI18nKey.NoActionAvailable)}</span>
+                    <span className="dial-small-text text-secondary">
+                      {t(ExternalServiceI18nKey.NoActionAvailable)}
+                    </span>
                   )}
                   {isDeclarationManaged && !isReadOnlyAdmin && loadingServiceId !== serviceId && (
                     <>
