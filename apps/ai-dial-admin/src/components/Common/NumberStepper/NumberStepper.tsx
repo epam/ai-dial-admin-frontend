@@ -2,7 +2,9 @@
 
 import {
   ButtonAppearance,
+  CaptionText,
   DIAL_ICON_SIZE,
+  ErrorText,
   ElementSize,
   Label,
   NeutralIconButton,
@@ -79,15 +81,11 @@ const NumberStepper: FC<Props> = ({
           onClick={onIncrement}
         />
       </div>
-      {constraintMessage ? (
-        <p
-          id={constraintId}
-          role={error ? 'alert' : undefined}
-          className={error ? 'dial-tiny-text text-error' : 'dial-tiny-text text-secondary'}
-        >
-          {constraintMessage}
-        </p>
-      ) : null}
+      {error ? (
+        <ErrorText id={constraintId} role="alert" text={error} />
+      ) : (
+        <CaptionText id={constraintId} text={caption} />
+      )}
     </div>
   );
 };

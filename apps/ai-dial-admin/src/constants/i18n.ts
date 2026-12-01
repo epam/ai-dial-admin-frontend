@@ -2700,6 +2700,8 @@ export enum RunsI18nKey {
   GroupByTestCase = 'Runs.GroupByTestCase',
   ExpandTestCaseGroup = 'Runs.ExpandTestCaseGroup',
   CollapseTestCaseGroup = 'Runs.CollapseTestCaseGroup',
+  ExpandTurns = 'Runs.ExpandTurns',
+  CollapseTurns = 'Runs.CollapseTurns',
   RunCompareFilterDelta = 'Runs.RunCompareFilterDelta',
   RunCompareFilterField = 'Runs.RunCompareFilterField',
   RunCompareDiffLabel = 'Runs.RunCompareDiffLabel',

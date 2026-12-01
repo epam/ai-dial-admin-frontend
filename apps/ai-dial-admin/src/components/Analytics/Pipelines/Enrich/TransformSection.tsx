@@ -4,7 +4,7 @@ import { FC, useMemo } from 'react';
 
 import Link from 'next/link';
 
-import { ErrorText, Label, LiveRegionPoliteness, Textarea, Tooltip, Select } from '@epam/ai-dial-ui-kit';
+import { CaptionText, ErrorText, Label, LiveRegionPoliteness, Textarea, Tooltip, Select } from '@epam/ai-dial-ui-kit';
 import { IconInfoCircle } from '@tabler/icons-react';
 
 import EnrichmentRouteFields from '@/src/components/Analytics/Common/EnrichmentRouteFields';
@@ -57,6 +57,8 @@ const asJsonObject = (template?: string): object | null => {
 };
 
 const LABEL_ICON_SIZE = 14;
+const TEMPLATE_JSON_FORM_CAPTION_ID = 'transform-request-template-json-form';
+const TEMPLATE_PLACEHOLDERS_CAPTION_ID = 'transform-request-template-placeholders';
 
 const PLACEHOLDER_DESCRIPTION: Record<string, AnalyticsPipelinesI18nKey> = {
   members: AnalyticsPipelinesI18nKey.PlaceholderMembers,
@@ -257,10 +259,9 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
                 value={transform?.request_template ?? ''}
                 disabled={isDisabled}
                 caption={t(AnalyticsPipelinesI18nKey.TemplateNotJson)}
-                aria-describedby={classNames(
-                  TEMPLATE_JSON_FORM_CAPTION_ID,
-                  !isGroupGrain && TEMPLATE_PLACEHOLDERS_CAPTION_ID,
-                )}
+                aria-describedby={[TEMPLATE_JSON_FORM_CAPTION_ID, !isGroupGrain && TEMPLATE_PLACEHOLDERS_CAPTION_ID]
+                  .filter(Boolean)
+                  .join(' ')}
                 className="font-mono"
                 rows={8}
                 spellCheck={false}

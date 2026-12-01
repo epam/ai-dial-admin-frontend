@@ -2944,6 +2944,8 @@ export default {
     GroupByTestCase: 'Group by test case',
     ExpandTestCaseGroup: 'Expand test case group',
     CollapseTestCaseGroup: 'Collapse test case group',
+    ExpandTurns: 'Expand turns',
+    CollapseTurns: 'Collapse turns',
     RunCompareFilterDelta: 'Filter',
     RunCompareFilterField: 'Filter',
     RunCompareDiffLabel: 'Diff:',

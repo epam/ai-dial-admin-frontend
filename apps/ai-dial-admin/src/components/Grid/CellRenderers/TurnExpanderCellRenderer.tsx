@@ -3,6 +3,8 @@ import { MouseEvent } from 'react';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { ICellRendererParams } from 'ag-grid-community';
 
+import { RunsI18nKey } from '@/src/constants/i18n';
+import { useI18n } from '@/src/locales/client';
 import { GroupedGridRow } from '@/src/models/evaluation/test-case-grouping';
 import { GridRowType } from '@/src/types/grid-row-type';
 
@@ -11,6 +13,8 @@ interface Props extends ICellRendererParams<GroupedGridRow> {
 }
 
 const TurnExpanderCellRenderer = ({ data, onToggleExpand }: Props) => {
+  const t = useI18n();
+
   if (data?.rowType === GridRowType.TURN) {
     return (
       <div className="flex items-center justify-end h-full pr-1" style={{ paddingLeft: 24 }}>
@@ -28,18 +32,19 @@ const TurnExpanderCellRenderer = ({ data, onToggleExpand }: Props) => {
     };
 
     return (
-      <div
-        role="button"
-        aria-label={expanded ? 'Collapse turns' : 'Expand turns'}
-        className="flex items-center justify-center size-[18px] shrink-0 rounded cursor-pointer hover:bg-layer-sunken"
+      <button
+        type="button"
+        aria-label={t(expanded ? RunsI18nKey.CollapseTurns : RunsI18nKey.ExpandTurns)}
+        aria-expanded={expanded}
+        className="flex items-center justify-center size-[18px] shrink-0 rounded cursor-pointer hover:bg-layer-sunken focus-visible:bg-layer-sunken"
         onClick={onClick}
       >
         {expanded ? (
-          <IconChevronDown size={14} className="text-secondary" />
+          <IconChevronDown size={14} className="text-secondary" aria-hidden />
         ) : (
-          <IconChevronRight size={14} className="text-secondary" />
+          <IconChevronRight size={14} className="text-secondary" aria-hidden />
         )}
-      </div>
+      </button>
     );
   }
 
