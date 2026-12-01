@@ -9,6 +9,9 @@ vi.mock('@/src/app/api/api', () => ({
   applicationRunnersApi: { getApplicationSchemesList: vi.fn().mockResolvedValue([]) },
   applicationsApi: { getApplicationsList: vi.fn().mockResolvedValue([]) },
 }));
+vi.mock('@/src/server/config-entities/read-plugin-options', () => ({
+  readPluginOptions: vi.fn().mockResolvedValue({ options: [] }),
+}));
 vi.mock('@/src/app/[lang]/platform-app-runners/actions', () => ({ getAllRunners: vi.fn().mockResolvedValue([]) }));
 vi.mock('@/src/components/Assets/Entities/Apps/List', () => ({ __esModule: true, default: () => null }));
 
@@ -32,6 +35,7 @@ vi.mock('@/src/components/Assets/Platform/Applications/View', () => ({ __esModul
 import { applicationRunnersApi, applicationsApi } from '@/src/app/api/api';
 import ListPage from '@/src/app/[lang]/assets-applications/page';
 import DetailPage from '@/src/app/[lang]/assets-applications/[id]/page';
+import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
 
 describe('Assets > Applications :: admin API gating', () => {
   beforeEach(() => {
@@ -61,6 +65,13 @@ describe('Assets > Applications :: admin API gating', () => {
   });
 
   describe('detail page', () => {
+    test('does not read plugin options for a public application', async () => {
+      await DetailPage({
+        params: Promise.resolve({ id: 'my-app' }),
+        searchParams: Promise.resolve({ path: 'public/my-app' }),
+      });
+      expect(readPluginOptions).not.toHaveBeenCalled();
+    });
     const renderDetailPage = () =>
       DetailPage({
         params: Promise.resolve({ id: 'my-app' }),

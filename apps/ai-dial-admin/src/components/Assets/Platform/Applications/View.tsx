@@ -33,6 +33,7 @@ import { DialPlatformApplicationResource } from '@/src/models/dial/resource';
 import { DialRole } from '@/src/models/dial/role';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/src/utils/entities/update-entity';
@@ -52,6 +53,7 @@ interface Props {
   interceptors: DialInterceptor[];
   globalInterceptors?: string[];
   translators?: ResourceInfo[];
+  plugins?: PluginOptions;
   catalogSchemas?: CatalogSchemaOptions;
   /** i18n keys for non-fatal problems from the server-side option reads, resolved here. */
   optionWarnings?: EntitiesI18nKey[];
@@ -98,6 +100,7 @@ const PlatformApplicationView: FC<Props> = ({
   interceptors,
   globalInterceptors,
   translators,
+  plugins,
   catalogSchemas,
   optionWarnings,
   isConfigFileSource,
@@ -331,6 +334,8 @@ const PlatformApplicationView: FC<Props> = ({
             interceptors={interceptors}
             globalInterceptors={globalInterceptors}
             translators={translators}
+            plugins={plugins}
+            isPlatformApplication
             catalogSchemas={catalogSchemas}
             view={ApplicationRoute.AssetsApplications}
             selectedApplication={selectedApp}

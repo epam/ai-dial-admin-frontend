@@ -20,6 +20,7 @@ import { EntityFieldsI18nKey, InterfacesI18nKey } from '@/src/constants/i18n';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { DeploymentInterfaceType, InterfaceMode, TranslatorReference } from '@/src/models/dial/interfaces';
+import type { PluginTarget } from '@/src/models/dial/plugin-provider';
 import { FieldError } from '@/src/models/error';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
@@ -46,6 +47,7 @@ interface Props<V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue> {
   translators?: ResourceInfo[];
   isPluginEnabled?: boolean;
   plugins?: PluginOptions;
+  pluginTarget?: PluginTarget;
   // The entity-level base URL Core's passthroughBaseUrl falls back to when this row's base URL is
   // empty, making the row's own value optional. Absent on surfaces with no such field (entity
   // Models/Applications/Interceptors, platform Interceptors), where the row stays unconditionally
@@ -69,6 +71,7 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
   translators,
   isPluginEnabled,
   plugins,
+  pluginTarget,
   entityBaseUrl,
   isTranslatorDisabled,
   view,
@@ -231,7 +234,8 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
             onChange={onChangeBaseUrl}
             required={isRequired}
             isReadOnly={disabled}
-            plugins={plugins?.options}
+            pluginOptions={plugins}
+            pluginTarget={pluginTarget}
             optionsError={plugins?.error}
             containerClassName="w-full"
           />

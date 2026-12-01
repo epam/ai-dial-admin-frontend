@@ -13,6 +13,7 @@ import { useSaveValidationContext, ValidationActionType } from '@/src/context/Sa
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { DeploymentInterfaceType } from '@/src/models/dial/interfaces';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import { getControlClassName } from '@/src/utils/entities/view';
 
 interface TranslatorCreateEntity {
@@ -133,7 +134,8 @@ const TranslatorCreateProperties: FC<Props> = ({
           placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
           value={entity.baseUrl}
           isReadOnly={isReadOnlyAdmin}
-          plugins={plugins?.options}
+          pluginOptions={plugins}
+          pluginTarget={PluginTarget.Translator}
           optionsError={plugins?.error}
           onChange={(baseUrl) => onChangeEntity({ ...entity, baseUrl })}
         />

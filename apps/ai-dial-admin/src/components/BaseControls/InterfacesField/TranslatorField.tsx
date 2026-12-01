@@ -10,6 +10,7 @@ import { MODEL_INTERFACE_TYPES } from '@/src/constants/deployment-interfaces';
 import { EntityFieldsI18nKey, EntityPlaceholdersI18nKey, InterfacesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { DeploymentInterfaceType, TranslatorReference } from '@/src/models/dial/interfaces';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
 
@@ -81,7 +82,8 @@ const TranslatorField = ({
               containerClassName="w-full"
               isReadOnly={disabled}
               value={translator.baseUrl}
-              plugins={plugins?.options}
+              pluginOptions={plugins}
+              pluginTarget={PluginTarget.Translator}
               optionsError={plugins?.error}
               onChange={(baseUrl) => onChange({ ...translator, baseUrl: baseUrl ?? '' })}
             />

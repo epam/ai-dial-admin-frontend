@@ -136,4 +136,12 @@ describe('SchemaGrid :: field constraints', () => {
     expect(lastValidity()).toBe(true);
     expect(screen.queryByText(BasicI18nKey.FieldValueTooLong)).toBeNull();
   });
+
+  test('Does not block save for a blank property name in a read-only schema', () => {
+    render(
+      <SchemaGrid schema={{ type: 'object', properties: { '': { type: 'string' } } }} onChange={vi.fn()} isReadonly />,
+    );
+
+    expect(lastValidity()).toBe(true);
+  });
 });

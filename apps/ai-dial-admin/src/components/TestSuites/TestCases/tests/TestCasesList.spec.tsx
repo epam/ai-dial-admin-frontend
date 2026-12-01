@@ -28,6 +28,14 @@ const createPageData = (content: TestCase[]) => ({
   content: content as TestCaseModel[],
 });
 
+const createDeferredPage = () => {
+  let resolvePage!: (page: ReturnType<typeof createPageData>) => void;
+  const promise = new Promise<ReturnType<typeof createPageData>>((resolve) => {
+    resolvePage = resolve;
+  });
+  return { promise, resolvePage };
+};
+
 let capturedGridOptions: Record<string, unknown> | null = null;
 let capturedOnCellChange: ((data: Record<string, unknown>, field: string, value: unknown) => void) | null = null;
 let capturedRowData: Record<string, unknown>[] | null = null;
@@ -538,20 +546,31 @@ describe('TestCasesList — multi-turn grouping', () => {
       data: { persona: { name: 'Ada' } },
       multiTurnData: [{ value: 'a' }, { value: 'b' }, { value: 'c' }],
     };
-    vi.mocked(actions.getTestCases).mockResolvedValue(
-      createPageData([
-        sourceCase,
-        {
-          id: 'existing-copy',
-          testCaseName: `${sourceCase.testCaseName} ${BasicI18nKey.DuplicateCopyPostfix}`,
-          createdAt: 0,
-        },
-      ]),
-    );
-    vi.mocked(actions.createTestCase).mockResolvedValue({ success: true });
+    const page = createPageData([
+      sourceCase,
+      {
+        id: 'existing-copy',
+        testCaseName: `${sourceCase.testCaseName} ${BasicI18nKey.DuplicateCopyPostfix}`,
+        createdAt: 0,
+      },
+    ]);
+    const initialPage = createDeferredPage();
+    vi.mocked(actions.getTestCases).mockReset().mockReturnValueOnce(initialPage.promise).mockResolvedValue(page);
+    vi.mocked(actions.createTestCase).mockReset().mockResolvedValue({ success: true });
 
     render(<TestCasesList selectedTestSuite={suite} onChange={mockOnChange} dataset={perTurnSchemaDataset} />);
-    await vi.waitFor(() => expect(capturedRowData).toHaveLength(2));
+    expect(actions.getTestCases).toHaveBeenCalledOnce();
+    await act(async () => {
+      initialPage.resolvePage(page);
+      await initialPage.promise;
+    });
+    expect(capturedRowData).toHaveLength(2);
+    expect(capturedRowData).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ testCaseName: sourceCase.testCaseName }),
+        expect.objectContaining({ testCaseName: `${sourceCase.testCaseName} ${BasicI18nKey.DuplicateCopyPostfix}` }),
+      ]),
+    );
 
     expect(capturedDuplicateOperation?.id).toBe('ActionMenuOperation.Duplicate');
     await act(async () => {
@@ -570,6 +589,58 @@ describe('TestCasesList — multi-turn grouping', () => {
       });
       expect(actions.getTestCases).toHaveBeenCalledTimes(2);
     });
+  });
+
+  test('uses refreshed names when a retained duplicate operation is invoked', async () => {
+    const initialPage = createDeferredPage();
+    const refreshedPage = createDeferredPage();
+    const sourcePage = createPageData([multiTurnCase]);
+    const updatedPage = createPageData([
+      multiTurnCase,
+      { id: 'existing-copy', testCaseName: `${multiTurnCase.testCaseName} ${BasicI18nKey.DuplicateCopyPostfix}` },
+    ]);
+    vi.mocked(actions.getTestCases)
+      .mockReset()
+      .mockReturnValueOnce(initialPage.promise)
+      .mockReturnValueOnce(refreshedPage.promise)
+      .mockResolvedValue(updatedPage);
+    vi.mocked(actions.createTestCase).mockReset().mockResolvedValue({ success: true });
+    const actionsRef = createRef<TestCasesActions | null>();
+
+    render(
+      <TestCasesList
+        selectedTestSuite={suite}
+        onChange={mockOnChange}
+        dataset={perTurnSchemaDataset}
+        testCasesActionsRef={actionsRef}
+      />,
+    );
+    await act(async () => {
+      initialPage.resolvePage(sourcePage);
+      await initialPage.promise;
+    });
+    expect(capturedRowData).toHaveLength(1);
+    const retainedOperation = capturedDuplicateOperation;
+    expect(retainedOperation).toBeDefined();
+
+    await act(async () => {
+      actionsRef.current?.clearDirtyAndRefresh();
+      refreshedPage.resolvePage(updatedPage);
+      await refreshedPage.promise;
+    });
+    expect(capturedRowData).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ testCaseName: multiTurnCase.testCaseName }),
+        expect.objectContaining({ testCaseName: `${multiTurnCase.testCaseName} ${BasicI18nKey.DuplicateCopyPostfix}` }),
+      ]),
+    );
+    await act(async () => {
+      retainedOperation?.onClick(capturedRowData![0] as GroupedGridRow);
+    });
+    expect(actions.createTestCase).toHaveBeenCalledWith(
+      'ds-1',
+      expect.objectContaining({ testCaseName: `${multiTurnCase.testCaseName} ${BasicI18nKey.DuplicateCopyPostfix} 2` }),
+    );
   });
 
   test('does not add a duplicate action when the dataset is read-only', async () => {

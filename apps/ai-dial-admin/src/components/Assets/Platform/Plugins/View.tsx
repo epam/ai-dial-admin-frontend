@@ -4,9 +4,12 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removePlugin, updatePlugin } from '@/src/app/[lang]/platform-plugins/actions';
+import { usePluginProviders } from '@/src/components/Assets/Platform/Plugins/use-plugin-providers';
+import { usePluginSettings } from '@/src/components/Assets/Platform/Plugins/use-plugin-settings';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
+import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { usePluginsFolder } from '@/src/context/assets/PluginsFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -18,7 +21,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -26,6 +28,9 @@ interface Props {
   originalPlugin: DialPluginResource;
   isConfigFileSource?: boolean;
 }
+
+const isSettingsObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }) => {
   const t = useI18n();
@@ -35,6 +40,7 @@ const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }
   const { showNotification } = useNotification();
   const { setEntityReadOnly } = useAppContext();
   const getReqRef = useRef(useProtectedRequest());
+  const providerState = usePluginProviders();
 
   useEffect(() => {
     setEntityReadOnly(!!isConfigFileSource);
@@ -46,14 +52,21 @@ const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }
   const [isChanged, setIsChanged] = useState(false);
   const [isEditorEnabled, setIsEditorEnabled] = useState(false);
   const [discardKey, setDiscardKey] = useState(0);
+  const onChangeSettings = useCallback((settings: Record<string, unknown>) => {
+    setSelectedPlugin((current) => ({ ...current, settings }));
+  }, []);
+  const settingsDraft = usePluginSettings(selectedPlugin.settings, onChangeSettings);
+  const { reset: resetSettings } = settingsDraft;
 
   const jsonConfiguration = useMemo<JsonConfiguration>(
     () => ({
       isEditorEnabled,
-      onToggleEditor: () => setIsEditorEnabled((prev) => !prev),
+      onToggleEditor: () => {
+        if (settingsDraft.isValid) setIsEditorEnabled((prev) => !prev);
+      },
       onHideFormatSelector: () => !!isConfigFileSource,
     }),
-    [isEditorEnabled, isConfigFileSource],
+    [isEditorEnabled, isConfigFileSource, settingsDraft.isValid],
   );
 
   useEffect(() => {
@@ -62,35 +75,49 @@ const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }
 
   useEffect(() => {
     if (Object.keys(selectedPlugin).length && originalPlugin) {
-      setIsChanged(!isEqualSkippingUndefined(originalPlugin, selectedPlugin));
+      setIsChanged(settingsDraft.hasInvalidDraft || !isEqualSkippingUndefined(originalPlugin, selectedPlugin));
     }
-  }, [selectedPlugin, originalPlugin]);
+  }, [selectedPlugin, originalPlugin, settingsDraft.hasInvalidDraft]);
 
   const onDiscard = useCallback(() => {
     setSelectedPlugin(structuredClone(originalPlugin));
+    resetSettings(originalPlugin.settings);
     setDiscardKey((prev) => prev + 1);
-  }, [originalPlugin]);
+  }, [originalPlugin, resetSettings]);
 
-  const onSave = useCallback(() => {
-    getReqRef.current(updatePlugin, selectedPlugin, etag).then((res) => {
-      if (res.success) {
-        showNotification(
-          getSuccessNotification(
-            getUpdateNotificationTitle(ApplicationRoute.PlatformPlugins, t),
-            getUpdateNotificationDescription(
-              ApplicationRoute.PlatformPlugins,
-              selectedPlugin.name ?? selectedPlugin._metadata?.name,
-              t,
-            ),
+  const onSave = useCallback(async () => {
+    if (
+      !settingsDraft.isValid ||
+      typeof selectedPlugin.pluginId !== 'string' ||
+      !selectedPlugin.pluginId.trim() ||
+      (selectedPlugin.settings !== undefined && !isSettingsObject(selectedPlugin.settings))
+    )
+      return;
+    const res = await getReqRef.current(updatePlugin, selectedPlugin, etag);
+    if (res.success) {
+      showNotification(
+        getSuccessNotification(
+          getUpdateNotificationTitle(ApplicationRoute.PlatformPlugins, t),
+          getUpdateNotificationDescription(
+            ApplicationRoute.PlatformPlugins,
+            selectedPlugin.name ?? selectedPlugin._metadata?.name,
+            t,
           ),
-        );
-        fetchFiles(selectedPlugin._metadata?.folderId ?? '');
-        router.refresh();
-      } else {
-        showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
-      }
-    });
-  }, [selectedPlugin, etag, showNotification, t, router, fetchFiles]);
+        ),
+      );
+      fetchFiles(selectedPlugin._metadata?.folderId ?? '');
+      router.refresh();
+    } else {
+      showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
+    }
+  }, [selectedPlugin, etag, showNotification, t, router, fetchFiles, settingsDraft.isValid]);
+
+  const onChangeActiveTab = useCallback(
+    (tab: EntityViewTab) => {
+      if (settingsDraft.isValid) setActiveTab(tab);
+    },
+    [settingsDraft.isValid],
+  );
 
   return (
     <div className={ENTITY_VIEW_CLASS_NAME}>
@@ -104,7 +131,7 @@ const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }
         tabs={tabs}
         jsonConfiguration={jsonConfiguration}
         activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
+        onChangeActiveTab={onChangeActiveTab}
         onRemove={removePlugin}
         getAssetContext={usePluginsFolder}
       />
@@ -118,7 +145,14 @@ const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }
             setIsChanged={setIsChanged}
           />
         ) : (
-          <TabsContent activeTab={activeTab} selectedPlugin={selectedPlugin} onChange={setSelectedPlugin} />
+          <TabsContent
+            activeTab={activeTab}
+            selectedPlugin={selectedPlugin}
+            providerState={providerState}
+            settingsDraft={settingsDraft}
+            isReadOnly={isConfigFileSource}
+            onChange={setSelectedPlugin}
+          />
         )}
       </div>
     </div>
