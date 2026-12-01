@@ -11,6 +11,9 @@ import {
   toolsetOpsApi,
 } from '@/src/app/api/api';
 import { ROOT_FOLDER, TEMP_FOLDER } from '@/src/constants/file';
+import { EntitiesI18nKey } from '@/src/constants/i18n';
+import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
+import { isFullAdminCaller } from '@/src/server/user-access';
 import {
   DialApplicationResource,
   DialExternalServiceAuthSettings,
@@ -62,6 +65,18 @@ function validateApp(app: DialApplicationResource) {
     editorUrl: app.editor_url,
     maxInputAttachments: app.max_input_attachments != null ? Number(app.max_input_attachments) : undefined,
   }) as Record<string, string | undefined>;
+}
+
+export async function getApplicationPluginOptions() {
+  try {
+    if (!(await isFullAdminCaller())) {
+      return { options: [], error: EntitiesI18nKey.OptionListUnavailable };
+    }
+    const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+    return await readPluginOptions(token);
+  } catch {
+    return { options: [], error: EntitiesI18nKey.OptionListUnavailable };
+  }
 }
 
 export async function getApps(path: string) {

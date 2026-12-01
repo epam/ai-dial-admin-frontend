@@ -9,6 +9,7 @@ import { CreateAssetActionMap, PlatformCreateAssetActionMap } from '@/src/compon
 import { CreateAssetRoute } from '@/src/components/Assets/BaseAssetList/types';
 import CreateAliasModal from '@/src/components/Assets/Entities/Aliases/CreateAliasModal';
 import CreateKeyModal from '@/src/components/Assets/Platform/Keys/CreateKeyModal';
+import CreatePluginModal from '@/src/components/Assets/Platform/Plugins/CreatePluginModal';
 import CreatePolicyModal from '@/src/components/Assets/Platform/PolicySubjects/CreatePolicyModal';
 import { DialApplicationScheme } from '@/src/models/dial/application';
 import { AssetSource } from '@/src/models/dial/asset-source';
@@ -66,6 +67,8 @@ const CreatePlatformEntity: FC<Props> = ({
   switch (view) {
     case ApplicationRoute.PlatformKeys:
       return <CreateKeyModal isOpen={isOpen} names={names} onClose={onClose} />;
+    case ApplicationRoute.PlatformPlugins:
+      return <CreatePluginModal isOpen={isOpen} names={names} onClose={onClose} onCreate={createEntity} />;
     case ApplicationRoute.PlatformPolicies:
     case ApplicationRoute.PlatformPolicyAssignments:
       return <CreatePolicyModal route={view} isOpen={isOpen} names={names} onClose={onClose} onCreate={createEntity} />;
@@ -89,6 +92,7 @@ const CreatePlatformEntity: FC<Props> = ({
           names={names}
           runners={runners}
           translators={translators}
+          plugins={plugins}
           initialValues={seed as Partial<DialApplicationResource>}
           topSlot={topSlot}
           onClose={onClose}

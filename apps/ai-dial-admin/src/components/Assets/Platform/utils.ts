@@ -16,7 +16,7 @@ export const getInitialPlatformEntity = <T extends BaseEntity>(
     case ApplicationRoute.PlatformTranslators:
       return { name: '', ...initialValues } as unknown as T;
     case ApplicationRoute.PlatformPlugins:
-      return { name: '', type: '', settings: {}, ...initialValues } as unknown as T;
+      return { name: '', pluginId: '', settings: {}, ...initialValues } as unknown as T;
     case ApplicationRoute.AssetsApplications:
     case ApplicationRoute.AssetsToolsets:
       return { name: '', description: '', user_roles: [], ...initialValues } as unknown as T;

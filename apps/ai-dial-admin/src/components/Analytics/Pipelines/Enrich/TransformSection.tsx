@@ -212,7 +212,7 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
           )}
 
           <section aria-label={t(AnalyticsPipelinesI18nKey.SectionParams)} className="flex flex-col gap-2">
-            <h2 className="text-primary dial-small">{t(AnalyticsPipelinesI18nKey.SectionParams)}</h2>
+            <h2 className="text-primary dial-small-text">{t(AnalyticsPipelinesI18nKey.SectionParams)}</h2>
             <span className="text-secondary dial-tiny-text">{t(AnalyticsPipelinesI18nKey.ParamsHint)}</span>
             <TransformParamsEditor
               params={transform?.params ?? {}}

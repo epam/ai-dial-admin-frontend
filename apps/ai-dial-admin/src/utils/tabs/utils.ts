@@ -9,6 +9,7 @@ import { ApplicationRoute } from '@/src/types/routes';
 
 export enum EntityViewTab {
   Properties = 'Properties',
+  Settings = 'Settings',
   Skill = 'Skill',
   Features = 'Features',
   Parameters = 'Parameters',
@@ -580,6 +581,9 @@ export const getTabsForAsset = (
       catalogTab(t),
       rolesTab(t, rolesWarning),
     ];
+  }
+  if (view === ApplicationRoute.PlatformPlugins) {
+    return [propertiesTab(t), { id: EntityViewTab.Settings, label: t(TabsI18nKey.Settings) }];
   }
   if (view === ApplicationRoute.PlatformAppRunners) {
     return [propertiesTab(t), featuresTab(t), parametersTab(t), appRouteTab(t), interceptorsTab(t)];

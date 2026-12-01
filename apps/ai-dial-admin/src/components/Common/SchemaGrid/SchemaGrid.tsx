@@ -278,7 +278,7 @@ const SchemaGrid: FC<SchemaGridProps> = ({
     () => (isReadonlyGrid ? [] : getFieldConstraintViolations(fields, resolvedInputProps, metaColumns)),
     [isReadonlyGrid, fields, resolvedInputProps, metaColumns],
   );
-  const isValid = !hasNameErrors && !constraintViolations.length;
+  const isValid = isReadonlyGrid || (!hasNameErrors && !constraintViolations.length);
 
   useEffect(() => {
     dispatch({ type: ValidationActionType.SetField, field: validationField, isValid });

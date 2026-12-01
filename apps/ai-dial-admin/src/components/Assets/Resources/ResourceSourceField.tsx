@@ -9,8 +9,10 @@ import { SOURCE_TYPE } from '@/src/components/SourceField/types';
 import { ASSET_APPLICATION_INTERFACE_TYPES } from '@/src/constants/deployment-interfaces';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { DialApplication, DialApplicationScheme } from '@/src/models/dial/application';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import { DialApplicationResource } from '@/src/models/dial/resource';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { ApplicationRoute } from '@/src/types/routes';
 import { CODE_APP_SOURCE_TYPE } from '@/src/utils/entities/application-source';
 
@@ -29,6 +31,8 @@ interface Props {
   initialSource?: string;
   onSourceChange?: (source: string) => void;
   translators?: ResourceInfo[];
+  plugins?: PluginOptions;
+  isPluginEnabled?: boolean;
 }
 
 /**
@@ -67,6 +71,8 @@ const ResourceSourceField: FC<Props> = ({
   initialSource,
   onSourceChange,
   translators,
+  plugins,
+  isPluginEnabled,
 }) => {
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const isReadonly = disabled || isReadOnlyAdmin;
@@ -138,6 +144,9 @@ const ResourceSourceField: FC<Props> = ({
           onChangeInterfaces={(interfaces) => onChange({ ...entity, interfaces })}
           allowedTypes={ASSET_APPLICATION_INTERFACE_TYPES}
           translators={translators}
+          plugins={plugins}
+          pluginTarget={PluginTarget.Application}
+          isPluginEnabled={isPluginEnabled}
           entityBaseUrl={entity.base_url}
           view={view}
           isAsset

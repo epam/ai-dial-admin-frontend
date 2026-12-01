@@ -78,7 +78,7 @@ const PreviewEmptyState: FC<Props> = ({ kind, preview, pipeline, onOpenSection }
 
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
-      <h3 className="dial-h3">{t(copy.title)}</h3>
+      <h3 className="dial-h3-text">{t(copy.title)}</h3>
       <p className="max-w-[440px] text-secondary dial-small-text">{t(copy.body, copy.args)}</p>
       {isFilterProblem && (
         <Button

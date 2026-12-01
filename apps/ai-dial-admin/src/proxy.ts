@@ -19,7 +19,7 @@ export const config = {
   ],
 };
 
-async function middlewareFn(req: NextRequest) {
+async function proxyFn(req: NextRequest) {
   const i18nResponse = I18nMiddleware(req);
 
   if (i18nResponse.headers.has('location')) {
@@ -48,8 +48,8 @@ async function middlewareFn(req: NextRequest) {
   return response;
 }
 
-const authMiddleware = withAuth(middlewareFn, { cookies });
+const authProxy = withAuth(proxyFn, { cookies });
 
-const middleware = !getIsEnableAuthToggle() ? middlewareFn : authMiddleware;
+const proxy = !getIsEnableAuthToggle() ? proxyFn : authProxy;
 
-export default middleware;
+export default proxy;

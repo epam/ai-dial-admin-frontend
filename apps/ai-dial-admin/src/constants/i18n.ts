@@ -192,6 +192,7 @@ export enum BasicI18nKey {
   URL = 'Basic.URL',
   Plugin = 'Basic.Plugin',
   SelectPlugin = 'Basic.SelectPlugin',
+  PluginCompatibilityUnknown = 'Basic.PluginCompatibilityUnknown',
   Request = 'Basic.Request',
   Response = 'Basic.Response',
   Server = 'Basic.Server',
@@ -771,6 +772,7 @@ export enum TopicsI18nKey {
 
 export enum TabsI18nKey {
   Properties = 'Tabs.Properties',
+  Settings = 'Tabs.Settings',
   Skill = 'Tabs.Skill',
   Features = 'Tabs.Features',
   Roles = 'Tabs.Roles',
@@ -4952,6 +4954,19 @@ export enum AliasI18nKey {
 }
 
 export enum PluginI18nKey {
+  PluginId = 'Plugin.PluginId',
+  SelectProvider = 'Plugin.SelectProvider',
+  ProviderRequired = 'Plugin.ProviderRequired',
+  NoProviders = 'Plugin.NoProviders',
+  ProviderLoadFailed = 'Plugin.ProviderLoadFailed',
+  ProviderUnavailable = 'Plugin.ProviderUnavailable',
+  Description = 'Plugin.Description',
+  Targets = 'Plugin.Targets',
+  NoMetadata = 'Plugin.NoMetadata',
+  JSONEditor = 'Plugin.JSONEditor',
+  NoSchema = 'Plugin.NoSchema',
+  UnsupportedSchema = 'Plugin.UnsupportedSchema',
+  InvalidSettings = 'Plugin.InvalidSettings',
   Type = 'Plugin.Type',
   TypePlaceholder = 'Plugin.TypePlaceholder',
   TypeRequired = 'Plugin.TypeRequired',

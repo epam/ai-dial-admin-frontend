@@ -231,34 +231,34 @@ const DeleteConfirmationModal = <T extends Artefact>({
       isLoading={isRemoving}
     >
       <div className="flex flex-col gap-y-4 px-6 py-2 size-full">
-        <span className="text-secondary dial-small">{getConfirmation(view, t)}</span>
+        <span className="text-secondary dial-small-text">{getConfirmation(view, t)}</span>
         <div className="flex flex-col gap-y-2 bg-control-neutral-hover-muted rounded px-4 py-3">
           {name && (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.name)}:</span>
               <EllipsisTooltip text={name} />
             </div>
           )}
           {id && (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.id)}:</span>
               <EllipsisTooltip text={id} />
             </div>
           )}
           {displayName && (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.displayName)}:</span>
               <EllipsisTooltip text={displayName} />
             </div>
           )}
           {isIndependentAsset && selectedVersion && (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.version)}:</span>
               <EllipsisTooltip text={selectedVersion} />
             </div>
           )}
           {versionOptions && versionOptions.length > 0 ? (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.displayVersion)}:</span>
               <Select
                 size={ElementSize.Small}
@@ -269,7 +269,7 @@ const DeleteConfirmationModal = <T extends Artefact>({
             </div>
           ) : (
             entity.displayVersion && (
-              <div className="text-primary dial-small">
+              <div className="text-primary dial-small-text">
                 <span className="text-secondary">{t(EntityFieldsI18nKey.displayVersion)}:</span> {entity.displayVersion}
               </div>
             )
