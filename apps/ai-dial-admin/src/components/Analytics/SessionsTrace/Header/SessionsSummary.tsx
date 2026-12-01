@@ -42,7 +42,7 @@ const SummaryPill: FC<PillProps> = ({ value, label, valueClassName, hint, scope 
       {...(hint ? { 'aria-describedby': hintId } : {})}
     >
       <span id={figureId} className="flex flex-col gap-0.5">
-        <span className={classNames('dial-base-semi-text', valueClassName ?? 'text-primary')}>{value}</span>
+        <span className={classNames('dial-body-semi-text', valueClassName ?? 'text-primary')}>{value}</span>
         {/* The period sits on the label's row: stacked, it read as a second fact rather than the scope. */}
         <span className="flex items-center gap-1 dial-tiny-text text-secondary">
           {label}

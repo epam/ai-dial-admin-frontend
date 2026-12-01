@@ -46,7 +46,7 @@ const OverallScoreCard: FC<Props> = ({ selectedTestSuite, metrics, testCaseSchem
         aria-label={t(TestSuitesI18nKey.OverallScore)}
       >
         <div className="flex flex-row items-start justify-between gap-2">
-          <h2 className="dial-h3 text-primary">{t(TestSuitesI18nKey.OverallScore)}</h2>
+          <h2 className="dial-h3-text text-primary">{t(TestSuitesI18nKey.OverallScore)}</h2>
           <GhostButton
             label={t(ButtonsI18nKey.Edit)}
             iconBefore={<IconEdit stroke={2} size={20} />}

@@ -72,7 +72,7 @@ const BackfillRangeField: FC<Props> = ({ value, onChange, today, issue, isDisabl
         />
       </div>
       <p
-        className={isInvalid ? 'text-error dial-tiny' : 'text-secondary dial-tiny'}
+        className={isInvalid ? 'text-error dial-tiny-text' : 'text-secondary dial-tiny-text'}
         role={isInvalid ? 'alert' : undefined}
       >
         {message != null && t(message, { days: maxDays ?? '' })}

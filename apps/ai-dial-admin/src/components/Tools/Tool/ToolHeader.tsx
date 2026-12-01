@@ -1,6 +1,6 @@
 import { FC, ReactNode, useMemo } from 'react';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
+import { DIAL_KIT_ICON_STROKE, OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconPlayerPlay } from '@tabler/icons-react';
 import classNames from 'classnames';
 
@@ -64,7 +64,7 @@ const ToolHeader: FC<Props> = ({
           className={classNames(
             isCollapsed && 'invisible group-hover/accordion:visible group-focus-within/accordion:visible',
           )}
-          iconBefore={<IconPlayerPlay size={20} aria-hidden />}
+          iconBefore={<IconPlayerPlay size={20} stroke={DIAL_KIT_ICON_STROKE} aria-hidden />}
           onClick={openTryOutSidebar}
           label={t(ButtonsI18nKey.TryOut)}
         />

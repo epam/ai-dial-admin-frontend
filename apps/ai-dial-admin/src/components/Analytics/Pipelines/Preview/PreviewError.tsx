@@ -120,7 +120,7 @@ const PreviewError: FC<Props> = ({
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
         <IconLock size={ICON_SIZE} className="text-secondary" aria-hidden />
-        <h3 className="dial-h3">{t(PipelinePreviewI18nKey.NoAccessTitle)}</h3>
+        <h3 className="dial-h3-text">{t(PipelinePreviewI18nKey.NoAccessTitle)}</h3>
         <p className="max-w-[440px] text-secondary dial-small-text">{t(PipelinePreviewI18nKey.NoAccessBody)}</p>
         <PreviewServerMessage message={failure.message} />
       </div>
@@ -131,7 +131,7 @@ const PreviewError: FC<Props> = ({
     return (
       <div role="alert" className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-8 text-center">
         <IconDatabaseOff size={ICON_SIZE} className="text-error" aria-hidden />
-        <h3 className="dial-h3">{t(PipelinePreviewI18nKey.ErrStorageTitle)}</h3>
+        <h3 className="dial-h3-text">{t(PipelinePreviewI18nKey.ErrStorageTitle)}</h3>
         <p className="max-w-[440px] text-secondary dial-small-text">{t(PipelinePreviewI18nKey.ErrStorageBody)}</p>
         <Button {...outlined} label={t(PipelinePreviewI18nKey.TryAgain)} onClick={onRetry} />
       </div>

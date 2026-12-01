@@ -61,7 +61,7 @@ const PipelineBackfillRunsList: FC<Props> = ({ runs, isGroupTrigger, selectedRun
       </ul>
 
       {runs.length >= PIPELINE_BACKFILL_LIST_LIMIT && (
-        <p className="m-0 text-secondary dial-tiny">{t(BackfillI18nKey.RunsLatestOnly)}</p>
+        <p className="m-0 text-secondary dial-tiny-text">{t(BackfillI18nKey.RunsLatestOnly)}</p>
       )}
     </BackfillSection>
   );
