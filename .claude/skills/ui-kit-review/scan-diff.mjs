@@ -15,6 +15,17 @@ import { existsSync, readFileSync } from 'node:fs';
 const KIT_CSS = 'node_modules/@epam/ai-dial-ui-kit/dist/index.css';
 const KIT_MANIFEST =
   'node_modules/@epam/ai-dial-ui-kit/dist/components-manifest.json';
+const APP_THEME_CSS = 'apps/ai-dial-admin/src/scss/app-theme.css';
+
+/* Palette-named utilities the app theme maps to a theme variable (`--background-color-yellow-400` → `bg-yellow-400`). */
+const THEME_UTILITY_PREFIX = { background: 'bg', text: 'text', border: 'border', divide: 'divide', outline: 'outline' };
+const THEMED_PALETTE = new Set(
+  existsSync(APP_THEME_CSS)
+    ? [...readFileSync(APP_THEME_CSS, 'utf8').matchAll(/--(background|text|border|divide|outline)-color-([a-z]+-\d{2,3})\s*:/g)].map(
+        ([, kind, name]) => `${THEME_UTILITY_PREFIX[kind]}-${name}`,
+      )
+    : [],
+);
 
 /* Legacy `Dial*` names that are not superseded components: data types, enums
    and the 1.0 components that still have no 2.0 replacement. */
@@ -143,6 +154,39 @@ const SIGNALS = [
     re: /rounded-xl[^'"`]*bg-layer-sunken[^'"`]*p-3|Icon(AlertTriangle|AlertCircle|InfoCircle)Filled/,
     hint: 'section-message look-alike — Notification / *MessageNotification',
   },
+  {
+    id: 'hand-rolled-badge',
+    scope: SOURCE,
+    /* A small tinted or rimmed pill on a `span`: the AND/OR, status and value chips that kept slipping in. */
+    re: /<span\b[^>]*className=["'`][^"'`]*\b(?:rounded(?:-\w+)?\b[^"'`]*\b(?:bg-(?:control-accent-alpha|success|error|warning|info)|border-(?:accent|success|error|warning))\b|(?:bg-(?:control-accent-alpha|success|error|warning|info)|border-(?:accent|success|error|warning))\b[^"'`]*\brounded(?:-\w+)?\b)/,
+    hint: 'tinted/rimmed label pill — Badge (static: BadgeVariant.Filled + BadgeColor, or Outlined) or Tag (selectable/removable)',
+  },
+  {
+    id: 'stock-palette-color',
+    scope: SOURCE,
+    re: /\b(text|bg|border|fill|stroke|ring|outline|divide|from|to|via)-((?:gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})\b/,
+    hint: 'stock Tailwind colour — a theme token (`a11y.md` § Contrast); stock colours ignore the theme and break AA',
+    /* `app-theme.css` themes a few palette-named utilities (`bg-yellow-400` → `--bg-yellow-400`); those are tokens.
+       Its own `--…-color-…` declarations are skipped too. */
+    skip: (line, match) => /^\s*--/.test(line) || THEMED_PALETTE.has(`${match[1]}-${match[2]}`),
+  },
+  {
+    id: 'svg-background-image',
+    scope: SOURCE,
+    re: /background(?:-image)?\s*:[^;]*url\([^)]*\.svg/,
+    hint: 'an SVG loaded as a background cannot read theme variables — if the glyph is theme-coloured, use `mask-image` with a token `background-color`',
+  },
+];
+
+/* `.svg` assets under `public/`: an illustration drawn in one theme's colours. Brand and entity-type gradients
+   are fixed on purpose; a surface or stroke colour is not. */
+const SVG_SIGNALS = [
+  {
+    id: 'svg-theme-hex',
+    /* `fill`/`stroke` only: gradient stops are the entity-type and brand colours, fixed on purpose. */
+    re: /\b(?:fill|stroke)=["']#(?!(?:fff|ffffff|fcfcfc|000|000000)["'])[0-9a-fA-F]{3,6}["']/i,
+    hint: 'hardcoded colour in an SVG — a theme surface/stroke/text colour goes in `style="fill: var(--token, #fallback)"` (see 403.svg); a fixed brand or entity-type colour may stay',
+  },
 ];
 
 /* Typography must come from the kit's `dial-*-text` scale only. A value read
@@ -244,8 +288,10 @@ const readDiff = ({ base, pr, all }) => {
 /* Test scaffolding (`test-setup.tsx`, `test-mocks/`) sits beside `src/`, so it
    is never scanned. */
 const isReviewedFile = (path) =>
-  /^apps\/[^/]+\/src\/.*\.(tsx?|s?css)$/.test(path) &&
+  (/^apps\/[^/]+\/src\/.*\.(tsx?|s?css)$/.test(path) || isSvgAsset(path)) &&
   !/\/(dist|out-tsc|\.next)\//.test(path);
+
+const isSvgAsset = (path) => /^apps\/[^/]+\/public\/.*\.svg$/.test(path);
 
 const isSpecFile = (path) =>
   /\/tests?\/|\.spec\.|\.stories\.|\/mocks\//.test(path);
@@ -302,6 +348,13 @@ const scan = (diff, typography, kitNames) => {
     if (isCommentLine(text)) continue;
     const isSpec = isSpecFile(path);
     const entry = `${path}:${line}  ${text.trim().slice(0, 140)}`;
+
+    if (isSvgAsset(path)) {
+      for (const signal of SVG_SIGNALS) {
+        if (signal.re.test(text)) add(signal.id, signal.hint, entry);
+      }
+      continue;
+    }
 
     for (const signal of SIGNALS) {
       if ((signal.scope === SPEC) !== isSpec) continue;
