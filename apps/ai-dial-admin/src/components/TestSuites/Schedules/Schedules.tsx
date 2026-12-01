@@ -90,10 +90,10 @@ const Schedules: FC<Props> = ({ selectedTestSuite }) => {
   return (
     <>
       <div className="size-full flex flex-col gap-6">
-        <div className="flex flex-row justify-between items-center">
-          <h1 className="mb-4">
+        <div className="flex flex-row justify-between items-center gap-4">
+          <span className="dial-small text-secondary">
             {t(SchedulesI18nKey.Schedules)}: {schedules.length}
-          </h1>
+          </span>
           <PrimaryButton
             label={t(SchedulesI18nKey.CreateSchedule)}
             iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />}

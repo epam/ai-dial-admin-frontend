@@ -51,7 +51,7 @@ export const getScheduleHistoryColumns = (t: (key: string) => string): ColDef[] 
     headerName: t(SchedulesI18nKey.ColumnFireStatus),
     valueGetter: ({ data }: ValueGetterParams<ScheduleRun>) => {
       const key = data ? FIRE_STATUS_KEYS[data.status] : undefined;
-      return key ? t(key) : data?.status;
+      return key ? t(key) : '';
     },
   },
   {

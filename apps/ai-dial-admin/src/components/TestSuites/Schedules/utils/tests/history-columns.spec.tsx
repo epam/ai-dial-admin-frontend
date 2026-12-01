@@ -45,8 +45,8 @@ describe('getScheduleHistoryColumns', () => {
     expect(getStatus(fire({ status: ScheduleRunStatus.InProgress }))).toBe(SchedulesI18nKey.FireStatusInProgress);
   });
 
-  test('falls back to the raw status for an unknown value and to undefined without data', () => {
-    expect(getStatus(fire({ status: 'weird' as ScheduleRunStatus }))).toBe('weird');
-    expect(getStatus(undefined)).toBeUndefined();
+  test('renders an empty status for an unknown value or without data, never the raw backend key', () => {
+    expect(getStatus(fire({ status: 'weird' as ScheduleRunStatus }))).toBe('');
+    expect(getStatus(undefined)).toBe('');
   });
 });
