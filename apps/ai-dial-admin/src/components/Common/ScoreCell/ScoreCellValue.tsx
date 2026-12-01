@@ -23,7 +23,7 @@ const ScoreCellValue: FC<Props> = ({ value, mode = ScoreColorMode.Absolute }) =>
   return (
     <div
       className={classNames(
-        'flex flex-1 items-start justify-end self-stretch min-w-0 p-3 dial-small-text font-semibold',
+        'flex flex-1 items-start justify-end self-stretch min-w-0 p-3 dial-small-semi-text',
         classes?.background,
         classes?.text ?? 'text-primary',
       )}

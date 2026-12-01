@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 
-import { Input, Select } from '@epam/ai-dial-ui-kit';
+import { ErrorText, Input, LiveRegionPoliteness, Select } from '@epam/ai-dial-ui-kit';
 
 import BaseUrlControl from '@/src/components/BaseControls/BaseUrlControl/BaseUrlControl';
 import { isPluginUrl } from '@/src/components/BaseControls/BaseUrlControl/utils';
@@ -267,11 +267,10 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
         )}
       </div>
 
-      {hasPluginOverrideConflict && (
-        <p role="alert" className="text-error dial-small-text">
-          {t(InterfacesI18nKey.PluginOverridePathsError)}
-        </p>
-      )}
+      <ErrorText
+        text={hasPluginOverrideConflict ? t(InterfacesI18nKey.PluginOverridePathsError) : undefined}
+        announce={LiveRegionPoliteness.Assertive}
+      />
 
       {isAsset && isPassthrough && (
         <OverridePathsField

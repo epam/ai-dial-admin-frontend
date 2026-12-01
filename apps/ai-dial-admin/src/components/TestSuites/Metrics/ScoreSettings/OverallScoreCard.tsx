@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, BadgeColor, BadgeVariant, GhostButton } from '@epam/ai-dial-ui-kit';
+import { Badge, BadgeColor, BadgeVariant, ErrorText, GhostButton } from '@epam/ai-dial-ui-kit';
 import { IconEdit } from '@tabler/icons-react';
 import { FC, useState } from 'react';
 
@@ -62,7 +62,7 @@ const OverallScoreCard: FC<Props> = ({ selectedTestSuite, metrics, testCaseSchem
               {isSpecificFunction ? (
                 <span className="dial-small-text text-primary truncate">
                   <span>{methodLabel}</span>
-                  {formulaLabel && <span className="dial-small-semi">{` · ${formulaLabel}`}</span>}
+                  {formulaLabel && <span className="dial-small-semi-text">{` · ${formulaLabel}`}</span>}
                 </span>
               ) : (
                 <span className="dial-small-text text-primary truncate">{methodLabel}</span>
@@ -122,9 +122,7 @@ const OverallScoreCard: FC<Props> = ({ selectedTestSuite, metrics, testCaseSchem
                     <span className="text-error">{t(TestSuitesI18nKey.ScoreThresholdFail)}</span>
                   </span>
                 </div>
-                {threshold === null && (
-                  <p className="dial-tiny-text text-error">{t(TestSuitesI18nKey.ScoreThresholdEmptyHint)}</p>
-                )}
+                {threshold === null && <ErrorText text={t(TestSuitesI18nKey.ScoreThresholdEmptyHint)} />}
               </>
             )}
           </div>

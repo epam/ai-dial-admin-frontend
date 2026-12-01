@@ -174,9 +174,9 @@ const MetricInput: FC<{
           type: item.type,
           interactiveTooltip: {
             content: (
-              <div className="flex flex-col gap-1 min-w-[200px] text-sm">
+              <div className="flex flex-col gap-1 min-w-[200px] dial-small-text">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-primary truncate">{item.displayName}</span>
+                  <span className="dial-small-semi-text text-primary truncate">{item.displayName}</span>
                   <span className="text-secondary">{formatDataTypeLabel(item.type)}</span>
                 </div>
                 {item.expression ? <p className="text-secondary break-all">{item.expression}</p> : null}

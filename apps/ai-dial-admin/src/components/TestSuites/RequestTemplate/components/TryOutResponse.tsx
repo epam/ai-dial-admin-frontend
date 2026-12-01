@@ -84,7 +84,7 @@ const HistoryEntryPair: FC<{
 
   return (
     <div className="flex flex-col gap-y-4 shrink-0">
-      {sectionTitle ? <h2 className="dial-small-text font-semibold">{sectionTitle}</h2> : null}
+      {sectionTitle ? <h2 className="dial-small-semi-text">{sectionTitle}</h2> : null}
       <JsonCollapsible
         title={t(BasicI18nKey.Request)}
         entity={turnRequestBody}

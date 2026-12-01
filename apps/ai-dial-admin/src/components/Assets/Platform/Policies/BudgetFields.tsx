@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  ErrorText,
+  LiveRegionPoliteness,
   NumberInput,
   RadioButtonWithContent,
   RadioGroup,
@@ -141,11 +143,11 @@ const BudgetFields: FC<Props> = ({ policy, isValidationShown = true, controlClas
             onChange={(value) => onChangeCost('month', value)}
           />
         </div>
-        {errors.costWindow && (
-          <p role="alert" className="dial-tiny-text text-error mt-1">
-            {t(errors.costWindow)}
-          </p>
-        )}
+        <ErrorText
+          className="mt-1"
+          text={errors.costWindow ? t(errors.costWindow) : undefined}
+          announce={LiveRegionPoliteness.Assertive}
+        />
       </div>
     </>
   );

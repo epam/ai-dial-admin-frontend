@@ -187,8 +187,8 @@ const ScheduleModal: FC<Props> = ({ schedule, onClose, onSubmit }) => {
         />
         {isCustom ? (
           <fieldset className="flex flex-col gap-3">
-            <legend className="dial-small-semi mb-1">{t(SchedulesI18nKey.CronFields)}</legend>
-            <span className="text-secondary dial-tiny">
+            <legend className="dial-small-semi-text mb-1">{t(SchedulesI18nKey.CronFields)}</legend>
+            <span className="text-secondary dial-tiny-text">
               {t(SchedulesI18nKey.CronFieldsHint)} ({form.timezone})
             </span>
             <div className="grid grid-cols-2 gap-4">

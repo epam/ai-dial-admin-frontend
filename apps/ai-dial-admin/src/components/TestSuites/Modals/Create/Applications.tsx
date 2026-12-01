@@ -94,7 +94,7 @@ const Applications: FC<Props> = ({ deployments, selectedApplicationId, onChangeA
   return (
     <div className="size-full flex flex-col">
       <div className="flex flex-row mb-4 items-center justify-between">
-        <h2 className="font-semibold">{t(MenuI18nKey.Applications)}</h2>
+        <h2 className="dial-h3-text">{t(MenuI18nKey.Applications)}</h2>
 
         <GhostButton
           label={t(ButtonsI18nKey.Columns)}

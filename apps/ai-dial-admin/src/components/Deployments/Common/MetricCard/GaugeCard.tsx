@@ -64,7 +64,7 @@ const GaugeCard: FC<Props> = ({ title, value, loading, status = MetricStatus.Neu
       <div className="flex w-full flex-col items-center">
         <ReactECharts option={option} style={{ height: 120, width: '100%' }} notMerge lazyUpdate />
         {thresholds && (
-          <div className="flex justify-center gap-3 text-xs">
+          <div className="flex justify-center gap-3 dial-tiny-text">
             <span className="text-success">{`0–${Math.round(thresholds.warn * 100)}%`}</span>
             <span className="text-warning">{`${Math.round(thresholds.warn * 100)}–${Math.round(thresholds.crit * 100)}%`}</span>
             <span className="text-error">{`${Math.round(thresholds.crit * 100)}%+`}</span>

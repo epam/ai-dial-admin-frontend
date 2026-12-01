@@ -48,7 +48,7 @@ const ScheduleHistoryModal: FC<Props> = ({ schedule, onClose }) => {
       size={PopupSize.Lg}
     >
       <div className="flex flex-col h-[70vh] p-6 gap-2">
-        <span className="dial-small text-secondary">
+        <span className="dial-small-text text-secondary">
           {t(SchedulesI18nKey.History)}: {totalElements}
         </span>
         <div className="flex-1 min-h-0">

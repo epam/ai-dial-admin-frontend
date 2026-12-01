@@ -204,7 +204,7 @@ describe('RateLimitSchedule', () => {
       await user.type(getResetTime(), '0930');
 
       expect(getResetTime()).toHaveValue('09:30');
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText(SystemPropertiesI18nKey.ResetTimeInvalid)).toBeNull();
     },
   );
 
@@ -218,11 +218,11 @@ describe('RateLimitSchedule', () => {
     await user.click(within(screen.getByRole('listbox', { name: 'Hours' })).getByRole('option', { name: '09' }));
 
     expect(getResetTime()).toHaveValue('09:99');
-    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('alert')).toHaveTextContent(SystemPropertiesI18nKey.ResetTimeInvalid);
     await user.click(within(screen.getByRole('listbox', { name: 'Minutes' })).getByRole('option', { name: '30' }));
 
     expect(getResetTime()).toHaveValue('09:30');
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(SystemPropertiesI18nKey.ResetTimeInvalid)).toBeNull();
   });
 
   test('disables all schedule controls and the time picker for a read-only admin', async () => {

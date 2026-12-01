@@ -4,7 +4,7 @@ import { FC, useMemo } from 'react';
 
 import Link from 'next/link';
 
-import { Label, Textarea, Tooltip, Select } from '@epam/ai-dial-ui-kit';
+import { ErrorText, Label, LiveRegionPoliteness, Textarea, Tooltip, Select } from '@epam/ai-dial-ui-kit';
 import { IconInfoCircle } from '@tabler/icons-react';
 
 import EnrichmentRouteFields from '@/src/components/Analytics/Common/EnrichmentRouteFields';
@@ -265,11 +265,10 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
             )}
 
             {/* An error rather than a hint: the save would be refused, not merely degraded. */}
-            {isMembersMissing && (
-              <span role="alert" className="text-error dial-tiny-text">
-                {t(AnalyticsPipelinesI18nKey.MembersPlaceholderMissing)}
-              </span>
-            )}
+            <ErrorText
+              text={isMembersMissing ? t(AnalyticsPipelinesI18nKey.MembersPlaceholderMissing) : undefined}
+              announce={LiveRegionPoliteness.Assertive}
+            />
 
             {!isGroupGrain && (
               <span className="text-secondary dial-tiny-text">
