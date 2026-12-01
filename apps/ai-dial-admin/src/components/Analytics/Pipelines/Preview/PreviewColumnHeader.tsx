@@ -24,7 +24,7 @@ const PreviewColumnHeader: FC<Props> = ({ previewColumn }) => {
     <div className="flex h-full min-w-0 flex-col justify-center gap-0.5 py-2">
       <EllipsisTooltip
         text={previewColumn.name}
-        className="min-w-0 font-mono dial-small-semi text-primary"
+        className="min-w-0 font-mono dial-small-semi-text text-primary"
         contentClassName="truncate"
       />
       <div className="flex min-w-0 items-center gap-1.5 text-secondary dial-tiny-text">

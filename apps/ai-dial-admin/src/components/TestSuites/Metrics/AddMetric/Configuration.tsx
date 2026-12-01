@@ -162,7 +162,7 @@ const MetricConfiguration: FC<Props> = ({
         ) : (
           <div className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-5">
             <div className="flex flex-col gap-4">
-              <p className="dial-small-semi text-primary">{t(TabsI18nKey.Properties)}</p>
+              <p className="dial-small-semi-text text-primary">{t(TabsI18nKey.Properties)}</p>
               <Input
                 labelProps={{ label: t(EntityFieldsI18nKey.displayName), required: true }}
                 value={metricName}

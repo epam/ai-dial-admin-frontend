@@ -48,7 +48,7 @@ const DatasetBanner: FC<Props> = ({ datasetName, onOpenDataset, onDetachDataset,
         <span className="flex items-center p-2 shrink-0 text-accent">
           <IconDatabaseExport size={16} aria-hidden />
         </span>
-        <EllipsisTooltip className="dial-small-semi text-primary max-w-[600px]" text={datasetName} />
+        <EllipsisTooltip className="dial-small-semi-text text-primary max-w-[600px]" text={datasetName} />
         <GhostIconButton
           size={ElementSize.Small}
           icon={<IconExternalLink size={16} aria-hidden />}
