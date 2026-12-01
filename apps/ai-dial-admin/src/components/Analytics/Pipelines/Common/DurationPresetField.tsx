@@ -2,7 +2,7 @@
 
 import { FC, useEffect, useState } from 'react';
 
-import { Input, Select } from '@epam/ai-dial-ui-kit';
+import { CaptionText, Input, Select } from '@epam/ai-dial-ui-kit';
 
 import { DURATION_CUSTOM_PRESET, PIPELINE_SELECT_DEFAULTS } from '@/src/constants/analytics/pipelines';
 import { AnalyticsPipelinesI18nKey } from '@/src/constants/i18n';
@@ -29,6 +29,7 @@ interface Props {
  */
 const DurationPresetField: FC<Props> = ({ id, label, presets, value, caption, isDisabled, onChange }) => {
   const t = useI18n();
+  const captionId = caption ? `${id}-caption` : undefined;
 
   const matchingPreset = presets.find((preset) => preset === value);
   const [isCustom, setIsCustom] = useState(() => Boolean(value) && !matchingPreset);
@@ -64,6 +65,7 @@ const DurationPresetField: FC<Props> = ({ id, label, presets, value, caption, is
           options={options}
           value={isCustom ? DURATION_CUSTOM_PRESET : (matchingPreset ?? '')}
           disabled={isDisabled}
+          ariaDescribedBy={captionId}
           onChange={(v) => onPresetChange(v as string)}
         />
         {isCustom && (
@@ -74,11 +76,12 @@ const DurationPresetField: FC<Props> = ({ id, label, presets, value, caption, is
             value={value ?? ''}
             placeholder={t(AnalyticsPipelinesI18nKey.DurationCustomPlaceholder)}
             disabled={isDisabled}
+            aria-describedby={captionId}
             onChange={(v) => onChange(v ?? '')}
           />
         )}
       </div>
-      {caption && <span className="text-secondary dial-tiny-text">{caption}</span>}
+      <CaptionText id={captionId} text={caption} />
     </div>
   );
 };

@@ -1,8 +1,8 @@
 'use client';
 
-import { FC, useCallback } from 'react';
+import { FC, useCallback, useId } from 'react';
 
-import { Calendar, CalendarMode, CalendarValue } from '@epam/ai-dial-ui-kit';
+import { Calendar, CalendarMode, CalendarValue, CaptionText, ErrorText, LiveRegionPoliteness } from '@epam/ai-dial-ui-kit';
 
 import { BackfillI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
@@ -48,6 +48,17 @@ const BackfillRangeField: FC<Props> = ({ value, onChange, today, issue, isDisabl
   const message = issue ? ISSUE_MESSAGE[issue] : undefined;
   const isInvalid = message != null;
   const maxDate = parseCalendarDay(today) ?? undefined;
+  const captionId = useId();
+  const errorId = useId();
+
+  const getSummary = (): string | undefined => {
+    if (isInvalid) return undefined;
+    if (days === 1) return t(BackfillI18nKey.RangeSummaryOne);
+    if (days != null && days > 1) return t(BackfillI18nKey.RangeSummary, { days });
+    return undefined;
+  };
+  const summary = getSummary();
+  const describedBy = isInvalid ? errorId : summary && captionId;
 
   return (
     <div className="flex flex-col gap-y-3">
@@ -59,6 +70,7 @@ const BackfillRangeField: FC<Props> = ({ value, onChange, today, issue, isDisabl
           maxDate={maxDate}
           disabled={isDisabled}
           invalid={isInvalid}
+          ariaDescribedBy={describedBy}
           labelProps={{ label: t(BackfillI18nKey.FieldFrom) }}
         />
         <Calendar
@@ -68,17 +80,19 @@ const BackfillRangeField: FC<Props> = ({ value, onChange, today, issue, isDisabl
           maxDate={maxDate}
           disabled={isDisabled}
           invalid={isInvalid}
+          ariaDescribedBy={describedBy}
           labelProps={{ label: t(BackfillI18nKey.FieldTo) }}
         />
       </div>
-      <p
-        className={isInvalid ? 'text-error dial-tiny-text' : 'text-secondary dial-tiny-text'}
-        role={isInvalid ? 'alert' : undefined}
-      >
-        {message != null && t(message, { days: maxDays ?? '' })}
-        {message == null && days === 1 && t(BackfillI18nKey.RangeSummaryOne)}
-        {message == null && days != null && days > 1 && t(BackfillI18nKey.RangeSummary, { days })}
-      </p>
+      {/* One flex item: the always-mounted error region would otherwise add a gap above the summary. */}
+      <div className="flex flex-col">
+        <ErrorText
+          id={errorId}
+          text={message != null ? t(message, { days: maxDays ?? '' }) : undefined}
+          announce={LiveRegionPoliteness.Assertive}
+        />
+        <CaptionText id={captionId} text={summary} />
+      </div>
     </div>
   );
 };

@@ -213,7 +213,7 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
 
           <section aria-label={t(AnalyticsPipelinesI18nKey.SectionParams)} className="flex flex-col gap-2">
             <h2 className="text-primary dial-small-text">{t(AnalyticsPipelinesI18nKey.SectionParams)}</h2>
-            <span className="text-secondary dial-tiny-text">{t(AnalyticsPipelinesI18nKey.ParamsHint)}</span>
+            <CaptionText text={t(AnalyticsPipelinesI18nKey.ParamsHint)} />
             <TransformParamsEditor
               params={transform?.params ?? {}}
               isDisabled={isDisabled}
@@ -241,7 +241,7 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
             />
 
             <PlaceholderTokens tokens={memberTokens} label={t(AnalyticsPipelinesI18nKey.TemplatePlaceholders)} />
-            <span className="text-secondary dial-tiny-text">{t(AnalyticsPipelinesI18nKey.PlaceholderJsonForm)}</span>
+            <CaptionText id={TEMPLATE_JSON_FORM_CAPTION_ID} text={t(AnalyticsPipelinesI18nKey.PlaceholderJsonForm)} />
 
             {templateObject ? (
               <JsonEditorInput
@@ -257,6 +257,10 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
                 value={transform?.request_template ?? ''}
                 disabled={isDisabled}
                 caption={t(AnalyticsPipelinesI18nKey.TemplateNotJson)}
+                aria-describedby={classNames(
+                  TEMPLATE_JSON_FORM_CAPTION_ID,
+                  !isGroupGrain && TEMPLATE_PLACEHOLDERS_CAPTION_ID,
+                )}
                 className="font-mono"
                 rows={8}
                 spellCheck={false}
@@ -271,9 +275,10 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
             />
 
             {!isGroupGrain && (
-              <span className="text-secondary dial-tiny-text">
-                {t(AnalyticsPipelinesI18nKey.TemplatePlaceholdersCaption)}
-              </span>
+              <CaptionText
+                id={TEMPLATE_PLACEHOLDERS_CAPTION_ID}
+                text={t(AnalyticsPipelinesI18nKey.TemplatePlaceholdersCaption)}
+              />
             )}
           </section>
         </>
