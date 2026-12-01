@@ -11,6 +11,7 @@ fetch.enableMocks();
 
 /** The SDK hands `fetch` a `Request` (which needs an absolute host); the hand-written client hands it a URL string. */
 const sentUrl = (index: number): string => (fetch.mock.calls[index][0] as unknown as Request).url;
+const sentRequest = (index: number): Request => fetch.mock.calls[index][0] as unknown as Request;
 
 describe('Server :: Core :: AssetApi', () => {
   const instance = new AssetApi({ host: TEST_URL });
@@ -32,8 +33,8 @@ describe('Server :: Core :: AssetApi', () => {
 
   test('getMetadata defaults path to public/ for conversation and prompt when omitted', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'x', nodeType: 'FOLDER', items: [] }));
-    await instance.getMetadata(TOKEN_MOCK, ResourceType.CONVERSATION, '');
-    expect(fetch.mock.calls[0][0]).toContain('/v1/metadata/conversations/public/');
+    await sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.CONVERSATION, '');
+    expect(sentUrl(0)).toContain('/v1/metadata/conversations/public/');
   });
 
   test('getMetadata does not default path for application-resource when omitted', async () => {
@@ -68,7 +69,7 @@ describe('Server :: Core :: AssetApi', () => {
       { headers: { 'content-type': 'application/json' } },
     );
 
-    const result = await instance.list(TOKEN_MOCK, ResourceType.PROMPT, 'folder/');
+    const result = await sdkInstance.list(TOKEN_MOCK, ResourceType.PROMPT, 'folder/');
 
     // Prompts are versionless: `a__1.0` is the name verbatim, no version grafted.
     expect(result).toEqual([
@@ -96,9 +97,8 @@ describe('Server :: Core :: AssetApi', () => {
 
   test('getContent sends If-None-Match when an etag is supplied', async () => {
     fetch.mockResponseOnce(JSON.stringify({ content: 'hi' }));
-    await instance.getContent(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0', 'etag-1');
-    const [, init] = fetch.mock.calls[0];
-    expect((init as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: 'etag-1' });
+    await sdkInstance.getContent(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0', 'etag-1');
+    expect(sentRequest(0).headers.get(IF_NONE_MATCH)).toBe('etag-1');
   });
 
   test('getMerged combines content and metadata using the type mapper', async () => {
@@ -110,7 +110,7 @@ describe('Server :: Core :: AssetApi', () => {
       { headers: { 'content-type': 'application/json' } },
     );
 
-    const result = await instance.getMerged(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0');
+    const result = await sdkInstance.getMerged(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0');
 
     expect(result).toMatchObject({
       content: 'hello',
@@ -134,7 +134,7 @@ describe('Server :: Core :: AssetApi', () => {
       { headers: { 'content-type': 'application/json' } },
     );
 
-    const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0');
+    const result = await sdkInstance.getMergedWithEtag(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0');
 
     expect(result.success).toBe(true);
     expect(result.etag).toBe('etag-9');
@@ -151,7 +151,7 @@ describe('Server :: Core :: AssetApi', () => {
       { headers: { 'content-type': 'application/json' } },
     );
 
-    const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
+    const result = await sdkInstance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
 
     expect(result.success).toBe(true);
     expect(result.etag).toBe('meta-etag-1');
@@ -164,7 +164,7 @@ describe('Server :: Core :: AssetApi', () => {
   test('getMergedWithEtag propagates a failed content fetch without calling metadata', async () => {
     fetch.mockResponseOnce('not found', { status: 404 });
 
-    const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.PROMPT, 'folder/missing');
+    const result = await sdkInstance.getMergedWithEtag(TOKEN_MOCK, ResourceType.PROMPT, 'folder/missing');
 
     expect(result.success).toBe(false);
     expect(result.status).toBe(404);
@@ -179,7 +179,7 @@ describe('Server :: Core :: AssetApi', () => {
       });
       fetch.mockResponseOnce('metadata unavailable', { status });
 
-      const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
+      const result = await sdkInstance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
 
       expect(result).toMatchObject({ success: false, errorMessage: 'Resource metadata not found' });
       expect(result.status).toBeUndefined();
@@ -220,8 +220,8 @@ describe('Server :: Core :: AssetApi', () => {
 
   test('put injects a prefixed-path id for prompts, matching the backend PromptClientMapper', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.PROMPT, 'folder/p__1.0', { name: 'p', id: 'stale-id' });
-    const body = JSON.parse((fetch.mock.calls[0][1] as RequestInit).body as string);
+    await sdkInstance.put(TOKEN_MOCK, ResourceType.PROMPT, 'folder/p__1.0', { name: 'p', id: 'stale-id' });
+    const body = JSON.parse(await sentRequest(0).text());
     expect(body).toEqual({ name: 'p', id: 'prompts/folder/p__1.0' });
   });
 
@@ -276,7 +276,7 @@ describe('Server :: Core :: AssetApi', () => {
       },
     );
 
-    const result = await instance.put(TOKEN_MOCK, ResourceType.PROMPT, 'folder/p__1.0', { name: 'p__1.0' });
+    const result = await sdkInstance.put(TOKEN_MOCK, ResourceType.PROMPT, 'folder/p__1.0', { name: 'p__1.0' });
 
     expect(result.success).toBe(true);
     expect(result.response).toMatchObject({
@@ -314,12 +314,12 @@ describe('Server :: Core :: AssetApi', () => {
 
   test('delete sends If-Match when an etag is supplied, no header otherwise', async () => {
     fetch.mockResponseOnce('');
-    await instance.delete(TOKEN_MOCK, ResourceType.CONVERSATION, 'folder/c', 'etag-2');
-    expect((fetch.mock.calls[0][1] as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'etag-2' });
+    await sdkInstance.delete(TOKEN_MOCK, ResourceType.CONVERSATION, 'folder/c', 'etag-2');
+    expect(sentRequest(0).headers.get(IF_MATCH)).toBe('etag-2');
 
     fetch.mockResponseOnce('');
-    await instance.delete(TOKEN_MOCK, ResourceType.CONVERSATION, 'folder/c');
-    expect((fetch.mock.calls[1][1] as RequestInit).headers).not.toHaveProperty(IF_MATCH);
+    await sdkInstance.delete(TOKEN_MOCK, ResourceType.CONVERSATION, 'folder/c');
+    expect(sentRequest(1).headers.has(IF_MATCH)).toBe(false);
   });
 });
 

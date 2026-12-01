@@ -1,6 +1,20 @@
 import { ResourceType } from '@/src/types/resource-type';
 import { PLATFORM_ROOT_FOLDER } from '@/src/utils/files/root-folder';
-import { AssetSdkOps, SdkApplicationTypeSchema, SdkCatalogSchema } from './models';
+import { AssetSdkOps, BucketPath, SdkApplicationTypeSchema, SdkCatalogSchema, SdkConversation } from './models';
+
+/**
+ * Splits an already-encoded `bucket/folder/name` path on its first `/`: the first segment is the SDK bucket, the rest
+ * is the SDK path. `/` is never encoded, so this equals splitting first and encoding each part. A path with no `/`
+ * (a bare bucket) has an empty path, which the SDK sends as `.../{bucket}/`.
+ */
+export const splitBucketPath = (encodedPath: string, type: ResourceType): BucketPath => {
+  const separator = encodedPath.indexOf('/');
+  const bucket = separator === -1 ? encodedPath : encodedPath.slice(0, separator);
+  if (!bucket) {
+    throw new Error(`No bucket in path for resource type: ${type}`);
+  }
+  return { bucket, path: separator === -1 ? '' : encodedPath.slice(separator + 1) };
+};
 
 /**
  * Resource types whose `AssetApi` calls go through the SDK. A type without a row still uses the hand-written URL
@@ -8,9 +22,10 @@ import { AssetSdkOps, SdkApplicationTypeSchema, SdkCatalogSchema } from './model
  *
  * Every closure receives a path that is already encoded with `encodeCorePath` and sends it as given. The bucket of
  * a platform type is `PLATFORM_ROOT_FOLDER`; the prefix in `RESOURCE_TYPE_PREFIX` already names it for the URL.
- * A policy's cost-object folder is part of the path, not a second bucket.
+ * A policy's cost-object folder is part of the path, not a second bucket. A bucketed type (prompt, conversation,
+ * alias) carries its bucket as the first path segment, which `splitBucketPath` separates.
  * The one cast is the request body, which `AssetApi.put` holds as a generic object (to the SDK's own schema type for the
- * two schema saves, whose operations require a `$id`).
+ * two schema saves, whose operations require a `$id`, and for a conversation save, whose body has required fields).
  *
  * `ROUTER` uses `getPlatformRouter` (`/v1/routers/{bucket}/{path}`), not `getRouter`, which is the name-only
  * `/v1/routers/{router_name}`.
@@ -111,5 +126,59 @@ export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
     save: (sdk, path, body, init) =>
       sdk.savePolicyAssignment(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
     delete: (sdk, path, init) => sdk.deletePolicyAssignment(PLATFORM_ROOT_FOLDER, path, init),
+  },
+  [ResourceType.PROMPT]: {
+    getContent: (sdk, path, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.PROMPT);
+      return sdk.getPrompt(bucket, rest, init);
+    },
+    getMetadata: (sdk, path, query, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.PROMPT);
+      return sdk.getPromptMetadata(bucket, rest, { ...init, params: { query } });
+    },
+    save: (sdk, path, body, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.PROMPT);
+      return sdk.savePrompt(bucket, rest, { ...init, body: body as Record<string, unknown> });
+    },
+    delete: (sdk, path, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.PROMPT);
+      return sdk.deletePrompt(bucket, rest, init);
+    },
+  },
+  [ResourceType.CONVERSATION]: {
+    getContent: (sdk, path, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.CONVERSATION);
+      return sdk.getConversation(bucket, rest, init);
+    },
+    getMetadata: (sdk, path, query, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.CONVERSATION);
+      return sdk.getConversationMetadata(bucket, rest, { ...init, params: { query } });
+    },
+    save: (sdk, path, body, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.CONVERSATION);
+      return sdk.saveConversation(bucket, rest, { ...init, body: body as SdkConversation });
+    },
+    delete: (sdk, path, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.CONVERSATION);
+      return sdk.deleteConversation(bucket, rest, init);
+    },
+  },
+  [ResourceType.ALIAS]: {
+    getContent: (sdk, path, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.ALIAS);
+      return sdk.getPublicAlias(bucket, rest, init);
+    },
+    getMetadata: (sdk, path, query, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.ALIAS);
+      return sdk.getPublicAliasMetadata(bucket, rest, { ...init, params: { query } });
+    },
+    save: (sdk, path, body, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.ALIAS);
+      return sdk.savePublicAlias(bucket, rest, { ...init, body: body as Record<string, unknown> });
+    },
+    delete: (sdk, path, init) => {
+      const { bucket, path: rest } = splitBucketPath(path, ResourceType.ALIAS);
+      return sdk.deletePublicAlias(bucket, rest, init);
+    },
   },
 };

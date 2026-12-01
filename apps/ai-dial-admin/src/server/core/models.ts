@@ -1,4 +1,4 @@
-import type { components, DIAL_SDK, SDKRequestInit } from '@epam/ai-dial-typescript-sdk';
+import type { components, Conversation, DIAL_SDK, SDKRequestInit } from '@epam/ai-dial-typescript-sdk';
 
 /**
  * Per-call init the `CoreApi` SDK adapters hand to an SDK operation. Bodies are always read as text so
@@ -25,14 +25,21 @@ export interface AssetMetadataQuery {
   limit?: number;
 }
 
-/** Bodies of the two schema save operations, which require a `$id`; taken from the SDK so a change to either surfaces in typecheck. */
+/** Bodies of the SDK saves whose type a generic object cannot satisfy: the two schemas (they require a `$id`) and a conversation (required fields). Taken from the SDK so a change to any surfaces in typecheck. */
 export type SdkApplicationTypeSchema = components['schemas']['ApplicationTypeSchema'];
 export type SdkCatalogSchema = components['schemas']['CatalogSchema'];
+export type SdkConversation = Conversation;
+
+/** A path split into the SDK's `bucket` and the rest. */
+export interface BucketPath {
+  bucket: string;
+  path: string;
+}
 
 /**
- * One resource type's SDK operations, one typed closure per `AssetApi` verb. Each closure fixes its bucket and
- * calls that type's operation, so `AssetApi` never sees a bucket. `path` is already encoded with `encodeCorePath`:
- * the SDK leaves `%`, `+`, `?` and `#` raw, so a raw name would change the URL.
+ * One resource type's SDK operations, one typed closure per `AssetApi` verb. Each closure fixes its bucket (or, for a
+ * bucketed type, splits it off the path) and calls that type's operation, so `AssetApi` never sees a bucket. `path` is
+ * already encoded with `encodeCorePath`: the SDK leaves `%`, `+`, `?` and `#` raw, so a raw name would change the URL.
  */
 export interface AssetSdkOps {
   getContent: (sdk: DIAL_SDK, path: string, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
