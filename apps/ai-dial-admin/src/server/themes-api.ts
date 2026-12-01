@@ -1,7 +1,22 @@
 import { THEME_FETCH_TIMEOUT_MS, THEME_REVALIDATE_SECONDS } from '@/src/constants/theme';
 import { ThemeConfiguration } from '@/src/models/theme';
 
-const THEMES_URL = process.env.THEMES_CONFIG_URL || '';
+// Invalid URLs can make concurrent revalidated fetches stall; an unavailable theme host uses fallbacks.
+const getThemesUrl = (): string | null => {
+  const configuredUrl = process.env.THEMES_CONFIG_URL?.trim();
+  if (!configuredUrl) return null;
+
+  try {
+    const { protocol } = new URL(configuredUrl);
+    if (protocol === 'http:' || protocol === 'https:') return configuredUrl;
+  } catch {
+    return null;
+  }
+
+  return null;
+};
+
+const THEMES_URL = getThemesUrl();
 
 // The signal is created per call: AbortSignal.timeout starts counting when it is created.
 const getThemeFetchOptions = (): RequestInit => ({
@@ -27,17 +42,21 @@ const isThemeConfiguration = (data: unknown): data is ThemeConfiguration => {
 
 export class ThemesApi {
   async getThemesConfiguration(): Promise<ThemeConfiguration | null> {
+    if (!THEMES_URL) return null;
+
     const data = await fetchJson(`${THEMES_URL}/config.json`);
     return isThemeConfiguration(data) ? data : null;
   }
 
   async getImages(): Promise<{ name: string }[] | null> {
+    if (!THEMES_URL) return null;
+
     const data = await fetchJson(THEMES_URL);
     return Array.isArray(data) ? data : null;
   }
 
   async getThemeIconUrl(iconName: string): Promise<Response | void> {
-    if (THEMES_URL == null) {
+    if (!THEMES_URL) {
       return;
     }
 

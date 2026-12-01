@@ -37,7 +37,7 @@ const DeletePipelinePopup: FC<Props> = ({ name, kind, onConfirm, onClose }) => {
                 : AnalyticsPipelinesI18nKey.DeleteConfirmDescription,
             )}
           </span>
-          <div className="flex flex-row items-center gap-x-1 text-primary dial-small">
+          <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
             <span className="shrink-0 text-secondary">{t(AnalyticsPipelinesI18nKey.Name)}:</span>
             <EllipsisTooltip text={name} />
           </div>

@@ -32,6 +32,7 @@ import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { DialModelResource, DialModelResourceType } from '@/src/models/dial/resource';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
@@ -127,7 +128,8 @@ const ModelAssetProperties: FC<Props> = ({ asset, translators, plugins, catalogS
           placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
           value={asset.baseUrl}
           onChange={(baseUrl) => onChange({ ...asset, baseUrl })}
-          plugins={plugins?.options}
+          pluginOptions={plugins}
+          pluginTarget={PluginTarget.Model}
           optionsError={plugins?.error}
         />
 
@@ -137,6 +139,7 @@ const ModelAssetProperties: FC<Props> = ({ asset, translators, plugins, catalogS
           allowedTypes={MODEL_INTERFACE_TYPES}
           translators={translators}
           plugins={plugins}
+          pluginTarget={PluginTarget.Model}
           isPluginEnabled
           entityBaseUrl={asset.baseUrl}
           view={ApplicationRoute.PlatformModels}

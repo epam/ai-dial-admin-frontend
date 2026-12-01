@@ -246,7 +246,7 @@ const ManageToolsModal: FC<Props> = ({ isModalOpen, tools, originalEntity, onClo
         >
           <Search onChange={setPattern} value={pattern} />
           <div className="border-b border-tertiary pb-1">
-            <span className="dial-tiny text-secondary mt-4 block">{t(ToolsetI18nKey.AvailableForYou)}</span>
+            <span className="dial-tiny-text text-secondary mt-4 block">{t(ToolsetI18nKey.AvailableForYou)}</span>
             {filteredTools.length ? (
               <>
                 {filteredTools.map((tool, index) => (
@@ -270,7 +270,7 @@ const ManageToolsModal: FC<Props> = ({ isModalOpen, tools, originalEntity, onClo
           </div>
           <div>
             <div className="flex flex-row justify-between items-center mt-2 pr-[4px]">
-              <span className="dial-tiny text-secondary">{t(ToolsetI18nKey.OtherInAToolset)}</span>
+              <span className="dial-tiny-text text-secondary">{t(ToolsetI18nKey.OtherInAToolset)}</span>
               <PrimaryButton
                 appearance={ButtonAppearance.Link}
                 iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}

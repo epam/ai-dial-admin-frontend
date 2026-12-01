@@ -44,7 +44,7 @@ const PipelineBackfillRunsList: FC<Props> = ({ runs, isGroupTrigger, selectedRun
                 type="button"
                 aria-current={isSelected}
                 className={classNames(
-                  'flex w-full items-center justify-between gap-x-2 rounded px-2 py-2 text-left dial-small hover:bg-layer-sunken focus-visible:bg-layer-sunken',
+                  'flex w-full items-center justify-between gap-x-2 rounded px-2 py-2 text-left dial-small-text hover:bg-layer-sunken focus-visible:bg-layer-sunken',
                   isSelected && 'bg-layer-sunken',
                 )}
                 onClick={() => onSelect(run.id)}
@@ -61,7 +61,7 @@ const PipelineBackfillRunsList: FC<Props> = ({ runs, isGroupTrigger, selectedRun
       </ul>
 
       {runs.length >= PIPELINE_BACKFILL_LIST_LIMIT && (
-        <p className="m-0 text-secondary dial-tiny">{t(BackfillI18nKey.RunsLatestOnly)}</p>
+        <p className="m-0 text-secondary dial-tiny-text">{t(BackfillI18nKey.RunsLatestOnly)}</p>
       )}
     </BackfillSection>
   );

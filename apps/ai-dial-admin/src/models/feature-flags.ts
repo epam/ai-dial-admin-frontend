@@ -11,4 +11,5 @@ export interface FeatureFlags {
   analyticsCustomDashboardsEnabled: boolean;
   queryAssistantEnabled: boolean;
   policiesEnabled: boolean;
+  schedulerEnabled: boolean;
 }

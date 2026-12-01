@@ -106,7 +106,7 @@ const TableBackfillRunView: FC<Props> = ({ run, isAnyRunInProgress, isStarting, 
         finishedAt={run.finishedAt}
       />
 
-      {isAlreadyIngested && <p className="m-0 text-secondary dial-small">{t(BackfillI18nKey.AlreadyIngested)}</p>}
+      {isAlreadyIngested && <p className="m-0 text-secondary dial-small-text">{t(BackfillI18nKey.AlreadyIngested)}</p>}
 
       {rerunRange && (
         <div className="flex flex-col gap-y-3">

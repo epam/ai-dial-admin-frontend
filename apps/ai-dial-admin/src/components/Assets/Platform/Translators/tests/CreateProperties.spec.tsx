@@ -68,7 +68,11 @@ describe('Translator asset :: create form', () => {
     const user = userEvent.setup();
     const onChangeEntity = vi.fn();
     const entity = { name: 'translator', in: 'anthropicMessages', out: 'openaiResponses' } as DialTranslatorResource;
-    renderCreateForm(onChangeEntity, entity, { options: ['example'], error: EntitiesI18nKey.OptionListPartial });
+    renderCreateForm(onChangeEntity, entity, {
+      options: ['example', 'model-only'],
+      targetsByName: { example: ['translator'], 'model-only': ['model'] },
+      error: EntitiesI18nKey.OptionListPartial,
+    });
 
     await user.click(screen.getByRole('radio', { name: BasicI18nKey.Plugin }));
     expect(screen.getByText(ErrorI18nKey.RequiredField)).toBeInTheDocument();
@@ -77,6 +81,7 @@ describe('Translator asset :: create form', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent(EntitiesI18nKey.OptionListPartial);
     await user.click(screen.getByRole('combobox', { name: BasicI18nKey.Plugin }));
+    expect(screen.queryByRole('option', { name: 'dial-plugin://model-only' })).toBeNull();
     await user.click(screen.getByRole('option', { name: 'dial-plugin://example' }));
 
     expect(onChangeEntity).toHaveBeenLastCalledWith({ ...entity, baseUrl: 'dial-plugin://example' });

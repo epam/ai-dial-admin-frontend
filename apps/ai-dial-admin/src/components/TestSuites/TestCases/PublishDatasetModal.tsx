@@ -60,7 +60,7 @@ const PublishDatasetModal: FC<Props> = ({ isOpen, testCaseCount, onClose, onConf
       })}
     >
       <div className="flex flex-col gap-4 py-4 px-6">
-        <p className="dial-small text-secondary">
+        <p className="dial-small-text text-secondary">
           {t(TestSuitesI18nKey.PublishToDatasetCountText, { count: testCaseCount })}
         </p>
         <DatasetProperties dataset={dataset} onChange={setDataset} nameExistsError={nameExistsError} isModal />

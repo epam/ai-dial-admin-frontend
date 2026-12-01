@@ -21,6 +21,7 @@ const baseFlags: FeatureFlags = {
   analyticsUsageEnabled: false,
   queryAssistantEnabled: false,
   policiesEnabled: false,
+  schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
 };
 

@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useMemo, useState } from 'react';
 
-import { Label, PrimaryButton, Tooltip, Select } from '@epam/ai-dial-ui-kit';
+import { GhostButton, Label, Tooltip, Select } from '@epam/ai-dial-ui-kit';
 import { IconInfoCircle, IconPlus } from '@tabler/icons-react';
 import classNames from 'classnames';
 
@@ -12,6 +12,7 @@ import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { DeploymentInterfaceType, InterfaceFieldVariant } from '@/src/models/dial/interfaces';
 import { DialUpstreamInterface } from '@/src/models/dial/model';
+import type { PluginTarget } from '@/src/models/dial/plugin-provider';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -35,6 +36,7 @@ interface Props<V extends InterfaceValue> {
   translators?: ResourceInfo[];
   isPluginEnabled?: boolean;
   plugins?: PluginOptions;
+  pluginTarget?: PluginTarget;
   // The entity-level base URL an interface's empty base_url falls back to; passed through to each
   // row, which makes its own value optional. Absent on surfaces with no such field.
   entityBaseUrl?: string;
@@ -69,6 +71,7 @@ const InterfacesField = <V extends InterfaceValue>({
   translators,
   isPluginEnabled,
   plugins,
+  pluginTarget,
   entityBaseUrl,
   upstreamBaseUrl,
   isTranslatorDisabled,
@@ -177,6 +180,7 @@ const InterfacesField = <V extends InterfaceValue>({
                 translators={translators}
                 isPluginEnabled={isPluginEnabled}
                 plugins={plugins}
+                pluginTarget={pluginTarget}
                 entityBaseUrl={entityBaseUrl}
                 isTranslatorDisabled={isTranslatorDisabled}
                 view={view}
@@ -197,13 +201,17 @@ const InterfacesField = <V extends InterfaceValue>({
         )}
 
         {!isReadonly && showAddButton && (
-          <div className="flex flex-1 justify-end">
-            <PrimaryButton
-              iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
-              label={t(ButtonsI18nKey.AddInterface)}
-              onClick={onAddClick}
-            />
-          </div>
+          <>
+            {/* Divided from the last row so it doesn't read as one more of that row's own "Add" buttons. */}
+            {usedTypes.length > 0 && <hr className="border-t border-tertiary" />}
+            <div className="flex justify-start">
+              <GhostButton
+                iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
+                label={t(ButtonsI18nKey.AddInterface)}
+                onClick={onAddClick}
+              />
+            </div>
+          </>
         )}
       </div>
     </div>

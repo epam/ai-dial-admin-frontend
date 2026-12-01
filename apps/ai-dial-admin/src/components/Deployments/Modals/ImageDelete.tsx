@@ -213,21 +213,21 @@ const ImageDeleteConfirmationModal = <T extends Artefact>({
     >
       <div className="size-full flex flex-col gap-y-4 px-6 py-2">
         <div className="flex flex-col gap-y-2">
-          <span className="text-secondary dial-small">{getConfirmation(view, t)}</span>
+          <span className="text-secondary dial-small-text">{getConfirmation(view, t)}</span>
           {id && (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.id)}:</span>
               <EllipsisTooltip text={displayedId} />
             </div>
           )}
           {name && (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.displayName)}:</span>
               <EllipsisTooltip text={name} />
             </div>
           )}
           {existingVersions && existingVersions.length > 0 ? (
-            <div className="text-primary dial-small flex flex-row items-center gap-x-1">
+            <div className="text-primary dial-small-text flex flex-row items-center gap-x-1">
               <span className="text-secondary">{t(EntityFieldsI18nKey.displayVersion)}:</span>
               <Select
                 size={ElementSize.Small}
@@ -238,7 +238,7 @@ const ImageDeleteConfirmationModal = <T extends Artefact>({
             </div>
           ) : (
             entity.displayVersion && (
-              <div className="text-primary dial-small">
+              <div className="text-primary dial-small-text">
                 <span className="text-secondary">{t(EntityFieldsI18nKey.displayVersion)}:</span> {entity.displayVersion}
               </div>
             )

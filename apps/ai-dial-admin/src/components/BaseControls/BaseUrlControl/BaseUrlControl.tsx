@@ -13,6 +13,8 @@ import { BasicI18nKey, EntitiesI18nKey } from '@/src/constants/i18n';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
+import type { PluginTarget } from '@/src/models/dial/plugin-provider';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 
 enum BaseUrlSource {
   Url = 'url',
@@ -27,7 +29,8 @@ interface Props {
   placeholder?: string;
   required?: boolean;
   isReadOnly?: boolean;
-  plugins?: string[];
+  pluginOptions?: PluginOptions;
+  pluginTarget?: PluginTarget;
   optionsError?: EntitiesI18nKey;
   containerClassName?: string;
 }
@@ -42,7 +45,8 @@ const BaseUrlControl = ({
   placeholder,
   required,
   isReadOnly,
-  plugins = [],
+  pluginOptions,
+  pluginTarget,
   optionsError,
   containerClassName,
 }: Props) => {
@@ -80,10 +84,17 @@ const BaseUrlControl = ({
 
   const pluginName = getPluginName(value);
   const selectedPlugin = pluginName ? getPluginReference(pluginName) : value || '';
-  const options = [...new Set(plugins)].map((name) => {
-    const reference = getPluginReference(name);
-    return { value: reference, label: reference };
-  });
+  const names = [...new Set(pluginOptions?.options ?? [])];
+  const hasUnknownCompatibility = !!pluginTarget && names.some((name) => pluginOptions?.targetsByName?.[name] == null);
+  const options = names
+    .filter((name) => {
+      const targets = pluginOptions?.targetsByName?.[name];
+      return targets == null || !pluginTarget || targets.includes(pluginTarget);
+    })
+    .map((name) => {
+      const reference = getPluginReference(name);
+      return { value: reference, label: reference };
+    });
   if (selectedPlugin && !options.some((option) => option.value === selectedPlugin)) {
     options.push({ value: selectedPlugin, label: selectedPlugin });
   }
@@ -141,6 +152,11 @@ const BaseUrlControl = ({
       {optionsError && (
         <p role="status" aria-live="polite" className="dial-small-text text-secondary">
           {t(optionsError)}
+        </p>
+      )}
+      {hasUnknownCompatibility && (
+        <p role="status" aria-live="polite" className="dial-small-text text-secondary">
+          {t(BasicI18nKey.PluginCompatibilityUnknown)}
         </p>
       )}
     </div>

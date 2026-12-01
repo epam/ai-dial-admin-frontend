@@ -48,7 +48,7 @@ const TransformParamsEditor: FC<Props> = ({ params, isDisabled, onChange }) => {
 
   return (
     <div className="flex flex-col gap-2">
-      {!rows.length && <span className="text-secondary dial-small">{t(AnalyticsPipelinesI18nKey.NoParams)}</span>}
+      {!rows.length && <span className="text-secondary dial-small-text">{t(AnalyticsPipelinesI18nKey.NoParams)}</span>}
 
       {rows.map((row, index) => {
         const isFirstRow = index === 0;

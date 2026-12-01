@@ -20,21 +20,26 @@ const CollapsableSection: FC<Props> = ({ title, children, headerButton }) => {
   }, []);
 
   return (
-    <div className={classNames('flex flex-col rounded border border-secondary p-4', !isCollapsed && 'flex-1')}>
-      <div className="flex flex-row">
-        <button className="flex flex-1 items-center justify-between" onClick={toggleCollapse}>
-          <div className="flex flex-row">
+    // Unframed, like the Common Accordion sections on the other entity tabs.
+    <div className={classNames('flex flex-col', !isCollapsed && 'flex-1')}>
+      <div className="flex min-h-8 flex-row items-center">
+        <button
+          className="flex flex-1 items-center justify-between"
+          onClick={toggleCollapse}
+          aria-expanded={!isCollapsed}
+        >
+          <div className="flex flex-row items-center gap-2">
             {isCollapsed ? (
-              <IconChevronRight className="text-secondary" {...BASE_BUTTON_ICON_PROPS} />
+              <IconChevronRight className="text-secondary" {...BASE_BUTTON_ICON_PROPS} aria-hidden />
             ) : (
-              <IconChevronDown className="text-secondary" {...BASE_BUTTON_ICON_PROPS} />
+              <IconChevronDown className="text-secondary" {...BASE_BUTTON_ICON_PROPS} aria-hidden />
             )}
-            <h3 className="mx-2">{title}</h3>
+            <h3 className="dial-small-semi-text text-primary">{title}</h3>
           </div>
         </button>
         {!isCollapsed && headerButton}
       </div>
-      <div className={classNames('flex flex-col h-full gap-6 py-4', isCollapsed && 'hidden')}>{children}</div>
+      <div className={classNames('flex flex-col h-full gap-6 pt-3', isCollapsed && 'hidden')}>{children}</div>
     </div>
   );
 };

@@ -19,6 +19,7 @@ const ALL_FLAGS: FeatureFlags = {
   queryAssistantEnabled: false,
   policiesEnabled: false,
   analyticsCustomDashboardsEnabled: false,
+  schedulerEnabled: false,
 };
 
 describe('MENU_ITEM_ICONS', () => {

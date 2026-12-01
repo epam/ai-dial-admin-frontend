@@ -113,7 +113,7 @@ const ContainerVariables: FC<Props> = ({ container, setContainer, disabled }) =>
     <Accordion
       title={t(EntityFieldsI18nKey.EnvironmentVariables)}
       errorIndicator={isSectionInvalid}
-      contentPaddingClassName="pb-4"
+      contentClassName="px-4"
     >
       <div className="flex flex-col gap-y-2">
         <DndProvider backend={HTML5Backend}>

@@ -28,8 +28,6 @@ const ExportRunModal: FC<Props> = ({ runId, onClose }) => {
   const [isPreviewLoading, setIsPreviewLoading] = useState(true);
   const [checkedColumns, setCheckedColumns] = useState<Set<string>>(new Set());
   const [isExporting, setIsExporting] = useState(false);
-  const [isColumnsOpen, setIsColumnsOpen] = useState(true);
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   useEffect(() => {
     setIsPreviewLoading(true);
@@ -140,13 +138,12 @@ const ExportRunModal: FC<Props> = ({ runId, onClose }) => {
       size={PopupSize.Lg}
     >
       <div className="flex flex-col h-[80vh]">
-        <div className="flex flex-col gap-4 p-6 flex-1 min-h-0">
+        {/* The kit panel is as tall as its content, so each one is capped and the body scrolls instead. */}
+        <div className="flex flex-col gap-4 p-6 flex-1 min-h-0 overflow-y-auto">
           <Accordion
             title={`${t(ExportRunI18nKey.ColumnsAccordionLabel)} (${checkedColumns.size} / ${totalColumns})`}
             collapsed={false}
-            containerClassName={isColumnsOpen ? 'flex-1 min-h-0' : 'flex-none'}
-            contentClassName="flex-1 min-h-0"
-            onCollapsedChange={(collapsed) => setIsColumnsOpen(!collapsed)}
+            contentClassName="max-h-[45vh] overflow-y-auto"
           >
             <Columns
               groups={groups}
@@ -159,9 +156,8 @@ const ExportRunModal: FC<Props> = ({ runId, onClose }) => {
           <Accordion
             title={t(ExportRunI18nKey.PreviewAccordionLabel)}
             collapsed={true}
-            containerClassName={isPreviewOpen ? 'flex-1 min-h-0' : 'flex-none'}
-            contentClassName="flex-1 min-h-0"
-            onCollapsedChange={(collapsed) => setIsPreviewOpen(!collapsed)}
+            // The preview grid fills its parent, so the panel needs a definite height.
+            contentClassName="h-[45vh]"
           >
             <Preview previewData={previewData} checkedColumns={checkedColumns} isLoading={isPreviewLoading} />
           </Accordion>

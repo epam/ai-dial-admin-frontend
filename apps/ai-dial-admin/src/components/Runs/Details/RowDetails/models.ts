@@ -84,3 +84,33 @@ export interface MetricHighlightSource {
 export interface MetricHighlight {
   sources: MetricHighlightSource[];
 }
+
+/** Where a run cell's file reference resolves for preview and download. */
+export enum RunFileRefKind {
+  Core = 'core',
+  External = 'external',
+  /** Eval Framework short ref `@ef/datasets/{id}/{fileName}`. */
+  Dataset = 'dataset',
+  /** Eval Framework short ref `@ef/suites/{id}/{fileName}`. */
+  Suite = 'suite',
+}
+
+/** One file reference extracted from a pivot value cell. */
+export interface RunFileRef {
+  /** Original path or URL, without a `#page=` fragment. */
+  href: string;
+  /** Basename used in the files list and as the canvas title. */
+  fileName: string;
+  /** Extension including the leading dot, lowercased (e.g. `.pdf`). */
+  extension: string;
+  kind: RunFileRefKind;
+  /** Path passed to `/api/files/preview` and `/api/files/download` (no `files/` prefix). Only for core refs. */
+  corePath?: string;
+  /** Dataset or suite id for `@ef/datasets|suites/{id}/…` refs. */
+  entityId?: string;
+  /**
+   * Unique 1-based pages from `#page=N` fragments for this path, in the order they first appeared
+   * in the cell. Absent when no fragment was present.
+   */
+  pages?: number[];
+}

@@ -9,6 +9,7 @@ import { ApplicationRoute } from '@/src/types/routes';
 
 export enum EntityViewTab {
   Properties = 'Properties',
+  Settings = 'Settings',
   Skill = 'Skill',
   Features = 'Features',
   Parameters = 'Parameters',
@@ -62,6 +63,7 @@ export enum EntityViewTab {
   Summary = 'Summary',
   ExtractionResult = 'ExtractionResult',
   Trends = 'Trends',
+  Schedule = 'Schedule',
   EvalTrends = 'EvalTrends',
   Permissions = 'Permissions',
   Body = 'Body',
@@ -354,6 +356,11 @@ export const trendsTab = (t: (key: string) => string) => ({
   label: t(TabsI18nKey.Trends),
 });
 
+export const scheduleTab = (t: (key: string) => string) => ({
+  id: EntityViewTab.Schedule,
+  label: t(TabsI18nKey.Schedule),
+});
+
 export const evalTrendsTab = (t: (key: string) => string) => ({
   id: EntityViewTab.EvalTrends,
   label: t(TabsI18nKey.EvalTrends),
@@ -575,6 +582,9 @@ export const getTabsForAsset = (
       rolesTab(t, rolesWarning),
     ];
   }
+  if (view === ApplicationRoute.PlatformPlugins) {
+    return [propertiesTab(t), { id: EntityViewTab.Settings, label: t(TabsI18nKey.Settings) }];
+  }
   if (view === ApplicationRoute.PlatformAppRunners) {
     return [propertiesTab(t), featuresTab(t), parametersTab(t), appRouteTab(t), interceptorsTab(t)];
   }
@@ -683,8 +693,16 @@ export const getSystemPropertiesTabs = (t: (key: string) => string, isAnalyticsE
   return isAnalyticsEnabled ? [...tabs, sessionsSourceTab(t), enrichmentRoutesTab(t)] : tabs;
 };
 
-export const getTestSuiteTabs = (t: (key: string) => string): TabItem[] => {
-  return [propertiesTab(t), testCasesTab(t), testSuiteMethodTab(t), metricsTab(t), runsTab(t), trendsTab(t)];
+export const getTestSuiteTabs = (t: (key: string) => string, featureFlags?: FeatureFlags): TabItem[] => {
+  return [
+    propertiesTab(t),
+    testCasesTab(t),
+    testSuiteMethodTab(t),
+    metricsTab(t),
+    runsTab(t),
+    trendsTab(t),
+    ...(featureFlags?.schedulerEnabled ? [scheduleTab(t)] : []),
+  ];
 };
 
 export const getPublicationViewTabs = (t: (key: string) => string, view: ApplicationRoute): TabItem[] => {

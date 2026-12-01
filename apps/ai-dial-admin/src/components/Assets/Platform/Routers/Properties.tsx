@@ -30,6 +30,7 @@ import { useI18n } from '@/src/locales/client';
 import { DialApplicationScheme } from '@/src/models/dial/application';
 import { DialRouterResource } from '@/src/models/dial/resource';
 import { RouterMode } from '@/src/models/dial/router';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
@@ -116,7 +117,8 @@ const RouterAssetProperties: FC<Props> = ({ asset, translators, plugins, catalog
           placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
           value={asset.baseUrl}
           onChange={(baseUrl) => onChange({ ...asset, baseUrl })}
-          plugins={plugins?.options}
+          pluginOptions={plugins}
+          pluginTarget={PluginTarget.Router}
           optionsError={plugins?.error}
         />
         <EditorUrlControl
@@ -129,6 +131,7 @@ const RouterAssetProperties: FC<Props> = ({ asset, translators, plugins, catalog
           allowedTypes={ROUTER_INTERFACE_TYPES}
           translators={translators}
           plugins={plugins}
+          pluginTarget={PluginTarget.Router}
           isPluginEnabled
           entityBaseUrl={asset.baseUrl}
           isTranslatorDisabled={isDecision}

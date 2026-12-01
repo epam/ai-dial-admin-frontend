@@ -101,7 +101,7 @@ const MemberSelectEditor: FC<Props> = ({ memberSelect, fields, sourceName, readS
           />
 
           <div className="flex flex-col gap-2">
-            <span className="text-primary dial-small">{t(AnalyticsPipelinesI18nKey.OrderBy)}</span>
+            <span className="text-primary dial-small-text">{t(AnalyticsPipelinesI18nKey.OrderBy)}</span>
             <OrderByEditor orderBy={kept?.order_by} fields={fields} onChange={(order_by) => update({ order_by })} />
             <span className="text-secondary dial-tiny-text">
               {orderColumns

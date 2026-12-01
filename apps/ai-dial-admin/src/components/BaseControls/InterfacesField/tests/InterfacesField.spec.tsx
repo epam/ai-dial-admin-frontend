@@ -17,6 +17,7 @@ import {
   InterfaceMode,
   TranslatorReference,
 } from '@/src/models/dial/interfaces';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 
 describe('hasInvalidCustomTranslatorUrl', () => {
   const t = (key: string) => key;
@@ -692,7 +693,7 @@ describe('InterfacesField — asset surfaces: mode & translator', () => {
         }}
         onChangeInterfaces={onChangeInterfaces}
         allowedTypes={SINGLE_TYPE}
-        plugins={{ options: ['example'] }}
+        plugins={{ options: ['example', 'other-plugin'] }}
         isAsset
         isPluginEnabled
       />,
@@ -705,6 +706,8 @@ describe('InterfacesField — asset surfaces: mode & translator', () => {
         translator: { baseUrl: '', out: DeploymentInterfaceType.OpenAIResponses },
       },
     });
+    expect(screen.getByRole('option', { name: 'dial-plugin://example' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'dial-plugin://other-plugin' })).toBeInTheDocument();
     await user.selectOptions(
       screen.getByRole('combobox', { name: BasicI18nKey.SelectPlugin }),
       'dial-plugin://example',
@@ -876,6 +879,48 @@ describe('InterfacesField — plugin base URLs', () => {
     saveValidationDispatch.mockClear();
   });
 
+  test('filters passthrough by the parent target and inline translators by the translator target', async () => {
+    const user = userEvent.setup();
+    const plugins = {
+      options: ['model-plugin', 'translator-plugin'],
+      targetsByName: { 'model-plugin': ['model'], 'translator-plugin': ['translator'] },
+    };
+    const { rerender } = render(
+      <InterfacesField
+        interfaces={{ [type]: { mode: InterfaceMode.Passthrough } }}
+        onChangeInterfaces={vi.fn()}
+        allowedTypes={SINGLE_TYPE}
+        isAsset
+        isPluginEnabled
+        pluginTarget={PluginTarget.Model}
+        plugins={plugins}
+      />,
+    );
+    await user.click(screen.getByRole('radio', { name: BasicI18nKey.Plugin }));
+    expect(screen.getByRole('option', { name: 'dial-plugin://model-plugin' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'dial-plugin://translator-plugin' })).toBeNull();
+
+    rerender(
+      <InterfacesField
+        interfaces={{
+          [type]: {
+            mode: InterfaceMode.Translator,
+            translator: { baseUrl: '', out: DeploymentInterfaceType.OpenAIResponses },
+          },
+        }}
+        onChangeInterfaces={vi.fn()}
+        allowedTypes={SINGLE_TYPE}
+        isAsset
+        isPluginEnabled
+        pluginTarget={PluginTarget.Model}
+        plugins={plugins}
+      />,
+    );
+    await user.click(screen.getByRole('radio', { name: BasicI18nKey.Plugin }));
+    expect(screen.getByRole('option', { name: 'dial-plugin://translator-plugin' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'dial-plugin://model-plugin' })).toBeNull();
+  });
+
   test('selects a plugin into the interface base_url without changing passthrough mode', async () => {
     const user = userEvent.setup();
     const onChangeInterfaces = vi.fn();
@@ -886,11 +931,12 @@ describe('InterfacesField — plugin base URLs', () => {
         allowedTypes={SINGLE_TYPE}
         isAsset
         isPluginEnabled
-        plugins={{ options: ['example'] }}
+        plugins={{ options: ['example', 'other-plugin'] }}
       />,
     );
 
     await user.click(screen.getByRole('radio', { name: BasicI18nKey.Plugin }));
+    expect(screen.getByRole('option', { name: 'dial-plugin://other-plugin' })).toBeInTheDocument();
     await user.selectOptions(
       screen.getByRole('combobox', { name: BasicI18nKey.SelectPlugin }),
       'dial-plugin://example',
