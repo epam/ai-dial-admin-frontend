@@ -1,6 +1,6 @@
 'use client';
 
-import { GhostButton } from '@epam/ai-dial-ui-kit';
+import { Badge, BadgeColor, BadgeVariant, GhostButton } from '@epam/ai-dial-ui-kit';
 import { IconEdit } from '@tabler/icons-react';
 import { FC, useState } from 'react';
 
@@ -109,13 +109,13 @@ const OverallScoreCard: FC<Props> = ({ selectedTestSuite, metrics, testCaseSchem
                     {` ${t(TestSuitesI18nKey.ScoreThresholdConditionGe)}`}
                   </span>
                   {hasNumericThreshold ? (
-                    <span className="rounded-xs border border-accent bg-control-accent-alpha px-1.5 py-1 dial-tiny-text text-primary">
-                      {threshold}
-                    </span>
+                    <Badge label={String(threshold)} />
                   ) : (
-                    <span className="rounded-xs bg-error p-1 dial-tiny-text text-primary">
-                      {t(TestSuitesI18nKey.ScoreThresholdEmpty)}
-                    </span>
+                    <Badge
+                      label={t(TestSuitesI18nKey.ScoreThresholdEmpty)}
+                      variant={BadgeVariant.Filled}
+                      color={BadgeColor.Red}
+                    />
                   )}
                   <span>
                     {`${t(TestSuitesI18nKey.ScoreThresholdOtherwise)} `}
