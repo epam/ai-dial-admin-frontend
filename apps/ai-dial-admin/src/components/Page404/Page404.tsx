@@ -7,7 +7,7 @@ import Icon from '@/public/images/404.svg';
 import { ButtonsI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { ApplicationRoute } from '@/src/types/routes';
-import { LinkButton } from '@epam/ai-dial-ui-kit';
+import { Badge, BadgeColor, BadgeVariant, LinkButton } from '@epam/ai-dial-ui-kit';
 
 const Page404: FC = () => {
   const router = useRouter();
@@ -18,11 +18,11 @@ const Page404: FC = () => {
       <div className="flex flex-col items-center gap-6 px-4 py-10 bg-layer-sunken border border-secondary rounded-xl shadow animate-fadeIn w-full max-w-md text-center">
         <Icon />
         <div className="flex flex-col items-center gap-2">
-          <span className="text-xs font-medium px-2.5 py-1 mb-2 rounded bg-control-accent-alpha text-accent">
-            {t(ErrorI18nKey.Error404)}
-          </span>
-          <h1 className="text-2xl font-semibold text-primary">{t(ErrorI18nKey.PageNotFound)}</h1>
-          <p className="text-sm text-secondary leading-relaxed">
+          <div className="mb-2">
+            <Badge label={t(ErrorI18nKey.Error404)} variant={BadgeVariant.Filled} color={BadgeColor.Blue} />
+          </div>
+          <h1 className="dial-display3-text text-primary">{t(ErrorI18nKey.PageNotFound)}</h1>
+          <p className="dial-small-paragraph-text text-secondary">
             {t(ErrorI18nKey.ResourceNotFound)}
             <br />
             {t(ErrorI18nKey.ReturnToHomepage)}
