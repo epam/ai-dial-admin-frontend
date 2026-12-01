@@ -211,19 +211,23 @@ describe('Server :: Core :: AssetApi', () => {
   });
 
   test('plugin creates use If-None-Match and updates use the supplied ETag', async () => {
-    fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', { pluginId: 'forward', settings: {} });
-    expect((fetch.mock.calls[0][1] as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
+    // A plugin goes through the SDK, which needs an absolute host and hands `fetch` a `Request`.
+    const sdkInstance = new AssetApi({ host: CORE_TEST_URL });
+    const sentHeaders = (index: number): Headers => (fetch.mock.calls[index][0] as unknown as Request).headers;
 
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(
+    await sdkInstance.put(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', { pluginId: 'forward', settings: {} });
+    expect(sentHeaders(0).get(IF_NONE_MATCH)).toBe('*');
+
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await sdkInstance.put(
       TOKEN_MOCK,
       ResourceType.PLUGIN,
       'my-plugin',
       { pluginId: 'forward', settings: {} },
       { etag: 'abc' },
     );
-    expect((fetch.mock.calls[1][1] as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'abc' });
+    expect(sentHeaders(1).get(IF_MATCH)).toBe('abc');
   });
 
   test('put with an etag sends If-Match', async () => {
