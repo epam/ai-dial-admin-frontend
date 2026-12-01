@@ -1,3 +1,4 @@
+import { appContextMock } from '@/test-mocks/app-context';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRouter } from 'next/navigation';
@@ -31,6 +32,36 @@ describe('ToolsetView', () => {
     >);
     vi.spyOn(actions, 'updateToolset').mockResolvedValue({ success: true });
     vi.spyOn(actions, 'moveToolsets').mockResolvedValue([{ success: true }]);
+  });
+
+  describe('in unit mode', () => {
+    const canWriteAt = vi.fn();
+    const renderInUnit = (item: AssetToolset) => {
+      appContextMock.set({ isUnitMode: true, canWriteAt });
+      render(<ToolsetView etag="current-etag" originalToolset={item} />);
+    };
+
+    test('marks the toolset read-only when the owning unit grants no write', () => {
+      canWriteAt.mockReturnValue(false);
+      renderInUnit(toolset);
+
+      expect(canWriteAt).toHaveBeenCalledWith('toolsets', 'public/team/');
+      expect(appContextMock.setEntityReadOnly).toHaveBeenCalledWith(true);
+    });
+
+    test('leaves the toolset editable when the owning unit grants write', () => {
+      canWriteAt.mockReturnValue(true);
+      renderInUnit(toolset);
+
+      expect(appContextMock.setEntityReadOnly).toHaveBeenLastCalledWith(false);
+    });
+
+    test('resolves the folder from _metadata when the entity carries none of its own', () => {
+      canWriteAt.mockReturnValue(true);
+      renderInUnit({ ...toolset, folderId: undefined } as unknown as AssetToolset);
+
+      expect(canWriteAt).toHaveBeenCalledWith('toolsets', 'public/team/');
+    });
   });
 
   test('shows read-only Version and no sibling selector', () => {
