@@ -3,22 +3,48 @@ import createFetchMock from 'vitest-fetch-mock';
 
 import { THEME_FETCH_TIMEOUT_MS, THEME_REVALIDATE_SECONDS } from '@/src/constants/theme';
 
-import { ThemesApi } from '../themes-api';
+import type { ThemesApi } from '@/src/server/themes-api';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
 
+const createThemesApi = async (url?: string): Promise<ThemesApi> => {
+  vi.stubEnv('THEMES_CONFIG_URL', url);
+  vi.resetModules();
+  const { ThemesApi } = await import('@/src/server/themes-api');
+  return new ThemesApi();
+};
+
 describe('Server :: ThemesApi', () => {
-  const instance = new ThemesApi();
+  let instance: ThemesApi;
   const cacheOptions = {
     next: { revalidate: THEME_REVALIDATE_SECONDS },
     signal: expect.any(AbortSignal),
   };
   const validConfig = { themes: [], images: { favicon: 'favicon.png' } };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     fetch.resetMocks();
+    instance = await createThemesApi('https://themes.example.test');
   });
+
+  test.each([undefined, '', 'not-a-url', '/relative', 'file:///themes'])(
+    'returns fallback values without fetching when the theme URL is %s',
+    async (url) => {
+      instance = await createThemesApi(url);
+
+      const [config, images, icon] = await Promise.all([
+        instance.getThemesConfiguration(),
+        instance.getImages(),
+        instance.getThemeIconUrl('logo.svg'),
+      ]);
+
+      expect(config).toBeNull();
+      expect(images).toBeNull();
+      expect(icon).toBeUndefined();
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
 
   describe('getThemesConfiguration', () => {
     test('should return the config when it has the expected shape', async () => {

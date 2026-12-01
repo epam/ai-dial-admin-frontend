@@ -32,6 +32,10 @@ All notable infrastructure-relevant changes to this project will be documented i
 
 ### Changed
 
+#### Infrastructure
+
+- Next.js proxy buffers request bodies up to 67 MiB per request so supported asset imports reach server actions and the 66 MiB action limit can reject oversized requests. Allow for the memory cost of concurrent large imports when sizing the admin service
+
 #### Analytics
 
 - The Sessions pages read ratings from enrichments instead of the `response_ratings` table. An enrichment counts as a rating enrichment when it carries `rate_pos_count`, `rate_zero_count` and `rate_neg_count`; its name and how it is built are up to the instance. One on the Sessions base table (`sessions` by default) feeds the rating pills, the feedback filter and the Rating column; one on `dial_usage_log`, grained by `response_id`, feeds the span and trace ratings and the feedback panel's list. Mark `comment_sample` sensitive and keep the counts non-sensitive, as in `response_ratings`. Without them the ratings are hidden rather than failing
