@@ -16,7 +16,7 @@ interface Props {
 /** One labelled fact of a run. */
 const BackfillRow: FC<Props> = ({ label, children, isWide, hint, tone }) => (
   <div className={classNames('flex flex-col gap-y-1', isWide && 'col-span-2')}>
-    <dt className="flex items-center gap-x-1 text-secondary dial-tiny">
+    <dt className="flex items-center gap-x-1 text-secondary dial-tiny-text">
       {label}
       {hint && <InfoButton caption={hint} />}
     </dt>
