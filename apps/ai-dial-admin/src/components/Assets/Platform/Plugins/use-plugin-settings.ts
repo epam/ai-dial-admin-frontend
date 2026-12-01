@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PluginSettingsDraft } from '@/src/components/Assets/Platform/Plugins/models';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 
-const isSettingsObject = (value: unknown): value is Record<string, unknown> =>
+export const isSettingsObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const usePluginSettings = (

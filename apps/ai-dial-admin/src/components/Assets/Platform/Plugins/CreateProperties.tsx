@@ -15,7 +15,7 @@ interface Props {
   entity: PluginCreateEntity;
   names: string[];
   isUniqueNameError?: boolean;
-  onChangeEntity: (entity: object) => void;
+  onChangeEntity: (entity: PluginCreateEntity) => void;
   isModal?: boolean;
   providerState?: PluginProvidersState;
 }

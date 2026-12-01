@@ -39,7 +39,6 @@ const PluginAssetProperties: FC<Props> = ({ asset, providerState, onChange }) =>
         <section className="mt-8" aria-label={t(TabsI18nKey.Schema)}>
           <Label label={t(TabsI18nKey.Schema)} />
           <SchemaGrid key={provider?.id} schema={schema as JSONSchema7} onChange={() => {}} isReadonly />
-          <pre className="mt-4 whitespace-pre-wrap break-words">{JSON.stringify(schema, null, 2)}</pre>
         </section>
       )}
     </div>

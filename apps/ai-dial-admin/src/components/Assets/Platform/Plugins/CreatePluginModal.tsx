@@ -156,7 +156,7 @@ const CreatePluginModal: FC<Props> = ({ isOpen, names, onClose, onCreate }) => {
             entity={draft}
             names={names}
             providerState={providerState}
-            onChangeEntity={(entity) => setDraft(entity as PluginCreateEntity)}
+            onChangeEntity={setDraft}
             isModal
           />
         </div>

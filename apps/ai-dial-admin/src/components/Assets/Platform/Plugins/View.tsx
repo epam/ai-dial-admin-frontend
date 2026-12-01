@@ -5,7 +5,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removePlugin, updatePlugin } from '@/src/app/[lang]/platform-plugins/actions';
 import { usePluginProviders } from '@/src/components/Assets/Platform/Plugins/use-plugin-providers';
-import { usePluginSettings } from '@/src/components/Assets/Platform/Plugins/use-plugin-settings';
+import { isSettingsObject, usePluginSettings } from '@/src/components/Assets/Platform/Plugins/use-plugin-settings';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -28,9 +28,6 @@ interface Props {
   originalPlugin: DialPluginResource;
   isConfigFileSource?: boolean;
 }
-
-const isSettingsObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }) => {
   const t = useI18n();

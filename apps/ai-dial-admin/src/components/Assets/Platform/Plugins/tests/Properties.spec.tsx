@@ -87,7 +87,6 @@ describe('PluginAssetProperties', () => {
     const description = screen.getByRole('textbox', { name: PluginI18nKey.Description });
     expect(description.compareDocumentPosition(schema) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await within(schema).findByText('alphaField')).toBeInTheDocument();
-    expect(within(schema).getByText(/"pattern": "\^hello"/)).toBeInTheDocument();
     expect(within(schema).queryByRole('button', { name: BasicI18nKey.AddField })).toBeNull();
     expect(within(schema).queryByRole('textbox')).toBeNull();
     await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ }));
