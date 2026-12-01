@@ -4,7 +4,7 @@ import { useAppContext } from '@/src/context/AppContext';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import ApplicationAssetProperties from '@/src/components/Assets/Entities/Apps/Properties';
-import { EntityFieldsI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
+import { EntityFieldsI18nKey, ErrorI18nKey, BasicI18nKey } from '@/src/constants/i18n';
 import { DialApplicationResource } from '@/src/models/dial/resource';
 
 const mockSourceField = vi.fn();
@@ -37,6 +37,29 @@ const baseAsset: DialApplicationResource = {
 } as DialApplicationResource;
 
 describe('ApplicationAssetProperties', () => {
+  test('filters plugin choices by application target only on a platform application', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const plugins = {
+      options: ['app', 'translator'],
+      targetsByName: { app: ['application'], translator: ['translator'] },
+    };
+    render(
+      <ApplicationAssetProperties asset={baseAsset} isPlatformApplication plugins={plugins} onChange={onChange} />,
+    );
+    expect(mockSourceField).toHaveBeenCalledWith(expect.objectContaining({ isPluginEnabled: true, plugins }));
+    await user.click(screen.getByRole('radio', { name: BasicI18nKey.Plugin }));
+    await user.click(screen.getByRole('combobox', { name: BasicI18nKey.Plugin }));
+    expect(screen.queryByRole('option', { name: 'dial-plugin://translator' })).toBeNull();
+    await user.click(screen.getByRole('option', { name: 'dial-plugin://app' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...baseAsset, base_url: 'dial-plugin://app' });
+  });
+
+  test('keeps public application base URLs and interfaces URL-only', () => {
+    render(<ApplicationAssetProperties asset={{ ...baseAsset, folderId: 'public/' }} onChange={vi.fn()} />);
+    expect(screen.queryByRole('radio', { name: BasicI18nKey.Plugin })).toBeNull();
+    expect(mockSourceField).toHaveBeenCalledWith(expect.objectContaining({ isPluginEnabled: undefined }));
+  });
   beforeEach(() => {
     useAppContext().isReadOnlyAdmin = false;
     vi.clearAllMocks();

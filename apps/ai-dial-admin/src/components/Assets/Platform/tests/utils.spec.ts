@@ -16,8 +16,12 @@ describe('getInitialPlatformEntity', () => {
     expect(getInitialPlatformEntity(ApplicationRoute.PlatformTranslators)).toEqual({ name: '' });
   });
 
-  test('starts a plugin with a name, an empty type and empty settings, and no description', () => {
-    expect(getInitialPlatformEntity(ApplicationRoute.PlatformPlugins)).toEqual({ name: '', type: '', settings: {} });
+  test('starts a plugin with a name, an empty pluginId and empty settings, and no description', () => {
+    expect(getInitialPlatformEntity(ApplicationRoute.PlatformPlugins)).toEqual({
+      name: '',
+      pluginId: '',
+      settings: {},
+    });
   });
 
   test.each([ApplicationRoute.AssetsApplications, ApplicationRoute.AssetsToolsets])(

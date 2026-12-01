@@ -11,6 +11,7 @@ import { ButtonsI18nKey, EntitiesI18nKey, EntityFieldsI18nKey, TabsI18nKey } fro
 import { useNotification } from '@/src/context/NotificationContext';
 import { NotificationType } from '@/src/models/notification';
 import { ApplicationRoute } from '@/src/types/routes';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { getErrorNotification } from '@/src/utils/notification';
 import { CODE_APP_SOURCE_TYPE } from '@/src/utils/entities/application-source';
 import { saveValidationMock } from '@/test-mocks/save-validation';
@@ -74,12 +75,14 @@ vi.mock('@/src/components/Assets/Resources/ResourceSourceField', () => ({
 
 interface RenderOptions {
   filePath?: string;
+  plugins?: PluginOptions;
   onCreate?: ReturnType<typeof vi.fn>;
   onClose?: ReturnType<typeof vi.fn>;
 }
 
 const renderCreateApplication = ({
   filePath = 'public/',
+  plugins,
   onCreate = vi.fn(),
   onClose = vi.fn(),
 }: RenderOptions = {}) => {
@@ -87,6 +90,7 @@ const renderCreateApplication = ({
     createElement(CreateApplication, {
       isOpen: true,
       names: [],
+      plugins,
       getContext: () => ({ filePath, fetchFiles: vi.fn() }) as never,
       onClose: onClose as never,
       onCreate: onCreate as never,
@@ -116,6 +120,18 @@ describe('CreateApplication', () => {
     vi.mocked(checkIsUniqueDeploymentName).mockResolvedValue(true);
     vi.mocked(useRouter).mockReturnValue({ push: vi.fn() } as never);
     vi.mocked(useSession).mockReturnValue({ update: vi.fn() } as never);
+  });
+
+  test.each([
+    { filePath: 'platform/', isEnabled: true },
+    { filePath: 'public/', isEnabled: false },
+  ])('gates plugin options on the destination $filePath', async ({ filePath, isEnabled }) => {
+    const plugins = { options: ['app'] };
+    renderCreateApplication({ filePath, plugins });
+    await advanceToSource();
+    expect(mockSourceField).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isPluginEnabled: isEnabled, plugins: isEnabled ? plugins : undefined }),
+    );
   });
 
   test('shows identity fields before source configuration', () => {

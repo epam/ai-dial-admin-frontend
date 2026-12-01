@@ -20,6 +20,7 @@ import { CatalogSchemaOptions, readCatalogSchemaOptions } from '@/src/server/cat
 import { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { readCallerOptions } from '@/src/server/config-entities/read-caller-options';
 import { readConfigEntities, readGlobalInterceptors } from '@/src/server/config-entities/read-page-options';
+import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { isFullAdminCaller } from '@/src/server/user-access';
@@ -125,6 +126,13 @@ export default async function Page(params: {
     readCatalogSchemaOptions(token),
   ]);
 
+  let plugins;
+  if (isPlatformBucket) {
+    plugins = isFullAdmin
+      ? await readPluginOptions(token)
+      : { options: [], error: EntitiesI18nKey.OptionListUnavailable };
+  }
+
   if (app == null) {
     notFound();
   }
@@ -147,6 +155,7 @@ export default async function Page(params: {
           interceptors={interceptors}
           globalInterceptors={globalInterceptors}
           translators={translators}
+          plugins={plugins}
           catalogSchemas={catalogSchemas}
           optionWarnings={optionWarnings}
           isConfigFileSource={isConfigFileMode}

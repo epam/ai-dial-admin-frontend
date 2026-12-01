@@ -1,10 +1,12 @@
 'use client';
 
 import { Tabs } from '@epam/ai-dial-ui-kit';
-import { FC, useCallback, useMemo, useState } from 'react';
+import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+
+import { getApplicationPluginOptions } from '@/src/app/[lang]/assets-applications/actions';
 
 import CreatePlatformEntity from '@/src/components/Assets/Platform/CreatePlatformEntity';
-import { AssetTabsI18nKey } from '@/src/constants/i18n';
+import { AssetTabsI18nKey, EntitiesI18nKey } from '@/src/constants/i18n';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
 import { useI18n } from '@/src/locales/client';
 import { DialApplicationScheme } from '@/src/models/dial/application';
@@ -12,6 +14,7 @@ import { AssetListItem } from '@/src/models/dial/asset-list-item';
 import { AssetSource } from '@/src/models/dial/asset-source';
 import { AssetWithVersion } from '@/src/models/dial/deployment-asset';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { ApplicationRoute } from '@/src/types/routes';
 import CreateAsset from './CreateAsset';
 
@@ -49,7 +52,27 @@ const CreateSeededAsset: FC<Props> = ({
 }) => {
   const t = useI18n();
   const [destination, setDestination] = useState<CreatableAssetSource>(defaultDestination);
+  const [plugins, setPlugins] = useState<PluginOptions>();
   const onChangeDestination = useCallback((id: string) => setDestination(id as CreatableAssetSource), []);
+
+  useEffect(() => {
+    if (!isOpen || destination !== AssetSource.Platform || view !== ApplicationRoute.AssetsApplications || plugins) {
+      return;
+    }
+    let isCancelled = false;
+    const loadPlugins = async () => {
+      try {
+        const result = await getApplicationPluginOptions();
+        if (!isCancelled) setPlugins(result);
+      } catch {
+        if (!isCancelled) setPlugins({ options: [], error: EntitiesI18nKey.OptionListUnavailable });
+      }
+    };
+    void loadPlugins();
+    return () => {
+      isCancelled = true;
+    };
+  }, [destination, isOpen, plugins, view]);
 
   const topSlot = useMemo(
     () => (
@@ -75,6 +98,7 @@ const CreateSeededAsset: FC<Props> = ({
         names={platformNames ?? []}
         runners={runners}
         translators={translators}
+        plugins={view === ApplicationRoute.AssetsApplications ? plugins : undefined}
         initialValues={initialValues}
         topSlot={topSlot}
         onClose={onClose}

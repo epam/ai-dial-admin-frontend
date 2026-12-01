@@ -7,6 +7,7 @@ import BaseUrlControl from '@/src/components/BaseControls/BaseUrlControl/BaseUrl
 import { BasicI18nKey, EntitiesI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
 import * as validationContext from '@/src/context/SaveValidationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 
 const Controlled = ({ initialValue, onChange }: { initialValue?: string; onChange: (value?: string) => void }) => {
   const [value, setValue] = useState(initialValue);
@@ -15,7 +16,7 @@ const Controlled = ({ initialValue, onChange }: { initialValue?: string; onChang
       id="endpoint"
       label="Base URL"
       value={value}
-      plugins={['first', 'other']}
+      pluginOptions={{ options: ['first', 'other'] }}
       onChange={(next) => {
         setValue(next);
         onChange(next);
@@ -25,6 +26,80 @@ const Controlled = ({ initialValue, onChange }: { initialValue?: string; onChang
 };
 
 describe('BaseUrlControl', () => {
+  test('filters known incompatible targets and warns while keeping unknown options selectable', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <BaseUrlControl
+        id="endpoint"
+        label="Base URL"
+        value="dial-plugin://incompatible/v2"
+        pluginTarget={PluginTarget.Model}
+        pluginOptions={{
+          options: ['compatible', 'incompatible', 'empty', 'unknown'],
+          targetsByName: {
+            compatible: ['model'],
+            incompatible: ['translator'],
+            empty: [],
+            unknown: null,
+          },
+        }}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(BasicI18nKey.PluginCompatibilityUnknown);
+    await user.click(screen.getByRole('combobox', { name: new RegExp(`^${BasicI18nKey.Plugin}`) }));
+    expect(screen.getByRole('option', { name: 'dial-plugin://compatible' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'dial-plugin://unknown' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'dial-plugin://empty' })).toBeNull();
+    expect(screen.getByRole('option', { name: 'dial-plugin://incompatible' })).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('option', { name: 'dial-plugin://unknown' }));
+    expect(onChange).toHaveBeenCalledWith('dial-plugin://unknown');
+  });
+
+  test('excludes known incompatible choices when they are not the saved reference', async () => {
+    const user = userEvent.setup();
+    render(
+      <BaseUrlControl
+        id="endpoint"
+        label="Base URL"
+        value="dial-plugin://compatible"
+        pluginTarget={PluginTarget.Translator}
+        pluginOptions={{
+          options: ['compatible', 'model', 'empty'],
+          targetsByName: { compatible: ['translator'], model: ['model'], empty: [] },
+        }}
+        onChange={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('combobox', { name: new RegExp(`^${BasicI18nKey.Plugin}`) }));
+    expect(screen.getByRole('option', { name: 'dial-plugin://compatible' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'dial-plugin://model' })).toBeNull();
+    expect(screen.queryByRole('option', { name: 'dial-plugin://empty' })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  test('offers all configured options and retains an absent reference with its suffix', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <BaseUrlControl
+        id="endpoint"
+        label="Base URL"
+        value="dial-plugin://old/v2"
+        pluginOptions={{ options: ['one', 'two', 'one'] }}
+        optionsError={EntitiesI18nKey.OptionListPartial}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: `${BasicI18nKey.Plugin}, dial-plugin://old` })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(EntitiesI18nKey.OptionListPartial);
+    await user.click(screen.getByRole('combobox', { name: new RegExp(`^${BasicI18nKey.Plugin}`) }));
+    expect(screen.getByRole('option', { name: 'dial-plugin://one' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'dial-plugin://two' })).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+  });
   test('starts empty in URL mode and switches sources with validation', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -93,7 +168,7 @@ describe('BaseUrlControl', () => {
         id="endpoint"
         label="Base URL"
         value="dial-plugin://missing/v2"
-        plugins={['first']}
+        pluginOptions={{ options: ['first'] }}
         onChange={onChange}
       />,
     );
@@ -146,7 +221,7 @@ describe('BaseUrlControl', () => {
         label="Base URL"
         value="dial-plugin://missing/v2"
         optionsError={EntitiesI18nKey.OptionListPartial}
-        plugins={['first']}
+        pluginOptions={{ options: ['first'] }}
         onChange={onChange}
       />,
     );
@@ -164,7 +239,7 @@ describe('BaseUrlControl', () => {
         label="Base URL"
         value="dial-plugin://missing/v2"
         optionsError={EntitiesI18nKey.OptionListPartial}
-        plugins={['first']}
+        pluginOptions={{ options: ['first'] }}
         onChange={onChange}
       />,
     );

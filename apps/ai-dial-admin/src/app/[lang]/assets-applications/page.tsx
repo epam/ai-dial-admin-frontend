@@ -10,6 +10,8 @@ import { SaveValidationContextProvider } from '@/src/context/SaveValidationConte
 import { DialApplicationScheme } from '@/src/models/dial/application';
 import { readCallerOptions } from '@/src/server/config-entities/read-caller-options';
 import { readConfigEntities } from '@/src/server/config-entities/read-page-options';
+import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
+import { EntitiesI18nKey } from '@/src/constants/i18n';
 import { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
@@ -54,10 +56,13 @@ export default async function Page() {
   }
 
   const options: AppRunnerOption[] = buildAppRunnerOptions(runners, assetRunners);
+  const plugins = isFullAdmin
+    ? await readPluginOptions(token)
+    : { options: [], error: EntitiesI18nKey.OptionListUnavailable };
 
   return (
     <SaveValidationContextProvider>
-      <AppsList runners={options} translators={translators} />
+      <AppsList runners={options} translators={translators} plugins={plugins} />
     </SaveValidationContextProvider>
   );
 }

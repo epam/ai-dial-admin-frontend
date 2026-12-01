@@ -1,117 +1,155 @@
-import { navigationMock } from '@/test-mocks/navigation';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { updatePlugin } from '@/src/app/[lang]/platform-plugins/actions';
-import { useAppContext } from '@/src/context/AppContext';
-import { useNotification } from '@/src/context/NotificationContext';
+import * as pluginActions from '@/src/app/[lang]/platform-plugins/actions';
+import PluginAssetView from '@/src/components/Assets/Platform/Plugins/View';
+import { ButtonsI18nKey, EntitiesI18nKey, PluginI18nKey, TabsI18nKey } from '@/src/constants/i18n';
+import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { DialPluginResource } from '@/src/models/dial/resource';
-import PluginAssetView from '../View';
+import { appContextMock } from '@/test-mocks/app-context';
+import { navigationMock } from '@/test-mocks/navigation';
+import { notificationMock } from '@/test-mocks/notification';
+import { saveValidationMock } from '@/test-mocks/save-validation';
 
-vi.mock('@/src/app/[lang]/platform-plugins/actions', () => ({
-  updatePlugin: vi.fn(),
-  removePlugin: vi.fn(),
-  getPlugins: vi.fn().mockResolvedValue([]),
-}));
+const plugin: DialPluginResource = {
+  name: 'my-plugin',
+  pluginId: 'alpha',
+  settings: { retained: true },
+  _metadata: { name: 'my-plugin', path: 'my-plugin', folderId: '' },
+};
 
-vi.mock('@/src/components/EntityHeaderControls/SimpleHeader', () => ({
-  default: ({ onSave, onDiscard, isChanged, entity }: any) => (
-    <div>
-      <span>changed:{String(isChanged)}</span>
-      <span>type:{entity.type}</span>
-      <button type="button" onClick={onSave}>
-        save
-      </button>
-      <button type="button" onClick={onDiscard}>
-        discard
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock('../TabsContent', () => ({
-  default: ({ selectedPlugin, onChange }: any) => (
-    <button type="button" onClick={() => onChange({ ...selectedPlugin, type: 'edited' })}>
-      edit
-    </button>
-  ),
-}));
-
-const { refresh } = navigationMock.router;
-const plugin = (): DialPluginResource =>
-  ({
-    type: 'forward',
-    settings: {},
-    _metadata: { name: 'my-plugin', path: 'my-plugin', folderId: '' },
-  }) as DialPluginResource;
-
-const renderView = (props: { isConfigFileSource?: boolean } = {}) =>
-  render(<PluginAssetView etag="etag" originalPlugin={plugin()} {...props} />);
+const renderView = (isConfigFileSource = false) =>
+  render(
+    <SaveValidationContextProvider>
+      <PluginAssetView etag="etag" originalPlugin={plugin} isConfigFileSource={isConfigFileSource} />
+    </SaveValidationContextProvider>,
+  );
 
 describe('PluginAssetView', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(updatePlugin).mockResolvedValue({ success: true } as any);
+    saveValidationMock.useRealContext();
+    vi.spyOn(pluginActions, 'getPluginProviders').mockResolvedValue({
+      success: true,
+      response: [
+        { id: 'alpha', targets: ['model'] },
+        { id: 'beta', targets: ['router'] },
+      ],
+    });
+    vi.spyOn(pluginActions, 'updatePlugin').mockResolvedValue({ success: true });
   });
 
-  test('starts unchanged and becomes changed after an edit', async () => {
+  test('saves an edited provider with the fetched ETag and refreshes', async () => {
     const user = userEvent.setup();
     renderView();
-
-    expect(screen.getByText('changed:false')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'edit' }));
-
-    expect(await screen.findByText('changed:true')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ })).toBeEnabled());
+    await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ }));
+    await user.click(within(screen.getByRole('listbox')).getByText('beta'));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+    await vi.waitFor(() => expect(navigationMock.router.refresh).toHaveBeenCalledOnce());
+    expect(pluginActions.updatePlugin).toHaveBeenCalledWith(
+      expect.objectContaining({ pluginId: 'beta', settings: { retained: true } }),
+      'etag',
+    );
+    expect(notificationMock.showNotification).toHaveBeenCalled();
   });
 
-  test('discard restores the loaded values', async () => {
+  test('discards a provider edit', async () => {
     const user = userEvent.setup();
     renderView();
-
-    await user.click(screen.getByRole('button', { name: 'edit' }));
-    expect(await screen.findByText('type:edited')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'discard' }));
-
-    expect(await screen.findByText('type:forward')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ })).toBeEnabled());
+    await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ }));
+    await user.click(within(screen.getByRole('listbox')).getByText('beta'));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Discard }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: ButtonsI18nKey.Discard }));
+    expect(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ })).toBeInTheDocument();
   });
 
-  test('saves the edited plugin with its etag and refreshes the view', async () => {
-    const user = userEvent.setup();
-    renderView();
-
-    await user.click(screen.getByRole('button', { name: 'edit' }));
-    await user.click(screen.getByRole('button', { name: 'save' }));
-
-    await vi.waitFor(() => expect(refresh).toHaveBeenCalledOnce());
-    expect(updatePlugin).toHaveBeenCalledWith(expect.objectContaining({ type: 'edited' }), 'etag');
-  });
-
-  test("shows Core's message when the save is rejected and keeps the edits", async () => {
-    vi.mocked(updatePlugin).mockResolvedValue({
+  test('shows a Core rejection and retains the edited provider', async () => {
+    vi.mocked(pluginActions.updatePlugin).mockResolvedValue({
       success: false,
-      errorHeader: 'Unprocessable Entity',
-      errorMessage: 'Unknown plugin type',
-    } as any);
+      status: 422,
+      errorHeader: 'Invalid',
+      errorMessage: 'Core rejected settings',
+    });
     const user = userEvent.setup();
     renderView();
-
-    await user.click(screen.getByRole('button', { name: 'edit' }));
-    await user.click(screen.getByRole('button', { name: 'save' }));
-
+    await waitFor(() => expect(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ })).toBeEnabled());
+    await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ }));
+    await user.click(within(screen.getByRole('listbox')).getByText('beta'));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
     await vi.waitFor(() =>
-      expect(useNotification().showNotification).toHaveBeenCalledWith(
-        expect.objectContaining({ description: 'Unknown plugin type' }),
+      expect(notificationMock.showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'Core rejected settings' }),
       ),
     );
-    expect(refresh).not.toHaveBeenCalled();
-    expect(screen.getByText('type:edited')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Plugin.PluginId, beta/ })).toBeInTheDocument();
+    expect(navigationMock.router.refresh).not.toHaveBeenCalled();
   });
 
-  test('marks the entity read-only for a config-file source', () => {
-    renderView({ isConfigFileSource: true });
+  test('shows Properties and Settings but no Roles tab', async () => {
+    renderView();
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) })).toBeEnabled(),
+    );
+    expect(screen.getByRole('tab', { name: TabsI18nKey.Properties })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: TabsI18nKey.Settings })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: TabsI18nKey.Roles })).toBeNull();
+  });
 
-    expect(useAppContext().setEntityReadOnly).toHaveBeenCalledWith(true);
+  test('retains an invalid settings draft and blocks save and tab navigation', async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.click(screen.getByRole('tab', { name: TabsI18nKey.Settings }));
+    const editor = screen.getByRole('textbox', { name: 'JSON editor' });
+    await user.clear(editor);
+    await user.paste('[]');
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeDisabled();
+    await user.click(screen.getByRole('tab', { name: TabsI18nKey.Properties }));
+    expect(editor).toHaveValue('[]');
+    expect(pluginActions.updatePlugin).not.toHaveBeenCalled();
+  });
+
+  test('opens whole-entry JSON with the provider and settings', async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.click(screen.getByRole('switch', { name: EntitiesI18nKey.JSONEditor }));
+    const editor = screen.getByRole('textbox', { name: 'JSON editor' });
+    expect((editor as HTMLTextAreaElement).value).toContain('"pluginId": "alpha"');
+    expect((editor as HTMLTextAreaElement).value).toContain('"retained": true');
+  });
+
+  test('keeps a valid settings object after Core rejects it', async () => {
+    vi.mocked(pluginActions.updatePlugin).mockResolvedValue({
+      success: false,
+      status: 422,
+      errorMessage: 'Invalid settings',
+    });
+    const user = userEvent.setup();
+    renderView();
+    await user.click(screen.getByRole('tab', { name: TabsI18nKey.Settings }));
+    const editor = screen.getByRole('textbox', { name: 'JSON editor' });
+    await user.clear(editor);
+    await user.paste('{"retained":false,"unknown":123}');
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+    await vi.waitFor(() =>
+      expect(notificationMock.showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ description: 'Invalid settings' }),
+      ),
+    );
+    expect(editor).toHaveValue('{"retained":false,"unknown":123}');
+    expect(pluginActions.updatePlugin).toHaveBeenCalledWith(
+      expect.objectContaining({ settings: { retained: false, unknown: 123 } }),
+      'etag',
+    );
+  });
+
+  test('marks a config-file source read-only', async () => {
+    const user = userEvent.setup();
+    renderView(true);
+    expect(appContextMock.setEntityReadOnly).toHaveBeenCalledWith(true);
+    await user.click(screen.getByRole('tab', { name: TabsI18nKey.Settings }));
+    expect(screen.queryByRole('textbox', { name: 'JSON editor' })).toBeNull();
+    expect(screen.getByText(/"retained": true/)).toBeInTheDocument();
   });
 });
