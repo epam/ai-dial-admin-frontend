@@ -103,6 +103,7 @@ const UsageBlock: FC<Props> = ({
     totals,
     previousTotals,
     buckets,
+    callers,
     donutRows,
     donutRowsMetric,
     dimensionBuckets,
@@ -174,6 +175,7 @@ const UsageBlock: FC<Props> = ({
         buckets={buckets}
         compare={compare}
         madeTotals={moneyTotals}
+        callers={callers}
       />
 
       <div className="flex shrink-0 flex-wrap items-stretch gap-3">

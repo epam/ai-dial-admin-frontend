@@ -9,24 +9,11 @@ try {
   packageJson = '';
 }
 
-console.log('ALLOWED_IFRAME_ORIGINS:', process.env.ALLOWED_IFRAME_ORIGINS);
-// script-src 'self' 'unsafe-inline' 'unsafe-eval' ${process.env.ALLOWED_IFRAME_ORIGINS || ''};
-// frame-src 'self' ${process.env.ALLOWED_IFRAME_ORIGINS || ''};
-
-const ContentSecurityPolicy = `
-    default-src 'self';
-    style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline';
-    img-src 'self' blob: data: https://authjs.dev ${process.env.ALLOWED_IMAGE_ORIGINS || ''};
-    font-src 'self' data: https://cdn.jsdelivr.net fonts.gstatic.com;
-    object-src 'none';
-    base-uri 'self';
-    ${process.env.NODE_ENV === 'production' ? 'upgrade-insecure-requests;' : ''}
-`;
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // NX sets NX_NEXT_OUTPUT_PATH during build; replicates withNx distDir logic without the deprecated wrapper.
   distDir: process.env.NX_NEXT_OUTPUT_PATH ? path.join('../../', process.env.NX_NEXT_OUTPUT_PATH, '.next') : '.next',
+  typescript: { tsconfigPath: 'tsconfig.next.json' },
   async redirects() {
     return [
       // The per-type publication pages were merged into the single Approvals pages; a detail
@@ -77,7 +64,11 @@ const nextConfig = {
     ];
   },
   transpilePackages: ['@epam/ai-dial-ui-kit', '@epam/ai-dial-react-file-manager'],
+  // Theme images revalidate every 30 minutes; Next 16's four-hour default would keep them stale longer.
+  images: { minimumCacheTTL: 60 },
   experimental: {
+    // Allow one MiB of headroom so the server-action limit can reject oversized requests.
+    proxyClientMaxBodySize: '67mb',
     serverActions: {
       // Shared across all actions: 64 MiB payload + 1 MiB import config + 1 MiB multipart headroom.
       bodySizeLimit: '66mb',
@@ -113,10 +104,6 @@ const nextConfig = {
             key: 'Cache-Control',
             value: 'no-store, no-cache, must-revalidate, proxy-revalidate', // Adjust as needed
           },
-          // {
-          //   key: 'Content-Security-Policy',
-          //   value: ContentSecurityPolicy.replace(/\n/g, '').trim(),
-          // },
         ],
       },
     ];

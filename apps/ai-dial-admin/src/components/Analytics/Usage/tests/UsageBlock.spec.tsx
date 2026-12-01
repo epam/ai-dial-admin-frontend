@@ -180,18 +180,22 @@ describe('UsageBlock caller count', () => {
     );
   };
 
-  test('is asked for only by the two totals and the current chart', () => {
+  const isCallersOnly = (query: StructuredQuery) =>
+    (query.select ?? []).every((entry) => entry.as === CALLERS_ALIAS || entry.as === BUCKET_ALIAS);
+
+  test("is asked for only by the caller card's own reads: a count per window and one per bucket", () => {
     renderComparedPage();
 
     const callerQueries = issuedQueries().filter(countsCallers);
     expect(callerQueries.filter(isTotals)).toHaveLength(2);
     expect(callerQueries.filter(isBucketed)).toHaveLength(1);
     expect(callerQueries).toHaveLength(3);
+    expect(callerQueries.every(isCallersOnly)).toBe(true);
   });
 
   test('issues no bucketed read over the previous window', () => {
     renderComparedPage();
 
-    expect(issuedQueries().filter(isBucketed)).toHaveLength(2);
+    expect(issuedQueries().filter(isBucketed)).toHaveLength(3);
   });
 });
