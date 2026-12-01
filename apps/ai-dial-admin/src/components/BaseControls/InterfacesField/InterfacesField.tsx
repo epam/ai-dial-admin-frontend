@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useMemo, useState } from 'react';
 
-import { Label, PrimaryButton, Tooltip, Select } from '@epam/ai-dial-ui-kit';
+import { GhostButton, Label, Tooltip, Select } from '@epam/ai-dial-ui-kit';
 import { IconInfoCircle, IconPlus } from '@tabler/icons-react';
 import classNames from 'classnames';
 
@@ -197,13 +197,17 @@ const InterfacesField = <V extends InterfaceValue>({
         )}
 
         {!isReadonly && showAddButton && (
-          <div className="flex flex-1 justify-end">
-            <PrimaryButton
-              iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
-              label={t(ButtonsI18nKey.AddInterface)}
-              onClick={onAddClick}
-            />
-          </div>
+          <>
+            {/* Divided from the last row so it doesn't read as one more of that row's own "Add" buttons. */}
+            {usedTypes.length > 0 && <hr className="border-t border-tertiary" />}
+            <div className="flex justify-start">
+              <GhostButton
+                iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
+                label={t(ButtonsI18nKey.AddInterface)}
+                onClick={onAddClick}
+              />
+            </div>
+          </>
         )}
       </div>
     </div>
