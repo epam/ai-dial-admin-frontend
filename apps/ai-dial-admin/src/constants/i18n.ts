@@ -2725,6 +2725,15 @@ export enum RunsI18nKey {
   CancelRunSuccessDescription = 'Runs.CancelRunSuccessDescription',
   CancelRunFailed = 'Runs.CancelRunFailed',
   CancelRunFailedDescription = 'Runs.CancelRunFailedDescription',
+  FilesListLabel = 'Runs.FilesListLabel',
+  FilePagesListLabel = 'Runs.FilePagesListLabel',
+  FilePageLabel = 'Runs.FilePageLabel',
+  DownloadFile = 'Runs.DownloadFile',
+  FilePreviewUnsupported = 'Runs.FilePreviewUnsupported',
+  FilePreviewLoadError = 'Runs.FilePreviewLoadError',
+  FilePreviewUnavailable = 'Runs.FilePreviewUnavailable',
+  FilePreviewRetry = 'Runs.FilePreviewRetry',
+  FilePreviewLoading = 'Runs.FilePreviewLoading',
 }
 
 export enum ExportRunI18nKey {

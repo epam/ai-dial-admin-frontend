@@ -2,18 +2,93 @@
 
 ## Purpose
 
-The two popups a run's value cells open: the text popup for plain values and the score popup for metric
-values. Shared by the single run's side panel and bottom panel and by the Compare panels, so every surface
-shows a value's details the same way.
+The three popups a run's value cells open: the files popup for cells whose value is one or more file
+references, the text popup for other plain values, and the score popup for metric values. Shared by the
+single run's side panel and bottom panel and by the Compare panels, so every surface shows a value's
+details the same way.
 
 ## Requirements
 
+### Requirement: File cells open a files popup with a list and attachment preview
+
+Opening a value that is a single file path or URL, or a JSON array of them — including DIAL core paths
+with or without a `files/` prefix, Eval Framework short refs `@ef/datasets/{id}/{fileName}` and
+`@ef/suites/{id}/{fileName}`,
+optional `#page=N` fragments, and external `http`/`https` URLs — SHALL show a popup titled with the
+field name. Duplicate paths SHALL collapse to one list entry that collects every unique `#page=N`
+value in the order those pages first appeared. The popup SHALL show a scrollable file list on the left
+and an attachment-canvas preview of the selected file on the right. The first file SHALL be selected
+when the popup opens, and when that file has pages the canvas SHALL open at the first collected page.
+Selecting a list row SHALL load that file in the canvas. A file with more than one collected page
+SHALL show a nested list of those pages under its row; activating a page SHALL navigate the canvas to
+that page without changing the file URL. Each list row SHALL show a file-type icon and the file name,
+and SHALL reveal a download control on hover and keyboard focus that downloads the whole file. Core
+paths SHALL preview and download through the authenticated `/api/files/preview` and
+`/api/files/download` proxies; `@ef/datasets/…` and `@ef/suites/…` refs SHALL preview and download
+through `/api/datasets/files/download` and `/api/test-suites/files/download` respectively; external
+URLs SHALL preview and download through the same-origin `/api/files/external` proxy, because the
+remote host usually sends no CORS headers. A core path SHALL carry a bucket and a name
+(`<bucket>/<path>`); a bare file name with no location is not a file reference. A value that is not
+entirely file references SHALL NOT open this popup. The popup SHALL close on its close control and on
+Escape.
+
+#### Scenario: Core path array opens the files popup
+- **WHEN** a non-metric value cell whose value is a JSON array of `files/…/*.pdf#page=N` paths is opened
+- **THEN** a popup opens with the field name as its title, a list of the unique files on the left, and
+  the first file previewed in the attachment canvas on the right
+
+#### Scenario: Bare path without files/ prefix
+- **WHEN** a cell value is a single path like `public/…/deck.pptx`
+- **THEN** the files popup opens and the preview and download use that path through the file proxies
+
+#### Scenario: External URL
+- **WHEN** a cell value is a JSON array of one `https://…/*.pdf` URL
+- **THEN** the files popup opens and the canvas and download load that URL through the same-origin
+  external-file proxy
+
+#### Scenario: Eval Framework dataset short ref
+- **WHEN** a cell value is `@ef/datasets/{datasetId}/Group1.pdf`
+- **THEN** the files popup opens and the canvas and download load the file through
+  `/api/datasets/files/download?id={datasetId}&fileName=Group1.pdf`
+
+#### Scenario: Bare file names without a location
+- **WHEN** a cell value is a JSON array of bare names such as `["a.docx", "b.pdf"]`
+- **THEN** the text popup opens instead of the files popup, because the names carry no path or URL
+
+#### Scenario: Selecting another file updates the canvas
+- **WHEN** the user activates a different row in the file list
+- **THEN** that file is marked selected and its content replaces the canvas preview
+
+#### Scenario: Multi-page file shows a page list
+- **WHEN** a cell value is a JSON array of the same PDF path with several distinct `#page=N` fragments
+- **THEN** the files popup opens with one file row and a nested list of those unique pages in appearance order
+- **AND** the canvas opens at the first collected page
+
+#### Scenario: Selecting a page navigates the canvas
+- **WHEN** the user activates a different page in the nested page list
+- **THEN** that page is marked selected and the canvas navigates to it without changing the file URL
+
+#### Scenario: Download on hover
+- **WHEN** the pointer is over a file list row
+- **THEN** a download control is shown for that file
+- **AND** activating it downloads the whole file without closing the popup
+
+#### Scenario: Missing Core file shows an unavailable message
+- **WHEN** the selected Core file is missing (`GET /api/files/stat` returns 404)
+- **THEN** the attachment canvas shows that the file is no longer available
+- **AND** the files popup stays open with the file list
+- **AND** the host checks existence via Core metadata only and does not stream the file body for that check
+
+#### Scenario: Non-file values stay on the text popup
+- **WHEN** a non-metric value is ordinary text or a JSON array that is not only file paths
+- **THEN** the text popup opens instead of the files popup
+
 ### Requirement: Text popup shows the full value
 
-Opening a non-metric value SHALL show a popup titled with the field name, with a close control, and the
-complete value in a monospace font that scrolls when it does not fit. A value that is JSON SHALL be shown
-pretty-printed; any other value SHALL be shown as is. The popup SHALL close on its close control and on
-Escape.
+Opening a non-metric value that is not a file-reference cell SHALL show a popup titled with the field
+name, with a close control, and the complete value in a monospace font that scrolls when it does not
+fit. A value that is JSON SHALL be shown pretty-printed; any other value SHALL be shown as is. The
+popup SHALL close on its close control and on Escape.
 
 #### Scenario: Plain text value
 - **WHEN** a non-metric value cell is opened

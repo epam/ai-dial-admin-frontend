@@ -66,6 +66,24 @@ describe('RunValueModal', () => {
     });
   });
 
+  describe('file value', () => {
+    test('opens the files popup for a cell of file paths', async () => {
+      renderModal(
+        makeField({
+          fieldKey: 'documents',
+          label: 'documents',
+          primaryRaw: JSON.stringify([
+            'files/public/rag_eval/epam10k/7ea14ea9-d8f7-4039-8342-674cfbece898.pdf#page=79',
+          ]),
+        }),
+      );
+
+      expect(screen.getByRole('dialog', { name: 'documents' })).toBeInTheDocument();
+      expect(screen.getByRole('list', { name: RunsI18nKey.FilesListLabel })).toBeInTheDocument();
+      expect(await screen.findByTestId('attachment-canvas-body')).toHaveAttribute('data-content-type', 'pdf');
+    });
+  });
+
   describe('metric value', () => {
     test('opens the score popup titled with the metric name', () => {
       renderModal(makeMetricField());

@@ -43,7 +43,7 @@ const FullscreenValueViewer: FC<Props> = ({ isOpen, fieldLabel, value, onClose }
       }
       portalId="FullscreenValueViewer"
       open={isOpen}
-      size={PopupSize.Lg}
+      size={PopupSize.Md}
       className="md:h-[80vh]"
     >
       <div className="flex flex-col flex-1 min-h-0 overflow-auto px-6 py-4">
