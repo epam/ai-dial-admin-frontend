@@ -1,4 +1,4 @@
-import { FC, useState } from 'react';
+import { FC, useId, useState } from 'react';
 import { Input } from '@epam/ai-dial-ui-kit';
 
 import PromptProperties from '@/src/components/Assets/Artifacts/Prompts/View/Properties';
@@ -17,6 +17,8 @@ interface Props {
 const PromptDetails: FC<Props> = ({ prompt, onChange, onRemove }) => {
   const t = useI18n();
   const [isCollapsed, setIsCollapsed] = useState(true);
+  // PromptsList renders one PromptDetails per prompt, so the field id must be unique per instance.
+  const nameInputId = useId();
 
   const onChangeName = (name?: string) => onChange({ ...prompt, name: name ?? '' });
 
@@ -30,7 +32,7 @@ const PromptDetails: FC<Props> = ({ prompt, onChange, onRemove }) => {
       onCollapsedChange={setIsCollapsed}
     >
       <Input
-        id="promptName"
+        id={nameInputId}
         labelProps={{ label: t(EntityFieldsI18nKey.name) }}
         placeholder={t(EntityPlaceholdersI18nKey.Name)}
         value={prompt.name || ''}
