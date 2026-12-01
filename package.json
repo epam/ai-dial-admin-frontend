@@ -84,6 +84,7 @@
     "remark-gfm": "^4.0.1",
     "sql-formatter": "^15.8.2",
     "tailwind-merge": "^3.5.0",
+    "undici": "^7.30.1",
     "uuid": "^14.0.0"
   },
   "devDependencies": {

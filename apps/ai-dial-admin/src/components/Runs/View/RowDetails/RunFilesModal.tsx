@@ -60,7 +60,7 @@ const RunFilesModal: FC<Props> = ({ fieldLabel, files, onClose }) => {
     if (needsCoreStat && coreAvailable !== true) {
       return null;
     }
-    void urlRetryCount;
+    void urlRetryCount; // dependency only: a retry rebuilds the content so the canvas reloads the URL
     return buildUrlBackedCanvasContent(selected, selectedPage);
   }, [coreAvailable, needsCoreStat, selected, selectedPage, urlRetryCount]);
 
@@ -117,7 +117,7 @@ const RunFilesModal: FC<Props> = ({ fieldLabel, files, onClose }) => {
       return;
     }
 
-    void urlRetryCount;
+    void urlRetryCount; // dependency only: a retry re-runs the existence check
     const controller = new AbortController();
     setCoreAvailable(null);
     setFetchedContent(null);
@@ -219,12 +219,12 @@ const RunFilesModal: FC<Props> = ({ fieldLabel, files, onClose }) => {
           onSelectPage={onSelectPage}
         />
         <div className="flex h-full min-w-0 min-h-0 flex-1 flex-col overflow-hidden rounded bg-layer-sunken px-6 py-3">
+          {/* Stays mounted so assistive tech announces the text when it appears. */}
+          <span role="status" aria-live="polite" className="sr-only">
+            {showPreviewLoader ? t(RunsI18nKey.FilePreviewLoading) : null}
+          </span>
           {showPreviewLoader && (
-            <div
-              className="flex h-full w-full items-center justify-center"
-              role="status"
-              aria-label={t(RunsI18nKey.FilePreviewLoading)}
-            >
+            <div className="flex h-full w-full items-center justify-center" aria-hidden>
               <Spinner size={40} fullWidth />
             </div>
           )}

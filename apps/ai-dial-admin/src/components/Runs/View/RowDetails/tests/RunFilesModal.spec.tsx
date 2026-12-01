@@ -107,14 +107,16 @@ describe('RunFilesModal', () => {
 
     render(<RunFilesModal fieldLabel="context_urls" files={[files[0]]} onClose={vi.fn()} />);
 
-    expect(screen.getByRole('status', { name: RunsI18nKey.FilePreviewLoading })).toBeInTheDocument();
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent(RunsI18nKey.FilePreviewLoading);
 
     releaseStat(new Response(null, { status: 404 }));
 
     const canvas = await screen.findByTestId('attachment-canvas-body');
     expect(canvas).toHaveAttribute('data-content-type', 'error');
     expect(canvas).toHaveAttribute('data-label', RunsI18nKey.FilePreviewUnavailable);
-    expect(screen.queryByRole('status', { name: RunsI18nKey.FilePreviewLoading })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toBe(status);
+    expect(status).toBeEmptyDOMElement();
   });
 
   test('closes from the close control', async () => {
