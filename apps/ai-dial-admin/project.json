@@ -11,6 +11,7 @@
       "defaultConfiguration": "production",
       "options": {
         "outputPath": "dist/apps/ai-dial-admin",
+        "webpack": true,
         "assets": []
       },
       "configurations": {
@@ -27,7 +28,8 @@
       "defaultConfiguration": "development",
       "options": {
         "buildTarget": "ai-dial-admin:build",
-        "dev": true
+        "dev": true,
+        "webpack": true
       },
       "configurations": {
         "development": {
