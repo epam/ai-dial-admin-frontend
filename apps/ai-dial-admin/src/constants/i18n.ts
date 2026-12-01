@@ -516,6 +516,10 @@ export enum ButtonsI18nKey {
   ShowLess = 'Buttons.ShowLess',
   PrepareFile = 'Buttons.PrepareFile',
   ExportCsv = 'Buttons.ExportCsv',
+  Expand = 'Buttons.Expand',
+  Collapse = 'Buttons.Collapse',
+  PreviousMonth = 'Buttons.PreviousMonth',
+  NextMonth = 'Buttons.NextMonth',
 }
 
 export enum UpdateI18nKey {

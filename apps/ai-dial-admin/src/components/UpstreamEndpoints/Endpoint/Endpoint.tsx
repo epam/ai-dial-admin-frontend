@@ -2,7 +2,15 @@
 
 import { FC, useCallback, useEffect, useState } from 'react';
 
-import { Input, NumberInput, PasswordInput, Tooltip, SelectOption, Select } from '@epam/ai-dial-ui-kit';
+import {
+  GhostIconButton,
+  Input,
+  NumberInput,
+  PasswordInput,
+  Tooltip,
+  SelectOption,
+  Select,
+} from '@epam/ai-dial-ui-kit';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import classNames from 'classnames';
 
@@ -225,18 +233,19 @@ const Endpoint: FC<Props> = ({
       {/* Desktop toggle — left of content, mirrors delete button positioning */}
       {!isTablet && (
         <div className="shrink-0 self-start">
-          <button
-            type="button"
-            className={classNames('cursor-pointer block h-[40px]', LABELLED_FIELD_TOP_OFFSET)}
+          <GhostIconButton
+            className={LABELLED_FIELD_TOP_OFFSET}
+            icon={
+              isExpanded ? (
+                <IconChevronDown className="text-primary" {...BASE_BUTTON_ICON_PROPS} aria-hidden />
+              ) : (
+                <IconChevronRight className="text-primary" {...BASE_BUTTON_ICON_PROPS} aria-hidden />
+              )
+            }
+            aria-label={`${t(UpstreamEndpointsI18nKey.Upstream)} ${index + 1}`}
+            aria-expanded={isExpanded}
             onClick={toggleExpand}
-            aria-label="toggle expanded fields"
-          >
-            {isExpanded ? (
-              <IconChevronDown className="text-primary" {...BASE_BUTTON_ICON_PROPS} />
-            ) : (
-              <IconChevronRight className="text-primary" {...BASE_BUTTON_ICON_PROPS} />
-            )}
-          </button>
+          />
         </div>
       )}
 

@@ -1,5 +1,11 @@
 import { saveValidationMock } from '@/test-mocks/save-validation';
-import { ButtonsI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
+import {
+  ButtonsI18nKey,
+  EntityFieldsI18nKey,
+  EntityPlaceholdersI18nKey,
+  ErrorI18nKey,
+  UpstreamEndpointsI18nKey,
+} from '@/src/constants/i18n';
 import { DeploymentInterfaceType } from '@/src/models/dial/interfaces';
 import { UpstreamAuthType } from '@/src/models/dial/model';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -58,7 +64,7 @@ describe('Endpoint', () => {
         removeEndpoint={removeEndpoint}
       />,
     );
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamKey)).toBeInTheDocument();
     expect(screen.getByText(EntityFieldsI18nKey.extraData)).toBeInTheDocument();
     expect(screen.getByText(EntityFieldsI18nKey.secretExtraData)).toBeInTheDocument();
@@ -74,8 +80,8 @@ describe('Endpoint', () => {
         removeEndpoint={removeEndpoint}
       />,
     );
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.queryByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamKey)).not.toBeInTheDocument();
     expect(screen.queryByText(EntityFieldsI18nKey.extraData)).not.toBeInTheDocument();
   });
@@ -122,7 +128,7 @@ describe('Endpoint', () => {
         removeEndpoint={removeEndpoint}
       />,
     );
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.getByText(EntityFieldsI18nKey.baseUrl)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamKey)).toBeInTheDocument();
   });
@@ -137,7 +143,7 @@ describe('Endpoint', () => {
         removeEndpoint={removeEndpoint}
       />,
     );
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     fireEvent.change(screen.getByLabelText(EntityFieldsI18nKey.baseUrl), {
       target: { value: 'http://base' },
     });
@@ -154,7 +160,7 @@ describe('Endpoint', () => {
         removeEndpoint={removeEndpoint}
       />,
     );
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     fireEvent.change(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamKey), {
       target: { value: 'new-key' },
     });
@@ -246,7 +252,7 @@ describe('Endpoint', () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.getByText('UpstreamEndpoints.AuthenticationType')).toBeInTheDocument();
     expect(
       screen.getByRole('combobox', { name: 'UpstreamEndpoints.AuthenticationType, UpstreamEndpoints.ApiKey' }),
@@ -268,7 +274,7 @@ describe('Endpoint', () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.getByText(ErrorI18nKey.RequiredField)).toBeInTheDocument();
   });
 
@@ -366,7 +372,7 @@ describe('Endpoint', () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.getByRole('textbox', { name: /UpstreamEndpoints.HeaderName/ })).toBeInTheDocument();
     expect(screen.getByText(ErrorI18nKey.InvalidHeaderName)).toBeInTheDocument();
     expect(saveValidationDispatch).toHaveBeenCalledWith({
@@ -413,7 +419,7 @@ describe('Endpoint', () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText('toggle expanded fields'));
+    fireEvent.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.queryByRole('textbox', { name: /UpstreamEndpoints.HeaderName/ })).toBeNull();
   });
 });

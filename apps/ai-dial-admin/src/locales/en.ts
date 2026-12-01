@@ -629,6 +629,10 @@ export default {
     TryOut: 'Try out',
     Upload: 'Upload',
     ExportCsv: 'Export CSV',
+    Expand: 'Expand',
+    Collapse: 'Collapse',
+    PreviousMonth: 'Previous month',
+    NextMonth: 'Next month',
   },
   Compare: {
     CompareChanges: 'Compare changes',
