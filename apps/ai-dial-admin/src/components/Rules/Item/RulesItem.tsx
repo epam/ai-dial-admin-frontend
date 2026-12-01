@@ -66,9 +66,11 @@ const RulesItem: FC<Props> = ({
         <div className="h-px w-full text-success bg-current"></div>
       </div>
       <div
+        // A folder is an unframed section on the connector line, like the Common Accordion; only the
+        // folder-less permissions block keeps its panel inside the bordered frame above.
         className={classNames(
-          'flex-1 flex flex-col bg-layer-raised py-4 px-6 rounded',
-          isAlwaysToggled && folderName && 'bg-layer-sunken',
+          'flex-1 flex flex-col min-w-0',
+          folderName ? 'pl-2' : 'bg-layer-raised py-4 px-6 rounded',
         )}
       >
         <RulesItemHeader
