@@ -26,7 +26,7 @@ interface Props {
 
 const SECTION_HEADING_LEVEL = 3;
 
-/** The kit `Accordion` drawn as this app's bordered section card. */
+/** The kit `Accordion` drawn as this app's unframed form section. */
 const Accordion: FC<Props> = ({
   title,
   description,
@@ -46,7 +46,8 @@ const Accordion: FC<Props> = ({
   // The dot is decorative; the error reaches assistive tech through the header's name instead.
   const titleNode = (
     <span
-      className="flex items-center gap-2"
+      // The kit header sets body size; a section title in this app is small semibold, as before the migration.
+      className="flex items-center gap-2 dial-small-semi-text"
       // A static header is plain text, so it can be the heading itself.
       role={collapsible ? undefined : 'heading'}
       aria-level={collapsible ? undefined : SECTION_HEADING_LEVEL}
@@ -58,7 +59,7 @@ const Accordion: FC<Props> = ({
   const accessibleName = errorIndicator ? `${title}, ${t(ErrorI18nKey.Error)}` : title;
 
   return (
-    <div className={classNames('group/accordion relative rounded border border-secondary', containerClassName)}>
+    <div className={classNames('group/accordion relative', containerClassName)}>
       {/* The kit toggle is not wrapped in a heading, and a heading role inside a button is not exposed,
           so a collapsible section keeps its place in the page outline through a visually hidden one,
           named rather than filled so the title text is not in the page twice. */}
@@ -71,13 +72,15 @@ const Accordion: FC<Props> = ({
         nonCollapsible={!collapsible}
         caretPosition={AccordionCaretPosition.Start}
         onToggle={onToggle}
-        headerClassName={classNames({ 'min-h-8': !!actionButtons })}
-        // Aligns the content with the title text: past the caret when there is one.
-        contentClassName={classNames('flex flex-col', collapsible ? 'px-10' : 'px-4', contentClassName)}
+        // A flat, unframed header flush with the fields around it: the kit's inset and rounded hover fill
+        // read as a box of their own on a form page.
+        headerClassName={classNames('px-0 rounded-none hover:bg-transparent', { 'min-h-8': !!actionButtons })}
+        // Aligns the content with the title text: past the caret (16px + 8px gap) when there is one.
+        contentClassName={classNames('flex flex-col', collapsible ? 'px-6' : 'px-0', contentClassName)}
       >
         {children}
       </KitAccordion>
-      {actionButtons && <div className="absolute right-4 top-3 flex h-8 items-center">{actionButtons}</div>}
+      {actionButtons && <div className="absolute right-0 top-3 flex h-8 items-center">{actionButtons}</div>}
     </div>
   );
 };
