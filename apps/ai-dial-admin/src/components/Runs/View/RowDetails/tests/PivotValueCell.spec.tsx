@@ -135,6 +135,36 @@ describe('PivotValueCell', () => {
     expect(screen.queryByText('Runs.MetricScoreLabel')).toBeNull();
   });
 
+  test('shows icon and basename for a file-reference value, not the full path', () => {
+    render(
+      <PivotValueCell
+        field={field('documents', {
+          isNumeric: false,
+          primaryRaw: 'files/public/rag_eval/7ea14ea9-d8f7-4039-8342-674cfbece898.pdf',
+        })}
+      />,
+    );
+
+    expect(screen.getByText('7ea14ea9-d8f7-4039-8342-674cfbece898.pdf')).toBeInTheDocument();
+    expect(screen.queryByText(/files\/public\/rag_eval/)).not.toBeInTheDocument();
+  });
+
+  test('lists each unique file basename for a JSON array of paths', () => {
+    render(
+      <PivotValueCell
+        field={field('documents', {
+          isNumeric: false,
+          primaryRaw: JSON.stringify(['files/public/a.pdf#page=2', 'files/public/b.pptx', 'files/public/a.pdf#page=5']),
+        })}
+      />,
+    );
+
+    expect(screen.getByText('a.pdf')).toBeInTheDocument();
+    expect(screen.getByText('b.pptx')).toBeInTheDocument();
+    expect(screen.queryByText(/#page=/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
   test('calls onOpenFullscreen instead of the default popup when provided', async () => {
     const onOpenFullscreen = vi.fn();
     const longValue = 'x'.repeat(2000);

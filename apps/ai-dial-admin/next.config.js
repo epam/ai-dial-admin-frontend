@@ -63,7 +63,12 @@ const nextConfig = {
       ]),
     ];
   },
-  transpilePackages: ['@epam/ai-dial-ui-kit', '@epam/ai-dial-react-file-manager'],
+  transpilePackages: [
+    '@epam/ai-dial-ui-kit',
+    '@epam/ai-dial-react-file-manager',
+    '@epam/ai-dial-attachment-canvas',
+    '@epam/ai-dial-chat-shared',
+  ],
   // Theme images revalidate every 30 minutes; Next 16's four-hour default would keep them stale longer.
   images: { minimumCacheTTL: 60 },
   experimental: {
@@ -112,6 +117,13 @@ const nextConfig = {
     config.module.rules.push({
       test: /\.svg$/,
       use: ['@svgr/webpack'],
+    });
+
+    // Emit pdfjs's worker as a static URL (webpack equivalent of Vite's `?url` import).
+    config.module.rules.push({
+      test: /pdf\.worker(\.min)?\.mjs$/,
+      type: 'asset/resource',
+      generator: { filename: 'static/worker/[hash][ext]' },
     });
 
     return config;

@@ -1,15 +1,17 @@
 'use client';
 
-import { FC, useCallback } from 'react';
+import { FC, useCallback, useMemo } from 'react';
 
 import OpenPopup from '@/public/images/icons/open-pop-up.svg';
 
 import CellCopyButton from '@/src/components/Runs/Details/RowDetails/CellCopyButton';
 import FieldValue from '@/src/components/Runs/Details/RowDetails/FieldValue';
+import FileRefsCellContent from '@/src/components/Runs/Details/RowDetails/FileRefsCellContent';
 import { canCopyFieldValue } from '@/src/components/Runs/Details/RowDetails/utils/can-copy-field-value';
 import ScoreThresholdTooltip from '@/src/components/Runs/Details/RowDetails/ScoreThresholdTooltip';
 import StatusValue from '@/src/components/Runs/Details/RowDetails/StatusValue';
 import { RowDetailField } from '@/src/components/Runs/Details/RowDetails/models';
+import { parseFileRefs } from '@/src/components/Runs/Details/RowDetails/utils/parse-file-refs';
 import { isRightAlignedRowDetailField } from '@/src/components/Runs/Details/RowDetails/utils/row-detail-alignment';
 import { getScoreFieldValue } from '@/src/components/Runs/Details/RowDetails/utils/score-field-value';
 import { EXECUTION_STATUS_FIELD_KEY } from '@/src/components/Runs/Details/BottomDrawer/constants';
@@ -33,6 +35,10 @@ const ExpandableValueCell: FC<Props> = ({ field, onOpen }) => {
   const isFailed = field.primaryFailed ?? false;
   const isStatusRow = field.fieldKey === EXECUTION_STATUS_FIELD_KEY && !field.isMetric;
   const hasScore = !isStatusRow && getScoreFieldValue(raw, field.isScoreIndicator, isFailed) != null;
+  const fileRefs = useMemo(
+    () => (isStatusRow || field.isMetric ? null : parseFileRefs(raw)),
+    [field.isMetric, isStatusRow, raw],
+  );
 
   const canCopy = canCopyFieldValue(field, raw, isFailed) && raw != null;
 
@@ -50,6 +56,8 @@ const ExpandableValueCell: FC<Props> = ({ field, onOpen }) => {
       >
         {isStatusRow ? (
           <StatusValue raw={raw} />
+        ) : fileRefs ? (
+          <FileRefsCellContent files={fileRefs} />
         ) : (
           <FieldValue
             raw={raw}
