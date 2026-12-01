@@ -25,9 +25,13 @@ export interface AssetMetadataQuery {
   limit?: number;
 }
 
-/** Bodies of the two schema save operations, which require a `$id`; taken from the SDK so a change to either surfaces in typecheck. */
+/**
+ * Bodies of the save operations whose SDK type has a required field (`$id` for the two schemas, `out` for a translator);
+ * taken from the SDK so a change to any of them surfaces in typecheck.
+ */
 export type SdkApplicationTypeSchema = components['schemas']['ApplicationTypeSchema'];
 export type SdkCatalogSchema = components['schemas']['CatalogSchema'];
+export type SdkTranslator = components['schemas']['Translator'];
 
 /**
  * One resource type's SDK operations, one typed closure per `AssetApi` verb. Each closure fixes its bucket and
