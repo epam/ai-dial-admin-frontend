@@ -20,6 +20,14 @@ SHALL carry neither.
 - **WHEN** a client requests a route under `/api/`
 - **THEN** the response carries neither policy header
 
+### Requirement: Locale redirects do not carry a page policy
+A redirect that adds the default locale to a path SHALL carry neither Content-Security-Policy header. The destination page SHALL carry its own policy.
+
+#### Scenario: Redirect to the English locale
+- **WHEN** a request to `/home` is redirected to `/en/home`
+- **THEN** the redirect carries neither `Content-Security-Policy` nor `Content-Security-Policy-Report-Only`
+- **AND** the destination page carries exactly one policy header
+
 ### Requirement: The policy is report-only unless enforcement is switched on
 The policy SHALL be sent as `Content-Security-Policy` only when `CSP_MODE` is `enforce`, compared without regard to
 case or surrounding whitespace. With any other value, or with `CSP_MODE` unset, it SHALL be sent as

@@ -10,6 +10,7 @@ const router = {
   push: vi.fn<Router['push']>(),
   replace: vi.fn<Router['replace']>(),
   prefetch: vi.fn<Router['prefetch']>(),
+  bfcacheId: 'test',
 };
 
 let pathname: string | undefined;
@@ -36,7 +37,11 @@ export const navigationMock = {
     searchParams = new URLSearchParams(value);
   },
   reset() {
-    Object.values(router).forEach((fn) => fn.mockReset());
+    Object.values(router).forEach((value) => {
+      if (typeof value !== 'string') {
+        value.mockReset();
+      }
+    });
     Object.values(navigationModule).forEach((fn) => fn.mockReset());
     pathname = undefined;
     searchParams = new URLSearchParams();

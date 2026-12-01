@@ -5,7 +5,7 @@ context: |
 
   ## Tech Stack
   - Monorepo: Nx
-  - Framework: Next.js 15 (App Router with [lang] i18n via next-international)
+  - Framework: Next.js 16 (App Router with [lang] i18n via next-international)
   - Language: TypeScript 5.9 (strict mode)
   - UI: React 19, Tailwind CSS 4 (preferred), SCSS (for external component overrides)
   - Auth: next-auth v4

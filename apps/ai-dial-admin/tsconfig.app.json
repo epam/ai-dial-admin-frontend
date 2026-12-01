@@ -19,7 +19,7 @@
   },
   // Source only: the generated `.next/types` route validators are deliberately absent, because they
   // are build output that goes stale the moment a route moves — `next build` checks those itself
-  // through tsconfig.json. Spec files belong to tsconfig.spec.json.
+  // through tsconfig.next.json. Spec files belong to tsconfig.spec.json.
   "include": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx", "next-env.d.ts"],
   "exclude": [
     "node_modules",
