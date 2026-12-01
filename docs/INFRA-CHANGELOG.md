@@ -19,6 +19,10 @@ All notable infrastructure-relevant changes to this project will be documented i
   - `GRAFANA_TEMPO_DATASOURCE_UID` — UID of the Tempo datasource in Grafana. Set it when it is not `tempo`, or the dropdown opens an empty Explore (default: `tempo`)
   - `GRAFANA_ORG_ID` — Grafana organization id. An empty, non-numeric or non-positive value uses the default (default: `1`)
 
+#### Evaluation
+
+- `SCHEDULER_ENABLED` [Preview] — shows a `Schedule` tab on the test suite page to create, edit, pause, resume and delete cron-scheduled runs. Requires `DIAL_EVAL_API_URL`; the evaluation backend has no scheduler toggle of its own, so this is the only switch (default: `false`)
+
 #### AI Gateway
 
 - A router's Properties tab has an `Editor URL` field, and a router with one shows that UI in an iframe on its `Parameters` tab, as an application does. Saving a router with an editor URL requires a DIAL Core that includes epam/ai-dial-core#2303; an older Core answers `400` and the router view shows its message. Routers without an editor URL are unaffected

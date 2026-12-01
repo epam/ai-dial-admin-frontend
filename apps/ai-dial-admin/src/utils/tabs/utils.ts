@@ -63,6 +63,7 @@ export enum EntityViewTab {
   Summary = 'Summary',
   ExtractionResult = 'ExtractionResult',
   Trends = 'Trends',
+  Schedule = 'Schedule',
   EvalTrends = 'EvalTrends',
   Permissions = 'Permissions',
   Body = 'Body',
@@ -353,6 +354,11 @@ export const testSuitesTab = (t: (key: string) => string) => ({
 export const trendsTab = (t: (key: string) => string) => ({
   id: EntityViewTab.Trends,
   label: t(TabsI18nKey.Trends),
+});
+
+export const scheduleTab = (t: (key: string) => string) => ({
+  id: EntityViewTab.Schedule,
+  label: t(TabsI18nKey.Schedule),
 });
 
 export const evalTrendsTab = (t: (key: string) => string) => ({
@@ -687,8 +693,16 @@ export const getSystemPropertiesTabs = (t: (key: string) => string, isAnalyticsE
   return isAnalyticsEnabled ? [...tabs, sessionsSourceTab(t), enrichmentRoutesTab(t)] : tabs;
 };
 
-export const getTestSuiteTabs = (t: (key: string) => string): TabItem[] => {
-  return [propertiesTab(t), testCasesTab(t), testSuiteMethodTab(t), metricsTab(t), runsTab(t), trendsTab(t)];
+export const getTestSuiteTabs = (t: (key: string) => string, featureFlags?: FeatureFlags): TabItem[] => {
+  return [
+    propertiesTab(t),
+    testCasesTab(t),
+    testSuiteMethodTab(t),
+    metricsTab(t),
+    runsTab(t),
+    trendsTab(t),
+    ...(featureFlags?.schedulerEnabled ? [scheduleTab(t)] : []),
+  ];
 };
 
 export const getPublicationViewTabs = (t: (key: string) => string, view: ApplicationRoute): TabItem[] => {

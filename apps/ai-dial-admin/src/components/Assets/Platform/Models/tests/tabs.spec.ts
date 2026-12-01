@@ -19,6 +19,7 @@ const flags = (overrides: Partial<FeatureFlags> = {}): FeatureFlags => ({
   analyticsUsageEnabled: false,
   queryAssistantEnabled: false,
   policiesEnabled: false,
+  schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
   ...overrides,
 });

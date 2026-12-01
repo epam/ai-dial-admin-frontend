@@ -18,7 +18,7 @@ import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { ButtonsI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { Dataset, DatasetTestCase } from '@/src/models/evaluation/dataset';
-import { RunTestSuiteParams } from '@/src/models/evaluation/run';
+import { RunTestSuiteParams, TestSuiteRunConfig } from '@/src/models/evaluation/run';
 import { TestCaseSchema, TestSuite } from '@/src/models/evaluation/test-suite';
 import { expandTestCasesToRows } from '@/src/utils/evaluation/test-case-grouping';
 import { useIncludedIds } from '../TestCases/RunCondition/use-included-ids';
@@ -59,7 +59,7 @@ const RunModal: FC<Props> = ({ selectedTestSuite, isModalOpen, onRun, onClose })
           setAllRuns(allRes?.totalElements || 0);
           setValidRows((validRes?.content || []) as DatasetTestCase[]);
           setSchema((datasetRes?.response as Dataset | undefined)?.testCaseSchema);
-          const max = (configRes?.response as { maxConcurrencyLevel?: number } | undefined)?.maxConcurrencyLevel;
+          const max = (configRes?.response as TestSuiteRunConfig | undefined)?.maxConcurrencyLevel;
           setMaxConcurrencyLevel(typeof max === 'number' && max >= MIN_CONCURRENCY ? max : undefined);
           setIsLoading(false);
         },
