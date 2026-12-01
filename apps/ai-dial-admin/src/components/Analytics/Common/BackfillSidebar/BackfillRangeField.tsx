@@ -2,7 +2,14 @@
 
 import { FC, useCallback, useId } from 'react';
 
-import { Calendar, CalendarMode, CalendarValue, CaptionText, ErrorText, LiveRegionPoliteness } from '@epam/ai-dial-ui-kit';
+import {
+  Calendar,
+  CalendarMode,
+  CalendarValue,
+  CaptionText,
+  ErrorText,
+  LiveRegionPoliteness,
+} from '@epam/ai-dial-ui-kit';
 
 import { BackfillI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';

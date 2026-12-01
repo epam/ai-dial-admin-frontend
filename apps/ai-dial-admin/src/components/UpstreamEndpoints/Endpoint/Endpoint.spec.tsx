@@ -296,7 +296,7 @@ describe('Endpoint', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'toggle expanded fields' }));
+    await user.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
 
     expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.endpoint })).toBeInTheDocument();
     expect(screen.queryByText(ErrorI18nKey.RequiredField)).toBeNull();
@@ -324,10 +324,10 @@ describe('Endpoint', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'toggle expanded fields' }));
+    await user.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     expect(screen.getByText(ErrorI18nKey.RequiredField)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'toggle expanded fields' }));
+    await user.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
 
     expect(saveValidationDispatch).toHaveBeenCalledWith({
       type: 'SET_FIELD_VALIDATION',
@@ -398,7 +398,7 @@ describe('Endpoint', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: 'toggle expanded fields' }));
+    await user.click(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Upstream} 1` }));
     await user.type(screen.getByRole('textbox', { name: /UpstreamEndpoints.HeaderName/ }), 'X');
 
     expect(updateEndpoint).toHaveBeenLastCalledWith(

@@ -1,5 +1,6 @@
 import { MouseEvent } from 'react';
 
+import { DIAL_KIT_ICON_STROKE } from '@epam/ai-dial-ui-kit';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { ICellRendererParams } from 'ag-grid-community';
 
@@ -40,9 +41,9 @@ const TurnExpanderCellRenderer = ({ data, onToggleExpand }: Props) => {
         onClick={onClick}
       >
         {expanded ? (
-          <IconChevronDown size={14} className="text-secondary" aria-hidden />
+          <IconChevronDown size={14} stroke={DIAL_KIT_ICON_STROKE} className="text-secondary" aria-hidden />
         ) : (
-          <IconChevronRight size={14} className="text-secondary" aria-hidden />
+          <IconChevronRight size={14} stroke={DIAL_KIT_ICON_STROKE} className="text-secondary" aria-hidden />
         )}
       </button>
     );

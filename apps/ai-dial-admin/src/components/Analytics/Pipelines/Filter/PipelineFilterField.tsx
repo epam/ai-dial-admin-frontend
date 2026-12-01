@@ -2,7 +2,14 @@
 
 import { FC } from 'react';
 import classNames from 'classnames';
-import { CaptionText, GhostButton, RadioGroup, RadioGroupItem, RadioGroupOrientation, Select } from '@epam/ai-dial-ui-kit';
+import {
+  CaptionText,
+  GhostButton,
+  RadioGroup,
+  RadioGroupItem,
+  RadioGroupOrientation,
+  Select,
+} from '@epam/ai-dial-ui-kit';
 
 import SqlPredicateField from '@/src/components/Analytics/Pipelines/Common/SqlPredicateField';
 import FilterConditionRow from '@/src/components/Analytics/Pipelines/Filter/FilterConditionRow';

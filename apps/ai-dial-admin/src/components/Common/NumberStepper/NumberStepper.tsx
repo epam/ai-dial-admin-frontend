@@ -5,6 +5,7 @@ import {
   CaptionText,
   DIAL_ICON_SIZE,
   ErrorText,
+  LiveRegionPoliteness,
   ElementSize,
   Label,
   NeutralIconButton,
@@ -81,11 +82,13 @@ const NumberStepper: FC<Props> = ({
           onClick={onIncrement}
         />
       </div>
-      {error ? (
-        <ErrorText id={constraintId} role="alert" text={error} />
-      ) : (
-        <CaptionText id={constraintId} text={caption} />
-      )}
+      {/* Mounted while the field has a caption, so the error region exists before its text arrives. */}
+      {constraintMessage ? (
+        <div className="flex flex-col">
+          <ErrorText id={error ? constraintId : undefined} text={error} announce={LiveRegionPoliteness.Assertive} />
+          {!error && <CaptionText id={constraintId} text={caption} />}
+        </div>
+      ) : null}
     </div>
   );
 };

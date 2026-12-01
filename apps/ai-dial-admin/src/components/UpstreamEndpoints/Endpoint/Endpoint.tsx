@@ -251,14 +251,22 @@ const Endpoint: FC<Props> = ({
 
       <div className="flex flex-1 min-w-0 flex-col gap-3 rounded border border-secondary p-3 lg:border-none lg:p-0">
         {isTablet && (
-          <div className="flex flex-col justify-center cursor-pointer" onClick={toggleExpand}>
-            <h3 className="dial-small-text flex items-center">
-              {!isExpanded ? (
-                <IconChevronRight className="text-primary" {...BASE_BUTTON_ICON_PROPS} />
-              ) : (
-                <IconChevronDown className="text-primary" {...BASE_BUTTON_ICON_PROPS} />
-              )}
-              {t(UpstreamEndpointsI18nKey.Upstream)} {index + 1}
+          <div className="flex flex-col justify-center">
+            {/* The heading holds the toggle: a static element with a click handler is out of keyboard reach. */}
+            <h3 className="dial-small-text">
+              <button
+                type="button"
+                className="flex items-center text-left cursor-pointer"
+                aria-expanded={isExpanded}
+                onClick={toggleExpand}
+              >
+                {!isExpanded ? (
+                  <IconChevronRight className="text-primary" {...BASE_BUTTON_ICON_PROPS} aria-hidden />
+                ) : (
+                  <IconChevronDown className="text-primary" {...BASE_BUTTON_ICON_PROPS} aria-hidden />
+                )}
+                {t(UpstreamEndpointsI18nKey.Upstream)} {index + 1}
+              </button>
             </h3>
             {!isExpanded && (
               <Tooltip tooltip={endpoint.endpoint || '—'}>
