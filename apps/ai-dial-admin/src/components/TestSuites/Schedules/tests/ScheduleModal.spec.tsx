@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -37,6 +37,15 @@ const renderModal = (props: { schedule?: TestSuiteScheduleDetail; onSubmit?: () 
 const getInput = (id: string) => document.getElementById(id) as HTMLInputElement;
 const getSubmit = (key: ButtonsI18nKey) => screen.getByRole('button', { name: key });
 
+// Wait for the run-config fetch to land first, so its late re-render cannot overlap typing, and for the
+// submit button to actually be enabled before clicking: a click on a still-disabled button is silently dropped.
+const createWithName = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await screen.findByText(TestSuitesI18nKey.ParallelTestCasesMaximum);
+  await user.type(getInput('scheduleName'), name);
+  await waitFor(() => expect(getSubmit(ButtonsI18nKey.Create)).toBeEnabled());
+  await user.click(getSubmit(ButtonsI18nKey.Create));
+};
+
 describe('ScheduleModal', () => {
   beforeEach(() => {
     vi.mocked(testSuiteActions.getTestSuiteRunConfig).mockResolvedValue({
@@ -53,7 +62,7 @@ describe('ScheduleModal', () => {
     expect((getSubmit(ButtonsI18nKey.Create) as HTMLButtonElement).disabled).toBe(true);
 
     await user.type(getInput('scheduleName'), 'Nightly');
-    expect((getSubmit(ButtonsI18nKey.Create) as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() => expect(getSubmit(ButtonsI18nKey.Create)).toBeEnabled());
   });
 
   test('starts as a daily schedule at 09:00 without the raw cron fields or a timezone choice', () => {
@@ -69,8 +78,7 @@ describe('ScheduleModal', () => {
     const user = userEvent.setup();
     const { onSubmit, onClose } = renderModal();
 
-    await user.type(getInput('scheduleName'), 'Nightly');
-    await user.click(getSubmit(ButtonsI18nKey.Create));
+    await createWithName(user, 'Nightly');
 
     await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     expect(onSubmit).toHaveBeenCalledWith({
@@ -95,10 +103,11 @@ describe('ScheduleModal', () => {
     const onSubmit = vi.fn().mockResolvedValue(false);
     const { onClose } = renderModal({ onSubmit });
 
-    await user.type(getInput('scheduleName'), 'Nightly');
-    await user.click(getSubmit(ButtonsI18nKey.Create));
+    await createWithName(user, 'Nightly');
 
-    await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    // The button re-enables only once the submit settled, which is when onClose would have fired.
+    await waitFor(() => expect(getSubmit(ButtonsI18nKey.Create)).toBeEnabled());
+    expect(onSubmit).toHaveBeenCalledOnce();
     expect(onClose).not.toHaveBeenCalled();
   });
 

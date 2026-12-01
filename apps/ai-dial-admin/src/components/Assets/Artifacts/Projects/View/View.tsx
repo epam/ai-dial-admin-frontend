@@ -11,6 +11,7 @@ import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { ErrorI18nKey } from '@/src/constants/i18n';
 import { useProjectFolder } from '@/src/context/assets/ProjectFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
+import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
 import { useI18n } from '@/src/locales/client';
 import { DialProjectResource } from '@/src/models/dial/resource';
 import { ProjectContextLimits } from '@/src/models/project-context';
@@ -40,6 +41,7 @@ const ProjectView: FC<Props> = ({ project, manifestContent, limits }) => {
   const { showNotification } = useNotification();
   const [detailsKey, setDetailsKey] = useState(0);
   const tabs = getTabsForAsset(t, ApplicationRoute.Projects);
+  useEntityReadOnlyAt(ApplicationRoute.Projects, project.folderId);
 
   const staging = useProjectStaging({ manifestContent, projectName: project.name, files: project.files });
   const { apply, discard } = staging;
