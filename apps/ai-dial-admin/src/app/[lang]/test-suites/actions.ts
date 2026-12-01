@@ -97,6 +97,11 @@ export async function getTestSuiteSchedules(id: string, page = 0, size = 100) {
   return testSuitesApi.getTestSuiteSchedules(id, page, size, token);
 }
 
+export async function getSchedule(scheduleId: string) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.getSchedule(scheduleId, token);
+}
+
 export async function createTestSuiteSchedule(id: string, body: TestSuiteScheduleRequest) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return testSuitesApi.createTestSuiteSchedule(id, body, token);

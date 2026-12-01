@@ -16,7 +16,10 @@ export interface ScheduleRunConfig {
   execution?: { concurrencyLevel?: number };
 }
 
-/** `TestSuiteScheduleResponseDto`; the backend omits null fields. */
+/**
+ * A schedule as the suite's list returns it; the backend omits null fields. The list carries no `runConfig` — the
+ * scheduler's list rows have none — so read it from `TestSuiteScheduleDetail`.
+ */
 export interface TestSuiteSchedule {
   id: string;
   name: string;
@@ -24,7 +27,6 @@ export interface TestSuiteSchedule {
   testSuiteId: string;
   cron: ScheduleCron;
   timezone: string;
-  runConfig?: ScheduleRunConfig;
   /** True for both a paused schedule and one whose trigger has ended; the API does not tell them apart. */
   paused: boolean;
   /** Epoch milliseconds; absent while `paused`. */
@@ -32,6 +34,11 @@ export interface TestSuiteSchedule {
   createdBy?: string;
   createdAt?: number;
   updatedAt?: number;
+}
+
+/** The single-schedule read, and the create and edit responses: the only ones that carry the run configuration. */
+export interface TestSuiteScheduleDetail extends TestSuiteSchedule {
+  runConfig: ScheduleRunConfig;
 }
 
 /** Scheduler-side fire status; it only says whether the call that starts the run was accepted. */

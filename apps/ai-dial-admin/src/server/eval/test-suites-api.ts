@@ -3,7 +3,12 @@ import { CustomFile, DialFile } from '@/src/models/dial/file';
 import { Deployment, DeploymentType, ToolDefinition } from '@/src/models/evaluation/deployment';
 import { Metric, MetricResponse } from '@/src/models/evaluation/metric';
 import { Run, RunTestSuiteParams, TestSuiteRunConfig } from '@/src/models/evaluation/run';
-import { ScheduleRun, TestSuiteSchedule, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
+import {
+  ScheduleRun,
+  TestSuiteSchedule,
+  TestSuiteScheduleDetail,
+  TestSuiteScheduleRequest,
+} from '@/src/models/evaluation/schedule';
 import {
   TemplateVariablesByRequest,
   TestCase,
@@ -181,11 +186,15 @@ export class TestSuitesApi extends BaseApi {
     return this.getAction(`${TEST_SUITE_SCHEDULES_URL(id)}?page=${page}&size=${size}`, token);
   }
 
+  getSchedule(scheduleId: string, token: Token): Promise<ServerActionResponse<TestSuiteScheduleDetail>> {
+    return this.getAction(SCHEDULE_URL(scheduleId), token);
+  }
+
   createTestSuiteSchedule(
     id: string,
     body: TestSuiteScheduleRequest,
     token: Token,
-  ): Promise<ServerActionResponse<TestSuiteSchedule>> {
+  ): Promise<ServerActionResponse<TestSuiteScheduleDetail>> {
     return this.postAction(TEST_SUITE_SCHEDULES_URL(id), body, token);
   }
 
@@ -193,7 +202,7 @@ export class TestSuitesApi extends BaseApi {
     scheduleId: string,
     body: TestSuiteScheduleRequest,
     token: Token,
-  ): Promise<ServerActionResponse<TestSuiteSchedule>> {
+  ): Promise<ServerActionResponse<TestSuiteScheduleDetail>> {
     return this.putAction(SCHEDULE_URL(scheduleId), body, token);
   }
 

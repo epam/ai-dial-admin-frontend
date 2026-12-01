@@ -6,7 +6,12 @@ import {
   getDefaultPreset,
   isPresetValid,
 } from '@/src/components/TestSuites/Schedules/utils/schedule-preset';
-import { ScheduleCron, TestSuiteSchedule, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
+import {
+  ScheduleCron,
+  ScheduleRunConfig,
+  TestSuiteScheduleDetail,
+  TestSuiteScheduleRequest,
+} from '@/src/models/evaluation/schedule';
 
 export const getEmptyCron = (): Required<ScheduleCron> => ({
   year: '',
@@ -25,7 +30,7 @@ export const getEmptyCron = (): Required<ScheduleCron> => ({
  * fields as they were saved.
  */
 export const toScheduleForm = (
-  schedule?: TestSuiteSchedule,
+  schedule?: TestSuiteScheduleDetail,
   defaultTimezone = DEFAULT_TIMEZONE,
 ): ScheduleFormValues => {
   const preset = schedule ? detectPreset(schedule.cron) : null;
@@ -39,8 +44,8 @@ export const toScheduleForm = (
     ...(frequency && { frequency }),
     cron: { ...getEmptyCron(), ...schedule?.cron },
     timezone: schedule?.timezone || defaultTimezone,
-    numberOfRuns: schedule?.runConfig?.numberOfRuns ?? 1,
-    concurrencyLevel: schedule?.runConfig?.execution?.concurrencyLevel ?? 1,
+    numberOfRuns: schedule?.runConfig.numberOfRuns ?? 1,
+    concurrencyLevel: schedule?.runConfig.execution?.concurrencyLevel ?? 1,
   };
 };
 
@@ -65,9 +70,21 @@ const getRequestCron = (form: ScheduleFormValues): ScheduleCron => {
   return cron;
 };
 
-export const toScheduleRequest = (form: ScheduleFormValues): TestSuiteScheduleRequest => {
+/**
+ * `loadedRunConfig` is the run configuration the schedule was loaded with. The edit replaces the whole schedule, so
+ * whatever the form does not expose (`testRunName`, other execution fields) is carried over rather than dropped.
+ */
+export const toScheduleRequest = (
+  form: ScheduleFormValues,
+  loadedRunConfig?: ScheduleRunConfig,
+): TestSuiteScheduleRequest => {
   const description = form.description.trim();
   const concurrencyLevel = form.concurrencyLevel === '' ? undefined : form.concurrencyLevel;
+  const { execution: loadedExecution, ...loadedRest } = loadedRunConfig ?? {};
+  const execution = {
+    ...loadedExecution,
+    ...(concurrencyLevel != null && { concurrencyLevel: Number(concurrencyLevel) }),
+  };
 
   return {
     name: form.name.trim(),
@@ -75,8 +92,9 @@ export const toScheduleRequest = (form: ScheduleFormValues): TestSuiteScheduleRe
     cron: getRequestCron(form),
     timezone: form.timezone || DEFAULT_TIMEZONE,
     runConfig: {
+      ...loadedRest,
       numberOfRuns: Number(form.numberOfRuns),
-      ...(concurrencyLevel != null && { execution: { concurrencyLevel: Number(concurrencyLevel) } }),
+      ...(Object.keys(execution).length > 0 && { execution }),
     },
   };
 };

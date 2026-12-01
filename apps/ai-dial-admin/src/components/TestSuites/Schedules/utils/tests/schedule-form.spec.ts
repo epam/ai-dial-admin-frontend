@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
 import { ScheduleFrequency } from '@/src/components/TestSuites/Schedules/models';
-import { TestSuiteSchedule } from '@/src/models/evaluation/schedule';
+import { TestSuiteScheduleDetail } from '@/src/models/evaluation/schedule';
 import { getEmptyCron, hasCronValue, isScheduleValid, toScheduleForm, toScheduleRequest } from '../schedule-form';
 
-const schedule: TestSuiteSchedule = {
+const schedule: TestSuiteScheduleDetail = {
   id: 's1',
   name: 'Nightly',
   description: 'Every night',
@@ -126,12 +126,31 @@ describe('toScheduleRequest', () => {
       concurrencyLevel: '',
     };
 
-    expect(toScheduleRequest(form)).toEqual({
+    expect(toScheduleRequest(form, schedule.runConfig)).toEqual({
       name: 'Nightly',
       description: 'Every night',
       cron: { hour: '2', minute: '0' },
       timezone: 'Europe/Berlin',
-      runConfig: { numberOfRuns: 3 },
+      runConfig: { numberOfRuns: 3, execution: { concurrencyLevel: 4 } },
     });
+  });
+
+  test('carries over the loaded run config fields the form does not expose', () => {
+    const loaded = {
+      numberOfRuns: 3,
+      testRunName: 'Nightly run',
+      execution: { concurrencyLevel: 4, timeout: 60 },
+    };
+    const form = { ...toScheduleForm({ ...schedule, runConfig: loaded }), numberOfRuns: 5, concurrencyLevel: 2 };
+
+    expect(toScheduleRequest(form, loaded).runConfig).toEqual({
+      numberOfRuns: 5,
+      testRunName: 'Nightly run',
+      execution: { concurrencyLevel: 2, timeout: 60 },
+    });
+  });
+
+  test('saving an untouched form sends the loaded run config unchanged', () => {
+    expect(toScheduleRequest(toScheduleForm(schedule), schedule.runConfig).runConfig).toEqual(schedule.runConfig);
   });
 });

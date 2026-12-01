@@ -4,13 +4,14 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import * as actions from '@/src/app/[lang]/test-suites/actions';
 import { ActionMenuOperationI18nKey, ButtonsI18nKey, SchedulesI18nKey } from '@/src/constants/i18n';
-import { TestSuiteSchedule, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
+import { TestSuiteSchedule, TestSuiteScheduleDetail, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
 import { notificationMock } from '@/test-mocks/notification';
 
 import Schedules from '../Schedules';
 
 vi.mock('@/src/app/[lang]/test-suites/actions', () => ({
   getTestSuiteSchedules: vi.fn(),
+  getSchedule: vi.fn(),
   createTestSuiteSchedule: vi.fn(),
   updateSchedule: vi.fn(),
   pauseSchedule: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock('@/src/components/TestSuites/Schedules/ScheduleModal', () => ({
     onSubmit,
     onClose,
   }: {
-    schedule?: TestSuiteSchedule;
+    schedule?: TestSuiteScheduleDetail;
     onSubmit: (body: TestSuiteScheduleRequest) => Promise<boolean>;
     onClose: () => void;
   }) => (
@@ -40,7 +41,7 @@ vi.mock('@/src/components/TestSuites/Schedules/ScheduleModal', () => ({
         if (await onSubmit(body)) onClose();
       }}
     >
-      {`submit:${schedule?.id ?? 'new'}`}
+      {schedule ? `submit:${schedule.id}:${schedule.runConfig.numberOfRuns}` : 'submit:new'}
     </button>
   ),
 }));
@@ -54,6 +55,11 @@ const nightly: TestSuiteSchedule = {
   paused: false,
   nextRunTime: 1,
 };
+
+const detail = (schedule: TestSuiteSchedule): TestSuiteScheduleDetail => ({
+  ...schedule,
+  runConfig: { numberOfRuns: 3, execution: { concurrencyLevel: 4 } },
+});
 
 const pausedWeekly: TestSuiteSchedule = { ...nightly, id: 's2', name: 'Weekly', paused: true, nextRunTime: undefined };
 
@@ -186,15 +192,56 @@ describe('Schedules', () => {
 
   test('updates the edited schedule', async () => {
     const user = userEvent.setup();
+    vi.mocked(actions.getSchedule).mockResolvedValue({ success: true, response: detail(nightly) } as never);
     vi.mocked(actions.updateSchedule).mockResolvedValue({ success: true } as never);
     renderSchedules();
 
     await user.click(getAction(await findCard('Nightly'), ButtonsI18nKey.Edit));
-    await user.click(await screen.findByRole('button', { name: 'submit:s1' }));
+    await user.click(await screen.findByRole('button', { name: 'submit:s1:3' }));
 
     await vi.waitFor(() =>
       expect(actions.updateSchedule).toHaveBeenCalledWith('s1', expect.objectContaining({ name: 'Saved' })),
     );
+    expect(actions.getSchedule).toHaveBeenCalledWith('s1');
+  });
+
+  test('keeps the modal closed while the detail loads and disables Edit', async () => {
+    const user = userEvent.setup();
+    let resolve: (value: unknown) => void = () => undefined;
+    vi.mocked(actions.getSchedule).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+    renderSchedules();
+
+    const edit = getAction(await findCard('Nightly'), ButtonsI18nKey.Edit) as HTMLButtonElement;
+    await user.click(edit);
+
+    await vi.waitFor(() => expect(edit.disabled).toBe(true));
+    expect(screen.queryByRole('button', { name: /^submit:/ })).toBeNull();
+
+    resolve({ success: true, response: detail(nightly) });
+    expect(await screen.findByRole('button', { name: 'submit:s1:3' })).toBeTruthy();
+  });
+
+  test('does not open the modal and reports the error when the detail read fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(actions.getSchedule).mockResolvedValue({ success: false, status: 500, errorMessage: 'Boom' } as never);
+    renderSchedules();
+
+    const edit = getAction(await findCard('Nightly'), ButtonsI18nKey.Edit) as HTMLButtonElement;
+    await user.click(edit);
+
+    await vi.waitFor(() => expect(notificationMock.showNotification).toHaveBeenCalledOnce());
+    expect(screen.queryByRole('button', { name: /^submit:/ })).toBeNull();
+  });
+
+  test('reloads the list instead of opening the modal when the schedule is gone', async () => {
+    const user = userEvent.setup();
+    vi.mocked(actions.getSchedule).mockResolvedValue({ success: false, status: 404 } as never);
+    renderSchedules();
+
+    await user.click(getAction(await findCard('Nightly'), ButtonsI18nKey.Edit));
+
+    await vi.waitFor(() => expect(actions.getTestSuiteSchedules).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('button', { name: /^submit:/ })).toBeNull();
   });
 
   test('deletes a schedule only after confirmation', async () => {

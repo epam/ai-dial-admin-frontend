@@ -2,7 +2,7 @@
 
 import { FC } from 'react';
 
-import { EllipsisTooltip, GhostButton } from '@epam/ai-dial-ui-kit';
+import { EllipsisTooltip, GhostButton, Spinner } from '@epam/ai-dial-ui-kit';
 import { IconEdit, IconHistory, IconPlayerPause, IconPlayerPlay } from '@tabler/icons-react';
 
 import ContentWithLinks from '@/src/components/Common/ContentWithLinks/ContentWithLinks';
@@ -17,6 +17,8 @@ import { formatDateTimeToLocalString } from '@/src/utils/formatting/date';
 
 interface Props {
   schedule: TestSuiteSchedule;
+  /** True while the full schedule is being read for editing. */
+  isEditLoading?: boolean;
   onOpenHistory: () => void;
   onPause: () => void;
   onResume: () => void;
@@ -25,7 +27,15 @@ interface Props {
 }
 
 /** One schedule: when it fires in words (the raw cron only when it has no wording), its state and its actions. */
-const ScheduleCard: FC<Props> = ({ schedule, onOpenHistory, onPause, onResume, onEdit, onDelete }) => {
+const ScheduleCard: FC<Props> = ({
+  schedule,
+  isEditLoading = false,
+  onOpenHistory,
+  onPause,
+  onResume,
+  onEdit,
+  onDelete,
+}) => {
   const t = useI18n();
   const locale = useCurrentLocale();
 
@@ -104,7 +114,9 @@ const ScheduleCard: FC<Props> = ({ schedule, onOpenHistory, onPause, onResume, o
           label={t(ButtonsI18nKey.Edit)}
           className="text-accent-primary"
           onClick={onEdit}
-          iconBefore={<IconEdit {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+          disabled={isEditLoading}
+          aria-busy={isEditLoading}
+          iconBefore={isEditLoading ? <Spinner size={16} /> : <IconEdit {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
         />
       </div>
     </div>

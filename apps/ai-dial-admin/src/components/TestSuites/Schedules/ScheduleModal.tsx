@@ -27,11 +27,11 @@ import { MIN_CONCURRENCY, MIN_RUNS } from '@/src/components/TestSuites/Runs/cons
 import { ButtonsI18nKey, SchedulesI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { TestSuiteRunConfig } from '@/src/models/evaluation/run';
-import { ScheduleCron, TestSuiteSchedule, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
+import { ScheduleCron, TestSuiteScheduleDetail, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
 
 interface Props {
-  /** The schedule being edited; absent when creating. */
-  schedule?: TestSuiteSchedule;
+  /** The schedule being edited, as loaded from the single-schedule read; absent when creating. */
+  schedule?: TestSuiteScheduleDetail;
   onClose: () => void;
   /** Resolves true when the schedule was saved, so the modal knows to close. */
   onSubmit: (body: TestSuiteScheduleRequest) => Promise<boolean>;
@@ -137,7 +137,7 @@ const ScheduleModal: FC<Props> = ({ schedule, onClose, onSubmit }) => {
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     try {
-      const isSaved = await onSubmit(toScheduleRequest(form));
+      const isSaved = await onSubmit(toScheduleRequest(form, schedule?.runConfig));
       if (isSaved) {
         onClose();
       }
@@ -145,7 +145,7 @@ const ScheduleModal: FC<Props> = ({ schedule, onClose, onSubmit }) => {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
-  }, [form, onSubmit, onClose]);
+  }, [form, schedule, onSubmit, onClose]);
 
   return (
     <Popup

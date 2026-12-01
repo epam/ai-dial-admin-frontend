@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import {
   createTestSuiteSchedule,
+  getSchedule,
   getTestSuiteSchedules,
   pauseSchedule,
   removeSchedule,
@@ -14,14 +15,18 @@ import { SCHEDULES_PAGE_SIZE } from '@/src/components/TestSuites/Schedules/const
 import { SchedulesI18nKey } from '@/src/constants/i18n';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
-import { TestSuiteSchedule, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
+import { TestSuiteSchedule, TestSuiteScheduleDetail, TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
 import { EvaluationPageData } from '@/src/models/request';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 
+const HTTP_NOT_FOUND = 404;
+
 interface Result {
   schedules: TestSuiteSchedule[];
   isLoading: boolean;
+  /** Reads the full schedule for editing; resolves undefined after reporting a failure. */
+  onLoadDetail: (scheduleId: string) => Promise<TestSuiteScheduleDetail | undefined>;
   onCreate: (body: TestSuiteScheduleRequest) => Promise<boolean>;
   onUpdate: (scheduleId: string, body: TestSuiteScheduleRequest) => Promise<boolean>;
   onPause: (schedule?: TestSuiteSchedule) => Promise<void>;
@@ -152,5 +157,27 @@ export const useSchedules = (testSuiteId: string): Result => {
     [load, showFailure, showNotification, t],
   );
 
-  return { schedules, isLoading, onCreate, onUpdate, onPause, onResume, onRemove };
+  const onLoadDetail = useCallback(
+    async (scheduleId: string): Promise<TestSuiteScheduleDetail | undefined> => {
+      const res = await getSchedule(scheduleId);
+      if (res.success && res.response) {
+        return res.response;
+      }
+      if (res.status === HTTP_NOT_FOUND) {
+        // Deleted elsewhere: the card on screen is stale, so say so and drop it.
+        showNotification(
+          getErrorNotification(t(SchedulesI18nKey.NotFound), t(SchedulesI18nKey.NotFoundDescription), res.requestId),
+        );
+        await load();
+        return undefined;
+      }
+      showNotification(
+        getErrorNotification(res.errorHeader ?? t(SchedulesI18nKey.DetailLoadFailed), res.errorMessage, res.requestId),
+      );
+      return undefined;
+    },
+    [load, showNotification, t],
+  );
+
+  return { schedules, isLoading, onLoadDetail, onCreate, onUpdate, onPause, onResume, onRemove };
 };

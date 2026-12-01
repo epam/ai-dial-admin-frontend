@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import * as testSuiteActions from '@/src/app/[lang]/test-suites/actions';
 import { ButtonsI18nKey, SchedulesI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
-import { TestSuiteSchedule } from '@/src/models/evaluation/schedule';
+import { TestSuiteScheduleDetail } from '@/src/models/evaluation/schedule';
 
 import ScheduleModal from '../ScheduleModal';
 
@@ -16,7 +16,7 @@ vi.mock('@/src/components/TestSuites/Schedules/utils/timezones', () => ({
   getViewerTimezone: () => 'Europe/Kyiv',
 }));
 
-const schedule: TestSuiteSchedule = {
+const schedule: TestSuiteScheduleDetail = {
   id: 's1',
   name: 'Nightly',
   description: 'Every night',
@@ -27,7 +27,7 @@ const schedule: TestSuiteSchedule = {
   paused: false,
 };
 
-const renderModal = (props: { schedule?: TestSuiteSchedule; onSubmit?: () => Promise<boolean> } = {}) => {
+const renderModal = (props: { schedule?: TestSuiteScheduleDetail; onSubmit?: () => Promise<boolean> } = {}) => {
   const onClose = vi.fn();
   const onSubmit = props.onSubmit ?? vi.fn().mockResolvedValue(true);
   render(<ScheduleModal schedule={props.schedule} onClose={onClose} onSubmit={onSubmit} />);

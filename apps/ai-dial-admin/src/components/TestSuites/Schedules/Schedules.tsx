@@ -19,7 +19,7 @@ import { useSchedules } from '@/src/components/TestSuites/Schedules/use-schedule
 import { ButtonsI18nKey, SchedulesI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
-import { TestSuiteSchedule } from '@/src/models/evaluation/schedule';
+import { TestSuiteSchedule, TestSuiteScheduleDetail } from '@/src/models/evaluation/schedule';
 import { TestSuite } from '@/src/models/evaluation/test-suite';
 
 interface Props {
@@ -28,12 +28,13 @@ interface Props {
 
 const Schedules: FC<Props> = ({ selectedTestSuite }) => {
   const t = useI18n();
-  const { schedules, isLoading, onCreate, onUpdate, onPause, onResume, onRemove } = useSchedules(
+  const { schedules, isLoading, onLoadDetail, onCreate, onUpdate, onPause, onResume, onRemove } = useSchedules(
     selectedTestSuite.id as string,
   );
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editedSchedule, setEditedSchedule] = useState<TestSuiteSchedule | undefined>(undefined);
+  const [editedSchedule, setEditedSchedule] = useState<TestSuiteScheduleDetail | undefined>(undefined);
+  const [loadingEditId, setLoadingEditId] = useState<string | undefined>(undefined);
   const [scheduleToDelete, setScheduleToDelete] = useState<TestSuiteSchedule | undefined>(undefined);
   const [historySchedule, setHistorySchedule] = useState<TestSuiteSchedule | undefined>(undefined);
 
@@ -44,10 +45,25 @@ const Schedules: FC<Props> = ({ selectedTestSuite }) => {
     setIsModalOpen(true);
   }, []);
 
-  const onOpenEditModal = useCallback((schedule?: TestSuiteSchedule) => {
-    setEditedSchedule(schedule);
-    setIsModalOpen(true);
-  }, []);
+  /** The list rows carry no run configuration, so the form opens only once the full schedule has been read. */
+  const onOpenEditModal = useCallback(
+    async (schedule: TestSuiteSchedule) => {
+      if (loadingEditId) {
+        return;
+      }
+      setLoadingEditId(schedule.id);
+      try {
+        const detail = await onLoadDetail(schedule.id);
+        if (detail) {
+          setEditedSchedule(detail);
+          setIsModalOpen(true);
+        }
+      } finally {
+        setLoadingEditId(undefined);
+      }
+    },
+    [loadingEditId, onLoadDetail],
+  );
 
   const onCloseModal = useCallback(() => {
     setEditedSchedule(undefined);
@@ -95,6 +111,7 @@ const Schedules: FC<Props> = ({ selectedTestSuite }) => {
                   <ScheduleCard
                     key={schedule.id}
                     schedule={schedule}
+                    isEditLoading={loadingEditId === schedule.id}
                     onOpenHistory={() => setHistorySchedule(schedule)}
                     onPause={() => onPause(schedule)}
                     onResume={() => onResume(schedule)}
