@@ -62,7 +62,7 @@ describe('MetricSubSection', () => {
         onToggleColumn={onToggleColumn}
       />,
     );
-    await userEvent.click(screen.getByLabelText('metric::Accuracy::score'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'metric::Accuracy::score' }));
     expect(onToggleColumn).toHaveBeenCalledWith('metric::Accuracy::score', expect.any(Boolean));
   });
 
@@ -77,7 +77,7 @@ describe('MetricSubSection', () => {
         onToggleColumn={onToggleColumn}
       />,
     );
-    await userEvent.click(screen.getByLabelText('metric:Accuracy'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'metric:Accuracy' }));
     expect(onToggleColumn).toHaveBeenCalledTimes(2);
   });
 });
