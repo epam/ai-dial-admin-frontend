@@ -5,7 +5,6 @@
   "scripts": {
     "start": "nx serve ai-dial-admin",
     "test": "node scripts/run-tests.mjs",
-    "test:next-runtime": "node scripts/test-next-runtime.mjs",
     "build": "nx run-many -t build",
     "lint": "nx run-many -t lint",
     "lint:specs": "eslint -c eslint.specs.config.mjs \"apps/**/*.spec.{ts,tsx}\"",
