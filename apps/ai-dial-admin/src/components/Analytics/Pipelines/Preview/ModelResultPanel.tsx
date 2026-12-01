@@ -70,7 +70,7 @@ const ModelResultPanel: FC<Props> = ({ pipeline, evaluation, subject, generation
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id={`${MODEL_RUN_PANEL_ID}-title`} className="dial-h3 break-words">
+          <h3 id={`${MODEL_RUN_PANEL_ID}-title`} className="dial-h3-text break-words">
             {t(PipelinePreviewI18nKey.PanelTitle, { subject })}
           </h3>
           <IdentityTag

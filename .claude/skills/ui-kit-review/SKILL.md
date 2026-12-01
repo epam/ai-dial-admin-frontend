@@ -37,9 +37,10 @@ to the chat.
    ```
 
    It groups hits by signal (table below) and flags any `dial-*-text` class
-   that the installed kit CSS does not define. It reads added lines in
+   that the installed kit CSS does not define, and any scale step written
+   without its `-text` suffix (`dial-small`, `dial-h3`). It reads added lines in
    `apps/*/src` only and never decides anything. Without `node_modules` it
-   skips the typography check and reports every `Dial*` name, including
+   skips the `dial-*-text` check (the bare-step check still runs) and reports every `Dial*` name, including
    admin's own `@/models` types (`DialRole`, `DialApplication`, …) — run
    `npm install` first.
 
@@ -83,7 +84,7 @@ to the chat.
 | `inline-width-bar`      | track/fill bar                                                       | `ProgressBar`; a capacity or quota gauge → `role={ProgressBarRole.Meter}`                                                                                                                                                                                                                                                                      |
 | `loading-placeholder`   | `animate-spin` / `animate-pulse`                                     | `Spinner` / `Skeleton`                                                                                                                                                                                                                                                                                                                         |
 | `icon-stroke`           | Tabler icon without `stroke={DIAL_KIT_ICON_STROKE}`                  | filled glyphs and 48px+ empty-state art are exempt; multi-line JSX is not scanned, so read the props. An icon inside a labelled control also needs `aria-hidden` (`a11y.md`)                                                                                                                                                                   |
-| `unknown-typography`    | a `dial-*-text` class the kit CSS lacks — it renders unstyled        | a class `src/scss/app-theme.css` defines on purpose is not typography from the kit — check it there; otherwise look the name up with `getEntityDetails("typography")`                                                                                                                                                                          |
+| `unknown-typography`    | a `dial-*-text` class the kit CSS lacks, or a bare step (`dial-small`) — it renders unstyled | a class `src/scss/app-theme.css` defines on purpose is not typography from the kit — check it there; otherwise look the name up with `getEntityDetails("typography")`                                                                                                                                                                          |
 
 ## Typography: the kit scale only
 
@@ -99,7 +100,7 @@ Every font size, weight, line height and letter spacing comes from a kit
 | `redefined-kit-typography` | a local `.dial-*-text { … }` rule                                                                                                             | delete it — it shadows the kit and drifts on the next upgrade; a missing step is a gap to raise in the kit                                                                                           |
 | `typography-important`     | `!important` on a typography property                                                                                                         | delete it — it silently beats the class the caller passed                                                                                                                                            |
 | `lead-text-double-case`    | `uppercase`, `tracking-*` or `.toUpperCase()` next to a `*-lead-*` class                                                                      | drop them: `*-lead-*` classes uppercase and track themselves, and a pre-uppercased string is spelled out by screen readers                                                                           |
-| `unknown-typography`       | a `dial-*-text` the installed kit CSS lacks                                                                                                   | see the table above                                                                                                                                                                                  |
+| `unknown-typography`       | a `dial-*-text` the kit CSS lacks, or a bare step                                                                                                  | see the table above                                                                                                                                                                                  |
 
 Declarations that read `var(--…)` are skipped by the scanner; read them by hand.
 

@@ -143,12 +143,15 @@ const PipelineBackfillRunView: FC<Props> = ({
         <p className="m-0 text-secondary dial-small-text">{t(BackfillI18nKey.StatusQueuedHint)}</p>
       )}
 
-      {isRunning && run.last_error && (
-        <p className="m-0 text-warning dial-small-text" role="status">
-          {t(BackfillI18nKey.Retrying)} {run.last_error}
-          {run.last_error_at && ` (${formatDateTimeToLocalString(run.last_error_at)})`}
-        </p>
-      )}
+      {/* Mounted before its text, so the retry message is announced when it appears. */}
+      <p className="m-0 text-warning dial-small-text empty:hidden" role="status">
+        {isRunning && run.last_error && (
+          <>
+            {t(BackfillI18nKey.Retrying)} {run.last_error}
+            {run.last_error_at && ` (${formatDateTimeToLocalString(run.last_error_at)})`}
+          </>
+        )}
+      </p>
 
       {isPaused && run.paused_reason && (
         <p className="m-0 text-warning dial-small-text">

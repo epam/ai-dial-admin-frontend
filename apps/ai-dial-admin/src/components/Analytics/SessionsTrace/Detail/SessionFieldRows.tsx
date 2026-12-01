@@ -62,7 +62,7 @@ const SessionFieldRows: FC<Props> = ({ fields, layout }) => {
               {t(field.labelKey)}
               {field.hintKey && <FieldCaveat hint={t(field.hintKey)} />}
             </dt>
-            <dd className="min-w-0 text-primary dial-base-semi-text">
+            <dd className="min-w-0 text-primary dial-body-semi-text">
               <FieldValue field={field} className={field.accentClassName} isClamped />
             </dd>
           </div>

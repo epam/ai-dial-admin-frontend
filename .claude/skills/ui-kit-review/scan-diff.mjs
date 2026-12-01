@@ -372,6 +372,18 @@ const scan = (diff, typography, kitNames) => {
       );
     }
 
+    // A scale step without its `-text` suffix (`dial-small`) is no class at all, and the `-text` check
+    // below cannot see it. Needs no kit CSS: no kit typography class is a bare step.
+    for (const [, name] of text.matchAll(
+      /(?<![\w-])(dial-(?:display\d|h\d|body|small|tiny|caption|code|italic))(?![\w-])/g,
+    )) {
+      add(
+        'unknown-typography',
+        'a kit scale step without its `-text` suffix — it compiles to nothing; use the `dial-*-text` class',
+        `${entry}  [${name}]`,
+      );
+    }
+
     if (typography) {
       for (const [, name] of text.matchAll(/\b(dial-[a-z0-9-]+-text)\b/g)) {
         if (!name.startsWith('dial-kit-') && !typography.has(name)) {

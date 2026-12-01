@@ -2,7 +2,15 @@
 
 import { FC, useCallback, useMemo, useState } from 'react';
 
-import { GhostIconButton, Input, Label, OutlinedButton, PrimaryButton, ElementSize } from '@epam/ai-dial-ui-kit';
+import {
+  ElementSize,
+  FormSection,
+  FormSectionVariant,
+  GhostIconButton,
+  Input,
+  OutlinedButton,
+  PrimaryButton,
+} from '@epam/ai-dial-ui-kit';
 import { IconArrowLeft, IconEdit, IconPlus } from '@tabler/icons-react';
 import classNames from 'classnames';
 
@@ -191,9 +199,11 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
   }
 
   return (
-    <div className={classNames('flex flex-col gap-y-2', STANDARD_CONTROL_WIDTH)}>
-      <Label label={t(ExternalServiceI18nKey.ExternalServices)} />
-
+    <FormSection
+      title={t(ExternalServiceI18nKey.ExternalServices)}
+      variant={FormSectionVariant.Row}
+      className={STANDARD_CONTROL_WIDTH}
+    >
       <div className="flex flex-col gap-y-2 rounded border border-secondary p-4">
         {Object.keys(services).length === 0 && (
           <p className="dial-small-text text-secondary">{t(ExternalServiceI18nKey.NoServices)}</p>
@@ -224,8 +234,10 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
 
                 <div className="flex items-center gap-x-1 shrink-0">
                   {rowAction !== ExternalServiceRowAction.None && (
+                    // A labelled graphic, not a live region: the state is read with the row, not announced
+                    // on every render of every row.
                     <div
-                      role="status"
+                      role="img"
                       aria-label={statusLabel}
                       className={classNames(
                         'w-[8px] h-[8px] rounded-full',
@@ -290,7 +302,7 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
           />
         )}
       </div>
-    </div>
+    </FormSection>
   );
 };
 
