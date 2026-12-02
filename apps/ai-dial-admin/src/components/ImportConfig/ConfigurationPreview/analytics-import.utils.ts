@@ -5,12 +5,17 @@ import {
   getActionClassName,
   getComponentActionColumn,
 } from '@/src/components/ImportConfig/ConfigurationPreview/ConfigurationPreview.utils';
-import { AnalyticsImportRow } from '@/src/components/ImportConfig/ConfigurationPreview/models';
+import FormattedValueCellRenderer from '@/src/components/Grid/CellRenderers/FormattedValueCellRenderer';
+import {
+  AnalyticsImportEffectItem,
+  AnalyticsImportRow,
+} from '@/src/components/ImportConfig/ConfigurationPreview/models';
 import { ACTION_COLUMN } from '@/src/constants/ag-grid';
 import { getCompareChangesOperation } from '@/src/constants/grid-columns/actions';
 import { BasicI18nKey, ImportI18nKey } from '@/src/constants/i18n';
 import {
   CatalogAccessImportEntry,
+  CatalogImportEffect,
   CatalogImportEntry,
   CatalogImportPreview,
   CatalogImportResult,
@@ -21,7 +26,10 @@ import {
   CatalogAccessImportAction,
   CatalogAccessImportStatus,
   CatalogImportAction,
+  CatalogImportEffectKind,
   CatalogImportStatus,
+  CatalogNotAppliedKind,
+  CatalogPlannedChangeOp,
 } from '@/src/types/analytics/import';
 import { ImportConfigurationAction } from '@/src/types/import';
 import { getTabStatusProps } from '@/src/utils/tabs/utils';
@@ -45,6 +53,7 @@ const FAIL_ACTION_LABEL = 'Fail';
 
 const ACTION_LABELS: Record<CatalogImportAction, string> = {
   [CatalogImportAction.CREATE]: ImportConfigurationAction.CREATE,
+  [CatalogImportAction.UPDATE]: ImportConfigurationAction.UPDATE,
   [CatalogImportAction.SKIP]: ImportConfigurationAction.SKIP,
   [CatalogImportAction.FAIL]: FAIL_ACTION_LABEL,
 };
@@ -65,10 +74,38 @@ const ACCESS_STATUS_LABEL_KEYS: Record<CatalogAccessImportStatus, string> = {
 
 const STATUS_LABEL_KEYS: Record<CatalogImportStatus, string> = {
   [CatalogImportStatus.CREATED]: ImportI18nKey.AnalyticsStatusCreated,
+  [CatalogImportStatus.UPDATED]: ImportI18nKey.AnalyticsStatusUpdated,
   [CatalogImportStatus.SKIPPED]: ImportI18nKey.AnalyticsStatusSkipped,
   [CatalogImportStatus.ROLLED_BACK]: ImportI18nKey.AnalyticsStatusRolledBack,
   [CatalogImportStatus.ROLLBACK_FAILED]: ImportI18nKey.AnalyticsStatusRollbackFailed,
   [CatalogImportStatus.FAILED]: ImportI18nKey.AnalyticsStatusFailed,
+};
+
+const CHANGE_OP_LABEL_KEYS: Record<CatalogPlannedChangeOp, string> = {
+  [CatalogPlannedChangeOp.UPDATE_TABLE]: ImportI18nKey.AnalyticsChangeUpdateTable,
+  [CatalogPlannedChangeOp.ADD_COLUMN]: ImportI18nKey.AnalyticsChangeAddColumn,
+  [CatalogPlannedChangeOp.UPDATE_COLUMN]: ImportI18nKey.AnalyticsChangeUpdateColumn,
+  [CatalogPlannedChangeOp.DISABLE]: ImportI18nKey.AnalyticsChangeDisable,
+  [CatalogPlannedChangeOp.REDECLARE]: ImportI18nKey.AnalyticsChangeRedeclare,
+};
+
+const NOT_APPLIED_LABEL_KEYS: Record<CatalogNotAppliedKind, string> = {
+  [CatalogNotAppliedKind.EXTRA_COLUMN]: ImportI18nKey.AnalyticsKeptExtraColumn,
+  [CatalogNotAppliedKind.COLUMN_ORDER]: ImportI18nKey.AnalyticsKeptColumnOrder,
+  [CatalogNotAppliedKind.SENSITIVE_LOOSENING]: ImportI18nKey.AnalyticsKeptSensitiveLoosening,
+  [CatalogNotAppliedKind.TARGET_OWNED]: ImportI18nKey.AnalyticsKeptTargetOwned,
+};
+
+const EFFECT_LABEL_KEYS: Record<CatalogImportEffectKind, string> = {
+  [CatalogImportEffectKind.GENERATION_BUMP]: ImportI18nKey.AnalyticsEffectGenerationBump,
+  [CatalogImportEffectKind.REBUILD_FROM_ZERO]: ImportI18nKey.AnalyticsEffectRebuildFromZero,
+  [CatalogImportEffectKind.REARM_REQUIRED]: ImportI18nKey.AnalyticsEffectRearmRequired,
+  [CatalogImportEffectKind.EXISTING_ROWS_NOT_REDERIVED]: ImportI18nKey.AnalyticsEffectExistingRowsNotRederived,
+};
+
+const translateOrRaw = <K extends string>(keys: Record<K, string>, value: K, t: (key: string) => string): string => {
+  const key = keys[value];
+  return key ? t(key) : value;
 };
 
 type AnalyticsImportObjectTab = Exclude<AnalyticsImportPreviewTab, AnalyticsImportPreviewTab.ACCESS>;
@@ -99,12 +136,29 @@ const getStatusLabel = (entry: CatalogImportEntry, t: (key: string) => string): 
   return key ? t(key) : entry.status;
 };
 
+const getChangesLabel = (entry: CatalogImportEntry, t: (key: string) => string): string =>
+  (entry.changes ?? [])
+    .map(({ op, name, fields }) =>
+      [translateOrRaw(CHANGE_OP_LABEL_KEYS, op, t), name, (fields ?? []).join(', ')].filter(Boolean).join(' '),
+    )
+    .join('; ');
+
+const getKeptLabel = (entry: CatalogImportEntry, t: (key: string) => string): string =>
+  (entry.not_applied ?? [])
+    .map(({ kind, name, reason }) => {
+      const label = `${translateOrRaw(NOT_APPLIED_LABEL_KEYS, kind, t)} ${name}`;
+      return reason ? `${label}: ${reason}` : label;
+    })
+    .join('; ');
+
 const toRow = (entry: CatalogImportEntry, t: (key: string) => string): AnalyticsImportRow => ({
   name: entry.name,
   action: ACTION_LABELS[entry.import_action] ?? entry.import_action,
   problems: (entry.problems ?? []).join('; '),
   canEnable: getCanEnableLabel(entry, t),
   differs: getDiffersLabel(entry, t),
+  changes: getChangesLabel(entry, t),
+  kept: getKeptLabel(entry, t),
   status: getStatusLabel(entry, t),
   isInvalid: entry.import_action === CatalogImportAction.FAIL || !!entry.problems?.length,
   entry,
@@ -157,6 +211,11 @@ export const getAnalyticsImportTabs = (
 
 const column = (field: string, headerName: string): ColDef => ({ field, colId: field, headerName });
 
+const textColumn = (field: string, headerName: string): ColDef => ({
+  ...column(field, headerName),
+  cellRenderer: FormattedValueCellRenderer,
+});
+
 const ACTION_COLUMN_DEF: ColDef = {
   ...getComponentActionColumn(),
   cellRendererParams: (params: ICellRendererParams) => ({
@@ -188,7 +247,11 @@ export const getAnalyticsImportColDefs = (
     columns.push(column('canEnable', t(ImportI18nKey.AnalyticsCanEnable)));
   }
   if (tab === AnalyticsImportPreviewTab.TABLES || tab === AnalyticsImportPreviewTab.PIPELINES) {
-    columns.push(column('differs', t(ImportI18nKey.AnalyticsDiffers)));
+    columns.push(
+      column('differs', t(ImportI18nKey.AnalyticsDiffers)),
+      textColumn('changes', t(ImportI18nKey.AnalyticsChanges)),
+      textColumn('kept', t(ImportI18nKey.AnalyticsKept)),
+    );
   }
   if (hasResult) {
     columns.push(column('status', t(ImportI18nKey.AnalyticsStatus)));
@@ -234,3 +297,25 @@ export const hasFailRow = (preview: CatalogImportPreview | undefined): boolean =
 
 export const hasNoTablesOrPipelines = (preview: CatalogImportPreview): boolean =>
   !preview.tables?.length && !preview.pipelines?.length;
+
+export const hasPlannedChanges = (preview: CatalogImportPreview | undefined): boolean =>
+  !!preview &&
+  Object.values(getEntries(preview))
+    .flat()
+    .some((e) => !!e.changes?.length);
+
+export const getAnalyticsImportEffects = (
+  source: CatalogImportPreview | CatalogImportResult | undefined,
+  t: (key: string) => string,
+): AnalyticsImportEffectItem[] => {
+  if (!source) return [];
+  const unique = new Map<string, CatalogImportEffect>();
+  Object.values(getEntries(source))
+    .flat()
+    .flatMap((e) => e.effects ?? [])
+    .forEach((effect) => unique.set(`${effect.pipeline}:${effect.kind}`, effect));
+  return [...unique.values()].map(({ pipeline, kind }) => ({
+    pipeline,
+    label: translateOrRaw(EFFECT_LABEL_KEYS, kind, t),
+  }));
+};
