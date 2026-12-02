@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -15,14 +15,18 @@ describe('Files — Analytics scope', () => {
   const onChangeImportBody = vi.fn();
   const onChangeAccessIncluded = vi.fn();
 
-  const renderFiles = (files: File[] = [], canGrantAccess = true) =>
+  const renderFiles = (
+    files: File[] = [],
+    canGrantAccess = true,
+    analyticsPolicy = CatalogResolutionPolicy.FAIL_IF_EXISTS,
+  ) =>
     render(
       <Files
         files={files}
         fileType={ImportFileType.ARCHIVE}
         configScope={ExportComponentType.ANALYTICS}
         isAnalyticsEnabled
-        analyticsPolicy={CatalogResolutionPolicy.FAIL_IF_EXISTS}
+        analyticsPolicy={analyticsPolicy}
         onChangeAnalyticsPolicy={onChangeAnalyticsPolicy}
         isAccessIncluded={false}
         canGrantAccess={canGrantAccess}
@@ -78,6 +82,36 @@ describe('Files — Analytics scope', () => {
     await user.click(screen.getByRole('radio', { name: ImportI18nKey.AnalyticsSkipIfExists }));
 
     expect(onChangeAnalyticsPolicy).toHaveBeenCalledWith(CatalogResolutionPolicy.SKIP_IF_EXISTS);
+  });
+
+  test('offers Override as the third policy', () => {
+    renderFiles();
+
+    const policies = within(screen.getByRole('radiogroup', { name: ImportI18nKey.ConflictResolution }));
+    expect(policies.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
+      CatalogResolutionPolicy.FAIL_IF_EXISTS,
+      CatalogResolutionPolicy.SKIP_IF_EXISTS,
+      CatalogResolutionPolicy.OVERWRITE,
+    ]);
+    expect(policies.getByRole('radio', { name: ImportI18nKey.Override })).toBeInTheDocument();
+  });
+
+  test.each([
+    [CatalogResolutionPolicy.OVERWRITE, true],
+    [CatalogResolutionPolicy.SKIP_IF_EXISTS, false],
+  ])('with %s selected, shows the Override hint: %s', (policy, isShown) => {
+    renderFiles([], true, policy);
+
+    expect(!!screen.queryByText(ImportI18nKey.AnalyticsOverrideHint)).toBe(isShown);
+  });
+
+  test('reports choosing Override', async () => {
+    const user = userEvent.setup();
+    renderFiles();
+
+    await user.click(screen.getByRole('radio', { name: ImportI18nKey.Override }));
+
+    expect(onChangeAnalyticsPolicy).toHaveBeenCalledWith(CatalogResolutionPolicy.OVERWRITE);
   });
 
   test('keeps the policy out of the form body', () => {
