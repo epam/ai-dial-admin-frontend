@@ -9,7 +9,6 @@ import { FileFolderProvider } from '@/src/context/assets/FileFolderContext';
 import { InterceptorsFolderProvider } from '@/src/context/assets/InterceptorsFolderContext';
 import { KeysFolderProvider } from '@/src/context/assets/KeysFolderContext';
 import { ModelsFolderProvider } from '@/src/context/assets/ModelsFolderContext';
-import { PoliciesFolderProvider } from '@/src/context/assets/PoliciesFolderContext';
 import { PolicyAssignmentsFolderProvider } from '@/src/context/assets/PolicyAssignmentsFolderContext';
 import { ProjectFolderProvider } from '@/src/context/assets/ProjectFolderContext';
 import { PromptFolderProvider } from '@/src/context/assets/PromptFolderContext';
@@ -33,7 +32,6 @@ export const AssetFolderProviders = composeProviders([
   AliasesFolderProvider,
   RoutersFolderProvider,
   RoutesFolderProvider,
-  PoliciesFolderProvider,
   PolicyAssignmentsFolderProvider,
   RolesFolderProvider,
   KeysFolderProvider,

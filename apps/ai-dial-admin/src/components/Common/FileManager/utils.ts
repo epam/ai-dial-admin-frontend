@@ -49,7 +49,6 @@ const assetEntityMap: Record<string, FileManagerI18nKey> = {
   [ApplicationRoute.PlatformRoutes]: FileManagerI18nKey.Routes,
   [ApplicationRoute.PlatformRoles]: FileManagerI18nKey.Roles,
   [ApplicationRoute.PlatformKeys]: FileManagerI18nKey.Keys,
-  [ApplicationRoute.PlatformPolicies]: FileManagerI18nKey.Policies,
   [ApplicationRoute.PlatformPolicyAssignments]: FileManagerI18nKey.PolicyAssignments,
   [ApplicationRoute.AssetsApplications]: FileManagerI18nKey.Applications,
   [ApplicationRoute.AssetsToolsets]: FileManagerI18nKey.Toolsets,

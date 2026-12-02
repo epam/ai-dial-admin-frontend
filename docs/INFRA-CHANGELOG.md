@@ -59,10 +59,6 @@ All notable infrastructure-relevant changes to this project will be documented i
 
 ### Added
 
-#### Governance
-
-- `POLICIES_ENABLED` [Preview] — shows the `Policies` and `Policy Assignments` pages in the Governance menu group, at `/platform-policies` and `/platform-policy-assignments`, over DIAL Core's `policies` and `policy_assignments` resources. Requires a DIAL Core that includes epam/ai-dial-core#2152. Core stores these records but does not enforce them yet (default: `false`)
-
 #### Analytics
 
 - `ANALYTICS_CUSTOM_DASHBOARDS_ENABLED` [Preview] — custom dashboards on the analytics Dashboards page, at `/dashboards/<id>`, stored by the Analytics service under `/v1/dashboards`. Requires an Analytics service that serves that endpoint, widget `settings` included. Takes effect only when `ANALYTICS_ENABLED` and `ANALYTICS_USAGE_ENABLED` are both `true` (default: `false`)

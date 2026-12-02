@@ -17,7 +17,6 @@ const ALL_FLAGS: FeatureFlags = {
   analyticsSessionsEnabled: false,
   analyticsUsageEnabled: false,
   queryAssistantEnabled: false,
-  policiesEnabled: false,
   analyticsCustomDashboardsEnabled: false,
   schedulerEnabled: false,
 };

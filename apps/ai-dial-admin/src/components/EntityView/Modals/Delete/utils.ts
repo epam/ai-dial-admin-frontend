@@ -27,7 +27,6 @@ const deleteEntityMap: Record<string, DeleteI18nKey> = {
   [ApplicationRoute.PlatformPlugins]: DeleteI18nKey.Plugin,
   [ApplicationRoute.PlatformRouters]: DeleteI18nKey.Router,
   [ApplicationRoute.PlatformRoutes]: DeleteI18nKey.Route,
-  [ApplicationRoute.PlatformPolicies]: DeleteI18nKey.Policy,
   [ApplicationRoute.PlatformPolicyAssignments]: DeleteI18nKey.PolicyAssignment,
   [ApplicationRoute.PlatformRoles]: DeleteI18nKey.Role,
   [ApplicationRoute.PlatformKeys]: DeleteI18nKey.Key,
@@ -74,7 +73,6 @@ const bulkDeleteEntityMap: Record<string, DeleteI18nKey> = {
   [ApplicationRoute.PlatformPlugins]: DeleteI18nKey.Plugins,
   [ApplicationRoute.PlatformRouters]: DeleteI18nKey.Routers,
   [ApplicationRoute.PlatformRoutes]: DeleteI18nKey.Routes,
-  [ApplicationRoute.PlatformPolicies]: DeleteI18nKey.Policies,
   [ApplicationRoute.PlatformPolicyAssignments]: DeleteI18nKey.PolicyAssignments,
   [ApplicationRoute.PlatformRoles]: DeleteI18nKey.Roles,
 };
