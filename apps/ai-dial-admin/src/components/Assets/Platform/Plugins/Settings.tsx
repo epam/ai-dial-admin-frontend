@@ -34,8 +34,7 @@ const Settings: FC<Props> = ({ value, schema, jsonText, isJsonValid, onChangeTex
   const [view, setView] = useState(SettingsView.Json);
   const [formKey, setFormKey] = useState(0);
   const lastValue = useRef(value);
-  const isSupported = schema != null;
-  const canUseForm = isSupported && isJsonValid;
+  const canUseForm = schema != null && isJsonValid;
   const activeView = view === SettingsView.Form && canUseForm ? SettingsView.Form : SettingsView.Json;
   const formSchema = useMemo(() => (schema ? ({ ...schema, isRoot: true } as JsonSchema) : undefined), [schema]);
   const properties = schema?.properties as Record<string, unknown> | undefined;
@@ -88,7 +87,6 @@ const Settings: FC<Props> = ({ value, schema, jsonText, isJsonValid, onChangeTex
 
   let caption: string | undefined;
   if (!schema) caption = t(PluginI18nKey.NoSchema);
-  else if (!isSupported) caption = t(PluginI18nKey.UnsupportedSchema);
   else if (!isJsonValid) caption = t(PluginI18nKey.InvalidSettings);
 
   return (

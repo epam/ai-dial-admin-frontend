@@ -5221,7 +5221,6 @@ export default {
     NoMetadata: 'Not available',
     JSONEditor: 'JSONEditor',
     NoSchema: 'This provider does not have a settings schema. Use JSONEditor to edit settings.',
-    UnsupportedSchema: 'This schema cannot be displayed as a form. Use JSONEditor to edit settings.',
     InvalidSettings: 'Enter a valid JSON object.',
     Type: 'Type',
     TypePlaceholder: 'forward',
