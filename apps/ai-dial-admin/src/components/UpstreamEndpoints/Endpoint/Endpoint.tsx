@@ -370,6 +370,7 @@ const Endpoint: FC<Props> = ({
           <NumberInput
             id={`tier-${index}`}
             disabled={disabled}
+            min={0}
             value={endpoint.tier}
             labelProps={{ label: t(EntityFieldsI18nKey.tier) }}
             containerClassName={isTablet ? 'w-full' : 'w-[120px] shrink-0'}

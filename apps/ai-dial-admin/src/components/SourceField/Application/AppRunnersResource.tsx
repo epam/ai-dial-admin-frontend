@@ -102,11 +102,6 @@ const AppRunnersResource: FC<Props> = ({
       try {
         const { runner: resolvedRunner, scheme } = await resolveAppRunnerScheme(runner);
 
-        if (runner && resolvedRunner?.$id) {
-          runner.$id = resolvedRunner.$id;
-          setRunnerOptions((currentRunnerOptions) => [...(currentRunnerOptions ?? [])]);
-        }
-
         const resolvedId = resolvedRunner?.$id ?? value;
         const applicationProperties = getSchemaDefaults((scheme ?? resolvedRunner) as JSONSchema7) as Record<
           string,
