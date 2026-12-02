@@ -2,7 +2,7 @@
 
 import { FC, ReactNode, useCallback } from 'react';
 
-import { NeutralButton } from '@epam/ai-dial-ui-kit';
+import { CaptionText, NeutralButton } from '@epam/ai-dial-ui-kit';
 import { IconExternalLink } from '@tabler/icons-react';
 
 import { tableDetailHref } from '@/src/components/Analytics/Tables/utils';
@@ -49,7 +49,7 @@ const BoundTableField: FC<Props> = ({ table, caption, children }) => {
           />
         )}
       </div>
-      {caption && <span className="text-secondary dial-tiny-text">{caption}</span>}
+      <CaptionText text={caption} />
     </div>
   );
 };

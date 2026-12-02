@@ -376,7 +376,7 @@ describe('ExecutionResultsTab', () => {
     renderExecutionResultsTab({ showDisplayPanel: true });
 
     const panel = await screen.findByRole('toolbar', { name: 'Runs.RunCompareDisplay' });
-    const expandButtons = () => within(panel).getAllByRole('button', { name: 'Expand' });
+    const expandButtons = () => within(panel).getAllByRole('button', { name: 'Buttons.Expand' });
 
     await user.click(expandButtons()[1]);
     expect(within(panel).getByRole('checkbox', { name: 'HTTP' })).toBeInTheDocument();
@@ -443,7 +443,7 @@ describe('ExecutionResultsTab', () => {
     expect(document.querySelector('[col-id="http"]')).not.toBeInTheDocument();
     expect(document.querySelector('[col-id="cmp_http"]')).not.toBeInTheDocument();
 
-    await user.click(within(panel).getAllByRole('button', { name: 'Expand' })[1]);
+    await user.click(within(panel).getAllByRole('button', { name: 'Buttons.Expand' })[1]);
 
     const httpCheckbox = within(panel).getByRole('checkbox', { name: 'HTTP' });
     await user.click(httpCheckbox);
@@ -462,7 +462,7 @@ describe('ExecutionResultsTab', () => {
     expect(document.querySelector('[col-id="http"]')).not.toBeInTheDocument();
     expect(document.querySelector('[col-id="cmp_http"]')).not.toBeInTheDocument();
 
-    await user.click(within(panel).getAllByRole('button', { name: 'Expand' })[1]);
+    await user.click(within(panel).getAllByRole('button', { name: 'Buttons.Expand' })[1]);
 
     const httpCheckbox = within(panel).getByRole('checkbox', { name: 'HTTP' });
     await user.click(httpCheckbox);
@@ -485,7 +485,7 @@ describe('ExecutionResultsTab', () => {
     expect(document.querySelector('[col-id="overallScore"]')).not.toBeInTheDocument();
     expect(document.querySelector('[col-id="cmp_overallScore"]')).not.toBeInTheDocument();
 
-    await user.click(within(panel).getAllByRole('button', { name: 'Expand' })[1]);
+    await user.click(within(panel).getAllByRole('button', { name: 'Buttons.Expand' })[1]);
     await user.click(within(panel).getByRole('checkbox', { name: 'Overall score' }));
 
     await waitFor(() => expect(document.querySelector('[col-id="overallScore"]')).toBeInTheDocument());
@@ -497,7 +497,7 @@ describe('ExecutionResultsTab', () => {
     renderExecutionResultsTab({ showDisplayPanel: true });
 
     const panel = await screen.findByRole('toolbar', { name: 'Runs.RunCompareDisplay' });
-    await user.click(within(panel).getAllByRole('button', { name: 'Expand' })[1]);
+    await user.click(within(panel).getAllByRole('button', { name: 'Buttons.Expand' })[1]);
     await user.click(within(panel).getByRole('checkbox', { name: 'Overall score' }));
 
     // Test Case 1 scored 0.7 in both runs: above the first run's 0.6, below the second run's 0.8.

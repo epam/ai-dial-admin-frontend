@@ -106,6 +106,29 @@ describe('ExpandableValueCell', () => {
     expect(screen.getByText(RunsI18nKey.MetricFailedText)).toBeTruthy();
     expect(getOpenButton()).toBeInTheDocument();
   });
+
+  test('shows icon and basename for a file-reference value without the three-line clamp', () => {
+    renderCell({
+      fieldKey: 'documents',
+      primaryRaw: 'files/public/rag_eval/7ea14ea9-d8f7-4039-8342-674cfbece898.pdf',
+    });
+
+    const name = screen.getByText('7ea14ea9-d8f7-4039-8342-674cfbece898.pdf');
+    expect(name).toBeInTheDocument();
+    expect(name).not.toHaveClass('line-clamp-3');
+    expect(screen.queryByText(/files\/public\/rag_eval/)).not.toBeInTheDocument();
+  });
+
+  test('lists multiple file basenames for a JSON array cell', () => {
+    renderCell({
+      fieldKey: 'documents',
+      primaryRaw: JSON.stringify(['files/public/a.pdf', 'files/public/b.pptx']),
+    });
+
+    expect(screen.getByText('a.pdf')).toBeInTheDocument();
+    expect(screen.getByText('b.pptx')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
 });
 
 describe('ExpandableValueCell overall score threshold', () => {

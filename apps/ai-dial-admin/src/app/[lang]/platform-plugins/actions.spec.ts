@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { assetApi, configFileApi } from '@/src/app/api/api';
+import { assetApi, configFileApi, pluginProvidersApi } from '@/src/app/api/api';
 import { DialModelResourceStatus } from '@/src/models/dial/resource';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { ResourceType } from '@/src/types/resource-type';
@@ -13,6 +13,7 @@ import {
   getConfigFilePlugin,
   getConfigFilePlugins,
   getPlugin,
+  getPluginProviders,
   getPlugins,
   removePlugin,
   updatePlugin,
@@ -29,6 +30,14 @@ describe('Assets plugin :: server actions', () => {
     vi.mocked(getIsEnableAuthToggle).mockReturnValue(true);
   });
 
+  test('getPluginProviders uses the caller token and preserves the result', async () => {
+    const providers = { success: true, response: [{ id: 'forward', targets: ['model'] }] };
+    vi.mocked(pluginProvidersApi.list).mockResolvedValue(providers);
+
+    expect(await getPluginProviders()).toBe(providers);
+    expect(pluginProvidersApi.list).toHaveBeenCalledWith(TOKEN_MOCK);
+  });
+
   test('getPlugins lists the plugin resources with the token', async () => {
     const listed: Awaited<ReturnType<typeof assetApi.list>> = [];
     vi.mocked(assetApi.list).mockResolvedValue(listed);
@@ -40,17 +49,18 @@ describe('Assets plugin :: server actions', () => {
   });
 
   test('getPlugin reads the merged entity with its etag', async () => {
-    vi.mocked(assetApi.getMergedWithEtag).mockResolvedValue(RESPONSE_MOCK);
+    const result = { success: true, response: { pluginId: 'forward', settings: { model: 'x' } }, etag: 'etag' };
+    vi.mocked(assetApi.getMergedWithEtag).mockResolvedValue(result);
 
-    const result = await getPlugin('my-plugin', 'etag');
+    const read = await getPlugin('my-plugin', 'etag');
 
     expect(assetApi.getMergedWithEtag).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', 'etag');
-    expect(result).toBe(RESPONSE_MOCK);
+    expect(read).toBe(result);
   });
 
   test('reads config-file plugin names and one entry by name', async () => {
     vi.mocked(configFileApi.listNames).mockResolvedValue({ success: true, data: ['my-plugin'] });
-    vi.mocked(configFileApi.getEntity).mockResolvedValue({ success: true, data: { type: 'forward' } });
+    vi.mocked(configFileApi.getEntity).mockResolvedValue({ success: true, data: { pluginId: 'forward' } });
 
     const names = await getConfigFilePlugins();
     await getConfigFilePlugin('my-plugin');
@@ -60,12 +70,16 @@ describe('Assets plugin :: server actions', () => {
     expect(configFileApi.getEntity).toHaveBeenCalledWith(TOKEN_MOCK, ConfigFileEntityType.Plugins, 'my-plugin');
   });
 
-  test('createPlugin sends only type and settings, with no name, timestamps or _metadata', async () => {
+  test('createPlugin sends only pluginId and settings, with no name, timestamps or _metadata', async () => {
     vi.mocked(assetApi.put).mockResolvedValue(RESPONSE_MOCK);
 
-    const result = await createPlugin({
+    const plugin = {
       name: 'my-plugin',
-      type: 'forward',
+      pluginId: 'forward',
+      type: 'legacy',
+      description: 'provider description',
+      targets: ['model'],
+      settingsSchema: { type: 'object' },
       settings: { deployment: 'gpt-4' },
       createdAt: '1',
       updatedAt: '2',
@@ -75,22 +89,23 @@ describe('Assets plugin :: server actions', () => {
         folderId: '',
         status: DialModelResourceStatus.Valid,
       },
-    });
+    };
+    const result = await createPlugin(plugin);
 
     expect(assetApi.put).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', {
-      type: 'forward',
+      pluginId: 'forward',
       settings: { deployment: 'gpt-4' },
     });
     expect(result).toBe(RESPONSE_MOCK);
   });
 
-  test('createPlugin trims the type and defaults settings to an empty object', async () => {
+  test('createPlugin trims the pluginId and defaults settings to an empty object', async () => {
     vi.mocked(assetApi.put).mockResolvedValue(RESPONSE_MOCK);
 
-    await createPlugin({ name: 'my-plugin', type: '  forward  ' });
+    await createPlugin({ name: 'my-plugin', pluginId: '  forward  ' });
 
     expect(assetApi.put).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', {
-      type: 'forward',
+      pluginId: 'forward',
       settings: {},
     });
   });
@@ -99,7 +114,7 @@ describe('Assets plugin :: server actions', () => {
     const rejection = { success: false, errorHeader: 'Unprocessable Entity', errorMessage: 'Unknown plugin type' };
     vi.mocked(assetApi.put).mockResolvedValue(rejection);
 
-    const result = await createPlugin({ name: 'my-plugin', type: 'nope' });
+    const result = await createPlugin({ name: 'my-plugin', pluginId: 'nope' });
 
     expect(result).toBe(rejection);
   });
@@ -107,13 +122,19 @@ describe('Assets plugin :: server actions', () => {
   test('updatePlugin addresses the resource by its metadata name and carries the etag', async () => {
     vi.mocked(assetApi.put).mockResolvedValue(RESPONSE_MOCK);
 
-    await updatePlugin({ type: 'forward', _metadata: { name: 'my-plugin', path: 'my-plugin', folderId: '' } }, 'etag');
+    const plugin = {
+      pluginId: '  forward  ',
+      type: 'legacy',
+      description: 'ignored',
+      _metadata: { name: 'my-plugin', path: 'my-plugin', folderId: '' },
+    };
+    await updatePlugin(plugin, 'etag');
 
     expect(assetApi.put).toHaveBeenCalledWith(
       TOKEN_MOCK,
       ResourceType.PLUGIN,
       'my-plugin',
-      { type: 'forward', settings: {} },
+      { pluginId: 'forward', settings: {} },
       { etag: 'etag' },
     );
   });

@@ -36,7 +36,7 @@ const TrendRunNameLabel: FC<Props> = ({ name, triggerClassName }) => {
         >
           <div className="-rotate-90">
             <span
-              className="dial-tiny-text line-clamp-2 block w-16 text-center leading-4 text-secondary"
+              className="dial-tiny-text line-clamp-2 block w-16 text-center text-secondary"
               style={{ maxHeight: 32 }}
             >
               {displayName}

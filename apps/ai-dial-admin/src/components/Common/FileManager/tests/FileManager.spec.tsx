@@ -88,6 +88,33 @@ describe('FileManager', () => {
     const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(props.onMoveToFiles).toBeInstanceOf(Function);
   });
+
+  describe('Create menu', () => {
+    const newActionKeys = () => {
+      const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
+      return Object.keys(props.toolbarOptions?.newActions ?? {});
+    };
+
+    test('offers the Create entries to a full admin', () => {
+      renderFileManager(ApplicationRoute.AssetsApplications);
+
+      expect(newActionKeys().length).toBeGreaterThan(0);
+    });
+
+    test('offers the Create entries in a unit where the caller can write', () => {
+      appContextMock.use(() => ({ isReadOnlyAdmin: false, isUnitMode: true, canWriteAt: () => true }));
+      renderFileManager(ApplicationRoute.AssetsApplications);
+
+      expect(newActionKeys().length).toBeGreaterThan(0);
+    });
+
+    test('offers no Create entry in a unit where the caller can only read', () => {
+      appContextMock.use(() => ({ isReadOnlyAdmin: false, isUnitMode: true, canWriteAt: () => false }));
+      renderFileManager(ApplicationRoute.AssetsApplications);
+
+      expect(newActionKeys()).toEqual([]);
+    });
+  });
 });
 
 describe('FileManager — folder expansion', () => {

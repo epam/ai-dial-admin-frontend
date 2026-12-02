@@ -11,11 +11,11 @@ const UNIT: UserOrgUnit = {
   displayName: 'Acme',
   path: 'public/Acme',
   folder: 'public/Acme/',
-  roles: ['member'],
+  roles: [],
   permissions: {},
 };
 
-const MEMBER_UNIT: UserOrgUnit = { ...UNIT, permissions: { [UnitNamespace.ORG_UNITS]: [UnitAction.READ] } };
+const ORG_UNITS_READ_UNIT: UserOrgUnit = { ...UNIT, permissions: { [UnitNamespace.ORG_UNITS]: [UnitAction.READ] } };
 
 const VIEWER_UNIT: UserOrgUnit = {
   ...UNIT,
@@ -73,8 +73,18 @@ describe('resolveUserAccess', () => {
     expect(resolveUserAccess(true, ok(AdminAccess.NONE, [unit])).mode).toBe(AccessMode.UNIT);
   });
 
-  test('a member-only caller is denied and keeps no units', () => {
-    expect(resolveUserAccess(true, ok(AdminAccess.NONE, [MEMBER_UNIT]))).toEqual({
+  test('a caller with only an org-units read is denied and keeps no units', () => {
+    expect(resolveUserAccess(true, ok(AdminAccess.NONE, [ORG_UNITS_READ_UNIT]))).toEqual({
+      mode: AccessMode.DENIED,
+      adminAccess: AdminAccess.NONE,
+      units: [],
+    });
+  });
+
+  test('a caller who only sees ancestor units, with no roles or permissions, is denied', () => {
+    expect(
+      resolveUserAccess(true, ok(AdminAccess.NONE, [UNIT, { ...UNIT, id: '3', folder: 'public/Acme/Dept/' }])),
+    ).toEqual({
       mode: AccessMode.DENIED,
       adminAccess: AdminAccess.NONE,
       units: [],
@@ -90,11 +100,18 @@ describe('resolveUserAccess', () => {
     expect(resolveUserAccess(true, ok(AdminAccess.NONE, [unknown])).mode).toBe(AccessMode.DENIED);
   });
 
-  test('a member above a unit with content is unit mode and keeps both units', () => {
-    const access = resolveUserAccess(true, ok(AdminAccess.NONE, [MEMBER_UNIT, VIEWER_UNIT]));
+  test('an ancestor above a unit with content is unit mode and keeps both units', () => {
+    const access = resolveUserAccess(true, ok(AdminAccess.NONE, [UNIT, VIEWER_UNIT]));
 
     expect(access.mode).toBe(AccessMode.UNIT);
-    expect(access.units).toEqual([MEMBER_UNIT, VIEWER_UNIT]);
+    expect(access.units).toEqual([UNIT, VIEWER_UNIT]);
+  });
+
+  test('an org-units read above a unit with content is unit mode and keeps both units', () => {
+    const access = resolveUserAccess(true, ok(AdminAccess.NONE, [ORG_UNITS_READ_UNIT, VIEWER_UNIT]));
+
+    expect(access.mode).toBe(AccessMode.UNIT);
+    expect(access.units).toEqual([ORG_UNITS_READ_UNIT, VIEWER_UNIT]);
   });
 
   test('NONE with no units, or no items field, is denied', () => {

@@ -394,13 +394,13 @@ export interface DialTranslatorResource extends CoreResource {
 
 /**
  * A plugin resource (`plugins/platform/{name}`) as returned by Core. Flat, unversioned and a plain POJO
- * like `DialTranslatorResource`: only `type` (the plugin code serving the instance) and `settings`
+ * like `DialTranslatorResource`: only `pluginId` (the provider serving the instance) and `settings`
  * (free-form, read by that code alone) are accepted, and any other field fails the write.
  */
 export interface DialPluginResource extends CoreResource {
   /** Client-only create-flow identity — Core's `Plugin` declares no `name` field; a merged read keeps it in `_metadata`. */
   name?: string;
-  type?: string;
+  pluginId?: string;
   settings?: Record<string, unknown>;
 }
 

@@ -1,8 +1,8 @@
 'use client';
 
-import { FC, useCallback, useMemo } from 'react';
+import { FC, useCallback, useId, useMemo } from 'react';
 
-import { Input, Select, SelectOption } from '@epam/ai-dial-ui-kit';
+import { ErrorText, Input, LiveRegionPoliteness, Select, SelectOption } from '@epam/ai-dial-ui-kit';
 
 import { SystemPropertiesI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -18,6 +18,7 @@ interface Props {
 
 const SpendingLimits: FC<Props> = ({ spendingLimits, onChangeSpendingLimits }) => {
   const t = useI18n();
+  const costObjectErrorId = useId();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
 
   // An absent field displays Core's defaults but stays undefined in the page state, so the page never
@@ -82,13 +83,14 @@ const SpendingLimits: FC<Props> = ({ spendingLimits, onChangeSpendingLimits }) =
             value={defaultCostObject}
             invalid={isCostObjectInvalid}
             disabled={isReadOnlyAdmin}
+            aria-describedby={isCostObjectInvalid ? costObjectErrorId : undefined}
             onChange={onDefaultCostObjectChange}
           />
-          {isCostObjectInvalid && (
-            <p role="alert" className="dial-small-text text-error">
-              {t(SystemPropertiesI18nKey.DefaultCostObjectInvalid)}
-            </p>
-          )}
+          <ErrorText
+            id={costObjectErrorId}
+            text={isCostObjectInvalid ? t(SystemPropertiesI18nKey.DefaultCostObjectInvalid) : undefined}
+            announce={LiveRegionPoliteness.Assertive}
+          />
         </div>
       </div>
     </div>

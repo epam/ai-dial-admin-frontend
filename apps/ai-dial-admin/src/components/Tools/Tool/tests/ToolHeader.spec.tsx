@@ -25,7 +25,8 @@ beforeEach(() => {
   }));
 });
 
-vi.mock('@epam/ai-dial-ui-kit', () => ({
+vi.mock('@epam/ai-dial-ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@epam/ai-dial-ui-kit')>()),
   OutlinedButton: ({ label, onClick }: { label: string; onClick: () => void }) => (
     <button type="button" onClick={onClick}>
       {label}

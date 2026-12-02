@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 
@@ -13,7 +13,8 @@ describe('TextFilterDropdown', () => {
     render(<TextFilterDropdown title="Runs.RunCompareFilterField" filter={null} onChange={onChange} />);
 
     await user.click(screen.getByTitle('Runs.RunCompareFilterField'));
-    await user.type(await screen.findByPlaceholderText('Grid.FilterValue'), 'prompt');
+    // ui-kit 0.17 Dropdown overlay does not take keyboard focus under userEvent in jsdom.
+    fireEvent.change(await screen.findByPlaceholderText('Grid.FilterValue'), { target: { value: 'prompt' } });
 
     expect(onChange).toHaveBeenLastCalledWith({ operator: GridFilterType.CONTAINS, value: 'prompt' });
   });

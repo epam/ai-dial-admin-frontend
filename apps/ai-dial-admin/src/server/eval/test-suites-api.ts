@@ -4,6 +4,12 @@ import { Deployment, DeploymentType, ToolDefinition } from '@/src/models/evaluat
 import { Metric, MetricResponse } from '@/src/models/evaluation/metric';
 import { Run, RunTestSuiteParams, TestSuiteRunConfig } from '@/src/models/evaluation/run';
 import {
+  ScheduleRun,
+  TestSuiteSchedule,
+  TestSuiteScheduleDetail,
+  TestSuiteScheduleRequest,
+} from '@/src/models/evaluation/schedule';
+import {
   TemplateVariablesByRequest,
   TestCase,
   TestSuite,
@@ -27,6 +33,8 @@ export const TEST_CASE_URL = (id?: string, testCaseId?: string) => `${TEST_CASES
 export const DEPLOYMENTS_URL = `${API}/deployments`;
 export const DEPLOYMENT_BY_ID_URL = (id: string) => `${DEPLOYMENTS_URL}/all/${id}`;
 export const DEPLOYMENT_TOOLS_URL = (id: string) => `${DEPLOYMENTS_URL}/tools?deploymentId=${encodeURIComponent(id)}`;
+export const TEST_SUITE_SCHEDULES_URL = (id: string) => `${TEST_SUITE_URL(id)}/schedules`;
+export const SCHEDULE_URL = (scheduleId: string) => `${API}/schedules/${encodeURIComponent(scheduleId)}`;
 export const TEST_SUITES_RUNS_URL = `${API}/test-suite-runs`;
 export const TEST_SUITE_RUNS_CONFIG_URL = `${TEST_SUITES_RUNS_URL}/config`;
 export const TEST_SUITE_TEMPLATE_VARIABLES_URL = (id: string) => `${TEST_SUITE_URL(id)}/template-variables`;
@@ -167,6 +175,56 @@ export class TestSuitesApi extends BaseApi {
       },
       token,
     );
+  }
+
+  getTestSuiteSchedules(
+    id: string,
+    page: number,
+    size: number,
+    token: Token,
+  ): Promise<ServerActionResponse<EvaluationPageData<TestSuiteSchedule>>> {
+    return this.getAction(`${TEST_SUITE_SCHEDULES_URL(id)}?page=${page}&size=${size}`, token);
+  }
+
+  getSchedule(scheduleId: string, token: Token): Promise<ServerActionResponse<TestSuiteScheduleDetail>> {
+    return this.getAction(SCHEDULE_URL(scheduleId), token);
+  }
+
+  createTestSuiteSchedule(
+    id: string,
+    body: TestSuiteScheduleRequest,
+    token: Token,
+  ): Promise<ServerActionResponse<TestSuiteScheduleDetail>> {
+    return this.postAction(TEST_SUITE_SCHEDULES_URL(id), body, token);
+  }
+
+  updateSchedule(
+    scheduleId: string,
+    body: TestSuiteScheduleRequest,
+    token: Token,
+  ): Promise<ServerActionResponse<TestSuiteScheduleDetail>> {
+    return this.putAction(SCHEDULE_URL(scheduleId), body, token);
+  }
+
+  pauseSchedule(scheduleId: string, token: Token): Promise<ServerActionResponse<TestSuiteSchedule>> {
+    return this.postAction(`${SCHEDULE_URL(scheduleId)}/pause`, {}, token);
+  }
+
+  resumeSchedule(scheduleId: string, token: Token): Promise<ServerActionResponse<TestSuiteSchedule>> {
+    return this.postAction(`${SCHEDULE_URL(scheduleId)}/resume`, {}, token);
+  }
+
+  removeSchedule(scheduleId: string, token: Token): Promise<ServerActionResponse> {
+    return this.deleteAction(SCHEDULE_URL(scheduleId), token);
+  }
+
+  getScheduleRuns(
+    scheduleId: string,
+    page: number,
+    size: number,
+    token: Token,
+  ): Promise<ServerActionResponse<EvaluationPageData<ScheduleRun>>> {
+    return this.getAction(`${SCHEDULE_URL(scheduleId)}/runs?page=${page}&size=${size}`, token);
   }
 
   private getFiltersAndSortsStr(sorts: SortDto[], filters: FilterDto[]): string {

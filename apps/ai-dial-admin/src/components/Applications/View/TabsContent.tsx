@@ -29,6 +29,7 @@ import { DialApplicationResource } from '@/src/models/dial/resource';
 import { DialRole } from '@/src/models/dial/role';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import ResourceDependencies from '@/src/components/Assets/Entities/Apps/ResourceDependencies/ResourceDependencies';
@@ -49,6 +50,8 @@ interface Props {
    */
   globalInterceptors?: string[];
   translators?: ResourceInfo[];
+  plugins?: PluginOptions;
+  isPlatformApplication?: boolean;
   /** Core-direct asset surface only: the admin-BE Applications view has no catalog section. */
   catalogSchemas?: CatalogSchemaOptions;
   applicationSchemes: DialApplicationScheme[];
@@ -79,6 +82,8 @@ const TabsContent: FC<Props> = ({
   interceptors,
   globalInterceptors,
   translators,
+  plugins,
+  isPlatformApplication,
   catalogSchemas,
   roles,
   models,
@@ -138,6 +143,8 @@ const TabsContent: FC<Props> = ({
               asset={selectedApplication as DialApplicationResource}
               runners={applicationSchemes || []}
               translators={translators}
+              plugins={plugins}
+              isPlatformApplication={isPlatformApplication}
               catalogSchemas={catalogSchemas}
               onChange={onChangeAsset}
             />

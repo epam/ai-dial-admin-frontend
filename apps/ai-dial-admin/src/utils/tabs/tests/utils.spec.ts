@@ -110,7 +110,7 @@ const flags = (overrides: Partial<FeatureFlags> = {}): FeatureFlags => ({
   analyticsSessionsEnabled: false,
   analyticsUsageEnabled: false,
   queryAssistantEnabled: false,
-  policiesEnabled: false,
+  schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
   ...overrides,
 });
@@ -737,6 +737,24 @@ describe('Entities :: tabs', () => {
       runsTab(t),
       trendsTab(t),
     ]);
+  });
+
+  test('appends the schedule tab for a test suite when the scheduler is enabled', () => {
+    expect(getTestSuiteTabs(t, flags({ schedulerEnabled: true })).map((tab) => tab.id)).toEqual([
+      EntityViewTab.Properties,
+      EntityViewTab.TestCases,
+      EntityViewTab.TestSuiteMethod,
+      EntityViewTab.Metrics,
+      EntityViewTab.Runs,
+      EntityViewTab.Trends,
+      EntityViewTab.Schedule,
+    ]);
+  });
+
+  test('omits the schedule tab for a test suite when the scheduler is disabled', () => {
+    expect(getTestSuiteTabs(t, flags({ schedulerEnabled: false })).map((tab) => tab.id)).not.toContain(
+      EntityViewTab.Schedule,
+    );
   });
 
   test('returns correct tabs for run', () => {

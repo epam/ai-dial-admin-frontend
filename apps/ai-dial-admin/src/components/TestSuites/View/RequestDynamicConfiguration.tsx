@@ -68,7 +68,6 @@ const RequestDynamicConfiguration: FC<Props> = ({
       title={title}
       collapsible={false}
       containerClassName={STANDARD_CONTROL_WIDTH}
-      contentPaddingClassName="p-0"
       accordionContainerClassName="border-secondary"
       onChangeValue={onChangeValue}
       onChangeType={onChangeType}

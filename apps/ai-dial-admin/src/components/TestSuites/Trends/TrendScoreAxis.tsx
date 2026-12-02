@@ -19,9 +19,7 @@ const TrendScoreAxis: FC<Props> = ({ height }) => (
     aria-hidden
   >
     {TREND_SCORE_Y_TICKS.map((tick) => (
-      <span key={tick} className="leading-4">
-        {formatTrendScoreYTick(tick)}
-      </span>
+      <span key={tick}>{formatTrendScoreYTick(tick)}</span>
     ))}
   </div>
 );

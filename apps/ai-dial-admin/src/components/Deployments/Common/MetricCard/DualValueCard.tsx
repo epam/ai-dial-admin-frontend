@@ -36,10 +36,10 @@ const DualValueCard: FC<Props> = ({
           { label: secondaryLabel, value: secondary },
         ].map(({ label, value }) => (
           <div key={label} className="flex flex-col items-center">
-            <span className="text-accent font-semibold md:text-4xl text-2xl nowrap">
+            <span className="text-accent dial-display1-text nowrap">
               {value === null ? '—' : formatNumberWithExponent(value)}
             </span>
-            <span className="text-secondary font-extralight text-xs">
+            <span className="text-secondary font-extralight dial-tiny-text">
               {t(label)}
               {unit ? ` ${unit}` : ''}
             </span>

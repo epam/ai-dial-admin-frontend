@@ -300,23 +300,35 @@
 }
 
 .ag-checkbox-input-wrapper {
-  @apply block;
+  @apply block relative;
   @apply w-[18px] h-[18px];
   @apply border-primary shadow-none;
   &::after {
     @apply hidden;
   }
 
-  &.ag-checked {
-    @apply border-accent;
-    @apply bg-transparent bg-center bg-no-repeat;
-    background-image: url(/images/icons/checkmark.svg);
+  // The glyph is a mask filled with the accent token: a `background-image` SVG cannot read theme
+  // variables, so it would keep one theme's colour while the border follows the active theme.
+  &.ag-checked,
+  &.ag-indeterminate {
+    @apply border-accent bg-transparent;
+    &::after {
+      @apply block;
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-color: var(--border-color-accent);
+      mask-position: center;
+      mask-repeat: no-repeat;
+    }
   }
 
-  &.ag-indeterminate {
-    @apply border-accent;
-    @apply bg-transparent bg-center bg-no-repeat;
-    background-image: url(/images/icons/indeterminate.svg);
+  &.ag-checked::after {
+    mask-image: url(/images/icons/checkmark.svg);
+  }
+
+  &.ag-indeterminate::after {
+    mask-image: url(/images/icons/indeterminate.svg);
   }
 
   &:where(:focus-within, :focus, :active) {

@@ -40,7 +40,7 @@ const MenuGroup: FC<{ menuGroup: MenuGroupConfiguration }> = ({ menuGroup }) => 
         {menuGroup.items.map((item) => (
           <li
             key={item.key}
-            className="dial-small-text font-semibold hover:bg-control-accent-alpha py-2 px-3 cursor-pointer rounded"
+            className="dial-small-semi-text hover:bg-control-accent-alpha py-2 px-3 cursor-pointer rounded"
           >
             <Link href={item.href} aria-label={t(item.key)}>
               {t(item.key)}

@@ -22,19 +22,21 @@ const AttributeSamplesPreview: FC<Props> = ({ title, type, values, totalCount })
   return (
     <div className="flex flex-col min-w-[200px]">
       <div className="flex items-center gap-2 truncate py-2">
-        <span className="text-primary text-sm font-semibold truncate">{title}</span>
+        <span className="text-primary dial-small-semi-text truncate">{title}</span>
         <Tag label={type} />
       </div>
       <div className="flex flex-col gap-1 text-left">
         <div className="flex flex-col gap-1">
           {values.map((value, index) => (
-            <div key={index} className="grid grid-cols-[20px_1fr] truncate text-sm text-primary">
+            <div key={index} className="grid grid-cols-[20px_1fr] truncate dial-small-text text-primary">
               <span className="text-secondary">{index + 1}</span> <span className="truncate">{value}</span>
             </div>
           ))}
         </div>
         {remainingCount > 0 && (
-          <p className="text-sm text-secondary">{t(TestSuitesI18nKey.MoreDatasetRows, { count: remainingCount })}</p>
+          <p className="dial-small-text text-secondary">
+            {t(TestSuitesI18nKey.MoreDatasetRows, { count: remainingCount })}
+          </p>
         )}
       </div>
     </div>

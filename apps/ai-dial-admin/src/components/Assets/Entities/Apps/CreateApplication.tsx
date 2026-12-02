@@ -33,6 +33,7 @@ import { AssetWithVersion, DeploymentAsset } from '@/src/models/dial/deployment-
 import { DialApplicationResource } from '@/src/models/dial/resource';
 import { ServerActionResponse } from '@/src/models/server-action';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getAssetDestinationError, getAssetPathsFromVersions } from '@/src/utils/validation/asset-version';
 import { ResourceType } from '@/src/types/resource-type';
@@ -53,6 +54,7 @@ interface Props {
   runners?: DialApplicationScheme[];
   versionsMap?: Record<string, string[]>;
   translators?: ResourceInfo[];
+  plugins?: PluginOptions;
   /** The Public tree's folder state. Not needed, and not passed, for a platform create. */
   getContext?: () => AssetsFolderContextReader<AssetListItem>;
   /** A platform create writes the flat, unversioned `platform/{name}` resource and needs no folder context. */
@@ -71,6 +73,7 @@ const CreateApplication: FC<Props> = ({
   runners,
   versionsMap,
   translators,
+  plugins,
   getContext,
   isPlatform: isPlatformCreate,
   initialValues,
@@ -238,6 +241,8 @@ const CreateApplication: FC<Props> = ({
                 initialSource={source}
                 onSourceChange={setSource}
                 translators={translators}
+                plugins={isPlatform ? plugins : undefined}
+                isPluginEnabled={isPlatform}
                 codeAppEditorUrl={codeAppEditorUrl}
               />
             </div>

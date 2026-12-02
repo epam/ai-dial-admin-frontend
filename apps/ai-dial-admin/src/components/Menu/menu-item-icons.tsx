@@ -102,7 +102,6 @@ export const MENU_ITEM_ICONS: Partial<Record<MenuI18nKey, Icon>> = {
   [MenuI18nKey.PlatformRoles]: IconUsers,
   [MenuI18nKey.Keys]: IconKey,
   [MenuI18nKey.PlatformKeys]: IconKey,
-  [MenuI18nKey.PlatformPolicies]: IconCoin,
   [MenuI18nKey.PlatformPolicyAssignments]: IconLink,
   [MenuI18nKey.FoldersStorage]: IconFolder,
   [MenuI18nKey.Interceptors]: IconFilter,

@@ -45,7 +45,7 @@ describe('GroupSection', () => {
         onToggleGroup={onToggleGroup}
       />,
     );
-    await userEvent.click(screen.getByLabelText(ExportRunI18nKey.GroupIdentification));
+    await userEvent.click(screen.getByRole('checkbox', { name: ExportRunI18nKey.GroupIdentification }));
     expect(onToggleGroup).toHaveBeenCalledWith(ColumnGroupId.Identification, expect.any(Boolean));
   });
 

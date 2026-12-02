@@ -56,7 +56,7 @@ export interface DialDeploymentInterface {
 }
 
 export interface DialResourceInterface {
-  base_url: string;
+  base_url?: string;
   mode?: InterfaceMode;
   translator?: TranslatorReference;
   default_headers?: Record<string, string>;

@@ -21,7 +21,7 @@ const MenuItem: FC<Props> = ({ config, activeMenuItem, isSidebarOpen, hasDivider
   return (
     <li className="flex flex-col [&:not(:first-child)]:mt-3">
       {isSidebarOpen ? (
-        <div className="flex h-6 flex-row items-center justify-between px-3 text-[10px] text-tertiary uppercase tracking-[0.06em] whitespace-nowrap select-none cursor-default leading-3 font-semibold">
+        <div className="flex h-6 flex-row items-center justify-between px-3 dial-caption-lead-semi-text text-tertiary whitespace-nowrap select-none cursor-default">
           <span className="truncate">{t(config.key) ?? ''}</span>
           {config.badge && (
             <div className="ml-2 shrink-0 normal-case tracking-normal">

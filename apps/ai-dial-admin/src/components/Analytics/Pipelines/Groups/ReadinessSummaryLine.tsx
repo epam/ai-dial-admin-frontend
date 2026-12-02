@@ -28,7 +28,7 @@ const ReadinessSummaryLine: FC<Props> = ({ item }) => {
     case GroupCondition.MaxStaleness:
       return (
         <span>
-          {label} <strong className="font-semibold text-primary">{durationLabel(item.value)}</strong>
+          {label} <strong className="dial-small-semi-text text-primary">{durationLabel(item.value)}</strong>
         </span>
       );
     // The predicate is shown as written: it is an expression over the source's columns, and paraphrasing it
@@ -36,13 +36,13 @@ const ReadinessSummaryLine: FC<Props> = ({ item }) => {
     case GroupCondition.Signal:
       return (
         <span>
-          {label} <code className="font-mono text-green-2">{item.value}</code>
+          {label} <code className="dial-code-text text-green-2">{item.value}</code>
         </span>
       );
     case GroupCondition.CostCeiling:
       return (
         <span>
-          {label} <strong className="font-semibold text-primary">{item.value}</strong>{' '}
+          {label} <strong className="dial-small-semi-text text-primary">{item.value}</strong>{' '}
           {t(AnalyticsPipelinesI18nKey.GroupsConditionCeilingSuffix)}
         </span>
       );

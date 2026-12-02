@@ -1,5 +1,5 @@
 'use client';
-import { NoDataContent, DialNoDataContentProps } from '@epam/ai-dial-ui-kit';
+import { NoDataContent, NoDataContentProps } from '@epam/ai-dial-ui-kit';
 import { ColDef, GridApi, GridReadyEvent } from 'ag-grid-community';
 import classNames from 'classnames';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,7 +30,7 @@ import {
 } from '../utils';
 
 export interface GridViewProps<T> extends AgGridProps<T> {
-  emptyDataProps?: DialNoDataContentProps;
+  emptyDataProps?: NoDataContentProps;
   getIsEmptyData?: () => boolean;
 
   showColumnsPanel?: boolean;

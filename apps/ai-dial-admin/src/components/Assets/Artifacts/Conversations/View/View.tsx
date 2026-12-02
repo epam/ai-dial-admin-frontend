@@ -9,6 +9,7 @@ import { DialConversation } from '@/src/models/dial/conversation';
 import { deleteConversation } from '@/src/app/[lang]/conversations/actions';
 import ConversationHeader from '@/src/components/EntityHeaderControls/ConversationHeader';
 import { useConversationFolder } from '@/src/context/assets/ConversationsFolderContext';
+import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
 import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
@@ -22,6 +23,8 @@ const ConversationView: FC<Props> = ({ conversation }) => {
 
   const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
   const [selectedConversation, setSelectedConversation] = useState(structuredClone(conversation));
+
+  useEntityReadOnlyAt(ApplicationRoute.Conversations, conversation.folderId || conversation._metadata?.folderId);
 
   useEffect(() => {
     setSelectedConversation(structuredClone(conversation));

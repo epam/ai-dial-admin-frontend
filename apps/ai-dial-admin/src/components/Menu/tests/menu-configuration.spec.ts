@@ -20,7 +20,7 @@ const baseFlags: FeatureFlags = {
   analyticsSessionsEnabled: false,
   analyticsUsageEnabled: false,
   queryAssistantEnabled: false,
-  policiesEnabled: false,
+  schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
 };
 
@@ -279,12 +279,13 @@ describe('MENU_CONFIGURATION — Governance group', () => {
   const findGroup = (flags: FeatureFlags) =>
     MENU_CONFIGURATION(ICON_SIZE, flags).find((group) => group.key === MenuI18nKey.Governance);
 
-  test('lists roles, keys, folder permissions, interceptors, then Approvals', () => {
+  test('lists roles, keys, folder permissions, interceptors, policy assignments, then Approvals', () => {
     expect(findGroup(baseFlags)?.items.map((item) => item.key)).toEqual([
       MenuI18nKey.PlatformRoles,
       MenuI18nKey.PlatformKeys,
       MenuI18nKey.FoldersStorage,
       MenuI18nKey.PlatformInterceptors,
+      MenuI18nKey.PlatformPolicyAssignments,
       MenuI18nKey.Approvals,
     ]);
   });
@@ -448,27 +449,23 @@ describe('MENU_CONFIGURATION — Policies entries', () => {
       .find((group) => group.key === MenuI18nKey.Governance)
       ?.items.map((item) => item.key);
 
-  test('places Policies and Policy Assignments between Interceptors and Approvals when the flag is on', () => {
-    const keys = findGovernanceKeys({ ...baseFlags, policiesEnabled: true });
+  test('places Policy Assignments between Interceptors and Approvals ', () => {
+    const keys = findGovernanceKeys(baseFlags);
     const interceptors = keys?.indexOf(MenuI18nKey.PlatformInterceptors) ?? -1;
 
-    expect(keys?.slice(interceptors, interceptors + 4)).toEqual([
+    expect(keys?.slice(interceptors, interceptors + 3)).toEqual([
       MenuI18nKey.PlatformInterceptors,
-      MenuI18nKey.PlatformPolicies,
       MenuI18nKey.PlatformPolicyAssignments,
       MenuI18nKey.Approvals,
     ]);
   });
 
   test('links the entries to their routes with the Preview badge', () => {
-    const items = MENU_CONFIGURATION(ICON_SIZE, { ...baseFlags, policiesEnabled: true })
+    const items = MENU_CONFIGURATION(ICON_SIZE, baseFlags)
       .find((group) => group.key === MenuI18nKey.Governance)
-      ?.items.filter((item) =>
-        [MenuI18nKey.PlatformPolicies, MenuI18nKey.PlatformPolicyAssignments].includes(item.key),
-      );
+      ?.items.filter((item) => item.key === MenuI18nKey.PlatformPolicyAssignments);
 
     expect(items).toEqual([
-      { key: MenuI18nKey.PlatformPolicies, href: ApplicationRoute.PlatformPolicies, badge: MenuBadge.Preview },
       {
         key: MenuI18nKey.PlatformPolicyAssignments,
         href: ApplicationRoute.PlatformPolicyAssignments,
@@ -477,18 +474,8 @@ describe('MENU_CONFIGURATION — Policies entries', () => {
     ]);
   });
 
-  test('hides both entries when the flag is off and leaves the other Governance items', () => {
-    const keys = findGovernanceKeys({ ...baseFlags, policiesEnabled: false });
-
-    expect(keys).not.toContain(MenuI18nKey.PlatformPolicies);
-    expect(keys).not.toContain(MenuI18nKey.PlatformPolicyAssignments);
-    expect(keys).toEqual(expect.arrayContaining([MenuI18nKey.PlatformRoles, MenuI18nKey.Approvals]));
-  });
-
   test('does not badge the Governance group itself', () => {
-    const group = MENU_CONFIGURATION(ICON_SIZE, { ...baseFlags, policiesEnabled: true }).find(
-      (item) => item.key === MenuI18nKey.Governance,
-    );
+    const group = MENU_CONFIGURATION(ICON_SIZE, baseFlags).find((item) => item.key === MenuI18nKey.Governance);
 
     expect(group?.badge).toBeUndefined();
   });

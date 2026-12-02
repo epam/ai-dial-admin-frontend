@@ -19,6 +19,7 @@ import { ExternalServiceConsentApi } from '@/src/server/core/external-service-co
 import { ExternalServiceOpsApi } from '@/src/server/core/external-service-ops-api';
 import { QueryAssistantApi } from '@/src/server/core/query-assistant-api';
 import { ProjectsCoreApi } from '@/src/server/core/projects-core-api';
+import { PluginProvidersApi } from '@/src/server/core/plugin-providers-api';
 import { SkillsCoreApi } from '@/src/server/core/skills-core-api';
 import { ToolsetOpsApi } from '@/src/server/core/toolset-ops-api';
 import { DeploymentAuditApi } from '@/src/server/deployments/audit-api';
@@ -248,6 +249,10 @@ export const appRunnerSchemaApi = new AppRunnerSchemaApi({
 // Catalog-schema reads against Core's merged configuration — the picker's option list and the
 // single-schema resolve the values editor renders from.
 export const catalogSchemasApi = new CatalogSchemasApi({
+  host: process.env.DIAL_CORE_API_URL,
+});
+
+export const pluginProvidersApi = new PluginProvidersApi({
   host: process.env.DIAL_CORE_API_URL,
 });
 

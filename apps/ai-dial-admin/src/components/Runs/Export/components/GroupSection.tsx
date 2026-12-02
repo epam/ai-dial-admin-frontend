@@ -37,7 +37,11 @@ const GroupSection: FC<GroupSectionProps> = ({ group, checkedColumns, onToggleCo
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1">
-        <CollapseButton isCollapsed={isCollapsed} onToggle={() => setIsCollapsed((prev) => !prev)} />
+        <CollapseButton
+          isCollapsed={isCollapsed}
+          label={t(GROUP_LABEL_KEY[group.id])}
+          onToggle={() => setIsCollapsed((prev) => !prev)}
+        />
         <Checkbox
           id={`group-${group.id}`}
           labelProps={{ label: t(GROUP_LABEL_KEY[group.id]) }}

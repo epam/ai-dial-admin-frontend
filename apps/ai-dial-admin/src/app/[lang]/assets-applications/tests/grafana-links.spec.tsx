@@ -5,7 +5,7 @@ import Page from '@/src/app/[lang]/assets-applications/[id]/page';
 vi.mock('next/headers', () => ({ headers: vi.fn(), cookies: vi.fn() }));
 vi.mock('@/src/utils/auth/auth-request', () => ({ getUserToken: vi.fn().mockResolvedValue('token') }));
 vi.mock('@/src/utils/env/get-auth-toggle', () => ({ getIsEnableAuthToggle: vi.fn().mockReturnValue(false) }));
-vi.mock('@/src/server/logger', () => ({ errorObjLog: vi.fn() }));
+vi.mock('@/src/server/logger', () => ({ errorObjLog: vi.fn(), errorLog: vi.fn() }));
 
 vi.mock('@/src/app/[lang]/assets-applications/actions', () => ({
   getApp: vi.fn(),

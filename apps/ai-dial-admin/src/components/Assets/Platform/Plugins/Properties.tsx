@@ -1,41 +1,46 @@
 'use client';
 
 import { FC } from 'react';
+import { JSONSchema7 } from 'json-schema';
 
 import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHeader';
-import { PluginI18nKey } from '@/src/constants/i18n';
+import { PluginProvidersState } from '@/src/components/Assets/Platform/Plugins/models';
+import SchemaGrid from '@/src/components/Common/SchemaGrid/SchemaGrid';
+import { TabsI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { DialPluginResource } from '@/src/models/dial/resource';
 import PluginCreateProperties from './CreateProperties';
+import { Label } from '@epam/ai-dial-ui-kit';
 
 interface Props {
   asset: DialPluginResource;
+  providerState: PluginProvidersState;
   onChange: (asset: DialPluginResource) => void;
 }
 
-/**
- * Properties tab for a plugin asset: reuses `PluginCreateProperties` (`type`/`settings` — the only
- * fields Core's `Plugin` declares) with `isModal={false}`, which hides the immutable `id` field and
- * sizes the inputs to `STANDARD_CONTROL_WIDTH`. Plugins are a preview Core feature, so the tab opens
- * with a notice saying so.
- */
-const PluginAssetProperties: FC<Props> = ({ asset, onChange }) => {
+const PluginAssetProperties: FC<Props> = ({ asset, providerState, onChange }) => {
   const t = useI18n();
+  const provider = providerState.providers.find((item) => item.id === asset.pluginId);
+  const schema = provider?.settingsSchema;
 
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <p role="note" className="mt-4 text-secondary">
-        {t(PluginI18nKey.PreviewNotice)}
-      </p>
       <div className="mt-8">
         <PluginCreateProperties
           entity={asset}
           names={[]}
+          providerState={providerState}
           onChangeEntity={(entity) => onChange(entity as DialPluginResource)}
           isModal={false}
         />
       </div>
+      {schema && (
+        <section className="mt-8 flex flex-col gap-2" aria-label={t(TabsI18nKey.Schema)}>
+          <Label label={t(TabsI18nKey.Schema)} />
+          <SchemaGrid key={provider?.id} schema={schema as JSONSchema7} onChange={() => {}} isReadonly />
+        </section>
+      )}
     </div>
   );
 };

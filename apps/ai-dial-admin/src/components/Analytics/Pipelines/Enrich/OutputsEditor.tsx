@@ -4,7 +4,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 
-import { GhostButton, Input, Label, Textarea, Select } from '@epam/ai-dial-ui-kit';
+import { CaptionText, GhostButton, Input, Label, Textarea, Select } from '@epam/ai-dial-ui-kit';
 
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import AllowedValuesField from '@/src/components/Analytics/Pipelines/Enrich/AllowedValuesField';
@@ -123,14 +123,12 @@ const OutputsEditor: FC<Props> = ({
   );
 
   if (!isReady) {
-    return <span className="text-secondary dial-small">{t(AnalyticsPipelinesI18nKey.TransformEmpty)}</span>;
+    return <span className="text-secondary dial-small-text">{t(AnalyticsPipelinesI18nKey.TransformEmpty)}</span>;
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {!isSql && rows.length > 0 && (
-        <span className="text-secondary dial-tiny-text">{t(AnalyticsPipelinesI18nKey.OutputsOrderHint)}</span>
-      )}
+      {!isSql && rows.length > 0 && <CaptionText text={t(AnalyticsPipelinesI18nKey.OutputsOrderHint)} />}
 
       {/* A sql output is one line, so its columns are named once above the list. An llm output is a block
           of several fields, where a heading row names nothing that lines up — each row labels its own.
@@ -170,6 +168,10 @@ const OutputsEditor: FC<Props> = ({
                 ? { name, refinement: OutputRefinementKind.Jsonata, values: [] }
                 : { name };
 
+            // The column's declared values are shown under the select, so they describe it.
+            const valuesCaptionId =
+              !isSql && column?.enum_values?.length ? `transform-output-values-${index}` : undefined;
+
             const nameField = (
               <div className="min-w-[180px] flex-1">
                 <Select
@@ -185,6 +187,7 @@ const OutputsEditor: FC<Props> = ({
                   disabled={isDisabled}
                   invalid={isDuplicate || isStranded}
                   error={outputNameError(isDuplicate, isStranded, t)}
+                  ariaDescribedBy={valuesCaptionId}
                   onChange={(value) => updateRow(row.id, onRebind((value as string) ?? ''))}
                 />
               </div>
@@ -231,9 +234,10 @@ const OutputsEditor: FC<Props> = ({
                   </div>
 
                   {hasColumnDomain && (
-                    <span className="text-secondary dial-tiny-text">
-                      {`${t(AnalyticsPipelinesI18nKey.OutputValues)}: ${column?.enum_values?.join(', ')}`}
-                    </span>
+                    <CaptionText
+                      id={valuesCaptionId}
+                      text={`${t(AnalyticsPipelinesI18nKey.OutputValues)}: ${column?.enum_values?.join(', ')}`}
+                    />
                   )}
 
                   {!isRoute && (

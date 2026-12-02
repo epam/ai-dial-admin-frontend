@@ -90,7 +90,7 @@ const defaultFeatureFlags: FeatureFlags = {
   analyticsSessionsEnabled: false,
   analyticsUsageEnabled: false,
   queryAssistantEnabled: false,
-  policiesEnabled: false,
+  schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
 };
 

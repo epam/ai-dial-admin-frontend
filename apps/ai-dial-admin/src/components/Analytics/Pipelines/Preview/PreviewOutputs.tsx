@@ -50,7 +50,7 @@ const PreviewOutputs: FC<Props> = ({ pipeline, notes }) => {
           return (
             <li key={name} className="flex flex-col gap-0.5">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono dial-small-semi text-primary">{name}</span>
+                <span className="font-mono dial-small-semi-text text-primary">{name}</span>
                 {undescribed.has(name) && <IdentityTag label={t(PipelinePreviewI18nKey.OutputNoDescription)} />}
               </div>
               {prose && <span className="text-secondary dial-small-text">{prose}</span>}

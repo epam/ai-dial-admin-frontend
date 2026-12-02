@@ -89,7 +89,6 @@ const assetRunner = {
   folderId: '',
 } as ResourceInfo;
 
-// The component writes a resolved `$id` back onto the runner it was handed, so options are rebuilt per test.
 let options: ReturnType<typeof buildAppRunnerOptions>;
 
 const selectRunner = async (value: string) => {
@@ -142,6 +141,28 @@ describe('AppRunnersResource', () => {
 
     await vi.waitFor(() => expect(getResolvedRunnerSchema).toHaveBeenCalledWith('http://asdqwe/edited'));
     expect(onChangeValue).toHaveBeenCalledWith('http://asdqwe/edited', { propA: 'default-a' });
+  });
+
+  test('keeps the listed options unchanged after a platform runner is applied and the edit is discarded', async () => {
+    vi.mocked(getRunner).mockResolvedValueOnce({
+      success: true,
+      response: { $id: 'http://asdqwe/edited', path: 'http%3A%2F%2Fasdqwe' },
+    } as Awaited<ReturnType<typeof getRunner>>);
+    const listedIds = options.map((option) => option.$id);
+    const onChangeValue = vi.fn();
+    const { rerender } = render(
+      <AppRunnersResource selectedValue="" onChangeValue={onChangeValue} runners={options} />,
+    );
+
+    await selectRunner(ASSET_ID);
+    await vi.waitFor(() => expect(onChangeValue).toHaveBeenCalledWith('http://asdqwe/edited', expect.anything()));
+
+    // Discard restores the form's previous value; the picker must still offer the runner.
+    rerender(<AppRunnersResource selectedValue="" onChangeValue={onChangeValue} runners={options} />);
+
+    expect(options.map((option) => option.$id)).toEqual(listedIds);
+    expect(screen.getByRole('option', { name: ASSET_ID })).toBeDefined();
+    expect(screen.queryByRole('option', { name: 'http://asdqwe/edited' })).toBeNull();
   });
 
   test('selecting an entity runner still stores its bare $id', async () => {

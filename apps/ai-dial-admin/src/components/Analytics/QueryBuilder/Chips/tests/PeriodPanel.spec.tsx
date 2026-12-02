@@ -3,6 +3,7 @@ import { toDateText } from '@/src/components/Analytics/QueryBuilder/Chips/utils/
 import { timePeriodOptionsConfig } from '@/src/constants/global-time-filter';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
+import { ButtonsI18nKey } from '@/src/constants/i18n';
 
 import { PeriodControl } from '@/src/components/Analytics/QueryBuilder/Chips/models';
 import {
@@ -70,7 +71,7 @@ describe('PeriodPanel', () => {
     renderChipBar({ period });
     const dialog = await openChip(user, PERIOD_CHIP);
 
-    await user.click(within(dialog).getByRole('button', { name: 'previous-month' }));
+    await user.click(within(dialog).getByRole('button', { name: ButtonsI18nKey.PreviousMonth }));
     await user.click(within(dialog).getByRole('gridcell', { name: /^Choose .* 10th, / }));
     await user.click(within(dialog).getByRole('gridcell', { name: /^Choose .* 12th, / }));
 
@@ -155,7 +156,7 @@ describe('PeriodPanel', () => {
     renderChipBar({ period: createPeriod() });
     const dialog = await openChip(user, PERIOD_CHIP);
 
-    await user.click(within(dialog).getByRole('button', { name: 'previous-month' }));
+    await user.click(within(dialog).getByRole('button', { name: ButtonsI18nKey.PreviousMonth }));
     await user.click(within(dialog).getByRole('gridcell', { name: /^Choose .* 10th, / }));
     await user.click(within(dialog).getByRole('gridcell', { name: /^Choose .* 12th, / }));
 

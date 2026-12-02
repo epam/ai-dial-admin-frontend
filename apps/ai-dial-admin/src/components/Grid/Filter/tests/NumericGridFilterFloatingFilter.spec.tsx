@@ -52,7 +52,7 @@ describe('NumericGridFilterFloatingFilter', () => {
     await user.click(screen.getByTitle('Grid.Filter'));
     await user.type(await screen.findByPlaceholderText('Grid.FilterValue'), '5');
 
-    expect(onFloatingFilterChanged).toHaveBeenLastCalledWith(GridFilterType.GREATER_THAN, 5);
+    await vi.waitFor(() => expect(onFloatingFilterChanged).toHaveBeenLastCalledWith(GridFilterType.GREATER_THAN, 5));
   });
 
   test('calls onFloatingFilterChanged with null when reset', async () => {
@@ -74,6 +74,6 @@ describe('NumericGridFilterFloatingFilter', () => {
     await user.click(screen.getByTitle('Grid.Filter'));
     await user.click(await screen.findByRole('button', { name: 'Buttons.Reset' }));
 
-    expect(onFloatingFilterChanged).toHaveBeenCalledWith(null, null);
+    await vi.waitFor(() => expect(onFloatingFilterChanged).toHaveBeenCalledWith(null, null));
   });
 });

@@ -2,7 +2,7 @@
 
 import { FC, useEffect, useState } from 'react';
 
-import { Checkbox, Input } from '@epam/ai-dial-ui-kit';
+import { Checkbox, ErrorText, Input } from '@epam/ai-dial-ui-kit';
 
 import DurationPresetField from '@/src/components/Analytics/Pipelines/Common/DurationPresetField';
 import SqlPredicateField from '@/src/components/Analytics/Pipelines/Common/SqlPredicateField';
@@ -152,9 +152,7 @@ const ReadyWhenEditor: FC<Props> = ({ readyWhen, sourceName, isCostCeilingValid,
           </div>
         </div>
 
-        {!hasCondition && (
-          <span className="text-error dial-tiny-text">{t(AnalyticsPipelinesI18nKey.ReadyWhenRequired)}</span>
-        )}
+        {!hasCondition && <ErrorText text={t(AnalyticsPipelinesI18nKey.ReadyWhenRequired)} />}
 
         {/* A budget rather than a readiness condition, so it sits apart from the three above. */}
         <div className="flex flex-col gap-1 border-t border-tertiary pt-4">

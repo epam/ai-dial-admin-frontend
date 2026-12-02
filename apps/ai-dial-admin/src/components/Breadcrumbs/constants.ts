@@ -152,15 +152,6 @@ export const breadcrumbConfig: Partial<Record<ApplicationRoute, BreadcrumbConfig
       },
     ],
   },
-  [ApplicationRoute.PlatformPolicies]: {
-    segments: [
-      { name: 'PlatformPolicies', i18nKey: MenuI18nKey.PlatformPolicies },
-      {
-        name: 'Id',
-        href: false,
-      },
-    ],
-  },
   [ApplicationRoute.PlatformPolicyAssignments]: {
     segments: [
       { name: 'PlatformPolicyAssignments', i18nKey: MenuI18nKey.PlatformPolicyAssignments },

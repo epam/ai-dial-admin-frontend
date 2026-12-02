@@ -182,6 +182,16 @@ describe('Utils :: api :: streamRequest', () => {
   });
 
   describe('streamRequest error handling', () => {
+    test('forwards an upstream failure status instead of streaming an empty 200', async () => {
+      vi.mocked(sendRequest).mockResolvedValue(new Response(null, { status: 404 }));
+
+      const response = await streamRequest(mockUrl, 'doc.pdf', mockToken, true);
+
+      expect(response.status).toBe(404);
+      expect(response.headers.get('Content-Type')).toBeNull();
+      expect(response.headers.get('Content-Disposition')).toBeNull();
+    });
+
     test('returns promise resolving to null on error', async () => {
       vi.mocked(sendRequest).mockImplementation(() => {
         throw new Error('fail');

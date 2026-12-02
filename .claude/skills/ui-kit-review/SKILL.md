@@ -37,9 +37,10 @@ to the chat.
    ```
 
    It groups hits by signal (table below) and flags any `dial-*-text` class
-   that the installed kit CSS does not define. It reads added lines in
-   `apps/*/src` only and never decides anything. Without `node_modules` it
-   skips the typography check and reports every `Dial*` name, including
+   that the installed kit CSS does not define, and any scale step written
+   without its `-text` suffix (`dial-small`, `dial-h3`). It reads added lines in
+   `apps/*/src` and `.svg` assets under `apps/*/public`, and never decides anything. Without `node_modules` it
+   skips the `dial-*-text` check (the bare-step check still runs) and reports every `Dial*` name, including
    admin's own `@/models` types (`DialRole`, `DialApplication`, …) — run
    `npm install` first.
 
@@ -83,7 +84,11 @@ to the chat.
 | `inline-width-bar`      | track/fill bar                                                       | `ProgressBar`; a capacity or quota gauge → `role={ProgressBarRole.Meter}`                                                                                                                                                                                                                                                                      |
 | `loading-placeholder`   | `animate-spin` / `animate-pulse`                                     | `Spinner` / `Skeleton`                                                                                                                                                                                                                                                                                                                         |
 | `icon-stroke`           | Tabler icon without `stroke={DIAL_KIT_ICON_STROKE}`                  | filled glyphs and 48px+ empty-state art are exempt; multi-line JSX is not scanned, so read the props. An icon inside a labelled control also needs `aria-hidden` (`a11y.md`)                                                                                                                                                                   |
-| `unknown-typography`    | a `dial-*-text` class the kit CSS lacks — it renders unstyled        | a class `src/scss/app-theme.css` defines on purpose is not typography from the kit — check it there; otherwise look the name up with `getEntityDetails("typography")`                                                                                                                                                                          |
+| `unknown-typography`    | a `dial-*-text` class the kit CSS lacks, or a bare step (`dial-small`) — it renders unstyled | a class `src/scss/app-theme.css` defines on purpose is not typography from the kit — check it there; otherwise look the name up with `getEntityDetails("typography")`                                                                                                                                                                          |
+| `hand-rolled-badge`     | a `span` pill with a tint or accent rim (AND/OR, status, a value chip) | `Badge` for a static label (`BadgeVariant.Filled` + `BadgeColor` when colour tells items apart — its lead type uppercases itself; `Outlined` for a neutral value), `Tag` when it is selected, filtered by or removed. Inline code in prose (`font-mono` on an accent tint) is not a badge                                                     |
+| `stock-palette-color`   | `bg-red-500`, `text-gray-400`, …                                     | a theme token. The scanner already skips the palette names `app-theme.css` themes (`bg-yellow-400`, `bg-orange-400`, `bg-red-800`, `border-blue800`): those are tokens, not stock colours                                                                                                                                                      |
+| `svg-background-image`  | `background-image: url(….svg)` in a stylesheet                       | an SVG loaded this way cannot read CSS variables, so its colour is frozen to one theme. A theme-coloured glyph → `mask-image: url(…)` + `background-color: var(--token)` (the AG Grid checkbox in `ag-grid.scss`); a full-colour picture may stay                                                                                              |
+| `svg-theme-hex`         | `fill`/`stroke` hex in an `.svg` asset                               | a surface, stroke or text colour of one theme (`#1B212D`, `#2E3647` are the dark layers) → `style="fill: var(--token, #fallback)"`, as `403.svg` and `query-ready-to-run.svg` do; the SVG must be imported as a component (SVGR) for the variable to resolve. Fixed brand and entity-type colours stay. Gradient stops are not flagged        |
 
 ## Typography: the kit scale only
 
@@ -99,7 +104,7 @@ Every font size, weight, line height and letter spacing comes from a kit
 | `redefined-kit-typography` | a local `.dial-*-text { … }` rule                                                                                                             | delete it — it shadows the kit and drifts on the next upgrade; a missing step is a gap to raise in the kit                                                                                           |
 | `typography-important`     | `!important` on a typography property                                                                                                         | delete it — it silently beats the class the caller passed                                                                                                                                            |
 | `lead-text-double-case`    | `uppercase`, `tracking-*` or `.toUpperCase()` next to a `*-lead-*` class                                                                      | drop them: `*-lead-*` classes uppercase and track themselves, and a pre-uppercased string is spelled out by screen readers                                                                           |
-| `unknown-typography`       | a `dial-*-text` the installed kit CSS lacks                                                                                                   | see the table above                                                                                                                                                                                  |
+| `unknown-typography`       | a `dial-*-text` the kit CSS lacks, or a bare step                                                                                                  | see the table above                                                                                                                                                                                  |
 
 Declarations that read `var(--…)` are skipped by the scanner; read them by hand.
 

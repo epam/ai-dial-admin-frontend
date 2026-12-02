@@ -10,8 +10,11 @@ export enum ApiRoute {
   DeploymentTryOut = '/api/deployments/try-out',
   Events = '/api/events',
   FilesDownload = '/api/files/download',
+  FilesExternal = '/api/files/external',
   FilesImport = '/api/files/import',
   FilesPreview = '/api/files/preview',
+  /** Lightweight Core existence check (metadata only — does not stream the file body). */
+  FilesStat = '/api/files/stat',
   ProjectsDownload = '/api/projects/download',
   PromptsImport = '/api/prompts/import',
   RunsStatusStream = '/api/runs/status-stream',

@@ -2,7 +2,7 @@
 
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
-import { Label, Radio } from '@epam/ai-dial-ui-kit';
+import { RadioGroup, RadioGroupItem } from '@epam/ai-dial-ui-kit';
 import { isEqual } from 'lodash';
 
 import { ALL_ATTACHMENTS } from '@/src/constants/dial-base-entity';
@@ -76,7 +76,8 @@ const AttachmentInput: FC<Props> = ({ availableItems, initialValues, label, plac
   );
 
   const handleRadioChange = useCallback(
-    (option: AttachmentType) => {
+    (value: string) => {
+      const option = value as AttachmentType;
       setSelectedRadio(option);
       if (option === AttachmentType.NONE) {
         fireChange([], AttachmentType.NONE);
@@ -96,43 +97,13 @@ const AttachmentInput: FC<Props> = ({ availableItems, initialValues, label, plac
     [selected, fireChange],
   );
 
-  return (
-    <div className="flex flex-col w-full relative gap-2">
-      <Label label={label} required={required} htmlFor={id} />
-
-      <div className="flex flex-col gap-1">
-        <Radio
-          disabled={isReadOnlyAdmin}
-          id={`${id}-none`}
-          name={`${id}-attachment-options`}
-          value={AttachmentType.NONE}
-          isSelected={selectedRadio === AttachmentType.NONE}
-          onChange={() => handleRadioChange(AttachmentType.NONE)}
-          labelProps={{ label: t(AttachmentsI18nKey.NoAttachments) }}
-        />
-
-        <Radio
-          disabled={isReadOnlyAdmin}
-          id={`${id}-all`}
-          name={`${id}-attachment-options`}
-          value={AttachmentType.ALL}
-          isSelected={selectedRadio === AttachmentType.ALL}
-          onChange={() => handleRadioChange(AttachmentType.ALL)}
-          labelProps={{ label: t(AttachmentsI18nKey.AllAttachments) }}
-        />
-
-        <Radio
-          disabled={isReadOnlyAdmin}
-          id={`${id}-specific`}
-          name={`${id}-attachment-options`}
-          value={AttachmentType.SPECIFIC}
-          isSelected={selectedRadio === AttachmentType.SPECIFIC}
-          onChange={() => handleRadioChange(AttachmentType.SPECIFIC)}
-          labelProps={{ label: t(AttachmentsI18nKey.SpecificAttachments) }}
-        />
-      </div>
-
-      {selectedRadio === AttachmentType.SPECIFIC && (
+  const radioItems: RadioGroupItem[] = [
+    { value: AttachmentType.NONE, label: t(AttachmentsI18nKey.NoAttachments) },
+    { value: AttachmentType.ALL, label: t(AttachmentsI18nKey.AllAttachments) },
+    {
+      value: AttachmentType.SPECIFIC,
+      label: t(AttachmentsI18nKey.SpecificAttachments),
+      content: (
         <MultiValueAutocomplete
           selected={selected}
           availableItems={availableItems}
@@ -143,8 +114,20 @@ const AttachmentInput: FC<Props> = ({ availableItems, initialValues, label, plac
           onAdd={handleAdd}
           onRemove={handleRemove}
         />
-      )}
-    </div>
+      ),
+    },
+  ];
+
+  return (
+    <RadioGroup
+      id={id}
+      className="w-full"
+      labelProps={label ? { label, required } : undefined}
+      items={radioItems}
+      value={selectedRadio}
+      onChange={handleRadioChange}
+      disabled={isReadOnlyAdmin}
+    />
   );
 };
 

@@ -24,7 +24,6 @@ interface Props {
   collapsible?: boolean;
   containerClassName?: string;
   contentClassName?: string;
-  contentPaddingClassName?: string;
   accordionContainerClassName?: string;
   onChangeValue: (row: InputBindingRowData, value: unknown) => void;
   onChangeType?: (row: InputBindingRowData, type: InputBindingType) => void;
@@ -43,7 +42,6 @@ const DynamicConfiguration: FC<Props> = ({
   collapsible = true,
   containerClassName,
   contentClassName,
-  contentPaddingClassName,
   onChangeValue,
   onChangeType,
   onChangeDataField,
@@ -57,7 +55,6 @@ const DynamicConfiguration: FC<Props> = ({
       collapsed={false}
       collapsible={collapsible}
       contentClassName={contentClassName}
-      contentPaddingClassName={contentPaddingClassName}
       containerClassName={accordionContainerClassName}
     >
       {loading ? (

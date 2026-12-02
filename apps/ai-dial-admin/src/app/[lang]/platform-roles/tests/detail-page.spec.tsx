@@ -32,9 +32,9 @@ const getToken = vi.spyOn(auth, 'getUserToken');
 const getAuthToggle = vi.spyOn(authToggle, 'getIsEnableAuthToggle');
 const readOptions = vi.spyOn(pageOptions, 'readConfigEntities');
 
-const openPage = (isConfigFile = false) =>
+const openPage = (isConfigFile = false, name = ROLE_NAME) =>
   Page({
-    params: Promise.resolve({ id: ROLE_NAME }),
+    params: Promise.resolve({ id: encodeURIComponent(name) }),
     searchParams: Promise.resolve({ configFile: isConfigFile ? 'true' : undefined }),
   });
 
@@ -63,6 +63,19 @@ describe('platform role detail page', () => {
       etag: 'role-etag',
       isConfigFileSource: false,
     });
+  });
+
+  test('reads a role whose name contains a colon by its decoded name', async () => {
+    const colonRole: DialRoleResource = {
+      name: 'team:admin',
+      _metadata: { name: 'team:admin', path: 'team:admin', folderId: '' },
+    };
+    getRole.mockResolvedValue({ success: true, response: colonRole, etag: 'role-etag' });
+
+    const page = await openPage(false, 'team:admin');
+
+    expect(getRole).toHaveBeenCalledWith('team:admin', DEFAULT_ETAG);
+    expect(roleViewProps(page)).toMatchObject({ originalRole: colonRole });
   });
 
   test('falls back to a file role after a confirmed platform 404', async () => {
