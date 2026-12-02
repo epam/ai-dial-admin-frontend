@@ -9,7 +9,7 @@ import SpecificFunction from '../SpecificFunction';
 
 vi.mock('@epam/ai-dial-ui-kit', () => ({
   Badge: ({ label }: { label: string }) => <span>{label}</span>,
-  Select:({ id, labelProps: { label } = {}, value, options, onChange }: any) => {
+  Select: ({ id, labelProps: { label } = {}, value, options, onChange }: any) => {
     const selected = options.find((option: any) => option.value === value);
 
     return (
