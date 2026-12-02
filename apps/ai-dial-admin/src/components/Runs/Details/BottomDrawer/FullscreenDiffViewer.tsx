@@ -73,6 +73,8 @@ const FullscreenDiffViewer: FC<Props> = ({
         </div>
         <div className="flex-1 min-h-0">
           <DiffEditor
+            keepCurrentModifiedModel={true}
+            keepCurrentOriginalModel={true}
             original={original}
             modified={modified}
             language={language}
