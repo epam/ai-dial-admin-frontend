@@ -1,6 +1,11 @@
 import { ReactNode } from 'react';
 
-import { CatalogAccessImportEntry, CatalogImportEntry } from '@/src/models/analytics/catalog-import';
+import {
+  CatalogAccessImportEntry,
+  CatalogImportEntry,
+  CatalogImportPreview,
+  CatalogImportResult,
+} from '@/src/models/analytics/catalog-import';
 
 /** A preview or result entry flattened for the grid; `entry` keeps the service's object for Compare. */
 export interface AnalyticsImportRow {
@@ -27,4 +32,9 @@ export interface AnalyticsImportEffectItem {
 export interface AnalyticsImportScrollableListProps {
   label: string;
   children: ReactNode;
+}
+
+export interface AnalyticsImportEffectsNoticeProps {
+  source: CatalogImportPreview | CatalogImportResult;
+  title: string;
 }

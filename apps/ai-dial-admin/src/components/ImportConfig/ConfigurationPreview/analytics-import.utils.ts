@@ -139,7 +139,7 @@ const getStatusLabel = (entry: CatalogImportEntry, t: (key: string) => string): 
 const getChangesLabel = (entry: CatalogImportEntry, t: (key: string) => string): string =>
   (entry.changes ?? [])
     .map(({ op, name, fields }) =>
-      [translateOrRaw(CHANGE_OP_LABEL_KEYS, op, t), name, (fields ?? []).join(', ')].filter(Boolean).join(' '),
+      [translateOrRaw(CHANGE_OP_LABEL_KEYS, op, t), name, fields.join(', ')].filter(Boolean).join(' '),
     )
     .join('; ');
 

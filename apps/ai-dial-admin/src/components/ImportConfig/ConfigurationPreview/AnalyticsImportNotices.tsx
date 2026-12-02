@@ -10,7 +10,10 @@ import {
   hasNoTablesOrPipelines,
   hasPlannedChanges,
 } from '@/src/components/ImportConfig/ConfigurationPreview/analytics-import.utils';
-import { AnalyticsImportScrollableListProps } from '@/src/components/ImportConfig/ConfigurationPreview/models';
+import {
+  AnalyticsImportEffectsNoticeProps,
+  AnalyticsImportScrollableListProps,
+} from '@/src/components/ImportConfig/ConfigurationPreview/models';
 import { ImportI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import {
@@ -45,6 +48,31 @@ const ScrollableList: FC<AnalyticsImportScrollableListProps> = ({ label, childre
   </div>
 );
 
+const PREVIEW_EFFECTS_TITLE_KEYS: Partial<Record<CatalogResolutionPolicy, string>> = {
+  [CatalogResolutionPolicy.OVERWRITE]: ImportI18nKey.AnalyticsEffectsAfterImport,
+  [CatalogResolutionPolicy.SKIP_IF_EXISTS]: ImportI18nKey.AnalyticsEffectsIfOverride,
+};
+
+const EffectsNotice: FC<AnalyticsImportEffectsNoticeProps> = ({ source, title }) => {
+  const t = useI18n();
+  const effects = getAnalyticsImportEffects(source, t);
+  if (!effects.length) return null;
+  return (
+    <Notification
+      type={NotificationType.SectionMessage}
+      variant={NotificationVariant.Warning}
+      title={title}
+      message={
+        <ScrollableList label={title}>
+          {effects.map(({ pipeline, label }) => (
+            <li key={`${pipeline}:${label}`}>{`${pipeline}: ${label}`}</li>
+          ))}
+        </ScrollableList>
+      }
+    />
+  );
+};
+
 const AnalyticsImportNotices: FC<Props> = ({
   policy,
   preview,
@@ -54,25 +82,6 @@ const AnalyticsImportNotices: FC<Props> = ({
   onChangeReusedNamesAcknowledged,
 }) => {
   const t = useI18n();
-
-  const renderEffects = (source: CatalogImportPreview | CatalogImportResult, title: string) => {
-    const effects = getAnalyticsImportEffects(source, t);
-    if (!effects.length) return null;
-    return (
-      <Notification
-        type={NotificationType.SectionMessage}
-        variant={NotificationVariant.Warning}
-        title={title}
-        message={
-          <ScrollableList label={title}>
-            {effects.map(({ pipeline, label }) => (
-              <li key={`${pipeline}:${label}`}>{`${pipeline}: ${label}`}</li>
-            ))}
-          </ScrollableList>
-        }
-      />
-    );
-  };
 
   if (result) {
     switch (result.outcome) {
@@ -89,7 +98,7 @@ const AnalyticsImportNotices: FC<Props> = ({
                   : ImportI18nKey.AnalyticsResultCompletedReminder,
               )}
             />
-            {renderEffects(result, t(ImportI18nKey.AnalyticsEffectsAfterImport))}
+            <EffectsNotice source={result} title={t(ImportI18nKey.AnalyticsEffectsAfterImport)} />
           </>
         );
       case CatalogImportOutcome.ROLLED_BACK:
@@ -116,6 +125,7 @@ const AnalyticsImportNotices: FC<Props> = ({
   }
 
   const reusedNames = getReusedNames(preview);
+  const previewEffectsTitleKey = PREVIEW_EFFECTS_TITLE_KEYS[policy];
 
   return (
     <>
@@ -155,14 +165,7 @@ const AnalyticsImportNotices: FC<Props> = ({
           message={t(ImportI18nKey.AnalyticsSkipPreviewsOverride)}
         />
       )}
-      {renderEffects(
-        preview,
-        t(
-          policy === CatalogResolutionPolicy.OVERWRITE
-            ? ImportI18nKey.AnalyticsEffectsAfterImport
-            : ImportI18nKey.AnalyticsEffectsIfOverride,
-        ),
-      )}
+      {previewEffectsTitleKey && <EffectsNotice source={preview} title={t(previewEffectsTitleKey)} />}
       {!!preview.env_specific?.length && (
         <Notification
           type={NotificationType.SectionMessage}

@@ -86,6 +86,13 @@ describe('AnalyticsImportNotices', () => {
     expect(screen.queryByText(ImportI18nKey.AnalyticsSkipPreviewsOverride)).toBeNull();
   });
 
+  test('shows no effects notice under Fail if exists', () => {
+    renderNotices(UPDATED_PIPELINE, true, CatalogResolutionPolicy.FAIL_IF_EXISTS);
+
+    expect(screen.queryByText(ImportI18nKey.AnalyticsEffectsIfOverride)).toBeNull();
+    expect(screen.queryByText(ImportI18nKey.AnalyticsEffectsAfterImport)).toBeNull();
+  });
+
   test('shows no effects notice without effects', () => {
     renderNotices(EMPTY_PREVIEW, true, CatalogResolutionPolicy.OVERWRITE);
 
