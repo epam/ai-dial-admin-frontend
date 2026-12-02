@@ -1,9 +1,10 @@
+import { ElementSize, GhostIconButton } from '@epam/ai-dial-ui-kit';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { FC, useCallback, useState } from 'react';
 import ReactDatePicker from 'react-datepicker';
 
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
-import { TelemetryI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, TelemetryI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { TimeRange } from '@/src/models/time-range';
 
@@ -76,16 +77,22 @@ const RangePicker: FC<Props> = ({ value, onChange, maxDays, formatWeekDay }) => 
             monthDate.getMonth() === now.getMonth() && monthDate.getFullYear() === now.getFullYear();
           return (
             <div className="flex items-center justify-between px-2">
-              <button type="button" onClick={decreaseMonth} aria-label="previous-month">
-                <IconChevronLeft {...BASE_BUTTON_ICON_PROPS} />
-              </button>
+              <GhostIconButton
+                size={ElementSize.Small}
+                icon={<IconChevronLeft {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+                aria-label={t(ButtonsI18nKey.PreviousMonth)}
+                onClick={decreaseMonth}
+              />
               <span className="text-primary">{monthLabel(monthDate)}</span>
               {isCurrentMonth ? (
                 <span className="w-6" />
               ) : (
-                <button type="button" onClick={increaseMonth} aria-label="next-month">
-                  <IconChevronRight {...BASE_BUTTON_ICON_PROPS} />
-                </button>
+                <GhostIconButton
+                  size={ElementSize.Small}
+                  icon={<IconChevronRight {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+                  aria-label={t(ButtonsI18nKey.NextMonth)}
+                  onClick={increaseMonth}
+                />
               )}
             </div>
           );

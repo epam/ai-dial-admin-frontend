@@ -153,7 +153,7 @@ describe('DependencyModal', () => {
 
       setText(pathInput(), 'files/public/x/');
 
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
       expect(submit()).toBeEnabled();
     });
 
@@ -162,7 +162,7 @@ describe('DependencyModal', () => {
 
       fill('docs', 'toolsets/public/x/');
 
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
       expect(submit()).toBeEnabled();
     });
 

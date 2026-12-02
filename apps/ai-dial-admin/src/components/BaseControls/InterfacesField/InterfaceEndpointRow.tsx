@@ -83,7 +83,7 @@ const InterfaceEndpointRow = ({ fieldId, typeLabel, value, disabled, upstreamBas
 
   return (
     <div className="flex flex-col gap-y-2">
-      <p className="dial-body-text font-semibold text-primary">{typeLabel}</p>
+      <p className="dial-body-semi-text text-primary">{typeLabel}</p>
       <div className="flex flex-row flex-1 gap-x-2">
         <div className="flex flex-col flex-1 gap-y-2">
           <div className="flex flex-row gap-x-2">

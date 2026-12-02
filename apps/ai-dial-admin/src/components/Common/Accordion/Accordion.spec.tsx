@@ -88,4 +88,32 @@ describe('Accordion', () => {
     expect(onAction).toHaveBeenCalledOnce();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
+
+  test('fills the remaining height only while expanded when shouldFillHeight is set', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Accordion title={title} shouldFillHeight>
+        <div>Child content</div>
+      </Accordion>,
+    );
+
+    const section = container.firstElementChild;
+    expect(section).not.toHaveClass('flex-1');
+
+    await user.click(screen.getByRole('button', { name: title }));
+
+    expect(section).toHaveClass('flex-1');
+    expect(screen.getByRole('region', { name: title })).toHaveClass('h-full');
+  });
+
+  test('keeps its own height when shouldFillHeight is not set', () => {
+    const { container } = render(
+      <Accordion title={title} collapsed={false}>
+        <div>Child content</div>
+      </Accordion>,
+    );
+
+    expect(container.firstElementChild).not.toHaveClass('flex-1');
+    expect(screen.getByRole('region', { name: title })).not.toHaveClass('h-full');
+  });
 });

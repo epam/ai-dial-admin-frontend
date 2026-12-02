@@ -10,6 +10,7 @@ import { IconChevronDown } from '@tabler/icons-react';
 import { FC, useCallback, useEffect, useState } from 'react';
 import classNames from 'classnames';
 
+import { DROPDOWN_ROW_CLASS, DROPDOWN_SURFACE_CLASS } from '@/src/components/Common/Dropdown/constants';
 import RangePicker from '@/src/components/Common/RangePicker/RangePicker';
 import { MS_PER_DAY, TimeFilterOption, getTimePeriodOptionsByMaxMs } from '@/src/constants/global-time-filter';
 import { ButtonsI18nKey, TelemetryI18nKey } from '@/src/constants/i18n';
@@ -24,21 +25,14 @@ import { formatDate } from '@/src/utils/time-filter/period-label';
  * The trigger borrows the 2.0 field classes rather than restating their metrics — measured, the two
  * boxes come out identical: 24px tall, 8px radius, 1px border, 12/16 text. It is not a `Select`'s
  * own `Input`, because that field's inner `<input>` is `w-full` and cannot be overridden, which
- * pins the control to a text input's intrinsic width instead of its label's. The overlay and its
- * rows also restate the 2.0 surface: those classes live in a ui-kit module the package does not export.
+ * pins the control to a text input's intrinsic width instead of its label's.
  */
 const TRIGGER_CLASS = 'dial-kit-input dial-kit-input-small !w-auto gap-x-1 px-2';
 
-/**
- * `Dropdown` already paints its floating container — `rounded bg-control-neutral shadow` — so a nested
- * surface only ever shows through at the corners. The 2.0 look replaces that container's own
- * classes, which is why each one is forced.
- */
-const LIST_CLASS = '!rounded-xl p-1 !shadow-md ![background-color:var(--bg-layer-raised, #fcfcfc)]';
-
-/** Mirrors `overlayItemClassName`, the row every 2.0 `MenuItem` — and so every `Select` option — is. */
-const OPTION_CLASS =
-  'flex h-[40px] w-full cursor-pointer items-center gap-2 truncate rounded-lg px-3 dial-small-text text-primary hover:bg-control-accent-alpha-hover focus-visible:outline-3 focus-visible:outline-focus';
+const OPTION_CLASS = classNames(
+  DROPDOWN_ROW_CLASS,
+  'w-full cursor-pointer gap-2 truncate dial-small-text text-primary focus-visible:outline-3 focus-visible:outline-focus',
+);
 const OPTION_SELECTED_CLASS = 'bg-control-accent-alpha';
 
 /** A 2.0 row truncates its label. */
@@ -181,7 +175,7 @@ const TimeFilter: FC<Props> = ({
       }}
       allowedPlacements={['bottom-start', 'bottom-end']}
       matchReferenceWidth={false}
-      listClassName={LIST_CLASS}
+      listClassName={DROPDOWN_SURFACE_CLASS}
       renderOverlay={() => (
         <div className="flex flex-row items-stretch">
           {presetList}
@@ -189,8 +183,8 @@ const TimeFilter: FC<Props> = ({
         </div>
       )}
     >
-      <div
-        role="button"
+      <button
+        type="button"
         className={classNames('flex cursor-pointer items-center justify-between text-primary', TRIGGER_CLASS)}
       >
         <span className="min-w-0">
@@ -201,7 +195,7 @@ const TimeFilter: FC<Props> = ({
           aria-hidden
           className={classNames('text-secondary transition-transform', isOpen && 'rotate-180')}
         />
-      </div>
+      </button>
     </Dropdown>
   );
 };

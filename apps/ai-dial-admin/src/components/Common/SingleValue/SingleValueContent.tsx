@@ -30,16 +30,16 @@ const SingleValueContent: FC<Props> = ({
     <MetricCardShell title={title} loading={loading} isEmpty={value === null} status={status} emptyReason={emptyReason}>
       <span
         className={classNames(
-          'flex items-center justify-center md:text-6xl font-semibold text-3xl nowrap',
+          'flex items-center justify-center dial-display1-text nowrap',
           STATUS_TEXT_CLASS[status ?? MetricStatus.Neutral],
         )}
       >
         {unit && unitPosition === UnitPosition.Prefix && (
-          <span className="text-secondary font-extralight mr-1 md:text-3xl text-xl">{unit}</span>
+          <span className="text-secondary font-extralight mr-1 dial-h1-text">{unit}</span>
         )}
         {value !== null && formatNumberWithExponent(value)}
         {unit && unitPosition === UnitPosition.Suffix && (
-          <span className="text-secondary font-extralight ml-1 md:text-3xl text-xl">{unit}</span>
+          <span className="text-secondary font-extralight ml-1 dial-h1-text">{unit}</span>
         )}
       </span>
     </MetricCardShell>

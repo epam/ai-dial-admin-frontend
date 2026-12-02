@@ -2,7 +2,15 @@
 
 import { FC, FocusEvent, useCallback, useMemo } from 'react';
 
-import { Calendar, CalendarMode, CalendarValue, SelectOption, Select } from '@epam/ai-dial-ui-kit';
+import {
+  Calendar,
+  CalendarMode,
+  CalendarValue,
+  ErrorText,
+  LiveRegionPoliteness,
+  SelectOption,
+  Select,
+} from '@epam/ai-dial-ui-kit';
 
 import { BasicI18nKey, SystemPropertiesI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -112,11 +120,10 @@ const RateLimitSchedule: FC<Props> = ({ schedule, onChangeRateLimitSchedule }) =
             className="gap-y-2"
             fieldClassName="dial-kit-input py-2 px-3 rounded-lg"
           />
-          {isResetTimeInvalid && (
-            <p role="alert" className="dial-small-text text-error">
-              {t(SystemPropertiesI18nKey.ResetTimeInvalid)}
-            </p>
-          )}
+          <ErrorText
+            text={isResetTimeInvalid ? t(SystemPropertiesI18nKey.ResetTimeInvalid) : undefined}
+            announce={LiveRegionPoliteness.Assertive}
+          />
         </div>
       </div>
     </div>

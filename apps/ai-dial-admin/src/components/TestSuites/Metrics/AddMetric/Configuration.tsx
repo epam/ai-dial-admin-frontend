@@ -124,7 +124,7 @@ const MetricConfiguration: FC<Props> = ({
         <div className="bg-control-neutral-hover-muted rounded p-3 flex flex-col gap-2 min-w-0 shrink-0 overflow-hidden">
           <div className="flex flex-col gap-1 min-w-0">
             <p className="dial-tiny-text text-secondary">{t(TestSuitesI18nKey.Metric)}</p>
-            <p className="text-base font-semibold text-primary leading-6 break-words">{displayName}</p>
+            <p className="dial-body-semi-text text-primary break-words">{displayName}</p>
           </div>
           {description ? (
             <p className="dial-tiny-text text-secondary min-w-0 break-words [overflow-wrap:anywhere]">
@@ -162,7 +162,7 @@ const MetricConfiguration: FC<Props> = ({
         ) : (
           <div className="relative flex-1 min-h-0 overflow-auto flex flex-col gap-5">
             <div className="flex flex-col gap-4">
-              <p className="dial-small-semi text-primary">{t(TabsI18nKey.Properties)}</p>
+              <p className="dial-small-semi-text text-primary">{t(TabsI18nKey.Properties)}</p>
               <Input
                 labelProps={{ label: t(EntityFieldsI18nKey.displayName), required: true }}
                 value={metricName}

@@ -21,12 +21,14 @@ interface IconProps {
 const Icon: FC<IconProps> = ({ url, name, selected, onClick }) => {
   return (
     <button
+      type="button"
       className={classNames(
         'flex w-[120px] flex-col items-center justify-center border cursor-pointer px-5 py-3 hover:bg-control-accent-alpha',
         selected ? 'border-accent bg-control-accent-alpha' : 'border-transparent',
       )}
       onClick={onClick}
-      aria-label="Icon"
+      aria-label={name}
+      aria-pressed={selected}
     >
       <div className={classNames('mb-2 text-primary', url && 'rounded-full bg-model-icon')}>
         {!url ? (

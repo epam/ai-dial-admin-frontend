@@ -91,7 +91,7 @@ const Schedules: FC<Props> = ({ selectedTestSuite }) => {
     <>
       <div className="size-full flex flex-col gap-6">
         <div className="flex flex-row justify-between items-center gap-4">
-          <span className="dial-small text-secondary">
+          <span className="dial-small-text text-secondary">
             {t(SchedulesI18nKey.Schedules)}: {schedules.length}
           </span>
           <PrimaryButton
@@ -148,7 +148,7 @@ const Schedules: FC<Props> = ({ selectedTestSuite }) => {
             onConfirm={onConfirmDelete}
           >
             <div className="flex flex-col h-full overflow-auto px-6 py-4 gap-2">
-              <span className="text-secondary dial-small">{t(SchedulesI18nKey.DeleteDescription)}</span>
+              <span className="text-secondary dial-small-text">{t(SchedulesI18nKey.DeleteDescription)}</span>
             </div>
           </ConfirmationPopup>,
           document.body,

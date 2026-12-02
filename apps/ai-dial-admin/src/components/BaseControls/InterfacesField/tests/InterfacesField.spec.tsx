@@ -1006,7 +1006,7 @@ describe('InterfacesField — plugin base URLs', () => {
         entityBaseUrl="https://example.com"
       />,
     );
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(InterfacesI18nKey.PluginOverridePathsError)).not.toBeInTheDocument();
     expect(saveValidationDispatch).toHaveBeenCalledWith({
       type: 'SET_FIELD_VALIDATION',
       field: conflictField,
@@ -1026,7 +1026,7 @@ describe('InterfacesField — plugin base URLs', () => {
       />,
     );
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(InterfacesI18nKey.PluginOverridePathsError)).not.toBeInTheDocument();
     expect(saveValidationDispatch).toHaveBeenCalledWith({
       type: 'SET_FIELD_VALIDATION',
       field: conflictField,
@@ -1062,7 +1062,7 @@ describe('InterfacesField — plugin base URLs', () => {
     saveValidationDispatch.mockClear();
     await user.click(screen.getByRole('button', { name: 'Buttons.Delete postAzureOpenaiChatCompletions' }));
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(InterfacesI18nKey.PluginOverridePathsError)).not.toBeInTheDocument();
     expect(saveValidationDispatch).toHaveBeenCalledWith({
       type: 'SET_FIELD_VALIDATION',
       field: conflictField,
@@ -1106,7 +1106,7 @@ describe('InterfacesField — plugin base URLs', () => {
 
     expect(getBaseUrlInput()).toHaveValue('');
     expect(screen.queryByRole('radio', { name: BasicI18nKey.Plugin })).not.toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(InterfacesI18nKey.PluginOverridePathsError)).not.toBeInTheDocument();
   });
 });
 

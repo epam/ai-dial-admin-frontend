@@ -1,6 +1,6 @@
 'use client';
 
-import { GhostButton } from '@epam/ai-dial-ui-kit';
+import { ErrorText, GhostButton } from '@epam/ai-dial-ui-kit';
 import { IconPlus } from '@tabler/icons-react';
 import { FC, useCallback, useEffect, useMemo } from 'react';
 
@@ -72,7 +72,7 @@ const WeightedMean: FC<Props> = ({ weights, metrics, onChange }) => {
     <div className="mt-4 rounded bg-layer-sunken p-4 max-h-80 overflow-y-auto">
       <span className="dial-tiny-semi-text text-secondary">{t(TestSuitesI18nKey.OverallScoreWeightedMean)}</span>
 
-      {isEmpty && <p className="mt-2 dial-tiny-text text-error">{t(TestSuitesI18nKey.OverallScoreAtLeastOneMetric)}</p>}
+      {isEmpty && <ErrorText className="mt-2 block" text={t(TestSuitesI18nKey.OverallScoreAtLeastOneMetric)} />}
 
       {weights.map((weight, index) => (
         <WeightRow

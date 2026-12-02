@@ -118,7 +118,7 @@ describe('SpendingLimits', () => {
   test('accepts any non-blank cost object client-side', () => {
     renderSpendingLimits({ spendingLimits: { ...LIMITS, defaultCostObject: 'team/a b' } });
 
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(SystemPropertiesI18nKey.DefaultCostObjectInvalid)).toBeNull();
   });
 
   test('disables both controls for a read-only admin', async () => {

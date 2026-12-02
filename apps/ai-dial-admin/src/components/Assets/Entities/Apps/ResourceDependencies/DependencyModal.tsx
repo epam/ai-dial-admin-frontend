@@ -1,8 +1,17 @@
 'use client';
 
-import { FC, useMemo, useState } from 'react';
+import { FC, useId, useMemo, useState } from 'react';
 
-import { Checkbox, Input, Label, Popup, PopupSize, Switch } from '@epam/ai-dial-ui-kit';
+import {
+  Checkbox,
+  ErrorText,
+  Input,
+  Label,
+  LiveRegionPoliteness,
+  Popup,
+  PopupSize,
+  Switch,
+} from '@epam/ai-dial-ui-kit';
 
 import { getFormPopupButtons } from '@/src/components/Common/FormPopup/utils';
 import { ButtonsI18nKey, ResourceDependenciesI18nKey } from '@/src/constants/i18n';
@@ -49,6 +58,7 @@ const DependencyModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, onClo
   const linkIdError = getErrorText('linkId');
   const pathError = getErrorText('path');
   const accessError = getErrorText('access');
+  const accessErrorId = useId();
 
   return (
     <Popup
@@ -86,7 +96,7 @@ const DependencyModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, onClo
           invalid={!!pathError}
           onChange={(path) => onChangeValues({ path: path ?? '' }, 'path')}
         />
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="flex flex-col gap-2" aria-describedby={accessError ? accessErrorId : undefined}>
           <Label label={t(ResourceDependenciesI18nKey.Access)} />
           <div className="flex flex-row gap-6">
             <Checkbox
@@ -103,11 +113,7 @@ const DependencyModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, onClo
               onChange={(isSelected) => onChangeAccess(ResourceAccess.Write, isSelected)}
             />
           </div>
-          {accessError && (
-            <p role="alert" className="dial-tiny-text text-error">
-              {accessError}
-            </p>
-          )}
+          <ErrorText id={accessErrorId} text={accessError} announce={LiveRegionPoliteness.Assertive} />
         </fieldset>
         <Switch
           id="resourceDependencyRequired"

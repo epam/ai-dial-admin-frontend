@@ -1,7 +1,7 @@
 'use client';
 
 import { FC, useEffect, useRef, useState } from 'react';
-import { GhostButton, Input, Select } from '@epam/ai-dial-ui-kit';
+import { ErrorText, GhostButton, Input, Select } from '@epam/ai-dial-ui-kit';
 import {
   createGroupKeyRow,
   getTruncUnits,
@@ -102,7 +102,7 @@ const GroupKeysEditor: FC<Props> = ({ groupKeys, fields, onChange }) => {
               />
             </div>
             {row.kind === GroupKeyKind.Trunc && row.column && isColumnKnown && !canTruncate && (
-              <span className="text-error dial-tiny-text">{t(AnalyticsPipelinesI18nKey.GroupKeyNotTruncatable)}</span>
+              <ErrorText text={t(AnalyticsPipelinesI18nKey.GroupKeyNotTruncatable)} />
             )}
           </div>
         );

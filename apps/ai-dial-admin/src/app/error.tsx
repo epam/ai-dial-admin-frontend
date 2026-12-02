@@ -22,7 +22,7 @@ const GlobalError: FC<Props> = ({ error, reset }) => {
     <html>
       <body>
         <div className="size-full flex flex-col items-center justify-center">
-          <div className="text-2xl mt-6 mb-2">Something went wrong</div>
+          <div className="dial-display3-text mt-6 mb-2">Something went wrong</div>
 
           <div className="flex flex-col text-center text-secondary justify-center">
             <h2>An unexpected error occurred while loading the page.</h2>

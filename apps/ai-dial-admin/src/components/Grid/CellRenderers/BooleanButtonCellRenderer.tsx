@@ -29,6 +29,7 @@ const BooleanButtonCellRenderer = ({
   return (
     <div className="w-full flex items-center justify-center">
       <button
+        type="button"
         onClick={handleClick}
         disabled={isReadonly}
         className={classNames(

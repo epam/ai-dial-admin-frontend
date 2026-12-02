@@ -55,7 +55,7 @@ const ResourceLogoutPopup: FC<Props> = ({
       })}
     >
       <div className="flex px-6 py-4 h-full flex-col gap-y-4">
-        <p className="text-sm">{t(ToolsetI18nKey.SelectLogoutLevels)}</p>
+        <p className="dial-small-text">{t(ToolsetI18nKey.SelectLogoutLevels)}</p>
         {isLoggedInAsUser && (
           <Checkbox
             id="personal-logout-checkbox"

@@ -108,7 +108,30 @@ Prefer existing building blocks over custom HTML/components:
   a variant is missing, add it to the shared component rather than copying its markup. Delete/remove is
   the standing example — use `Common/RemoveButton` (borderless icon when icon-only, bordered danger
   button when it has a `label`); never hand-roll a trash `IconButton`.
-- **Typography:** use ui-kit Typography font classes; avoid custom font styling.
+- **Typography:** only the kit `dial-*-text` scale (`getEntityDetails("typography")`). No Tailwind
+  `text-xs`…`text-3xl`, `font-medium`/`font-semibold`/`font-bold`, `leading-*` or `tracking-*` — take
+  the `-semi-` step instead of adding a weight, `dial-code-text` instead of `font-mono`. A step written
+  without `-text` (`dial-small`) is not a class at all and renders unstyled.
+- **Hand-rolled look-alikes the kit already draws** — the ones that keep coming back:
+
+  | Hand-rolled                                                       | Use                                                                                     |
+  | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+  | tinted/rimmed `span` pill (AND/OR, status, a value chip)          | `Badge` (static) / `Tag` (selectable, removable)                                        |
+  | `<p className="… text-error">` under a field, `role="alert"` text | `ErrorText` — `id` + the control's `aria-describedby`; `announce` for a submit failure |
+  | `dial-tiny-text text-secondary` helper line under a field         | `CaptionText`, or the 2.0 control's own `caption`                                       |
+  | chevron + title that toggles a body                               | `Common/Accordion` (kit-backed, unframed section)                                       |
+  | centred icon + heading + text filling a page                      | `StateScreen` (whole screen) / `NoDataContent` (panel, grid)                            |
+
+- **Migrate a shared control in one change.** When a shared component moves to the 2.0 look, move
+  every call site; don't add an `appearance`/`variant` prop that keeps the old generation alive
+  beside the new one. That is how `TimeFilter` ended up half-migrated across six pages.
+- **"Add another row" inside a form** (rule rows, interface rows) is a `GhostButton` with
+  `IconPlus`, left-aligned under the rows — a gradient `PrimaryButton` there competes with the page's
+  real primary action. A section- or grid-header **Add** stays primary where a spec says so
+  (`platform-models`, `platform-routes`: Add role).
+- **Before you finish a UI change**, run
+  `node .claude/skills/ui-kit-review/scan-diff.mjs` (working tree vs `HEAD`) and resolve or justify
+  every hit. It flags all of the above, plus stock colours and theme-frozen SVG colours (§6).
 - **Tabular data:** use ag-grid (`GridView` → `AgGridWrapper`) — never build tables with CSS grid/flex.
 - **Common behaviors:** reuse existing deps — `re-resizable` (resizable panels), `react-dnd`
   (drag & drop). Don't reimplement these.
@@ -133,7 +156,17 @@ version bumps where a grep result goes stale silently.
 
 - Use Tailwind theme tokens / CSS variables — never hardcode colors.
 - Use `classNames()` (classnames package) for conditional classes — not template-literal concatenation.
+- Palette-named utilities that `src/scss/app-theme.css` maps to a theme variable (`bg-yellow-400`,
+  `bg-orange-400`, `bg-red-800`) are tokens and fine; any other `*-<colour>-<n>` is a stock Tailwind
+  colour and is not.
 - Icons: `@tabler/icons-react` only — no unicode glyphs, no inline SVG.
+- **Illustrations and glyph assets (`public/images/**/*.svg`) must follow the theme.** A surface,
+  stroke or text colour is written `style="fill: var(--bg-layer-raised, #fcfcfc)"` (token + light
+  fallback), never a hex from one theme — `query-ready-to-run.svg` shipped in dark-layer hexes and
+  showed as a black blob on the light theme. Import such an SVG as a component (SVGR) so the variable
+  resolves. An SVG used as a CSS `background-image` cannot read variables at all: for a theme-coloured
+  glyph use `mask-image` with a token `background-color` (the AG Grid checkbox in `ag-grid.scss`).
+  Fixed brand and entity-type gradients stay as they are.
 - **Tabular data vs. tabular layout:** use ag-grid for tabular *data* (sortable/filterable/editable rows
   — §5, §11); use CSS grid or flexbox for tabular *layout* (static row/column arrangements such as
   key–value displays). Never use an HTML `<table>` for layout.

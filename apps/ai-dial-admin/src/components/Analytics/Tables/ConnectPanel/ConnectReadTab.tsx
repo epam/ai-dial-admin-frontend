@@ -41,12 +41,12 @@ const ConnectReadTab: FC<Props> = ({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectWhoCanRead)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectWhoCanRead)}</h4>
         <p className="dial-tiny-text text-secondary">{t(AnalyticsTablesI18nKey.ConnectReadScope)}</p>
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectRowLimits)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectRowLimits)}</h4>
         <ul className="flex flex-col gap-2">
           <li className="dial-tiny-text text-secondary border-l-2 border-tertiary pl-3">
             {t(AnalyticsTablesI18nKey.ConnectRestLimits)}
@@ -58,7 +58,7 @@ const ConnectReadTab: FC<Props> = ({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectQuery)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectQuery)}</h4>
         {isProjectionSubset && (
           <p className="dial-tiny-text text-secondary">{t(AnalyticsTablesI18nKey.ConnectProjectionNote)}</p>
         )}
@@ -73,19 +73,19 @@ const ConnectReadTab: FC<Props> = ({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectPython)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectPython)}</h4>
         <ConnectRestEndpointSetup snippet={restEndpointSnippet} isBaseUrlPlaceholder={isBaseUrlPlaceholder} />
         <CodeSnippet title={SNIPPET_LANGUAGE_PYTHON} value={pythonSnippet} />
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectCurl)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectCurl)}</h4>
         <ConnectRestEndpointSetup snippet={restEndpointSnippet} isBaseUrlPlaceholder={isBaseUrlPlaceholder} />
         <CodeSnippet title={SNIPPET_LANGUAGE_SHELL} value={curlSnippet} />
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectFlight)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectFlight)}</h4>
         <p className="dial-tiny-text text-secondary">{t(AnalyticsTablesI18nKey.ConnectFlightHint)}</p>
         <CodeSnippet title={SNIPPET_LANGUAGE_SHELL} value={flightInstallSnippet} />
         {isFlightUriPlaceholder && (

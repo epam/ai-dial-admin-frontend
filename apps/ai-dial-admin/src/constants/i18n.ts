@@ -512,6 +512,10 @@ export enum ButtonsI18nKey {
   ShowLess = 'Buttons.ShowLess',
   PrepareFile = 'Buttons.PrepareFile',
   ExportCsv = 'Buttons.ExportCsv',
+  Expand = 'Buttons.Expand',
+  Collapse = 'Buttons.Collapse',
+  PreviousMonth = 'Buttons.PreviousMonth',
+  NextMonth = 'Buttons.NextMonth',
 }
 
 export enum UpdateI18nKey {
@@ -2717,6 +2721,8 @@ export enum RunsI18nKey {
   GroupByTestCase = 'Runs.GroupByTestCase',
   ExpandTestCaseGroup = 'Runs.ExpandTestCaseGroup',
   CollapseTestCaseGroup = 'Runs.CollapseTestCaseGroup',
+  ExpandTurns = 'Runs.ExpandTurns',
+  CollapseTurns = 'Runs.CollapseTurns',
   RunCompareFilterDelta = 'Runs.RunCompareFilterDelta',
   RunCompareFilterField = 'Runs.RunCompareFilterField',
   RunCompareDiffLabel = 'Runs.RunCompareDiffLabel',

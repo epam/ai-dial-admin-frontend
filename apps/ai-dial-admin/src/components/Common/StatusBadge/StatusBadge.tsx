@@ -1,7 +1,6 @@
 import { FC } from 'react';
 
-import { DIAL_ICON_SIZE, Spinner, Tooltip } from '@epam/ai-dial-ui-kit';
-import { IconInfoCircle } from '@tabler/icons-react';
+import { InfoButton, Spinner } from '@epam/ai-dial-ui-kit';
 import classNames from 'classnames';
 
 import { StatusBadgeI18nKey } from '@/src/constants/i18n';
@@ -40,17 +39,7 @@ const StatusBadge: FC<StatusBadgeProps> = ({
         )}
         <span>{label}</span>
       </div>
-      {hint && (
-        <Tooltip tooltip={hint}>
-          <button
-            type="button"
-            aria-label={t(StatusBadgeI18nKey.Details)}
-            className="flex size-6 items-center justify-center rounded text-secondary"
-          >
-            <IconInfoCircle size={DIAL_ICON_SIZE.SM} aria-hidden />
-          </button>
-        </Tooltip>
-      )}
+      <InfoButton caption={hint} aria-label={t(StatusBadgeI18nKey.Details)} />
       {trailing}
     </div>
   );

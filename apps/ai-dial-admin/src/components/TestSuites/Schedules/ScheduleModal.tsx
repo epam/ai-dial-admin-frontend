@@ -2,7 +2,7 @@
 
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { Input, Popup, PopupSize, Select, Textarea } from '@epam/ai-dial-ui-kit';
+import { CaptionText, Input, Popup, PopupSize, Select, Textarea } from '@epam/ai-dial-ui-kit';
 
 import { getTestSuiteRunConfig } from '@/src/app/[lang]/test-suites/actions';
 import { getFormPopupButtons } from '@/src/components/Common/FormPopup/utils';
@@ -58,6 +58,7 @@ const FREQUENCY_LABEL_KEYS: Record<ScheduleFrequency, SchedulesI18nKey> = {
 };
 
 const FREQUENCIES = Object.keys(FREQUENCY_LABEL_KEYS) as ScheduleFrequency[];
+const CRON_FIELDS_HINT_ID = 'scheduleCron-hint';
 
 const ScheduleModal: FC<Props> = ({ schedule, onClose, onSubmit }) => {
   const t = useI18n();
@@ -186,11 +187,9 @@ const ScheduleModal: FC<Props> = ({ schedule, onClose, onSubmit }) => {
           onChange={(value) => onChangeFrequency(value as ScheduleFrequency)}
         />
         {isCustom ? (
-          <fieldset className="flex flex-col gap-3">
-            <legend className="dial-small-semi mb-1">{t(SchedulesI18nKey.CronFields)}</legend>
-            <span className="text-secondary dial-tiny">
-              {t(SchedulesI18nKey.CronFieldsHint)} ({form.timezone})
-            </span>
+          <fieldset className="flex flex-col gap-3" aria-describedby={CRON_FIELDS_HINT_ID}>
+            <legend className="dial-small-semi-text mb-1">{t(SchedulesI18nKey.CronFields)}</legend>
+            <CaptionText id={CRON_FIELDS_HINT_ID} text={`${t(SchedulesI18nKey.CronFieldsHint)} (${form.timezone})`} />
             <div className="grid grid-cols-2 gap-4">
               {CRON_FIELDS.map((field) => (
                 <Input
