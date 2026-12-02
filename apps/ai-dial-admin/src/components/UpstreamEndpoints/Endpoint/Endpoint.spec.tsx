@@ -112,6 +112,20 @@ describe('Endpoint', () => {
     expect(updateEndpoint).toHaveBeenCalledWith({ ...baseEndpoint, tier: 3 });
   });
 
+  test('limits the tier input to non-negative values', () => {
+    render(
+      <Endpoint
+        index={0}
+        disabled={false}
+        endpoint={baseEndpoint as any}
+        updateEndpoint={updateEndpoint}
+        removeEndpoint={removeEndpoint}
+      />,
+    );
+
+    expect(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.Tier).getAttribute('min')).toBe('0');
+  });
+
   test('renders base url field after expanding, alongside key', () => {
     render(
       <Endpoint
