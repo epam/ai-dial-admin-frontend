@@ -123,7 +123,6 @@ export const getEntityPath = (
       return forRemove ? decodeURIComponent(escapePercentSign(storagePath)) : encodeURIComponent(storagePath);
     }
 
-    case ApplicationRoute.PlatformPolicies:
     case ApplicationRoute.PlatformPolicyAssignments: {
       // One optional folder level (the cost object): the `[id]` segment carries `[costObject/]name`, encoded.
       const { name, folderId, _metadata } = data as {
