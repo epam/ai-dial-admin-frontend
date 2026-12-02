@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -214,7 +214,7 @@ describe('Schedules', () => {
     const edit = getAction(await findCard('Nightly'), ButtonsI18nKey.Edit) as HTMLButtonElement;
     await user.click(edit);
 
-    await vi.waitFor(() => expect(edit.disabled).toBe(true));
+    await waitFor(() => expect(edit).toBeDisabled());
     expect(screen.queryByRole('button', { name: /^submit:/ })).toBeNull();
 
     resolve({ success: true, response: detail(nightly) });
