@@ -132,6 +132,16 @@ describe('Breadcrumbs :: getBreadcrumbConfig with language in path', () => {
     expect(getBreadcrumbs('/en/platform-models/modelId', 'en', false)[0].href).toEqual('/en/platform-models');
   });
 
+  test('Should show only the name of a policy assignment, not its cost object folder', () => {
+    const config = getBreadcrumbs('/en/platform-policy-assignments/team-a%2Fgrant-1', 'en');
+
+    expect(config.map((item) => item.name)).toEqual(['platform-policy-assignments', 'grant-1']);
+  });
+
+  test('Should keep the whole id of other entities that contain a slash', () => {
+    expect(getBreadcrumbs('/en/platform-models/a%2Fb', 'en')[1].name).toBe('a/b');
+  });
+
   test('Should leave a saved query id out of the breadcrumbs', () => {
     const config = getBreadcrumbs('/en/queries/sq_1', 'en');
     expect(config.length).toEqual(1);

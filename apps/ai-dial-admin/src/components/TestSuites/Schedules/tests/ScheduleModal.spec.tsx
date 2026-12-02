@@ -58,8 +58,10 @@ describe('ScheduleModal', () => {
     const user = userEvent.setup();
     renderModal();
 
+    // Let the run-config fetch land first so its late re-render cannot overlap typing (slow on CI).
+    await screen.findByText(TestSuitesI18nKey.ParallelTestCasesMaximum);
     expect(screen.getByText(SchedulesI18nKey.CreateSchedule)).toBeTruthy();
-    expect((getSubmit(ButtonsI18nKey.Create) as HTMLButtonElement).disabled).toBe(true);
+    expect(getSubmit(ButtonsI18nKey.Create)).toBeDisabled();
 
     await user.type(getInput('scheduleName'), 'Nightly');
     await waitFor(() => expect(getSubmit(ButtonsI18nKey.Create)).toBeEnabled());

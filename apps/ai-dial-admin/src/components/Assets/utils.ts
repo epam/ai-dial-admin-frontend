@@ -293,7 +293,6 @@ export const getDeleteNotificationContent = (
     case ApplicationRoute.PlatformRoutes:
     case ApplicationRoute.PlatformRoles:
     case ApplicationRoute.PlatformKeys:
-    case ApplicationRoute.PlatformPolicies:
     case ApplicationRoute.PlatformPolicyAssignments:
     case ApplicationRoute.PlatformModels: {
       const itemLabel = (() => {
@@ -307,7 +306,6 @@ export const getDeleteNotificationContent = (
         if (view === ApplicationRoute.PlatformRoutes) return FileManagerI18nKey.Route;
         if (view === ApplicationRoute.PlatformRoles) return FileManagerI18nKey.Role;
         if (view === ApplicationRoute.PlatformKeys) return FileManagerI18nKey.Key;
-        if (view === ApplicationRoute.PlatformPolicies) return FileManagerI18nKey.Policy;
         if (view === ApplicationRoute.PlatformPolicyAssignments) return FileManagerI18nKey.PolicyAssignment;
         return FileManagerI18nKey.Model;
       })();

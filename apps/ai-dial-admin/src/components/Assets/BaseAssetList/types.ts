@@ -16,7 +16,6 @@ export type BaseAssetRoute =
   | ApplicationRoute.PlatformRoutes
   | ApplicationRoute.PlatformRoles
   | ApplicationRoute.PlatformKeys
-  | ApplicationRoute.PlatformPolicies
   | ApplicationRoute.PlatformPolicyAssignments
   | ApplicationRoute.Skills
   | ApplicationRoute.Projects;
@@ -39,7 +38,6 @@ export type CreateAssetRoute =
   | ApplicationRoute.PlatformRoutes
   | ApplicationRoute.PlatformRoles
   | ApplicationRoute.PlatformKeys
-  | ApplicationRoute.PlatformPolicies
   | ApplicationRoute.PlatformPolicyAssignments;
 
 export enum ModalType {

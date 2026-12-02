@@ -21,7 +21,7 @@ All notable infrastructure-relevant changes to this project will be documented i
 
 #### Evaluation
 
-- `SCHEDULER_ENABLED` [Preview] — shows a `Schedule` tab on the test suite page to create, edit, pause, resume and delete cron-scheduled runs. Requires `DIAL_EVAL_API_URL`; the evaluation backend has no scheduler toggle of its own, so this is the only switch (default: `false`)
+- `EVAL_SCHEDULER_ENABLED` [Preview] — shows a `Schedule` tab on the test suite page to create, edit, pause, resume and delete cron-scheduled runs. Requires `DIAL_EVAL_API_URL`; the evaluation backend has no scheduler toggle of its own, so this is the only switch (default: `false`)
 
 #### AI Gateway
 
@@ -58,10 +58,6 @@ All notable infrastructure-relevant changes to this project will be documented i
 ## 0.23.0
 
 ### Added
-
-#### Governance
-
-- `POLICIES_ENABLED` [Preview] — shows the `Policies` and `Policy Assignments` pages in the Governance menu group, at `/platform-policies` and `/platform-policy-assignments`, over DIAL Core's `policies` and `policy_assignments` resources. Requires a DIAL Core that includes epam/ai-dial-core#2152. Core stores these records but does not enforce them yet (default: `false`)
 
 #### Analytics
 

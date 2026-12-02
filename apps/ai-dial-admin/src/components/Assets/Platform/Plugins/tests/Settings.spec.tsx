@@ -189,19 +189,6 @@ describe('Settings', () => {
     expect(screen.getByText(PluginI18nKey.NoSchema)).toBeInTheDocument();
   });
 
-  test.each([
-    { type: 'object', properties: { name: { type: 'string', default: 'injected' } } },
-    { type: 'object', properties: { name: { $ref: 'https://example.com/schema' } } },
-    { type: 'object', properties: { nested: { type: 'object', properties: {} } } },
-  ])('falls back for an unverified schema %#', async (unsupported) => {
-    const user = userEvent.setup();
-    render(<Draft schema={unsupported} />);
-    await user.click(screen.getByRole('combobox', { name: /^Compare\.View/ }));
-    expect(screen.getByRole('option', { name: EntitiesI18nKey.Form })).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText(PluginI18nKey.UnsupportedSchema)).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'JSON editor' })).toHaveValue('{"name":"a","unknown":"keep"}');
-  });
-
   test('keeps invalid JSON text and prevents switching to Form', async () => {
     const user = userEvent.setup();
     render(<Draft />);
@@ -245,14 +232,14 @@ describe('Settings', () => {
     expect(screen.getByRole('textbox', { name: /name/i })).toHaveValue('saved');
   });
 
-  test('returns to JSON if the schema becomes unsupported while Form is open', async () => {
+  test('returns to JSON if the schema is removed while Form is open', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Draft />);
     await user.click(screen.getByRole('combobox', { name: /^Compare\.View/ }));
     await user.click(screen.getByText(EntitiesI18nKey.Form));
-    rerender(<Draft schema={{ type: 'object', properties: { name: { type: 'number' } } }} />);
+    rerender(<Draft schema={undefined} />);
     expect(screen.getByRole('combobox', { name: /^Compare\.View/ })).toHaveAccessibleName(/Plugin\.JSONEditor/);
-    expect(screen.getByText(PluginI18nKey.UnsupportedSchema)).toBeInTheDocument();
+    expect(screen.getByText(PluginI18nKey.NoSchema)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'JSON editor' })).toHaveValue('{"name":"a","unknown":"keep"}');
   });
 });

@@ -17,7 +17,6 @@ import {
 } from '@/src/app/[lang]/assets-toolsets/actions';
 import { bulkDeleteAliases, createAlias, getAlias } from '@/src/app/[lang]/assets-aliases/actions';
 import { bulkDeleteModels, createModel, getModel } from '@/src/app/[lang]/platform-models/actions';
-import { bulkDeletePolicies } from '@/src/app/[lang]/platform-policies/actions';
 import { bulkDeletePolicyAssignments } from '@/src/app/[lang]/platform-policy-assignments/actions';
 import { AssetTabsI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -64,11 +63,6 @@ vi.mock('@/src/app/[lang]/platform-models/actions', async (importOriginal) => ({
   getModel: vi.fn().mockResolvedValue({ success: true, response: { name: 'gpt', path: 'platform/gpt' } }),
   createModel: vi.fn().mockResolvedValue({ success: true, response: {} }),
   bulkDeleteModels: vi.fn().mockResolvedValue({ success: true }),
-}));
-
-vi.mock('@/src/app/[lang]/platform-policies/actions', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/src/app/[lang]/platform-policies/actions')>()),
-  bulkDeletePolicies: vi.fn().mockResolvedValue({ success: true }),
 }));
 
 vi.mock('@/src/app/[lang]/platform-policy-assignments/actions', async (importOriginal) => ({
@@ -210,26 +204,26 @@ describe('usePlatformAssetActions', () => {
     expect(showNotification).toHaveBeenCalledWith(expect.objectContaining({ type: NotificationType.success }));
   });
 
-  test.each([
-    [ApplicationRoute.PlatformPolicies, bulkDeletePolicies],
-    [ApplicationRoute.PlatformPolicyAssignments, bulkDeletePolicyAssignments],
-  ] as const)('deletes %s records by their full cost-object paths', async (view, bulkDelete) => {
-    const { result } = renderActions(view);
-    const selected = [
-      { ...row('cap'), path: 'platform/team-a/cap' },
-      { ...row('cap'), path: 'platform/team-b/cap' },
-    ];
+  test.each([[ApplicationRoute.PlatformPolicyAssignments, bulkDeletePolicyAssignments]] as const)(
+    'deletes %s records by their full cost-object paths',
+    async (view, bulkDelete) => {
+      const { result } = renderActions(view);
+      const selected = [
+        { ...row('cap'), path: 'platform/team-a/cap' },
+        { ...row('cap'), path: 'platform/team-b/cap' },
+      ];
 
-    act(() => result.current.onOpenDelete(selected));
-    await act(async () => {
-      await result.current.onDelete();
-    });
+      act(() => result.current.onOpenDelete(selected));
+      await act(async () => {
+        await result.current.onDelete();
+      });
 
-    expect(bulkDelete).toHaveBeenCalledWith([
-      { path: 'platform/team-a/cap', etag: expect.anything() },
-      { path: 'platform/team-b/cap', etag: expect.anything() },
-    ]);
-  });
+      expect(bulkDelete).toHaveBeenCalledWith([
+        { path: 'platform/team-a/cap', etag: expect.anything() },
+        { path: 'platform/team-b/cap', etag: expect.anything() },
+      ]);
+    },
+  );
 
   test('reports the error and refreshes after a partial delete failure', async () => {
     vi.mocked(bulkDeleteModels).mockResolvedValueOnce({
