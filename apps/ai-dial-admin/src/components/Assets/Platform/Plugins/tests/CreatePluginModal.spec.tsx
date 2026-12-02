@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import * as pluginActions from '@/src/app/[lang]/platform-plugins/actions';
 import CreatePluginModal from '@/src/components/Assets/Platform/Plugins/CreatePluginModal';
-import { ButtonsI18nKey, PluginI18nKey, TabsI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, EntityFieldsI18nKey, PluginI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 import { navigationMock } from '@/test-mocks/navigation';
 import { notificationMock } from '@/test-mocks/notification';
 
@@ -88,7 +88,7 @@ describe('CreatePluginModal', () => {
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Back }));
     await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ }));
     await user.click(within(screen.getByRole('listbox')).getByText('beta'));
-    expect(screen.getByRole('textbox', { name: PluginI18nKey.Description })).toHaveValue('Beta');
+    expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.description })).toHaveValue('Beta');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Next }));
     expect(screen.getByRole('textbox', { name: 'JSON editor' })).toHaveValue('{"unknown":true}');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));

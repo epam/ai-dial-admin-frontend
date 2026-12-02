@@ -3,8 +3,9 @@
 import { Input, Label, Select, Spinner } from '@epam/ai-dial-ui-kit';
 import { FC, useCallback, useEffect, useMemo } from 'react';
 
-import IdControl from '@/src/components/BaseControls/Id/Id';
 import { PluginCreateEntity, PluginProvidersState } from '@/src/components/Assets/Platform/Plugins/models';
+import DescriptionControl from '@/src/components/BaseControls/Description';
+import IdControl from '@/src/components/BaseControls/Id/Id';
 import { BasicI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey, PluginI18nKey } from '@/src/constants/i18n';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -96,13 +97,7 @@ const PluginCreateProperties: FC<Props> = ({
         disabled
       />
       {selectedProvider?.description?.trim() && (
-        <Input
-          id="plugin-provider-description"
-          labelProps={{ label: t(PluginI18nKey.Description) }}
-          value={selectedProvider.description}
-          containerClassName={controlClassName}
-          disabled
-        />
+        <DescriptionControl entity={selectedProvider} isFullWidth={isModal} disabled />
       )}
     </div>
   );

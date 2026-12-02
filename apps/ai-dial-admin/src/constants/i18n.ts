@@ -4974,7 +4974,6 @@ export enum PluginI18nKey {
   NoMetadata = 'Plugin.NoMetadata',
   JSONEditor = 'Plugin.JSONEditor',
   NoSchema = 'Plugin.NoSchema',
-  UnsupportedSchema = 'Plugin.UnsupportedSchema',
   InvalidSettings = 'Plugin.InvalidSettings',
   Type = 'Plugin.Type',
   TypePlaceholder = 'Plugin.TypePlaceholder',
