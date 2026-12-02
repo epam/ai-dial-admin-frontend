@@ -9,19 +9,19 @@ timezone and run history are handled, and the accessibility of its controls.
 
 ### Requirement: Schedule tab availability
 The system SHALL show a **Schedule** tab on the test suite page only when the `schedulerEnabled` feature flag is
-on. `schedulerEnabled` SHALL be on only when evaluation is enabled and the `SCHEDULER_ENABLED` environment
+on. `schedulerEnabled` SHALL be on only when evaluation is enabled and the `EVAL_SCHEDULER_ENABLED` environment
 variable is truthy. When the flag is off, the tab SHALL NOT appear and no schedule request SHALL be issued.
 
 #### Scenario: Flag on
-- **WHEN** evaluation is enabled and `SCHEDULER_ENABLED` is truthy and a user opens a test suite
+- **WHEN** evaluation is enabled and `EVAL_SCHEDULER_ENABLED` is truthy and a user opens a test suite
 - **THEN** the tab bar shows a Schedule tab after the Trends tab
 
 #### Scenario: Flag off
-- **WHEN** `SCHEDULER_ENABLED` is unset or falsy
+- **WHEN** `EVAL_SCHEDULER_ENABLED` is unset or falsy
 - **THEN** the tab bar shows no Schedule tab
 
 #### Scenario: Evaluation disabled
-- **WHEN** `SCHEDULER_ENABLED` is truthy but evaluation is not enabled
+- **WHEN** `EVAL_SCHEDULER_ENABLED` is truthy but evaluation is not enabled
 - **THEN** `schedulerEnabled` is off
 
 ### Requirement: Schedule listing
