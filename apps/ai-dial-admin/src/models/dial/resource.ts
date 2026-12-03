@@ -359,6 +359,15 @@ export interface DialRoleResource extends NamedCoreResource {
  * The `roles` field lists the role names this key GRANTS to its bearer, which is the inverse of
  * the `userRoles` pattern on other entity types.
  */
+/**
+ * The one budget that pays a key's calls. `policy` is the path of the bound policy under `policies/platform/`
+ * and `costObject` the cost object the key's calls are charged to. Core derives the key's assignment from it.
+ */
+export interface KeyBudget {
+  policy: string;
+  costObject: string;
+}
+
 export interface DialKeyResource extends CoreResource {
   /**
    * Client-only create-flow identity — Core's `Key` declares no `name` field, so this only ever
@@ -371,6 +380,7 @@ export interface DialKeyResource extends CoreResource {
   secured?: boolean;
   roles?: string[];
   allowedIpAddressRanges?: string[];
+  budget?: KeyBudget;
 }
 
 /**

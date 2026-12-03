@@ -223,6 +223,22 @@ describe('Server :: Core :: AssetApi', () => {
     expect((fetch.mock.calls[1][1] as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'abc' });
   });
 
+  test('put appends the query options to the URL, and adds nothing without them', async () => {
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(
+      TOKEN_MOCK,
+      ResourceType.PROJECT_KEY,
+      'my-key',
+      { project: 'p' },
+      { etag: 'abc', query: { copyCounters: 'true' } },
+    );
+    expect(fetch.mock.calls[0][0]).toContain('/v1/keys/platform/my-key?copyCounters=true');
+
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(TOKEN_MOCK, ResourceType.PROJECT_KEY, 'my-key', { project: 'p' }, { etag: 'abc' });
+    expect(fetch.mock.calls[1][0]).not.toContain('?');
+  });
+
   test('put with an etag sends If-Match', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
     await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });

@@ -677,6 +677,13 @@ export enum KeysI18nKey {
   BearerRolesDescription = 'Keys.BearerRolesDescription',
   NoRolesAvailable = 'Keys.NoRolesAvailable',
   IpRangesMaskNotice = 'Keys.IpRangesMaskNotice',
+  BudgetDescription = 'Keys.BudgetDescription',
+  BudgetPolicyLabel = 'Keys.BudgetPolicyLabel',
+  BudgetPolicyPlaceholder = 'Keys.BudgetPolicyPlaceholder',
+  BudgetNone = 'Keys.BudgetNone',
+  BudgetNoAssignments = 'Keys.BudgetNoAssignments',
+  CopyCountersLabel = 'Keys.CopyCountersLabel',
+  CopyCountersCaption = 'Keys.CopyCountersCaption',
 }
 
 export enum ValidityStatusI18nKey {
@@ -770,6 +777,7 @@ export enum TopicsI18nKey {
 
 export enum TabsI18nKey {
   Properties = 'Tabs.Properties',
+  Budget = 'Tabs.Budget',
   Settings = 'Tabs.Settings',
   Skill = 'Tabs.Skill',
   Features = 'Tabs.Features',

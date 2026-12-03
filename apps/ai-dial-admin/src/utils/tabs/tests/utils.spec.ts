@@ -77,6 +77,7 @@ import {
   responseTab,
   resourcesTab,
   rolesTab,
+  budgetTab,
   runsTab,
   getSkillPublicationTabs,
   skillTab,
@@ -530,6 +531,19 @@ describe('Entities :: tabs', () => {
     ['Skills', ApplicationRoute.Skills],
   ])('offers no Catalog tab on %s, which is not a catalog-bearing deployment', (_label, view) => {
     expect(getTabsForAsset(t, view)).not.toContainEqual(catalogTab(t));
+  });
+
+  test('budgetTab is labelled Budget and carries no status', () => {
+    expect(budgetTab(t)).toEqual({
+      id: EntityViewTab.Budget,
+      label: TabsI18nKey.Budget,
+      status: undefined,
+      statusLabel: undefined,
+    });
+  });
+
+  test('offers Properties, Roles and Budget tabs for a platform key', () => {
+    expect(getTabsForAsset(t, ApplicationRoute.PlatformKeys)).toEqual([propertiesTab(t), rolesTab(t), budgetTab(t)]);
   });
 
   test('returns correct tabs for key', () => {

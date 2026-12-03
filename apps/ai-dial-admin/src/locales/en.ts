@@ -726,6 +726,7 @@ export default {
   },
   Tabs: {
     Properties: 'Properties',
+    Budget: 'Budget',
     Settings: 'Settings',
     Skill: 'Skill',
     Features: 'Features',
@@ -1162,6 +1163,15 @@ export default {
     BearerRolesNotAvailable: 'No bearer roles',
     BearerRolesDescription: 'Select the roles this key grants to its bearer.',
     NoRolesAvailable: 'No roles available',
+    BudgetDescription:
+      "Select the policy assignment that pays for this key's calls. The key is charged under that assignment's limits.",
+    BudgetPolicyLabel: 'Policy assignment',
+    BudgetPolicyPlaceholder: 'Select a policy assignment',
+    BudgetNone: 'No budget',
+    BudgetNoAssignments: 'No policy assignments available',
+    CopyCountersLabel: "Keep this period's spend",
+    CopyCountersCaption:
+      "Copy this day's and month's spend of the key into the new budget so it still counts against the limit.",
     IpRangesMaskNotice:
       'Ranges are normalized to their network address on save — host bits outside the prefix are dropped. For example, 192.168.1.1/2 is stored and shown back as 192.0.0.0/2.',
   },

@@ -11,7 +11,7 @@ import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
-import { getKey } from '../actions';
+import { getKey, getKeyBudgetOptions } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,6 +35,8 @@ export default async function Page(params: { params: Promise<{ id: string }> }) 
   // Deliberately outside the resource fetch's try, resolved after: an option-list problem must not
   // prevent the key from loading. Core-direct list matches the `Assets > Roles` surface.
   const roles = await readConfigEntities<DialRole>(token, ConfigFileEntityType.Roles, []);
+  // Never throws: a failed read gives no assignments and mode `off`, so the budget never blocks the page.
+  const budgetOptions = await getKeyBudgetOptions();
 
   if (key == null) {
     notFound();
@@ -42,7 +44,7 @@ export default async function Page(params: { params: Promise<{ id: string }> }) 
 
   return (
     <SaveValidationContextProvider>
-      <KeyAssetView etag={etag} originalKey={key} roles={roles} />
+      <KeyAssetView etag={etag} originalKey={key} roles={roles} budgetOptions={budgetOptions} />
     </SaveValidationContextProvider>
   );
 }
