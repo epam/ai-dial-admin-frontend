@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'vitest';
 
-import { ClaimType, SubjectKind } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
-import { PolicySubjectFunction, PolicySubjectRule } from '@/src/models/dial/policy';
 import {
   addTags,
   EMPTY_SUBJECT,
@@ -12,9 +10,11 @@ import {
   removeTag,
   rulesToSubject,
   subjectToRules,
-} from '@/src/utils/policies/subject-draft';
+} from '@/src/components/Common/SubjectControl/utils';
+import { ClaimType, SubjectMode } from '@/src/components/Common/SubjectControl/constants';
+import { SubjectRule, SubjectRuleFunction } from '@/src/models/dial/subject';
 
-const EVERYONE_RULE: PolicySubjectRule = { source: 'sub', function: PolicySubjectFunction.TRUE };
+const EVERYONE_RULE: SubjectRule = { source: 'sub', function: SubjectRuleFunction.TRUE };
 
 describe('parseValues', () => {
   test('splits on commas, trims and drops empty parts and duplicates', () => {
@@ -66,9 +66,9 @@ describe('addTags and removeTag', () => {
 describe('isSubjectValid', () => {
   test('everyone and foreign subjects are valid, specified users need a value', () => {
     expect(isSubjectValid(EMPTY_SUBJECT)).toBe(true);
-    expect(isSubjectValid({ kind: SubjectKind.Foreign, tags: [], rules: [] })).toBe(true);
-    expect(isSubjectValid({ kind: SubjectKind.Specified, tags: [] })).toBe(false);
-    expect(isSubjectValid({ kind: SubjectKind.Specified, tags: [{ source: 'email', value: 'a' }] })).toBe(true);
+    expect(isSubjectValid({ mode: SubjectMode.Foreign, tags: [], rules: [] })).toBe(true);
+    expect(isSubjectValid({ mode: SubjectMode.Specified, tags: [] })).toBe(false);
+    expect(isSubjectValid({ mode: SubjectMode.Specified, tags: [{ source: 'email', value: 'a' }] })).toBe(true);
   });
 });
 
@@ -79,7 +79,7 @@ describe('subjectToRules', () => {
 
   test('values of one source merge into one EQUAL rule and each source gets its own rule', () => {
     const subject = {
-      kind: SubjectKind.Specified,
+      mode: SubjectMode.Specified,
       tags: [
         { source: 'email', value: 'a@x.com' },
         { source: 'roles', value: 'admin' },
@@ -89,16 +89,20 @@ describe('subjectToRules', () => {
     };
 
     expect(subjectToRules(subject)).toEqual([
-      { source: 'email', function: PolicySubjectFunction.EQUAL, targets: ['a@x.com', 'b@x.com'] },
-      { source: 'roles', function: PolicySubjectFunction.EQUAL, targets: ['admin'] },
-      { source: 'dept', function: PolicySubjectFunction.EQUAL, targets: ['eng'] },
+      { source: 'email', function: SubjectRuleFunction.EQUAL, targets: ['a@x.com', 'b@x.com'] },
+      { source: 'roles', function: SubjectRuleFunction.EQUAL, targets: ['admin'] },
+      { source: 'dept', function: SubjectRuleFunction.EQUAL, targets: ['eng'] },
     ]);
   });
 
+  test('nobody is no rules at all', () => {
+    expect(subjectToRules({ mode: SubjectMode.Nobody, tags: [] })).toEqual([]);
+  });
+
   test('foreign rules are returned untouched', () => {
-    const rules: PolicySubjectRule[] = [{ source: 'x', function: PolicySubjectFunction.REGEX, targets: ['.*'] }];
-    expect(subjectToRules({ kind: SubjectKind.Foreign, tags: [], rules })).toBe(rules);
-    expect(subjectToRules({ kind: SubjectKind.Foreign, tags: [] })).toEqual([]);
+    const rules: SubjectRule[] = [{ source: 'x', function: SubjectRuleFunction.REGEX, targets: ['.*'] }];
+    expect(subjectToRules({ mode: SubjectMode.Foreign, tags: [], rules })).toBe(rules);
+    expect(subjectToRules({ mode: SubjectMode.Foreign, tags: [] })).toEqual([]);
   });
 });
 
@@ -110,13 +114,13 @@ describe('rulesToSubject', () => {
   });
 
   test('EQUAL rules read back as one tag per target', () => {
-    const rules: PolicySubjectRule[] = [
-      { source: 'email', function: PolicySubjectFunction.EQUAL, targets: ['a@x.com', 'b@x.com'] },
-      { source: 'dept', function: PolicySubjectFunction.EQUAL, targets: ['eng'] },
+    const rules: SubjectRule[] = [
+      { source: 'email', function: SubjectRuleFunction.EQUAL, targets: ['a@x.com', 'b@x.com'] },
+      { source: 'dept', function: SubjectRuleFunction.EQUAL, targets: ['eng'] },
     ];
 
     expect(rulesToSubject(rules)).toEqual({
-      kind: SubjectKind.Specified,
+      mode: SubjectMode.Specified,
       tags: [
         { source: 'email', value: 'a@x.com' },
         { source: 'email', value: 'b@x.com' },
@@ -126,19 +130,31 @@ describe('rulesToSubject', () => {
   });
 
   test('a rule the control cannot express makes the whole subject foreign', () => {
-    const regex: PolicySubjectRule = { source: 'email', function: PolicySubjectFunction.REGEX, targets: ['.*'] };
-    const equal: PolicySubjectRule = { source: 'roles', function: PolicySubjectFunction.EQUAL, targets: ['a'] };
+    const regex: SubjectRule = { source: 'email', function: SubjectRuleFunction.REGEX, targets: ['.*'] };
+    const equal: SubjectRule = { source: 'roles', function: SubjectRuleFunction.EQUAL, targets: ['a'] };
 
-    expect(rulesToSubject([regex])).toEqual({ kind: SubjectKind.Foreign, tags: [], rules: [regex] });
-    expect(rulesToSubject([equal, regex]).kind).toBe(SubjectKind.Foreign);
-    expect(rulesToSubject([EVERYONE_RULE, equal]).kind).toBe(SubjectKind.Foreign);
-    expect(rulesToSubject([{ source: 'roles', function: PolicySubjectFunction.EQUAL }]).kind).toBe(SubjectKind.Foreign);
+    expect(rulesToSubject([regex])).toEqual({ mode: SubjectMode.Foreign, tags: [], rules: [regex] });
+    expect(rulesToSubject([equal, regex]).mode).toBe(SubjectMode.Foreign);
+    expect(rulesToSubject([EVERYONE_RULE, equal]).mode).toBe(SubjectMode.Foreign);
+    expect(rulesToSubject([{ source: 'roles', function: SubjectRuleFunction.EQUAL }]).mode).toBe(SubjectMode.Foreign);
+  });
+
+  test('an empty list reads as nobody when the caller says so, and a lone sub TRUE rule still reads as everyone', () => {
+    expect(rulesToSubject(undefined, SubjectMode.Nobody)).toEqual({ mode: SubjectMode.Nobody, tags: [] });
+    expect(rulesToSubject([], SubjectMode.Nobody)).toEqual({ mode: SubjectMode.Nobody, tags: [] });
+    expect(rulesToSubject([EVERYONE_RULE], SubjectMode.Nobody)).toEqual(EMPTY_SUBJECT);
+  });
+
+  test('a rule on another source with TRUE or a REGEX/CONTAIN rule is foreign whatever the empty mode is', () => {
+    const contain: SubjectRule = { source: 'roles', function: SubjectRuleFunction.CONTAIN, targets: ['a'] };
+    const otherTrue: SubjectRule = { source: 'email', function: SubjectRuleFunction.TRUE };
+
+    expect(rulesToSubject([contain], SubjectMode.Nobody).mode).toBe(SubjectMode.Foreign);
+    expect(rulesToSubject([otherTrue], SubjectMode.Nobody).mode).toBe(SubjectMode.Foreign);
   });
 
   test('a stored subject survives a round trip', () => {
-    const rules: PolicySubjectRule[] = [
-      { source: 'roles', function: PolicySubjectFunction.EQUAL, targets: ['admin', 'dev'] },
-    ];
+    const rules: SubjectRule[] = [{ source: 'roles', function: SubjectRuleFunction.EQUAL, targets: ['admin', 'dev'] }];
     expect(subjectToRules(rulesToSubject(rules))).toEqual(rules);
   });
 });

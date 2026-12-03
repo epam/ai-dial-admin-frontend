@@ -25,14 +25,25 @@ vi.mock('@/src/components/EntityHeaderControls/SimpleHeader', () => ({
 vi.mock('@/src/components/Assets/Platform/PolicyAssignments/TabsContent', () => ({
   default: ({
     entity,
+    loadedSharing,
     onChange,
   }: {
     entity: PolicyAssignmentEntity;
+    loadedSharing?: PolicyAssignmentEntity['sharing'];
     onChange: (entity: PolicyAssignmentEntity) => void;
   }) => (
-    <button type="button" onClick={() => onChange({ ...entity, costObject: 'team-b' })}>
-      move-to-team-b
-    </button>
+    <>
+      <button type="button" onClick={() => onChange({ ...entity, costObject: 'team-b' })}>
+        move-to-team-b
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange({ ...entity, sharing: { isPerSubject: false, isPerObject: false } })}
+      >
+        make-pool
+      </button>
+      <span>loaded-per-subject:{String(loadedSharing?.isPerSubject)}</span>
+    </>
   ),
 }));
 
@@ -56,6 +67,31 @@ describe('PolicyAssignmentAssetView', () => {
     await user.click(screen.getByRole('button', { name: 'move-to-team-b' }));
 
     expect(await screen.findByText('changed:true')).toBeTruthy();
+  });
+
+  test('marks the page changed after a sharing-only edit and saves it', async () => {
+    const user = userEvent.setup();
+    render(<PolicyAssignmentAssetView etags={ETAGS} originalEntity={ENTITY} />);
+
+    await user.click(screen.getByRole('button', { name: 'make-pool' }));
+    expect(await screen.findByText('changed:true')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'save' }));
+
+    await vi.waitFor(() => expect(updatePolicyAssignment).toHaveBeenCalledOnce());
+    expect(updatePolicyAssignment).toHaveBeenCalledWith(
+      ENTITY,
+      { ...ENTITY, sharing: { isPerSubject: false, isPerObject: false } },
+      ETAGS,
+    );
+  });
+
+  test('hands the stored sharing to the content, so an edit does not move the comparison', async () => {
+    const user = userEvent.setup();
+    render(<PolicyAssignmentAssetView etags={ETAGS} originalEntity={ENTITY} />);
+
+    await user.click(screen.getByRole('button', { name: 'make-pool' }));
+
+    expect(await screen.findByText('loaded-per-subject:true')).toBeTruthy();
   });
 
   test('sends the original, the edit and the loaded etags on save, then follows a moved cost object', async () => {

@@ -6,10 +6,12 @@ import { ColDef } from 'ag-grid-community';
 import { FC, useMemo } from 'react';
 
 import { getFlatAssetColumns, isCostObjectView } from '@/src/components/Assets/FlatAssetGrid/columns';
+import RelatedArtefacts from '@/src/components/EntityView/Modals/Delete/RelatedArtefact';
 import GridView from '@/src/components/Grid/GridView/GridView';
 import { AssetTabsI18nKey, ButtonsI18nKey, PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { AssetSource } from '@/src/models/dial/asset-source';
+import { BaseEntity } from '@/src/models/dial/base-entity';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getDeleteModalDescription, getDeleteModalTitle, getGridColumns, withoutFilters } from './utils';
 
@@ -36,6 +38,14 @@ const DeletePlatformAssetsModal: FC<Props> = ({ view, isOpen, itemsToDelete, onR
     return columns;
   }, [view, itemsToDelete, t]);
 
+  const relatedPackages = useMemo(
+    () =>
+      view === ApplicationRoute.PlatformInferencePackages
+        ? ({ names: itemsToDelete.map((item) => item.name) } as BaseEntity)
+        : null,
+    [view, itemsToDelete],
+  );
+
   return (
     <ConfirmationPopup
       header={getDeleteModalTitle(view, t, itemsToDelete.length, false)}
@@ -61,6 +71,11 @@ const DeletePlatformAssetsModal: FC<Props> = ({ view, isOpen, itemsToDelete, onR
             }}
           />
         </div>
+        {relatedPackages && (
+          <div className="mt-6">
+            <RelatedArtefacts entity={relatedPackages} view={view} />
+          </div>
+        )}
       </div>
     </ConfirmationPopup>
   );

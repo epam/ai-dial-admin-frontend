@@ -8,6 +8,7 @@ export const duplicateEntityMap: Record<string, DuplicateI18nKey> = {
   [ApplicationRoute.PlatformInterceptors]: DuplicateI18nKey.Interceptor,
   [ApplicationRoute.PlatformRoutes]: DuplicateI18nKey.Route,
   [ApplicationRoute.PlatformPolicyAssignments]: DuplicateI18nKey.PolicyAssignment,
+  [ApplicationRoute.PlatformInferencePackages]: DuplicateI18nKey.InferencePackage,
   [ApplicationRoute.PlatformTranslators]: DuplicateI18nKey.Translator,
   [ApplicationRoute.AssetsAliases]: DuplicateI18nKey.Alias,
   [ApplicationRoute.PlatformRouters]: DuplicateI18nKey.Router,

@@ -24,6 +24,7 @@ import {
   SpendingLimits,
   WeekDay,
 } from '@/src/models/system-properties';
+import { SubjectRule, SubjectRuleFunction } from '@/src/models/dial/subject';
 
 const { refresh: routerRefresh } = navigationMock.router;
 const { showNotification } = notificationMock;
@@ -101,12 +102,36 @@ vi.mock('@/src/components/SystemProperties/SpendingLimits', async (importOrigina
   };
 });
 
+// Same stand-in idea: a button fires the onChangeSecuredSubject contract and the read-back span mirrors the
+// rules the page passes down, so absence, round-trip and discard are observable.
+const EVERYONE_RULE: SubjectRule = { source: 'sub', function: SubjectRuleFunction.TRUE };
+const CONTAIN_RULE: SubjectRule = {
+  source: 'roles',
+  function: SubjectRuleFunction.CONTAIN,
+  targets: ['legal'],
+};
+vi.mock('@/src/components/SystemProperties/SecuredSubjects', () => ({
+  default: ({
+    rules,
+    onChangeSecuredSubject,
+  }: {
+    rules?: SubjectRule[];
+    onChangeSecuredSubject: (rules: SubjectRule[]) => void;
+  }) => (
+    <div>
+      <span>secured-rules:{rules ? JSON.stringify(rules) : 'absent'}</span>
+      <button onClick={() => onChangeSecuredSubject([EVERYONE_RULE])}>change-secured-subject</button>
+    </div>
+  ),
+}));
+
 const INTERCEPTORS_MOCK: DialInterceptor[] = [];
 
 const renderSystemProperties = (props?: {
   globalSettings?: GlobalSettings | null;
   doesSettingsExist?: boolean;
   optionWarnings?: EntitiesI18nKey[];
+  isAnalyticsEnabled?: boolean;
 }) =>
   render(
     <SaveValidationContextProvider>
@@ -115,6 +140,7 @@ const renderSystemProperties = (props?: {
         globalSettings={props?.globalSettings ?? null}
         doesSettingsExist={props?.doesSettingsExist ?? false}
         optionWarnings={props?.optionWarnings}
+        isAnalyticsEnabled={props?.isAnalyticsEnabled}
       />
     </SaveValidationContextProvider>,
   );
@@ -125,6 +151,10 @@ const openRateLimitScheduleTab = async (user: ReturnType<typeof userEvent.setup>
 
 const openSpendingLimitsTab = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByText(TabsI18nKey.SpendingLimits));
+};
+
+const openSecuredSubjectTab = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('tab', { name: SystemPropertiesI18nKey.SecuredSubjectTitle }));
 };
 
 describe('SystemProperties', () => {
@@ -659,5 +689,106 @@ describe('SystemProperties', () => {
     );
     expect(routerRefresh).not.toHaveBeenCalled();
     expect(screen.getByText('spending-mode:enforce')).toBeTruthy();
+  });
+
+  test('lists the Secured subjects tab only when analytics is enabled', () => {
+    const { unmount } = renderSystemProperties({ isAnalyticsEnabled: true });
+    expect(screen.getByRole('tab', { name: SystemPropertiesI18nKey.SecuredSubjectTitle })).toBeTruthy();
+    unmount();
+
+    renderSystemProperties({ isAnalyticsEnabled: false });
+    expect(screen.queryByRole('tab', { name: SystemPropertiesI18nKey.SecuredSubjectTitle })).toBeNull();
+  });
+
+  test('shows no unsaved-changes state for an absent analytics setting on the Secured subjects tab', async () => {
+    const user = userEvent.setup();
+    renderSystemProperties({ isAnalyticsEnabled: true, globalSettings: { globalInterceptors: [] } });
+
+    await openSecuredSubjectTab(user);
+
+    expect(screen.getByText('secured-rules:absent')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Save })).toBeNull();
+  });
+
+  test('saves a secured-subject change while keeping the other settings and unmodeled analytics fields', async () => {
+    const user = userEvent.setup();
+    (updateProperties as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+    const stored = { securedSubject: [], futureField: 1 } as GlobalSettings['analytics'];
+    renderSystemProperties({
+      isAnalyticsEnabled: true,
+      doesSettingsExist: true,
+      globalSettings: {
+        globalInterceptors: ['a'],
+        spendingLimits: { mode: SpendingLimitMode.Shadow, defaultCostObject: 'ORG' },
+        analytics: stored,
+      },
+    });
+
+    await openSecuredSubjectTab(user);
+    await user.click(screen.getByText('change-secured-subject'));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+
+    expect(updateProperties).toHaveBeenCalledWith(
+      {
+        globalInterceptors: ['a'],
+        spendingLimits: { mode: SpendingLimitMode.Shadow, defaultCostObject: 'ORG' },
+        analytics: { securedSubject: [EVERYONE_RULE], futureField: 1 },
+      },
+      '*',
+    );
+  });
+
+  test('creates the settings object when secured subjects are the first edit and no blob exists', async () => {
+    const user = userEvent.setup();
+    (updateProperties as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+    renderSystemProperties({ isAnalyticsEnabled: true, doesSettingsExist: false, globalSettings: null });
+
+    await openSecuredSubjectTab(user);
+    await user.click(screen.getByText('change-secured-subject'));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+
+    expect(updateProperties).toHaveBeenCalledWith(
+      { globalInterceptors: [], analytics: { securedSubject: [EVERYONE_RULE] } },
+      undefined,
+    );
+  });
+
+  test('discard restores the secured subjects from the last read', async () => {
+    const user = userEvent.setup();
+    renderSystemProperties({
+      isAnalyticsEnabled: true,
+      globalSettings: { globalInterceptors: [], analytics: { securedSubject: [CONTAIN_RULE] } },
+    });
+
+    await openSecuredSubjectTab(user);
+    await user.click(screen.getByText('change-secured-subject'));
+    expect(screen.getByText(`secured-rules:${JSON.stringify([EVERYONE_RULE])}`)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Discard }));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Discard }));
+
+    expect(screen.getByText(`secured-rules:${JSON.stringify([CONTAIN_RULE])}`)).toBeTruthy();
+  });
+
+  test('keeps a stored rule the tab cannot express when another tab is saved with analytics disabled', async () => {
+    const user = userEvent.setup();
+    (updateProperties as ReturnType<typeof vi.fn>).mockResolvedValue({ success: true });
+    renderSystemProperties({
+      isAnalyticsEnabled: false,
+      doesSettingsExist: true,
+      globalSettings: { globalInterceptors: [], analytics: { securedSubject: [CONTAIN_RULE] } },
+    });
+
+    await openSpendingLimitsTab(user);
+    await user.click(screen.getByText('change-spending-limits'));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+
+    expect(updateProperties).toHaveBeenCalledWith(
+      {
+        globalInterceptors: [],
+        spendingLimits: VALID_SPENDING_LIMITS,
+        analytics: { securedSubject: [CONTAIN_RULE] },
+      },
+      '*',
+    );
   });
 });

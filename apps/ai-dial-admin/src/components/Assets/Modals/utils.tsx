@@ -157,6 +157,10 @@ export const getDeleteModalTitle = (
       return t(FileManagerI18nKey.DeleteItemsModalTitle, {
         items: itemsCount > 1 ? t(FileManagerI18nKey.PolicyAssignments) : t(FileManagerI18nKey.PolicyAssignment),
       });
+    case ApplicationRoute.PlatformInferencePackages:
+      return t(FileManagerI18nKey.DeleteItemsModalTitle, {
+        items: itemsCount > 1 ? t(FileManagerI18nKey.InferencePackages) : t(FileManagerI18nKey.InferencePackage),
+      });
     case ApplicationRoute.Skills:
       return t(FileManagerI18nKey.DeleteItemsModalTitle, {
         items: itemsCount > 1 ? t(FileManagerI18nKey.Skills) : t(FileManagerI18nKey.Skill),
@@ -273,6 +277,13 @@ export const getDeleteModalDescription = (
         items: (itemsCount > 1
           ? t(FileManagerI18nKey.PolicyAssignments)
           : t(FileManagerI18nKey.PolicyAssignment)
+        ).toLowerCase(),
+      });
+    case ApplicationRoute.PlatformInferencePackages:
+      return t(FileManagerI18nKey.DeleteItemsModalDescription, {
+        items: (itemsCount > 1
+          ? t(FileManagerI18nKey.InferencePackages)
+          : t(FileManagerI18nKey.InferencePackage)
         ).toLowerCase(),
       });
     case ApplicationRoute.Projects:

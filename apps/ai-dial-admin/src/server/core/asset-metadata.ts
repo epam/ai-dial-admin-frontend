@@ -8,6 +8,7 @@ import {
   DialKeyResource,
   DialModelResource,
   DialModelResourceStatus,
+  DialPackageResource,
   DialPolicyAssignmentResource,
   DialPolicyResource,
   DialRoleResource,
@@ -635,6 +636,21 @@ export const mergeRoleResource = (
   } as DialRoleResource;
 };
 
+/** Packages are flat and unversioned like roles: the metadata `url` remainder after `packages/platform/` is the name. */
+export const mergePackageResource = (
+  content: Record<string, unknown>,
+  metadata: CoreResourceMetadataNode,
+): DialPackageResource => {
+  const { content: rest, validity } = splitValidityFields(content);
+  return {
+    ...rest,
+    _metadata: {
+      ...flatMetadataFields(metadata, RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE], content),
+      ...validity,
+    },
+  } as DialPackageResource;
+};
+
 /**
  * Project keys are flat and unversioned like roles and routes — merged via `flatMetadataFields`
  * for the same reason: the metadata `url`'s remainder after stripping `keys/platform/` is a bare
@@ -783,5 +799,6 @@ export const ASSET_MERGERS: Partial<Record<ResourceType, AssetMerge>> = {
   [ResourceType.PROJECT_KEY]: mergeKeyResource,
   [ResourceType.POLICY]: mergePolicyResource,
   [ResourceType.POLICY_ASSIGNMENT]: mergePolicyAssignmentResource,
+  [ResourceType.PACKAGE]: mergePackageResource,
   [ResourceType.ALIAS]: mergeAliasResource,
 };

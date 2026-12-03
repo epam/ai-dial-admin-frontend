@@ -1,32 +1,28 @@
 'use client';
 
-import {
-  Input,
-  Label,
-  Popup,
-  RadioGroup,
-  RadioGroupOrientation,
-  Select,
-  Step,
-  StepStatus,
-  Steps,
-} from '@epam/ai-dial-ui-kit';
+import { Input, Label, Popup, Select, Step, StepStatus, Steps } from '@epam/ai-dial-ui-kit';
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useMemo, useRef, useState } from 'react';
 
 import { createPolicyAssignment } from '@/src/app/[lang]/platform-policy-assignments/actions';
-import AllModelsBanner from '@/src/components/Assets/Platform/PolicyAssignments/AllModelsBanner';
 import {
+  DEFAULT_SHARING,
   DeploymentsMode,
   KIND_OPTIONS,
   PolicyCreateStep,
   QUANTITY_OPTIONS,
 } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
-import DeploymentsPicker from '@/src/components/Assets/Platform/PolicyAssignments/DeploymentsPicker';
+import DeploymentsChoice from '@/src/components/Assets/Platform/PolicyAssignments/DeploymentsChoice';
 import LimitRows from '@/src/components/Assets/Platform/PolicyAssignments/LimitRows';
-import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
-import SubjectControl from '@/src/components/Assets/Platform/PolicyAssignments/SubjectControl';
+import {
+  DeploymentsDraft,
+  PolicyAssignmentEntity,
+  SharingDraft,
+} from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import Sharing from '@/src/components/Assets/Platform/PolicyAssignments/Sharing';
+import SubjectControl from '@/src/components/Common/SubjectControl/SubjectControl';
 import { useModelNames } from '@/src/components/Assets/Platform/PolicyAssignments/use-model-names';
+import { usePackageOptions } from '@/src/components/Assets/Platform/PolicyAssignments/use-package-options';
 import IdControl from '@/src/components/BaseControls/Id/Id';
 import StepperModalButtons from '@/src/components/Common/StepperModalButtons/StepperModalButtons';
 import { getStepStatusLabels } from '@/src/components/Common/Steps/utils';
@@ -52,7 +48,7 @@ import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 import { ALL_DEPLOYMENTS, isDeploymentsValid } from '@/src/utils/policies/deployments';
 import { areLimitsValid, createLimitRow } from '@/src/utils/policies/limits';
 import { isPolicyPathElementValid } from '@/src/utils/policies/path';
-import { EMPTY_SUBJECT, isSubjectValid } from '@/src/utils/policies/subject-draft';
+import { EMPTY_SUBJECT, isSubjectValid } from '@/src/components/Common/SubjectControl/utils';
 import { getErrorForName } from '@/src/utils/validation/name-error';
 
 const ROUTE = ApplicationRoute.PlatformPolicyAssignments;
@@ -65,6 +61,7 @@ const createDraft = (): PolicyAssignmentEntity => ({
   limits: [createLimitRow()],
   subject: EMPTY_SUBJECT,
   deployments: ALL_DEPLOYMENTS,
+  sharing: { ...DEFAULT_SHARING },
 });
 
 interface Props {
@@ -88,6 +85,7 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
   const isCreatingRef = useRef(false);
   const isDeploymentsStep = step === PolicyCreateStep.Deployments;
   const { names: modelNames, isLoading: isLoadingModels } = useModelNames(isOpen);
+  const { packages, isLoading: isLoadingPackages } = usePackageOptions(isOpen);
 
   const costObject = draft.costObject.trim();
   const isNameValid = !getErrorForName(draft.name, names, t) && isPolicyPathElementValid(draft.name);
@@ -102,13 +100,6 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
   );
   const quantityOptions = useMemo(
     () => QUANTITY_OPTIONS.map((quantity) => ({ value: quantity, label: t(PolicyAssignmentsI18nKey.QuantityCost) })),
-    [t],
-  );
-  const deploymentItems = useMemo(
-    () => [
-      { value: DeploymentsMode.All, label: t(PolicyAssignmentsI18nKey.DeploymentsAll) },
-      { value: DeploymentsMode.Specific, label: t(PolicyAssignmentsI18nKey.DeploymentsSpecific) },
-    ],
     [t],
   );
 
@@ -140,15 +131,12 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
     [isPropertiesValid],
   );
 
-  const onChangeDeploymentsMode = useCallback(
-    (mode: string) => onChangeDraft({ deployments: { ...draft.deployments, mode: mode as DeploymentsMode } }),
-    [draft.deployments, onChangeDraft],
-  );
-
-  const onChangeDeploymentNames = useCallback(
-    (selected: string[]) => onChangeDraft({ deployments: { mode: DeploymentsMode.Specific, names: selected } }),
+  const onChangeDeployments = useCallback(
+    (deployments: DeploymentsDraft) => onChangeDraft({ deployments }),
     [onChangeDraft],
   );
+
+  const onChangeSharing = useCallback((sharing: SharingDraft) => onChangeDraft({ sharing }), [onChangeDraft]);
 
   const onSubmit = useCallback(async () => {
     if (!isPropertiesValid || !isDeploymentsComplete || isCreatingRef.current) return;
@@ -239,29 +227,27 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
           />
           <div className="flex flex-col gap-y-2">
             <Label label={t(PolicyAssignmentsI18nKey.Subject)} required />
-            <SubjectControl subject={draft.subject} onChange={(subject) => onChangeDraft({ subject })} />
+            <SubjectControl subject={draft.subject} isFullWidth onChange={(subject) => onChangeDraft({ subject })} />
           </div>
         </div>
         {isDeploymentsStep && (
           <div className="flex flex-col gap-y-4">
-            <RadioGroup
-              id="deployments-mode"
-              items={deploymentItems}
-              value={draft.deployments.mode}
-              orientation={RadioGroupOrientation.Column}
-              aria-label={t(PolicyAssignmentsI18nKey.Deployments)}
-              onChange={onChangeDeploymentsMode}
+            <DeploymentsChoice
+              deployments={draft.deployments}
+              modelNames={modelNames}
+              isLoadingModels={isLoadingModels}
+              packages={packages}
+              isLoadingPackages={isLoadingPackages}
+              onChange={onChangeDeployments}
             />
-            {draft.deployments.mode === DeploymentsMode.All ? (
-              <AllModelsBanner count={modelNames.length} />
-            ) : (
-              <DeploymentsPicker
-                names={modelNames}
-                selected={draft.deployments.names}
-                isLoading={isLoadingModels}
-                onChange={onChangeDeploymentNames}
+            <div className="flex flex-col gap-y-2">
+              <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
+              <Sharing
+                sharing={draft.sharing}
+                isAllModels={draft.deployments.mode === DeploymentsMode.All}
+                onChange={onChangeSharing}
               />
-            )}
+            </div>
           </div>
         )}
       </div>

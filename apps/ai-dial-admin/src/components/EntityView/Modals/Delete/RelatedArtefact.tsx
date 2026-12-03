@@ -19,11 +19,23 @@ const RelatedArtefacts: FC<Props> = ({ entity, view }) => {
   const [data, setData] = useState<BaseEntity[]>([]);
 
   useEffect(() => {
-    setIsLoading(true);
-    getRelatedArtifacts(view, entity).then((entities) => {
-      setIsLoading(false);
-      setData(entities || []);
-    });
+    let isCurrent = true;
+    const load = async () => {
+      setIsLoading(true);
+      try {
+        const entities = await getRelatedArtifacts(view, entity);
+        if (isCurrent) setData(entities || []);
+      } catch {
+        // A failed lookup reads as nothing related, so the plain confirmation still works.
+        if (isCurrent) setData([]);
+      } finally {
+        if (isCurrent) setIsLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      isCurrent = false;
+    };
   }, [entity, view]);
 
   return (
