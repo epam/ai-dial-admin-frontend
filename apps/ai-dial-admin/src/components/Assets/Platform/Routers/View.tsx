@@ -33,6 +33,7 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
+import { LinkTargetOptions } from '@/src/models/dial/resource-dependency';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -45,6 +46,8 @@ interface Props {
   plugins?: PluginOptions;
   catalogSchemas?: CatalogSchemaOptions;
   schemes?: DialApplicationScheme[];
+  /** Names the Resource Dependencies tab offers as delegated link targets; absent on a read-only config-file view. */
+  linkTargets?: LinkTargetOptions;
   /** True when `originalRouter` came from Core's config-file population, not the platform bucket. */
   isConfigFileSource?: boolean;
 }
@@ -58,6 +61,7 @@ const RouterView: FC<Props> = ({
   plugins,
   catalogSchemas,
   schemes,
+  linkTargets,
   isConfigFileSource,
 }) => {
   const t = useI18n();
@@ -277,6 +281,7 @@ const RouterView: FC<Props> = ({
             plugins={plugins}
             catalogSchemas={catalogSchemas}
             schemes={schemes}
+            linkTargets={linkTargets}
             isEditorEnabled={isEditorEnabled}
             isChanged={isChanged}
             discardKey={discardKey}

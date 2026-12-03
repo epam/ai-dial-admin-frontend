@@ -15,10 +15,12 @@ import { DialApplication, DialApplicationScheme } from '@/src/models/dial/applic
 import { AssetApp } from '@/src/models/dial/deployment-asset';
 import { DialInterceptor } from '@/src/models/dial/interceptor';
 import { DialModel } from '@/src/models/dial/model';
+import { LinkTargetOptions } from '@/src/models/dial/resource-dependency';
 import { DialRole } from '@/src/models/dial/role';
 import { CatalogSchemaOptions, readCatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { readCallerOptions } from '@/src/server/config-entities/read-caller-options';
+import { readLinkTargetOptions } from '@/src/server/config-entities/read-link-target-options';
 import { readConfigEntities, readGlobalInterceptors } from '@/src/server/config-entities/read-page-options';
 import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { errorObjLog } from '@/src/server/logger';
@@ -127,10 +129,13 @@ export default async function Page(params: {
   ]);
 
   let plugins;
+  let linkTargets: LinkTargetOptions | undefined;
   if (isPlatformBucket) {
     plugins = isFullAdmin
       ? await readPluginOptions(token)
       : { options: [], error: EntitiesI18nKey.OptionListUnavailable };
+    // Delegated links are a platform-bucket feature; a config-file application is read-only, so it needs no picker.
+    linkTargets = isFullAdmin && !isConfigFileMode ? await readLinkTargetOptions(token) : undefined;
   }
 
   if (app == null) {
@@ -156,6 +161,7 @@ export default async function Page(params: {
           globalInterceptors={globalInterceptors}
           translators={translators}
           plugins={plugins}
+          linkTargets={linkTargets}
           catalogSchemas={catalogSchemas}
           optionWarnings={optionWarnings}
           isConfigFileSource={isConfigFileMode}

@@ -12,6 +12,7 @@ import { DialCoreRoleLimits, DialCoreRoleShare } from '@/src/models/dial/role-li
 import { CoreAppRunnerRoutes } from '@/src/models/dial/core-app-runner-route';
 import { DialPolicy, DialPolicyAssignment } from '@/src/models/dial/policy';
 import { AttachmentPaths, RouteResponse } from '@/src/models/dial/route';
+import { ResourceDependency } from '@/src/models/dial/resource-dependency';
 import { ToolsetTransport } from '@/src/types/toolset';
 
 // ---------------------------------------------------------------------------------------------
@@ -274,6 +275,8 @@ export interface DialRouterResource extends CoreDeploymentResource {
   applicationTypeSchemaId?: string;
   applicationProperties?: Record<string, unknown>;
   editorUrl?: string;
+  /** Delegated links only: Core rejects any other entry on a router. */
+  resourceDependencies?: ResourceDependency[];
 }
 
 /**

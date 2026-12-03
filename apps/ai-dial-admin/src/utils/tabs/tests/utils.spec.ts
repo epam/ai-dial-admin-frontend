@@ -404,10 +404,10 @@ describe('Entities :: tabs', () => {
     ]);
   });
 
-  test('returns Properties, Features, Catalog, Roles for PlatformRouters, with no Interceptors or Audit', () => {
+  test('returns Properties, Features, Resource Dependencies, Catalog, Roles for PlatformRouters, with no Interceptors or Audit', () => {
     expect(
       getTabsForAsset(t, ApplicationRoute.PlatformRouters, flags({ dashboardEnabled: true, adminApiEnabled: true })),
-    ).toEqual([propertiesTab(t), featuresTab(t), catalogTab(t), rolesTab(t)]);
+    ).toEqual([propertiesTab(t), featuresTab(t), resourceDependenciesTab(t), catalogTab(t), rolesTab(t)]);
   });
 
   test('inserts Parameters after Features for PlatformRouters that have a schema', () => {
@@ -415,6 +415,7 @@ describe('Entities :: tabs', () => {
       propertiesTab(t),
       featuresTab(t),
       parametersTab(t),
+      resourceDependenciesTab(t),
       catalogTab(t),
       rolesTab(t),
     ]);

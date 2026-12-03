@@ -585,6 +585,7 @@ export const getTabsForAsset = (
       propertiesTab(t),
       featuresTab(t),
       ...(hasParameters ? [parametersTab(t)] : []),
+      resourceDependenciesTab(t),
       catalogTab(t),
       rolesTab(t, rolesWarning),
     ];

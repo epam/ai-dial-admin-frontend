@@ -32,6 +32,7 @@ import type { ResourceInfo } from '@/src/server/core/asset-metadata';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
+import { LinkTargetOptions } from '@/src/models/dial/resource-dependency';
 import ResourceDependencies from '@/src/components/Assets/Entities/Apps/ResourceDependencies/ResourceDependencies';
 import Dependencies from './Dependencies/Dependencies';
 import TabContent from './Properties/TabContent';
@@ -52,6 +53,8 @@ interface Props {
   translators?: ResourceInfo[];
   plugins?: PluginOptions;
   isPlatformApplication?: boolean;
+  /** Delegated link target names, for a platform application's Resource Dependencies tab. */
+  linkTargets?: LinkTargetOptions;
   /** Core-direct asset surface only: the admin-BE Applications view has no catalog section. */
   catalogSchemas?: CatalogSchemaOptions;
   applicationSchemes: DialApplicationScheme[];
@@ -84,6 +87,7 @@ const TabsContent: FC<Props> = ({
   translators,
   plugins,
   isPlatformApplication,
+  linkTargets,
   catalogSchemas,
   roles,
   models,
@@ -241,6 +245,8 @@ const TabsContent: FC<Props> = ({
           key={discardKey}
           selectedApplication={selectedApplication}
           originalApplication={originalApplication as AssetApp}
+          isLinksEnabled={isPlatformApplication}
+          linkTargets={linkTargets}
           onChangeApplication={onChangeApplication}
         />
       )}
