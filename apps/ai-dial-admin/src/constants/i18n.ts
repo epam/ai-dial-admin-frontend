@@ -962,6 +962,26 @@ export enum TelemetryI18nKey {
   ActivityViewAnalytics = 'Telemetry.ActivityView.Analytics',
 }
 
+export enum SubjectControlI18nKey {
+  Label = 'SubjectControl.Label',
+  Nobody = 'SubjectControl.Nobody',
+  Everyone = 'SubjectControl.Everyone',
+  Specified = 'SubjectControl.Specified',
+  ClaimType = 'SubjectControl.ClaimType',
+  ClaimEmail = 'SubjectControl.ClaimEmail',
+  ClaimRole = 'SubjectControl.ClaimRole',
+  ClaimCustom = 'SubjectControl.ClaimCustom',
+  ClaimName = 'SubjectControl.ClaimName',
+  ClaimNamePlaceholder = 'SubjectControl.ClaimNamePlaceholder',
+  ClaimValues = 'SubjectControl.ClaimValues',
+  ClaimValuesPlaceholder = 'SubjectControl.ClaimValuesPlaceholder',
+  AddClaim = 'SubjectControl.AddClaim',
+  AddedClaims = 'SubjectControl.AddedClaims',
+  RemoveClaim = 'SubjectControl.RemoveClaim',
+  Required = 'SubjectControl.Required',
+  Foreign = 'SubjectControl.Foreign',
+}
+
 export enum PolicyAssignmentsI18nKey {
   CostObject = 'PolicyAssignments.CostObject',
   InvalidPathElement = 'PolicyAssignments.InvalidPathElement',
@@ -986,21 +1006,6 @@ export enum PolicyAssignmentsI18nKey {
   AddLimit = 'PolicyAssignments.AddLimit',
   RemoveLimit = 'PolicyAssignments.RemoveLimit',
   Subject = 'PolicyAssignments.Subject',
-  SubjectEveryone = 'PolicyAssignments.SubjectEveryone',
-  SubjectSpecified = 'PolicyAssignments.SubjectSpecified',
-  ClaimType = 'PolicyAssignments.ClaimType',
-  ClaimEmail = 'PolicyAssignments.ClaimEmail',
-  ClaimRole = 'PolicyAssignments.ClaimRole',
-  ClaimCustom = 'PolicyAssignments.ClaimCustom',
-  ClaimName = 'PolicyAssignments.ClaimName',
-  ClaimNamePlaceholder = 'PolicyAssignments.ClaimNamePlaceholder',
-  ClaimValues = 'PolicyAssignments.ClaimValues',
-  ClaimValuesPlaceholder = 'PolicyAssignments.ClaimValuesPlaceholder',
-  AddClaim = 'PolicyAssignments.AddClaim',
-  AddedClaims = 'PolicyAssignments.AddedClaims',
-  RemoveClaim = 'PolicyAssignments.RemoveClaim',
-  SubjectRequired = 'PolicyAssignments.SubjectRequired',
-  SubjectForeign = 'PolicyAssignments.SubjectForeign',
   Deployments = 'PolicyAssignments.Deployments',
   DeploymentsAll = 'PolicyAssignments.DeploymentsAll',
   DeploymentsSpecific = 'PolicyAssignments.DeploymentsSpecific',
@@ -4417,6 +4422,8 @@ export enum SystemPropertiesI18nKey {
   EnrichmentRoutesRemove = 'SystemProperties.EnrichmentRoutesRemove',
   EnrichmentRoutesSaved = 'SystemProperties.EnrichmentRoutesSaved',
   EnrichmentRoutesReadFailed = 'SystemProperties.EnrichmentRoutesReadFailed',
+  SecuredSubjectTitle = 'SystemProperties.SecuredSubjectTitle',
+  SecuredSubjectDescription = 'SystemProperties.SecuredSubjectDescription',
 }
 
 export enum BackfillI18nKey {

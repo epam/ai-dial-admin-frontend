@@ -1,12 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-  DeploymentsMode,
-  LimitWindow,
-  SubjectKind,
-} from '@/src/components/Assets/Platform/PolicyAssignments/constants';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
-import { PolicyKind, PolicyQuantity, PolicySubjectFunction } from '@/src/models/dial/policy';
+import { PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 import {
   fromPair,
   getPairPath,
@@ -15,6 +11,8 @@ import {
   toAssignmentPayload,
   toPolicyPayload,
 } from '@/src/utils/policies/pair';
+import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
+import { SubjectRuleFunction } from '@/src/models/dial/subject';
 
 const ENTITY: PolicyAssignmentEntity = {
   name: 'grant-1',
@@ -25,7 +23,7 @@ const ENTITY: PolicyAssignmentEntity = {
     { window: LimitWindow.Month, amount: 200 },
     { window: LimitWindow.Day, amount: 10 },
   ],
-  subject: { kind: SubjectKind.Everyone, tags: [] },
+  subject: { mode: SubjectMode.Everyone, tags: [] },
   deployments: { mode: DeploymentsMode.All, names: [] },
   sharing: { isPerSubject: true, isPerObject: false },
 };
@@ -89,7 +87,7 @@ describe('toAssignmentPayload', () => {
     expect(toAssignmentPayload(ENTITY)).toEqual({
       policy: 'team-a/grant-1',
       costObject: 'team-a',
-      subject: [{ source: 'sub', function: PolicySubjectFunction.TRUE }],
+      subject: [{ source: 'sub', function: SubjectRuleFunction.TRUE }],
     });
   });
 

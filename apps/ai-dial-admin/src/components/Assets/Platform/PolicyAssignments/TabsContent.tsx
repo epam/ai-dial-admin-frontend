@@ -9,7 +9,7 @@ import LimitRows from '@/src/components/Assets/Platform/PolicyAssignments/LimitR
 import { PolicyAssignmentEntity, SharingDraft } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import PolicyAssignmentProperties from '@/src/components/Assets/Platform/PolicyAssignments/Properties';
 import Sharing from '@/src/components/Assets/Platform/PolicyAssignments/Sharing';
-import SubjectControl from '@/src/components/Assets/Platform/PolicyAssignments/SubjectControl';
+import SubjectControl from '@/src/components/Common/SubjectControl/SubjectControl';
 import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHeader';
 import { PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
 import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';

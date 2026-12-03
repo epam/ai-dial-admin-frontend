@@ -22,6 +22,7 @@ export enum EntityViewTab {
   SpendingLimits = 'SpendingLimits',
   SessionsSource = 'SessionsSource',
   EnrichmentRoutes = 'EnrichmentRoutes',
+  SecuredSubject = 'SecuredSubject',
   ErrorCodes = 'ErrorCodes',
   Keys = 'Keys',
   Entities = 'Entities',
@@ -152,6 +153,11 @@ export const sessionsSourceTab = (t: (key: string) => string) => ({
 export const enrichmentRoutesTab = (t: (key: string) => string) => ({
   id: EntityViewTab.EnrichmentRoutes,
   label: t(SystemPropertiesI18nKey.EnrichmentRoutesTitle),
+});
+
+export const securedSubjectTab = (t: (key: string) => string) => ({
+  id: EntityViewTab.SecuredSubject,
+  label: t(SystemPropertiesI18nKey.SecuredSubjectTitle),
 });
 
 export const parametersTab = (t: (key: string) => string) => ({
@@ -688,7 +694,7 @@ export const getDeploymentsViewTabs = (
 
 export const getSystemPropertiesTabs = (t: (key: string) => string, isAnalyticsEnabled?: boolean): TabItem[] => {
   const tabs = [globalInterceptorsTab(t), rateLimitScheduleTab(t), spendingLimitsTab(t)];
-  return isAnalyticsEnabled ? [...tabs, sessionsSourceTab(t), enrichmentRoutesTab(t)] : tabs;
+  return isAnalyticsEnabled ? [...tabs, sessionsSourceTab(t), enrichmentRoutesTab(t), securedSubjectTab(t)] : tabs;
 };
 
 export const getTestSuiteTabs = (t: (key: string) => string, featureFlags?: FeatureFlags): TabItem[] => {

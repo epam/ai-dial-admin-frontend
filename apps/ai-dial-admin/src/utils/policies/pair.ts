@@ -3,7 +3,7 @@ import { DialPolicy, DialPolicyAssignment, PolicyKind, PolicyQuantity } from '@/
 import { deploymentsToObject, objectToDeployments } from '@/src/utils/policies/deployments';
 import { costToLimits, limitsToCost } from '@/src/utils/policies/limits';
 import { perToSharing, sharingToPer } from '@/src/utils/policies/per';
-import { rulesToSubject, subjectToRules } from '@/src/utils/policies/subject-draft';
+import { rulesToSubject, subjectToRules } from '@/src/components/Common/SubjectControl/utils';
 
 const isBlank = (value?: string): boolean => value == null || value.trim() === '';
 

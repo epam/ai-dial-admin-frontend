@@ -30,10 +30,12 @@ import { useEnrichmentRoutes } from './hooks/use-enrichment-routes';
 import { useSessionsSource } from './hooks/use-sessions-source';
 import RateLimitSchedule from './RateLimitSchedule';
 import EnrichmentRoutes from './EnrichmentRoutes';
+import SecuredSubjects from './SecuredSubjects';
 import SessionsSource from './SessionsSource';
 import SpendingLimits from './SpendingLimits';
 import { isRateLimitScheduleValid } from './utils/rate-limit-schedule';
 import { isDefaultCostObjectValid } from './utils/spending-limits';
+import { SubjectRule } from '@/src/models/dial/subject';
 
 interface Props {
   interceptors: DialInterceptor[];
@@ -76,6 +78,7 @@ const SystemProperties: FC<Props> = ({
   const isSessionsSourceInvalid = !sessionsSource.isLoading && !sessionsSource.isComplete;
   const isEnrichmentRoutesTab = activeTab === EntityViewTab.EnrichmentRoutes;
   const enrichmentRoutes = useEnrichmentRoutes(!!isAnalyticsEnabled && isEnrichmentRoutesTab);
+  const isSecuredSubjectTab = activeTab === EntityViewTab.SecuredSubject;
 
   // Reset clears registered fields, so re-register even if the value did not change.
   useEffect(() => {
@@ -113,6 +116,15 @@ const SystemProperties: FC<Props> = ({
   const changeSpendingLimits = useCallback((spendingLimits: SpendingLimitsModel) => {
     setCurrentSettings((prev) =>
       prev == null ? { globalInterceptors: [], spendingLimits } : { ...prev, spendingLimits },
+    );
+  }, []);
+
+  // Spreads the stored `analytics` first so a field of it this page does not model survives the save.
+  const changeSecuredSubject = useCallback((securedSubject: SubjectRule[]) => {
+    setCurrentSettings((prev) =>
+      prev == null
+        ? { globalInterceptors: [], analytics: { securedSubject } }
+        : { ...prev, analytics: { ...prev.analytics, securedSubject } },
     );
   }, []);
 
@@ -218,6 +230,12 @@ const SystemProperties: FC<Props> = ({
           />
         )}
         {isAnalyticsEnabled && isEnrichmentRoutesTab && <EnrichmentRoutes routes={enrichmentRoutes} />}
+        {isAnalyticsEnabled && isSecuredSubjectTab && (
+          <SecuredSubjects
+            rules={currentSettings?.analytics?.securedSubject}
+            onChangeSecuredSubject={changeSecuredSubject}
+          />
+        )}
       </div>
     </div>
   );
