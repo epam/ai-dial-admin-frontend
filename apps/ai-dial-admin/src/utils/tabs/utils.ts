@@ -14,6 +14,7 @@ export enum EntityViewTab {
   Features = 'Features',
   Parameters = 'Parameters',
   Roles = 'Roles',
+  Budget = 'Budget',
   Target = 'Target',
   Interceptors = 'Interceptors',
   GlobalInterceptors = 'GlobalInterceptors',
@@ -110,6 +111,12 @@ export const rolesTab = (t: (key: string) => string, warning?: boolean) => ({
   id: EntityViewTab.Roles,
   label: t(TabsI18nKey.Roles),
   ...getTabStatusProps(t, warning ? TabStatus.Warning : undefined),
+});
+
+export const budgetTab = (t: (key: string) => string) => ({
+  id: EntityViewTab.Budget,
+  label: t(TabsI18nKey.Budget),
+  ...getTabStatusProps(t),
 });
 
 export const targetTab = (t: (key: string) => string) => ({
@@ -592,7 +599,7 @@ export const getTabsForAsset = (
     return [propertiesTab(t), rolesTab(t, rolesWarning)];
   }
   if (view === ApplicationRoute.PlatformKeys) {
-    return [propertiesTab(t), rolesTab(t)];
+    return [propertiesTab(t), rolesTab(t), budgetTab(t)];
   }
   if (view === ApplicationRoute.PlatformRoles) {
     return [propertiesTab(t), entitiesTab(t)];

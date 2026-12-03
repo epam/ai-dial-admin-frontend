@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { createKey } from '@/src/app/[lang]/platform-keys/actions';
 import { ButtonsI18nKey, EntityFieldsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
 import { DialKeyResource } from '@/src/models/dial/resource';
+import { notificationMock } from '@/test-mocks/notification';
 import DuplicatePlatformKeyModal from '../DuplicatePlatformKeyModal';
 
 const GENERATED_KEY = 'generated-test-key-abc123';
@@ -106,6 +107,29 @@ describe('DuplicatePlatformKeyModal', () => {
       );
     });
 
+    test('Copies the budget of the source key into the clone', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createKey).mockResolvedValue({ success: true });
+      const budget = { policy: 'IMF/apps', costObject: 'IMF' };
+
+      renderModal({ ...sourceEntity, budget });
+
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
+
+      expect(createKey).toHaveBeenCalledWith(expect.objectContaining({ budget }));
+    });
+
+    test('Creates a clone with no budget from a source key that has none', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createKey).mockResolvedValue({ success: true });
+
+      renderModal();
+
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
+
+      expect(createKey).toHaveBeenCalledWith(expect.not.objectContaining({ budget: expect.anything() }));
+    });
+
     test('Allows the user to change the name before submitting', async () => {
       const user = userEvent.setup();
       vi.mocked(createKey).mockResolvedValue({ success: true });
@@ -157,13 +181,22 @@ describe('DuplicatePlatformKeyModal', () => {
       expect(mockPush).toHaveBeenCalledOnce();
     });
 
-    test('Stays on the Name step and does not navigate when createKey fails', async () => {
-      vi.mocked(createKey).mockResolvedValue({ success: false });
+    test('Stays on the Name step, does not navigate and shows the error when createKey fails', async () => {
+      vi.mocked(createKey).mockResolvedValue({
+        success: false,
+        errorHeader: 'Bad Request',
+        errorMessage: 'budget is required',
+      });
       const user = userEvent.setup();
       const { mockPush } = renderModal();
 
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
 
+      await vi.waitFor(() =>
+        expect(notificationMock.showNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'Bad Request', description: 'budget is required' }),
+        ),
+      );
       expect(screen.queryByText(GENERATED_KEY)).toBeNull();
       expect(stepButton(EntityFieldsI18nKey.name)).toHaveAttribute('aria-current', 'step');
       expect(mockPush).not.toHaveBeenCalled();

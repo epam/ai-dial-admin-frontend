@@ -181,9 +181,10 @@ export class AssetApi extends CoreApi {
     type: ResourceType,
     path: string,
     body: T,
-    options: { allowOverride?: boolean; etag?: string } = {},
+    options: { allowOverride?: boolean; etag?: string; query?: Record<string, string> } = {},
   ): Promise<ServerActionResponse> {
-    const url = `${CORE_RESOURCE_URL[type]}${encodeCorePath(path)}`;
+    const queryString = options.query ? new URLSearchParams(options.query).toString() : '';
+    const url = `${CORE_RESOURCE_URL[type]}${encodeCorePath(path)}${queryString ? `?${queryString}` : ''}`;
     const headers = createHeadersForCreate(Boolean(options.allowOverride || options.etag), options.etag);
     const result = await this.putAction(url, this.withContentId(type, path, body), token, headers);
     if (!result.success) {

@@ -1,9 +1,14 @@
 import { appContextMock } from '@/test-mocks/app-context';
+import { notificationMock } from '@/test-mocks/notification';
+import { saveValidationMock } from '@/test-mocks/save-validation';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 
 import { ButtonsI18nKey } from '@/src/constants/i18n';
+import { SpendingLimitMode } from '@/src/models/system-properties';
+import { ValidationActionType } from '@/src/context/SaveValidationContext';
+import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { navigationMock } from '@/test-mocks/navigation';
 import KeyAssetView from '../View';
@@ -38,7 +43,26 @@ vi.mock('@/src/components/EntityHeaderControls/SimpleHeader', () => ({
 }));
 
 vi.mock('../TabsContent', () => ({
-  default: () => <div>TabsContent</div>,
+  default: ({
+    selectedKey,
+    shouldCopyCounters,
+    onChange,
+    onChangeShouldCopyCounters,
+  }: {
+    selectedKey: DialKeyResource;
+    shouldCopyCounters: boolean;
+    onChange: (key: DialKeyResource) => void;
+    onChangeShouldCopyCounters: (shouldCopy: boolean) => void;
+  }) => (
+    <div>
+      TabsContent
+      <button onClick={() => onChange({ ...selectedKey, budget: { policy: 'IMF/apps', costObject: 'IMF' } })}>
+        Bind
+      </button>
+      <button onClick={() => onChangeShouldCopyCounters(true)}>Keep spend</button>
+      <span>{shouldCopyCounters ? 'copy-on' : 'copy-off'}</span>
+    </div>
+  ),
 }));
 
 vi.mock('../KeyRotateModal', () => ({
@@ -55,8 +79,16 @@ const baseKey: DialKeyResource = {
   folderId: '',
 } as unknown as DialKeyResource;
 
-const renderView = (key: Partial<DialKeyResource> = {}) =>
-  render(<KeyAssetView etag='"etag"' originalKey={{ ...baseKey, ...key }} roles={[]} />);
+const OFF_OPTIONS: KeyBudgetOptions = { mode: SpendingLimitMode.Off, assignments: [] };
+
+const renderView = (key: Partial<DialKeyResource> = {}, budgetOptions: KeyBudgetOptions = OFF_OPTIONS) =>
+  render(<KeyAssetView etag='"etag"' originalKey={{ ...baseKey, ...key }} roles={[]} budgetOptions={budgetOptions} />);
+
+const budgetValidity = (isValid: boolean) => ({
+  type: ValidationActionType.SetField,
+  field: 'budget',
+  isValid,
+});
 
 describe('KeyAssetView', () => {
   beforeEach(() => {
@@ -100,6 +132,89 @@ describe('KeyAssetView', () => {
 
     await user.click(screen.getByText('Save'));
 
-    expect(updateKey).toHaveBeenCalledWith(expect.objectContaining({ name: 'my-key' }), '"etag"');
+    expect(updateKey).toHaveBeenCalledWith(expect.objectContaining({ name: 'my-key' }), '"etag"', {
+      shouldCopyCounters: false,
+    });
+  });
+
+  test('Saves a rebind with the keep-spend flag, then clears the flag', async () => {
+    const user = userEvent.setup();
+    const { updateKey } = vi.mocked(await import('@/src/app/[lang]/platform-keys/actions'));
+    renderView();
+
+    await user.click(screen.getByText('Bind'));
+    await user.click(screen.getByText('Keep spend'));
+    expect(screen.getByText('copy-on')).toBeInTheDocument();
+    await user.click(screen.getByText('Save'));
+
+    expect(updateKey).toHaveBeenCalledWith(
+      expect.objectContaining({ budget: { policy: 'IMF/apps', costObject: 'IMF' } }),
+      '"etag"',
+      { shouldCopyCounters: true },
+    );
+    expect(await screen.findByText('copy-off')).toBeInTheDocument();
+  });
+
+  test('Keeps the flag and the unsaved budget, and shows the error, when Core refuses the save', async () => {
+    const user = userEvent.setup();
+    const { updateKey } = vi.mocked(await import('@/src/app/[lang]/platform-keys/actions'));
+    updateKey.mockResolvedValueOnce({
+      success: false,
+      errorHeader: 'Bad Request',
+      errorMessage: 'a budget kept per object cannot copy counters',
+    });
+    renderView();
+
+    await user.click(screen.getByText('Bind'));
+    await user.click(screen.getByText('Keep spend'));
+    await user.click(screen.getByText('Save'));
+
+    await vi.waitFor(() =>
+      expect(notificationMock.showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Bad Request', description: 'a budget kept per object cannot copy counters' }),
+      ),
+    );
+    expect(screen.getByText('copy-on')).toBeInTheDocument();
+  });
+
+  test('Discard clears the keep-spend flag', async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByText('Keep spend'));
+    await user.click(screen.getByText('Discard'));
+
+    expect(screen.getByText('copy-off')).toBeInTheDocument();
+  });
+
+  describe('budget validity', () => {
+    const enforce: KeyBudgetOptions = { mode: SpendingLimitMode.Enforce, assignments: [] };
+
+    test('is invalid for an unbound key when the spending mode requires a budget', () => {
+      renderView({}, enforce);
+
+      expect(saveValidationMock.dispatch).toHaveBeenCalledWith(budgetValidity(false));
+    });
+
+    test('becomes valid once a budget is chosen', async () => {
+      const user = userEvent.setup();
+      renderView({}, enforce);
+
+      await user.click(screen.getByText('Bind'));
+
+      expect(saveValidationMock.dispatch).toHaveBeenLastCalledWith(budgetValidity(true));
+    });
+
+    test('is valid for a bound key in enforce', () => {
+      renderView({ budget: { policy: 'IMF/apps', costObject: 'IMF' } }, enforce);
+
+      expect(saveValidationMock.dispatch).toHaveBeenCalledWith(budgetValidity(true));
+    });
+
+    test('is valid for an unbound key when the spending mode is off', () => {
+      renderView();
+
+      expect(saveValidationMock.dispatch).toHaveBeenCalledWith(budgetValidity(true));
+    });
   });
 });

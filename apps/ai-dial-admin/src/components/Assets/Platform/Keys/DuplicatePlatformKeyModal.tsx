@@ -13,12 +13,14 @@ import StepperModalButtons from '@/src/components/Common/StepperModalButtons/Ste
 import { getStepStatusLabels } from '@/src/components/Common/Steps/utils';
 import { ButtonsI18nKey, EntityFieldsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
+import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getClonedEntityName, getCloneTitle } from '@/src/utils/entities/duplicate-entity';
 import { getRootFolder } from '@/src/utils/files/root-folder';
+import { getErrorNotification } from '@/src/utils/notification';
 import { generateKey } from '@/src/utils/keys/generate-key';
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 
@@ -37,8 +39,9 @@ interface Props {
 /**
  * Two-step duplicate modal for platform keys, rendered as one popup with the ui-kit `Steps` indicator.
  *
- * Step 1 (Name): user renames the clone; `project` and `roles` are copied silently from the
- * source entity. Submit generates a new key client-side and calls `createKey`.
+ * Step 1 (Name): user renames the clone; `project`, `roles` and `budget` are copied silently from the
+ * source entity (the whole fetched entity is spread into the write, so the budget needs no handling here:
+ * Core derives the clone's own budget instance from its name). Submit generates a new key client-side and calls `createKey`.
  * Step 2 (Reveal): shows the generated key value with a copy button — same UX as the
  * `CreateKeyModal` reveal step. It is an informative last step: the Name step is locked and the
  * footer offers only Close, which navigates to the new key's detail page.
@@ -51,6 +54,7 @@ const DuplicatePlatformKeyModal: FC<Props> = ({ isOpen, names, entity, onClose }
   const router = useRouter();
   const { isValid } = useSaveValidationContext();
   const { fetchFiles } = useKeysFolder();
+  const { showNotification } = useNotification();
 
   const [step, setStep] = useState<DuplicateStep>(DuplicateStep.Name);
   const [name, setName] = useState<string>(() => getClonedEntityName(entity.name, true));
@@ -75,9 +79,11 @@ const DuplicatePlatformKeyModal: FC<Props> = ({ isOpen, names, entity, onClose }
         // so refreshing with `entity.folderId` (`''`) updates the wrong path and the new key
         // never appears. Mirror `handleCreateAsset`'s fallback to the view's root folder.
         fetchFiles(`${getRootFolder(ApplicationRoute.PlatformKeys)}/`);
+      } else {
+        showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
       }
     });
-  }, [entity, name, fetchFiles]);
+  }, [entity, name, fetchFiles, showNotification]);
 
   const onCloseAndNavigate = useCallback(() => {
     const createdName = name;
