@@ -1,12 +1,23 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { assetApi } from '@/src/app/api/api';
+import { assetApi, settingsApi } from '@/src/app/api/api';
+import { RESOURCE_TYPE_PREFIX } from '@/src/constants/publications-core';
 import { DialKeyResource, DialModelResourceStatus } from '@/src/models/dial/resource';
+import { SpendingLimitMode } from '@/src/models/system-properties';
 import { ResourceType } from '@/src/types/resource-type';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
 import { RESPONSE_MOCK, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
-import { bulkDeleteKeys, createKey, getKey, getKeys, removeKey, rotateKey, updateKey } from './actions';
+import {
+  bulkDeleteKeys,
+  createKey,
+  getKey,
+  getKeyBudgetOptions,
+  getKeys,
+  removeKey,
+  rotateKey,
+  updateKey,
+} from './actions';
 
 vi.mock('@/src/utils/auth/auth-request');
 vi.mock('@/src/utils/env/get-auth-toggle');
@@ -172,6 +183,93 @@ describe('Assets key :: server actions', () => {
     expect(payload).toHaveProperty('key', 'new-secret');
     expect(opts).toEqual({ etag: 'etag' });
     expect(result).toBe(RESPONSE_MOCK);
+  });
+
+  test('createKey, updateKey and rotateKey keep the budget in the payload', async () => {
+    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+    const budget = { policy: 'IMF/apps', costObject: 'IMF' };
+
+    await createKey(key({ key: 'secret', budget }));
+    await updateKey(key({ budget }), 'etag');
+    await rotateKey(key({ key: 'secret', budget }), 'etag');
+
+    for (const [, , , payload] of (assetApi.put as any).mock.calls) {
+      expect(payload).toHaveProperty('budget', budget);
+    }
+  });
+
+  test('updateKey sends copyCounters=true only when asked to', async () => {
+    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+
+    await updateKey(key(), 'etag', { shouldCopyCounters: true });
+    await updateKey(key(), 'etag', { shouldCopyCounters: false });
+
+    expect((assetApi.put as any).mock.calls[0][4]).toEqual({ etag: 'etag', query: { copyCounters: 'true' } });
+    expect((assetApi.put as any).mock.calls[1][4]).toEqual({ etag: 'etag' });
+  });
+
+  describe('getKeyBudgetOptions', () => {
+    const assignmentRow = (path: string, nodeType = 'ITEM') => ({
+      url: `${RESOURCE_TYPE_PREFIX[ResourceType.POLICY_ASSIGNMENT]}${path}`,
+      nodeType,
+      bucket: 'platform',
+    });
+
+    test('lists assignments recursively, keeps items only, and reads the spending mode', async () => {
+      (assetApi.getMetadata as any).mockResolvedValue({
+        items: [assignmentRow('IMF/apps'), assignmentRow('global-apps'), assignmentRow('IMF/', 'FOLDER')],
+      });
+      (settingsApi.globalSettings as any).mockResolvedValue({
+        success: true,
+        response: { spendingLimits: { mode: SpendingLimitMode.Enforce, defaultCostObject: '' } },
+      });
+
+      const result = await getKeyBudgetOptions();
+
+      expect(assetApi.getMetadata).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY_ASSIGNMENT, 'platform/', {
+        recursive: true,
+        nextToken: undefined,
+      });
+      expect(settingsApi.globalSettings).toHaveBeenCalledWith(TOKEN_MOCK);
+      expect(result).toEqual({
+        mode: SpendingLimitMode.Enforce,
+        assignments: [
+          { name: 'apps', policy: 'IMF/apps', costObject: 'IMF' },
+          { name: 'global-apps', policy: 'global-apps', costObject: '' },
+        ],
+      });
+    });
+
+    test('follows the continuation token across pages', async () => {
+      (assetApi.getMetadata as any)
+        .mockResolvedValueOnce({ items: [assignmentRow('IMF/a')], nextToken: 'next' })
+        .mockResolvedValueOnce({ items: [assignmentRow('IMF/b')] });
+      (settingsApi.globalSettings as any).mockResolvedValue({ success: true, response: {} });
+
+      const result = await getKeyBudgetOptions();
+
+      expect(result.assignments.map((option) => option.policy)).toEqual(['IMF/a', 'IMF/b']);
+      expect(result.mode).toBe(SpendingLimitMode.Off);
+    });
+
+    test('gives mode off when the settings read fails or throws', async () => {
+      (assetApi.getMetadata as any).mockResolvedValue({ items: [] });
+      (settingsApi.globalSettings as any).mockResolvedValueOnce({ success: false });
+      expect((await getKeyBudgetOptions()).mode).toBe(SpendingLimitMode.Off);
+
+      (settingsApi.globalSettings as any).mockRejectedValueOnce(new Error('down'));
+      expect((await getKeyBudgetOptions()).mode).toBe(SpendingLimitMode.Off);
+    });
+
+    test('gives no assignments when the listing fails, without failing the action', async () => {
+      (assetApi.getMetadata as any).mockRejectedValue(new Error('down'));
+      (settingsApi.globalSettings as any).mockResolvedValue({
+        success: true,
+        response: { spendingLimits: { mode: SpendingLimitMode.Shadow, defaultCostObject: '' } },
+      });
+
+      expect(await getKeyBudgetOptions()).toEqual({ mode: SpendingLimitMode.Shadow, assignments: [] });
+    });
   });
 
   test('Should call removeKey action', async () => {

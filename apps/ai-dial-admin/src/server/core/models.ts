@@ -46,6 +46,12 @@ export interface AssetSdkOps {
     query: AssetMetadataQuery,
     init: CoreSdkCallInit,
   ) => Promise<CoreSdkResult>;
-  save: (sdk: DIAL_SDK, path: string, body: object, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
+  save: (
+    sdk: DIAL_SDK,
+    path: string,
+    body: object,
+    init: CoreSdkCallInit,
+    query?: Record<string, string>,
+  ) => Promise<CoreSdkResult>;
   delete: (sdk: DIAL_SDK, path: string, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
 }

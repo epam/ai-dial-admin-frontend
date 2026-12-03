@@ -230,6 +230,23 @@ describe('Server :: Core :: AssetApi', () => {
     expect(sentHeaders(1).get(IF_MATCH)).toBe('abc');
   });
 
+  test('put appends the query options to the hand-written URL, and adds nothing without them', async () => {
+    // A key goes through the SDK (covered in asset-api-platform-config.spec.ts); a toolset still has the hand-written URL.
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(
+      TOKEN_MOCK,
+      ResourceType.TOOLSET,
+      'folder/t__1',
+      { name: 't' },
+      { etag: 'abc', query: { copyCounters: 'true' } },
+    );
+    expect(fetch.mock.calls[0][0]).toContain('/v1/toolsets/folder/t__1?copyCounters=true');
+
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });
+    expect(fetch.mock.calls[1][0]).not.toContain('?');
+  });
+
   test('put with an etag sends If-Match', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
     await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });

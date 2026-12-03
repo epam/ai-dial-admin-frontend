@@ -8,8 +8,10 @@ import { AssetSdkOps, SdkApplicationTypeSchema, SdkCatalogSchema, SdkTranslator 
  *
  * Every closure receives a path that is already encoded with `encodeCorePath` and sends it as given. The bucket of
  * a flat platform type is `PLATFORM_ROOT_FOLDER`; the prefix in `RESOURCE_TYPE_PREFIX` already names it for the URL.
- * The one cast is the request body, which `AssetApi.put` holds as a generic object (to the SDK's own type for the
- * schema and translator saves, whose operations require a field: `$id`, `out`).
+ * Two casts remain. The request body, which `AssetApi.put` holds as a generic object (to the SDK's own type for the
+ * schema and translator saves, whose operations require a field: `$id`, `out`). And the key save's query
+ * (`query as never`): Core accepts `copyCounters` there, but the generated `saveKey` type declares no query. Only
+ * the key row reads `query`; the other save rows ignore it.
  *
  * `ROUTER` uses `getPlatformRouter` (`/v1/routers/{bucket}/{path}`), not `getRouter`, which is the name-only
  * `/v1/routers/{router_name}`.
@@ -51,8 +53,13 @@ export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
     getContent: (sdk, path, init) => sdk.getKey(PLATFORM_ROOT_FOLDER, path, init),
     getMetadata: (sdk, path, query, init) =>
       sdk.getKeyMetadata(PLATFORM_ROOT_FOLDER, path, { ...init, params: { query } }),
-    save: (sdk, path, body, init) =>
-      sdk.saveKey(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
+    // Core accepts `copyCounters` on a key write although the generated `saveKey` type declares no query.
+    save: (sdk, path, body, init, query) =>
+      sdk.saveKey(PLATFORM_ROOT_FOLDER, path, {
+        ...init,
+        body: body as Record<string, unknown>,
+        params: { query: query as never },
+      }),
     delete: (sdk, path, init) => sdk.deleteKey(PLATFORM_ROOT_FOLDER, path, init),
   },
   [ResourceType.INTERCEPTOR]: {
