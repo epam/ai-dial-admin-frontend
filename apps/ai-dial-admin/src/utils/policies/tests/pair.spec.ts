@@ -12,7 +12,6 @@ import {
   getPairPath,
   hasAssignmentChanged,
   hasPolicyChanged,
-  POLICY_PER_SUBJECT,
   toAssignmentPayload,
   toPolicyPayload,
 } from '@/src/utils/policies/pair';
@@ -28,6 +27,7 @@ const ENTITY: PolicyAssignmentEntity = {
   ],
   subject: { kind: SubjectKind.Everyone, tags: [] },
   deployments: { mode: DeploymentsMode.All, names: [] },
+  sharing: { isPerSubject: true, isPerObject: false },
 };
 
 describe('getPairPath', () => {
@@ -43,9 +43,22 @@ describe('toPolicyPayload', () => {
       quantity: 'cost',
       priority: 30,
       object: '*',
-      per: POLICY_PER_SUBJECT,
+      per: ['subject'],
       cost: { month: 200, day: 10 },
     });
+  });
+
+  test.each([
+    [{ isPerSubject: false, isPerObject: false }, []],
+    [{ isPerSubject: false, isPerObject: true }, ['object']],
+    [{ isPerSubject: true, isPerObject: true }, ['subject', 'object']],
+  ])('writes the sharing %j as per %j', (sharing, per) => {
+    expect(toPolicyPayload({ ...ENTITY, sharing }, 10).per).toEqual(per);
+  });
+
+  test('writes an unsupported stored per back as stored', () => {
+    const sharing = { isPerSubject: true, isPerObject: false, rawPer: ['subject', 'key'] };
+    expect(toPolicyPayload({ ...ENTITY, sharing }, 10).per).toEqual(['subject', 'key']);
   });
 
   test('never pins a subject or a cost object, so Core does not treat the policy as self-applying', () => {
@@ -118,6 +131,25 @@ describe('fromPair — package object', () => {
   });
 });
 
+describe('fromPair — sharing', () => {
+  const assignment = { policy: 'team-a/grant-1' };
+  const read = (per?: string[]) =>
+    fromPair({ name: 'grant-1', costObject: 'team-a', policy: { per }, assignment }).sharing;
+
+  test('reads a stored pool and per-object shape into the checkboxes', () => {
+    expect(read([])).toEqual({ isPerSubject: false, isPerObject: false });
+    expect(read(['object'])).toEqual({ isPerSubject: false, isPerObject: true });
+  });
+
+  test('reads a missing per as per person', () => {
+    expect(read(undefined)).toEqual({ isPerSubject: true, isPerObject: false });
+  });
+
+  test('keeps an unsupported per untouched', () => {
+    expect(read(['subject', 'key']).rawPer).toEqual(['subject', 'key']);
+  });
+});
+
 describe('fromPair', () => {
   const policy = toPolicyPayload(ENTITY, 10);
   const assignment = toAssignmentPayload({ ...ENTITY, source: 'jira', ticket: 'T-1' });
@@ -158,6 +190,12 @@ describe('hasPolicyChanged and hasAssignmentChanged', () => {
     const edited = { ...ENTITY, ticket: 'T-2' };
     expect(hasAssignmentChanged(ENTITY, edited)).toBe(true);
     expect(hasPolicyChanged(ENTITY, edited)).toBe(false);
+  });
+
+  test('a sharing-only edit changes the policy only', () => {
+    const edited = { ...ENTITY, sharing: { isPerSubject: false, isPerObject: false } };
+    expect(hasPolicyChanged(ENTITY, edited)).toBe(true);
+    expect(hasAssignmentChanged(ENTITY, edited)).toBe(false);
   });
 
   test('reordering limit rows is no change', () => {

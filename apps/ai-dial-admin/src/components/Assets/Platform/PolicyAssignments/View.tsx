@@ -118,7 +118,7 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
       />
 
       <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
-        <TabsContent entity={selectedEntity} onChange={setSelectedEntity} />
+        <TabsContent entity={selectedEntity} loadedSharing={originalEntity.sharing} onChange={setSelectedEntity} />
       </div>
     </div>
   );

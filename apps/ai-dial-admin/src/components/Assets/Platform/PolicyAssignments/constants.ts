@@ -1,3 +1,4 @@
+import { SharingDraft } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import { PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 
 export enum PolicyCreateStep {
@@ -29,6 +30,9 @@ export enum DeploymentsMode {
   /** A stored `object` the control cannot express (packages mixed with names, several packages); kept as stored. */
   Unsupported = 'unsupported',
 }
+
+/** One limit per person, as before sharing was a choice. */
+export const DEFAULT_SHARING: SharingDraft = { isPerSubject: true, isPerObject: false };
 
 /** The windows Core accepts, in display order; the Limit control is derived from this list. */
 export const LIMIT_WINDOWS: LimitWindow[] = [LimitWindow.Month, LimitWindow.Day];

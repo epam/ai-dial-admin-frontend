@@ -33,6 +33,13 @@ export interface DeploymentsDraft {
   rawObject?: string | string[];
 }
 
+export interface SharingDraft {
+  isPerSubject: boolean;
+  isPerObject: boolean;
+  /** Set only when the stored `per` has an entry the checkboxes cannot express: written back untouched. */
+  rawPer?: string[];
+}
+
 /** What the console shows for one assignment; the Core policy and assignment behind it are not visible. */
 export interface PolicyAssignmentEntity {
   name: string;
@@ -42,6 +49,7 @@ export interface PolicyAssignmentEntity {
   limits: LimitRow[];
   subject: SubjectDraft;
   deployments: DeploymentsDraft;
+  sharing: SharingDraft;
   source?: string;
   ticket?: string;
   description?: string;

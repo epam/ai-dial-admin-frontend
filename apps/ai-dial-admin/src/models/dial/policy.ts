@@ -30,10 +30,16 @@ export interface PolicyAmounts {
   month?: number;
 }
 
+/** What a budget counter is shared by; `per` is a set of these, and the empty set is a pool. */
+export enum PolicyPerKey {
+  SUBJECT = 'subject',
+  OBJECT = 'object',
+}
+
 /**
  * What Core reads and writes for a policy. `object` is `"*"` or a list of deployment names.
  * Core rejects `attachedTo`, `harness`, `broker` and `packages` as not supported yet, so they are
- * not modeled here, and `per` is only ever `['subject']`.
+ * not modeled here. `per` is one of `[subject]`, `[]`, `[object]` and `[subject, object]`, in that order.
  */
 export interface DialPolicy {
   priority?: number;

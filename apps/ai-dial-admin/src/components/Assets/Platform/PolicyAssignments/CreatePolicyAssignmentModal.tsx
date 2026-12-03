@@ -6,13 +6,20 @@ import { FC, useCallback, useMemo, useRef, useState } from 'react';
 
 import { createPolicyAssignment } from '@/src/app/[lang]/platform-policy-assignments/actions';
 import {
+  DEFAULT_SHARING,
+  DeploymentsMode,
   KIND_OPTIONS,
   PolicyCreateStep,
   QUANTITY_OPTIONS,
 } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import DeploymentsChoice from '@/src/components/Assets/Platform/PolicyAssignments/DeploymentsChoice';
 import LimitRows from '@/src/components/Assets/Platform/PolicyAssignments/LimitRows';
-import { DeploymentsDraft, PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import {
+  DeploymentsDraft,
+  PolicyAssignmentEntity,
+  SharingDraft,
+} from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import Sharing from '@/src/components/Assets/Platform/PolicyAssignments/Sharing';
 import SubjectControl from '@/src/components/Assets/Platform/PolicyAssignments/SubjectControl';
 import { useModelNames } from '@/src/components/Assets/Platform/PolicyAssignments/use-model-names';
 import { usePackageOptions } from '@/src/components/Assets/Platform/PolicyAssignments/use-package-options';
@@ -54,6 +61,7 @@ const createDraft = (): PolicyAssignmentEntity => ({
   limits: [createLimitRow()],
   subject: EMPTY_SUBJECT,
   deployments: ALL_DEPLOYMENTS,
+  sharing: { ...DEFAULT_SHARING },
 });
 
 interface Props {
@@ -127,6 +135,8 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
     (deployments: DeploymentsDraft) => onChangeDraft({ deployments }),
     [onChangeDraft],
   );
+
+  const onChangeSharing = useCallback((sharing: SharingDraft) => onChangeDraft({ sharing }), [onChangeDraft]);
 
   const onSubmit = useCallback(async () => {
     if (!isPropertiesValid || !isDeploymentsComplete || isCreatingRef.current) return;
@@ -230,6 +240,14 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
               isLoadingPackages={isLoadingPackages}
               onChange={onChangeDeployments}
             />
+            <div className="flex flex-col gap-y-2">
+              <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
+              <Sharing
+                sharing={draft.sharing}
+                isAllModels={draft.deployments.mode === DeploymentsMode.All}
+                onChange={onChangeSharing}
+              />
+            </div>
           </div>
         )}
       </div>

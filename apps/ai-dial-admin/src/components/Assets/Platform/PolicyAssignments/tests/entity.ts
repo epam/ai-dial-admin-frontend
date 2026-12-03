@@ -14,4 +14,5 @@ export const ENTITY: PolicyAssignmentEntity = {
   limits: [{ window: LimitWindow.Month, amount: 100 }],
   subject: { kind: SubjectKind.Everyone, tags: [] },
   deployments: { mode: DeploymentsMode.All, names: [] },
+  sharing: { isPerSubject: true, isPerObject: false },
 };

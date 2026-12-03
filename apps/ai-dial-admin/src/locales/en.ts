@@ -1029,7 +1029,7 @@ export default {
     DeploymentsRequired: 'Select at least one model',
     CostObjectPlaceholder: 'Enter cost object',
     PolicyShared:
-      'The budget is stored in a policy this assignment does not own, so its limit and deployments are read-only here.',
+      'The budget is stored in a policy this assignment does not own, so its limit, deployments and sharing are read-only here.',
     AddModelsTitle: 'Add models',
     DeploymentsPackage: 'Inference package',
     ChangePackage: 'Change package',
@@ -1038,6 +1038,19 @@ export default {
     PackageMissing: 'This package no longer exists. The policy keeps naming it until you change it.',
     DeploymentsUnsupported:
       'This policy names deployments in a way that cannot be edited here: it keeps the stored value when you save other changes.',
+    Sharing: 'Sharing',
+    SharingPerSubject: 'Separate limit for each person',
+    SharingPerObject: 'Separate limit for each deployment',
+    SharingSummarySubject: 'Each assigned person has their own limit.',
+    SharingSummaryPool: 'One limit is shared by everyone assigned.',
+    SharingSummaryObject: 'Each deployment has one limit, shared by everyone assigned.',
+    SharingSummarySubjectObject: 'Each assigned person has their own limit for each deployment.',
+    SharingSummaryModel: 'Each model has one limit, shared by everyone assigned.',
+    SharingSummarySubjectModel: 'Each assigned person has their own limit for each model.',
+    SharingUnsupported:
+      'This policy shares its limit in a way that cannot be edited here: it keeps the stored value when you save other changes.',
+    SharingRestart:
+      'Changing sharing starts a new count: spend already counted under the previous sharing is not carried over.',
   },
   InferencePackages: {
     StepProperties: 'Properties',

@@ -181,9 +181,74 @@ describe('CreatePolicyAssignmentModal', () => {
       limits: [{ window: LimitWindow.Month, amount: 100 }],
       subject: { kind: SubjectKind.Everyone, tags: [] },
       deployments: { mode: DeploymentsMode.All, names: [] },
+      sharing: { isPerSubject: true, isPerObject: false },
     });
     expect(notificationMock.showNotification).toHaveBeenCalledOnce();
     expect(navigationMock.router.push).toHaveBeenCalledOnce();
+  });
+
+  test('offers sharing on the deployments step only, per person by default', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    expect(screen.queryByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject })).toBeNull();
+
+    await user.click(nextButton());
+
+    expect(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerObject })).not.toBeChecked();
+    expect(screen.getByText(PolicyAssignmentsI18nKey.SharingSummarySubject)).toBeTruthy();
+  });
+
+  test('keeps the sharing choice when switching the deployments option', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    await user.click(nextButton());
+
+    await user.click(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerObject }));
+    await user.click(screen.getByRole('radio', { name: PolicyAssignmentsI18nKey.DeploymentsSpecific }));
+
+    expect(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerObject })).toBeChecked();
+  });
+
+  test('words the summary per model while all models is chosen', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    await user.click(nextButton());
+
+    await user.click(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject }));
+    await user.click(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerObject }));
+
+    expect(screen.getByText(PolicyAssignmentsI18nKey.SharingSummaryModel)).toBeTruthy();
+  });
+
+  test('creates a pool when both checkboxes are unchecked, and stays creatable', async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderModal();
+    fillProperties();
+    await user.click(nextButton());
+
+    await user.click(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject }));
+    expect(createButton()).toBeEnabled();
+    await user.click(createButton());
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(createPolicyAssignment).toHaveBeenCalledWith(
+      expect.objectContaining({ sharing: { isPerSubject: false, isPerObject: false } }),
+    );
+  });
+
+  test('does not show the restart notice while creating', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    await user.click(nextButton());
+
+    await user.click(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject }));
+
+    expect(screen.queryByText(PolicyAssignmentsI18nKey.SharingRestart)).toBeNull();
   });
 
   test('shows one error notification and stays open when creation fails', async () => {
