@@ -40,7 +40,7 @@ const PublicationPermissions = <T extends Publication>({
         message={
           <div className="flex flex-row gap-3">
             <h3>{t(PublicationsI18nKey.PermissionsWarningTitle)}</h3>
-            <span className="text-sm">{t(PublicationsI18nKey.PermissionsWarningDescription)}</span>
+            <span className="dial-small-text">{t(PublicationsI18nKey.PermissionsWarningDescription)}</span>
           </div>
         }
       />

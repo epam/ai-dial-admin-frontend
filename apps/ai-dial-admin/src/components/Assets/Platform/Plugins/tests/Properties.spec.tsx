@@ -24,7 +24,7 @@ describe('PluginAssetProperties', () => {
   test('shows available provider metadata but omits an unavailable schema', () => {
     render(<PluginAssetProperties asset={asset} providerState={providerState} onChange={vi.fn()} />);
     expect(screen.getByText('alpha')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: PluginI18nKey.Description })).toHaveValue('Alpha provider');
+    expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.description })).toHaveValue('Alpha provider');
     expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue('model');
     expect(screen.queryByRole('region', { name: TabsI18nKey.Schema })).toBeNull();
     expect(screen.queryByText(EntityFieldsI18nKey.displayName)).toBeNull();
@@ -43,7 +43,7 @@ describe('PluginAssetProperties', () => {
       />,
     );
     expect(screen.getByRole('region', { name: TabsI18nKey.Schema })).toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: PluginI18nKey.Description })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
     expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue(PluginI18nKey.NoMetadata);
   });
 
@@ -84,14 +84,14 @@ describe('PluginAssetProperties', () => {
     };
     render(<ControlledProperties />);
     const schema = screen.getByRole('region', { name: TabsI18nKey.Schema });
-    const description = screen.getByRole('textbox', { name: PluginI18nKey.Description });
+    const description = screen.getByRole('textbox', { name: EntityFieldsI18nKey.description });
     expect(description.compareDocumentPosition(schema) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await within(schema).findByText('alphaField')).toBeInTheDocument();
     expect(within(schema).queryByRole('button', { name: BasicI18nKey.AddField })).toBeNull();
     expect(within(schema).queryByRole('textbox')).toBeNull();
     await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ }));
     await user.click(within(screen.getByRole('listbox')).getByText('beta'));
-    expect(screen.getByRole('textbox', { name: PluginI18nKey.Description })).toHaveValue('Beta provider');
+    expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.description })).toHaveValue('Beta provider');
     expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue('router');
     expect(await within(schema).findByText('betaField')).toBeInTheDocument();
     expect(within(schema).queryByText('alphaField')).toBeNull();
@@ -99,7 +99,7 @@ describe('PluginAssetProperties', () => {
     await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, beta/ }));
     await user.click(within(screen.getByRole('listbox')).getByText('gamma'));
     expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue('application');
-    expect(screen.queryByRole('textbox', { name: PluginI18nKey.Description })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
     expect(screen.queryByRole('region', { name: TabsI18nKey.Schema })).toBeNull();
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ pluginId: 'gamma', settings: asset.settings }));
   });

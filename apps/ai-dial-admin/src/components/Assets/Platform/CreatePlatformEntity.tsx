@@ -10,7 +10,7 @@ import { CreateAssetRoute } from '@/src/components/Assets/BaseAssetList/types';
 import CreateAliasModal from '@/src/components/Assets/Entities/Aliases/CreateAliasModal';
 import CreateKeyModal from '@/src/components/Assets/Platform/Keys/CreateKeyModal';
 import CreatePluginModal from '@/src/components/Assets/Platform/Plugins/CreatePluginModal';
-import CreatePolicyModal from '@/src/components/Assets/Platform/PolicySubjects/CreatePolicyModal';
+import CreatePolicyAssignmentModal from '@/src/components/Assets/Platform/PolicyAssignments/CreatePolicyAssignmentModal';
 import { DialApplicationScheme } from '@/src/models/dial/application';
 import { AssetSource } from '@/src/models/dial/asset-source';
 import { AssetWithVersion } from '@/src/models/dial/deployment-asset';
@@ -69,9 +69,8 @@ const CreatePlatformEntity: FC<Props> = ({
       return <CreateKeyModal isOpen={isOpen} names={names} onClose={onClose} />;
     case ApplicationRoute.PlatformPlugins:
       return <CreatePluginModal isOpen={isOpen} names={names} onClose={onClose} onCreate={createEntity} />;
-    case ApplicationRoute.PlatformPolicies:
     case ApplicationRoute.PlatformPolicyAssignments:
-      return <CreatePolicyModal route={view} isOpen={isOpen} names={names} onClose={onClose} onCreate={createEntity} />;
+      return <CreatePolicyAssignmentModal isOpen={isOpen} names={names} onClose={onClose} />;
     case ApplicationRoute.AssetsAliases:
       return (
         <CreateAliasModal

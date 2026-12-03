@@ -95,7 +95,7 @@ const ModelResultPanel: FC<Props> = ({ pipeline, evaluation, subject, generation
         {facts.map(({ label, value }) => (
           <div key={label} className="flex min-w-0 flex-col gap-0.5">
             <dt className="text-secondary dial-tiny-text">{label}</dt>
-            <dd className="break-words dial-small-semi text-primary">{value}</dd>
+            <dd className="break-words dial-small-semi-text text-primary">{value}</dd>
           </div>
         ))}
       </dl>
@@ -111,7 +111,7 @@ const ModelResultPanel: FC<Props> = ({ pipeline, evaluation, subject, generation
 
       {values.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h4 className="dial-small-semi text-primary">{t(PipelinePreviewI18nKey.ValuesTitle)}</h4>
+          <h4 className="dial-small-semi-text text-primary">{t(PipelinePreviewI18nKey.ValuesTitle)}</h4>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1.5 dial-small-text">
             <dt className="text-secondary dial-tiny-text">{t(PipelinePreviewI18nKey.ValuesColumn)}</dt>
             <dd className="text-secondary dial-tiny-text">{t(PipelinePreviewI18nKey.ValuesValue)}</dd>
@@ -129,7 +129,7 @@ const ModelResultPanel: FC<Props> = ({ pipeline, evaluation, subject, generation
 
       {errors && errors.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h4 className="dial-small-semi text-primary">{t(PipelinePreviewI18nKey.ViolationsTitle)}</h4>
+          <h4 className="dial-small-semi-text text-primary">{t(PipelinePreviewI18nKey.ViolationsTitle)}</h4>
           <ul className="flex flex-col gap-1">
             {errors.map((error) => (
               <li key={error} className="break-words font-mono dial-tiny-text text-error">

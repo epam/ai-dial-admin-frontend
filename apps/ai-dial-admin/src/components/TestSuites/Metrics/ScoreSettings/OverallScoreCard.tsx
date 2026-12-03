@@ -1,6 +1,6 @@
 'use client';
 
-import { GhostButton } from '@epam/ai-dial-ui-kit';
+import { Badge, BadgeColor, BadgeVariant, ErrorText, GhostButton } from '@epam/ai-dial-ui-kit';
 import { IconEdit } from '@tabler/icons-react';
 import { FC, useState } from 'react';
 
@@ -62,7 +62,7 @@ const OverallScoreCard: FC<Props> = ({ selectedTestSuite, metrics, testCaseSchem
               {isSpecificFunction ? (
                 <span className="dial-small-text text-primary truncate">
                   <span>{methodLabel}</span>
-                  {formulaLabel && <span className="dial-small-semi">{` · ${formulaLabel}`}</span>}
+                  {formulaLabel && <span className="dial-small-semi-text">{` · ${formulaLabel}`}</span>}
                 </span>
               ) : (
                 <span className="dial-small-text text-primary truncate">{methodLabel}</span>
@@ -109,22 +109,20 @@ const OverallScoreCard: FC<Props> = ({ selectedTestSuite, metrics, testCaseSchem
                     {` ${t(TestSuitesI18nKey.ScoreThresholdConditionGe)}`}
                   </span>
                   {hasNumericThreshold ? (
-                    <span className="rounded-xs border border-accent bg-control-accent-alpha px-1.5 py-1 dial-tiny-text text-primary">
-                      {threshold}
-                    </span>
+                    <Badge label={String(threshold)} />
                   ) : (
-                    <span className="rounded-xs bg-error p-1 dial-tiny-text text-primary">
-                      {t(TestSuitesI18nKey.ScoreThresholdEmpty)}
-                    </span>
+                    <Badge
+                      label={t(TestSuitesI18nKey.ScoreThresholdEmpty)}
+                      variant={BadgeVariant.Filled}
+                      color={BadgeColor.Red}
+                    />
                   )}
                   <span>
                     {`${t(TestSuitesI18nKey.ScoreThresholdOtherwise)} `}
                     <span className="text-error">{t(TestSuitesI18nKey.ScoreThresholdFail)}</span>
                   </span>
                 </div>
-                {threshold === null && (
-                  <p className="dial-tiny-text text-error">{t(TestSuitesI18nKey.ScoreThresholdEmptyHint)}</p>
-                )}
+                {threshold === null && <ErrorText text={t(TestSuitesI18nKey.ScoreThresholdEmptyHint)} />}
               </>
             )}
           </div>

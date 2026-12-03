@@ -1,4 +1,4 @@
-import { FC, useCallback, useState } from 'react';
+import { FC, useCallback, useId, useState } from 'react';
 import { ColDef } from 'ag-grid-community';
 import { useI18n } from '@/src/locales/client';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
@@ -22,6 +22,7 @@ const Prompt: FC<Props> = ({ prompt }) => {
   const t = useI18n();
 
   const [isCollapsed, setIsCollapsed] = useState(true);
+  const contentId = useId();
 
   const toggleCollapse = useCallback(() => {
     setIsCollapsed((prev) => !prev);
@@ -29,17 +30,26 @@ const Prompt: FC<Props> = ({ prompt }) => {
 
   return (
     <div className="flex flex-col border-primary border p-4">
-      <button className="flex items-center" onClick={toggleCollapse}>
-        <i className="text-icon-secondary">
-          {isCollapsed ? (
-            <IconChevronRight {...BASE_BUTTON_ICON_PROPS} />
-          ) : (
-            <IconChevronDown {...BASE_BUTTON_ICON_PROPS} />
-          )}
-        </i>
-        <h3 className="mx-2">{prompt.name}</h3>
-      </button>
-      <div className={classNames('flex flex-col mt-4 gap-4', isCollapsed && 'hidden')}>
+      {/* The heading holds the toggle rather than sitting inside it: a button may not contain a heading. */}
+      <h3>
+        <button
+          type="button"
+          className="flex items-center text-left"
+          aria-expanded={!isCollapsed}
+          aria-controls={contentId}
+          onClick={toggleCollapse}
+        >
+          <i className="text-icon-secondary" aria-hidden>
+            {isCollapsed ? (
+              <IconChevronRight {...BASE_BUTTON_ICON_PROPS} />
+            ) : (
+              <IconChevronDown {...BASE_BUTTON_ICON_PROPS} />
+            )}
+          </i>
+          <span className="mx-2">{prompt.name}</span>
+        </button>
+      </h3>
+      <div id={contentId} className={classNames('flex flex-col mt-4 gap-4', isCollapsed && 'hidden')}>
         {prompt.description && (
           <div>
             <p className="dial-small-text text-secondary">{t(EntityFieldsI18nKey.description)}</p>

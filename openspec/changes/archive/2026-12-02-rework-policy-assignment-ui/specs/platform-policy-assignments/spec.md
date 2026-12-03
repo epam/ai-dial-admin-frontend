@@ -1,0 +1,246 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: An assignment is stored as a policy and an assignment sharing one name
+The system SHALL present a Policy Assignment as one entity and store it as two Core records with the same name in the same cost-object folder: a budget policy at `policies/platform/<costObject>/<name>` and an assignment at `policy_assignments/platform/<costObject>/<name>` that references it. The system SHALL NOT show the policy path.
+
+#### Scenario: Create writes both records
+- **WHEN** a user creates `grant-1` in cost object `team-a`
+- **THEN** a policy is written to `policies/platform/team-a/grant-1` and an assignment to `policy_assignments/platform/team-a/grant-1` whose `policy` is `team-a/grant-1`
+
+#### Scenario: The policy pins neither subject nor cost object
+- **WHEN** the policy body is built
+- **THEN** it has no `subject` and no `costObject`, so that Core does not treat it as self-applying
+
+#### Scenario: Fields are split between the records
+- **WHEN** an assignment is saved
+- **THEN** the policy carries `kind`, `quantity`, `cost`, `object`, `per` and `priority`, and the assignment carries `policy`, `subject`, `costObject` and the free-text fields
+
+### Requirement: Priority is assigned automatically and never shown
+The system SHALL give a new policy a `priority` greater than the highest priority of the budget policies already in the cost object, SHALL keep a policy's priority unchanged on update, and SHALL NOT show or accept a priority from the user. When Core answers 409 for a priority tie on create, the system SHALL retry once with a higher value before reporting an error.
+
+#### Scenario: First budget in a cost object
+- **WHEN** a user creates the first assignment of a cost object
+- **THEN** the policy is written with a defined default priority
+
+#### Scenario: Later budget ranks after existing ones
+- **WHEN** the cost object already holds budgets with priorities up to `N`
+- **THEN** the new policy's priority is greater than `N`
+
+#### Scenario: Priority tie is retried once
+- **WHEN** Core answers 409 for a priority tie on the first policy write
+- **THEN** the write is repeated once with a higher priority and, if it fails again, one error notification shows Core's message
+
+### Requirement: Writes to the pair are ordered and compensated
+The system SHALL create the policy before its assignment and, if the assignment write fails, delete the policy just created and report the assignment's error. The system SHALL delete the assignment before its policy. An update SHALL write only the record whose fields changed, each with the ETag it was loaded with.
+
+#### Scenario: Failed assignment write removes the policy
+- **WHEN** the policy write succeeds and the assignment write fails
+- **THEN** the policy is deleted and one error notification shows Core's message
+
+#### Scenario: Delete order
+- **WHEN** a user deletes an assignment
+- **THEN** the assignment is deleted first and the policy second
+
+#### Scenario: Subject edit leaves the policy untouched
+- **WHEN** a user changes only the subject and saves
+- **THEN** only the assignment is written
+
+### Requirement: Create modal collects budget and subject on a Properties step
+The system SHALL open a create modal with two steps shown through `Steps`: **Properties** and **Deployments**. The Properties step SHALL show **Name**, **Cost object**, **Quantity**, **Limit**, **Kind** and **Subject**. Name and Cost object SHALL follow Core's name rules and be required. Quantity and Kind SHALL offer the values Core accepts, labelled with a capitalised first letter ("Cost", "Budget"). Next SHALL be available only when the step is valid.
+
+#### Scenario: Name is required and valid
+- **WHEN** the Name or Cost object is empty or invalid
+- **THEN** an inline error is shown and Next is unavailable
+
+#### Scenario: Option labels are capitalised
+- **WHEN** the Quantity and Kind selects render
+- **THEN** they show "Cost" and "Budget" while the stored values stay `cost` and `budget`
+
+#### Scenario: Navigate between steps without losing edits
+- **WHEN** a user fills the Properties step, selects Next, then Back
+- **THEN** every entered value is retained
+
+### Requirement: Limit control edits one amount per window
+The Limit control SHALL be a list of rows, each a window select (**Per month**, **Per day**), an amount input with the placeholder "Enter {monthly|daily} limit" and a read-only suffix `$/{month|day}`. One row SHALL be present from the start, preselected to month; every later row SHALL have a remove action; each window SHALL be selectable in only one row; "+ Add limit" SHALL show only while a window is unused.
+
+#### Scenario: Default row
+- **WHEN** the modal opens
+- **THEN** one row is shown with window month and no remove action
+
+#### Scenario: Windows are not repeated
+- **WHEN** the month window is used by one row
+- **THEN** the select of another row does not offer month
+
+#### Scenario: Add disappears when windows run out
+- **WHEN** both windows are in use
+- **THEN** "+ Add limit" is not shown
+
+#### Scenario: Amount must be positive
+- **WHEN** a row's amount is empty or not greater than 0
+- **THEN** an inline error is shown and Next is unavailable
+
+#### Scenario: Limits map to the cost object
+- **WHEN** a user saves a month row of `200` and a day row of `10`
+- **THEN** the policy `cost` is `{ month: 200, day: 10 }`
+
+### Requirement: Subject component chooses everyone or specified users
+The Subject component SHALL show two radio buttons in a column: **Everyone signed in** (default) and **Specified users**. Everyone SHALL be stored as the rule `{source: sub, function: TRUE}`. Specified users SHALL show a claim select (**Email**, **Role**, **Custom claim**), an input with the placeholder "Enter {emails|roles} comma separated" and an **Add** button; Add SHALL split on commas, trim, drop empty parts and duplicates, and list the values under "Added:" as removable tags.
+
+#### Scenario: Default subject
+- **WHEN** the modal opens
+- **THEN** Everyone signed in is selected and no claim controls are shown
+
+#### Scenario: Emails are parsed
+- **WHEN** a user selects Email, enters `a@x.com, b@x.com` and selects Add
+- **THEN** two tags are listed under "Added:" and the input is cleared
+
+#### Scenario: Custom claim shows name and value
+- **WHEN** a user adds name `dept` and value `eng`
+- **THEN** a tag `dept = eng` is listed
+
+#### Scenario: Subject rules sent to Core
+- **WHEN** emails `a@x.com` and role `admin` are added
+- **THEN** the assignment `subject` holds a rule on source `email` and a rule on source `roles`, each with function `EQUAL` and its targets
+
+#### Scenario: Custom claim takes a name and a value
+- **WHEN** Custom claim is selected
+- **THEN** two inputs, Enter name and Enter value, replace the single input
+
+#### Scenario: Empty specified users is invalid
+- **WHEN** Specified users is selected and nothing is added
+- **THEN** Next is unavailable
+
+### Requirement: Deployments step chooses all models or a selection
+The Deployments step SHALL show two radio buttons, **All models** (default) and **Specific models**. All models SHALL show an info banner "All {N} models are permitted for use." and store `object` as `"*"`. Specific models SHALL show a 475px-high grid with one Name column, each row an avatar and a checkbox, and store `object` as the checked names.
+
+#### Scenario: All models banner
+- **WHEN** the step opens with 506 models available
+- **THEN** the banner reads "All 506 models are permitted for use." and the stored object is `"*"`
+
+#### Scenario: Multi-select
+- **WHEN** a user checks two rows
+- **THEN** both stay checked, and the policy `object` lists exactly those two names
+
+#### Scenario: Selection required
+- **WHEN** Specific models is selected and no row is checked
+- **THEN** Create is unavailable
+
+### Requirement: Detail view shows the assignment as sections
+The detail view SHALL show, in order: **Cost object** (editable), **Quantity** and **Kind** (read-only), **Limit** and **Subject** (the create-modal controls), **Deployments** and **Properties** (**Source**, **Ticket**, **Description**, **Expires at**), with the shared header's save, discard and delete, and without tabs or a JSON editor toggle.
+
+#### Scenario: Section order
+- **WHEN** a user opens an assignment
+- **THEN** the sections appear in the order above
+
+#### Scenario: Changing the cost object moves the pair
+- **WHEN** a user changes the cost object from `team-a` to `team-b` and saves
+- **THEN** the pair is created under `team-b` and the old pair is deleted, and the page opens the new address
+
+#### Scenario: Failed move keeps the old pair
+- **WHEN** creating the pair under the new cost object fails
+- **THEN** the old pair is left unchanged and one error notification shows Core's message
+
+#### Scenario: expiresAt without an offset is rejected
+- **WHEN** a user enters `2027-01-01T00:00:00`
+- **THEN** an inline error is shown and Save is unavailable
+
+#### Scenario: Empty optional fields are omitted
+- **WHEN** a user saves with Ticket and Expires at empty
+- **THEN** the assignment payload contains neither field
+
+### Requirement: Detail view lists deployments and edits them in a popup
+For All models the Deployments section SHALL show the all-models banner. For Specific models it SHALL show a list of the selected models with avatars (not a grid) and a **+ Add models** button that opens a popup with the create-step multi-select grid, pre-checked with the current selection, and **Cancel** and **Save**. Save SHALL replace the selection and raise the pending-changes state; Cancel SHALL leave it unchanged.
+
+#### Scenario: Selected models are listed
+- **WHEN** the assignment covers models `m1` and `m2`
+- **THEN** both are listed with avatars
+
+#### Scenario: Popup is pre-checked
+- **WHEN** a user selects + Add models
+- **THEN** `m1` and `m2` are checked in the grid
+
+#### Scenario: Cancel discards popup changes
+- **WHEN** a user changes the checks and selects Cancel
+- **THEN** the list is unchanged
+
+## MODIFIED Requirements
+
+### Requirement: Governance > Policy Assignments menu entry
+The system SHALL add a `Policy Assignments` item to the Governance group, after `Interceptors` and before `Approvals`, linking to `/platform-policy-assignments`. The item SHALL always be present in the configuration and SHALL be hidden through `DISABLE_MENU_ITEMS` like any other menu item; no dedicated feature flag exists.
+
+#### Scenario: Assignments follows Policies
+- **WHEN** the Governance group of the menu renders
+- **THEN** `Policy Assignments` appears after `Interceptors` and before `Approvals`, and no `Policies` item exists
+
+#### Scenario: Entry carries the Preview badge
+- **WHEN** the `Policy Assignments` item renders
+- **THEN** it shows the Preview badge
+
+#### Scenario: Flag off hides the entry
+- **WHEN** `DISABLE_MENU_ITEMS` lists the item
+- **THEN** `Policy Assignments` is absent from the Governance group
+
+### Requirement: Assignment update, discard, delete, duplicate, and bulk delete
+The system SHALL save an assignment with the ETags of the records it was loaded with and show the standard success notification, SHALL support discard and delete from the detail header, SHALL offer duplicate into the same cost-object folder under a new name by creating a new pair, and SHALL offer bulk delete that deletes each selected pair.
+
+#### Scenario: Save sends the loaded ETag
+- **WHEN** a user changes a limit and a subject and saves
+- **THEN** each write carries the ETag read with its record and the success notification is shown
+
+#### Scenario: Duplicate stays in the cost-object folder
+- **WHEN** a user duplicates `team-a/grant-1` as `grant-2`
+- **THEN** `team-a/grant-2` exists as a policy and an assignment with the same fields
+
+#### Scenario: Bulk delete removes the selected assignments
+- **WHEN** a user selects several assignments and confirms bulk delete
+- **THEN** each pair is deleted and the list refreshes without them
+
+### Requirement: Core validates a write; the client adds only shape checks
+The system SHALL send writes to Core and SHALL NOT re-implement Core's semantic rules (cost-object ownership, priority ties, instance-id collisions, `expiresAt` in the future). The system SHALL render Core's 400, 409 and 422 messages unchanged in one error notification, SHALL omit `id` from payloads, and SHALL keep the create form open with the user's edits after a failed create.
+
+#### Scenario: A 422 is shown as returned
+- **WHEN** Core answers 422 for either record
+- **THEN** that message is shown in the error notification and the form keeps the user's edits
+
+#### Scenario: Failed create shows one error
+- **WHEN** a valid form is submitted and Core rejects either write
+- **THEN** exactly one notification shows Core's unchanged error details and the create form remains open with the entered values
+
+### Requirement: Assignment create modal presents Details and Subjects as steps
+The policy assignment create modal SHALL present two steps through `Steps`: **Properties** and **Deployments**. The Properties step footer SHALL offer Cancel and Next, with Next unavailable while the step is invalid. The Deployments step footer SHALL offer Back, Cancel and Finish labelled **Create**. Success notification and navigation to the created assignment SHALL be unchanged.
+
+#### Scenario: Both steps are visible
+- **WHEN** a user opens the create modal
+- **THEN** the Properties and Deployments steps are shown with Properties current
+
+#### Scenario: Next waits for valid details
+- **WHEN** the Properties step is invalid
+- **THEN** Next is unavailable and the Deployments step cannot be selected in the indicator
+
+#### Scenario: Locked cost object survives the step change
+- **WHEN** the modal was opened inside the `team-a` folder and the user moves to Deployments and back
+- **THEN** Cost object still shows `team-a` and cannot be changed
+
+## REMOVED Requirements
+
+### Requirement: Assignment create modal derives the cost object from the folder
+**Reason**: The create modal now collects the budget fields and the subject as well; its behavior is replaced by "Create modal collects budget and subject on a Properties step" and the pair-storage requirements.
+**Migration**: Cost object still names the folder of both records; see "An assignment is stored as a policy and an assignment sharing one name".
+
+### Requirement: Policy selector offers global policies and the cost object's own
+**Reason**: The policy is created with the assignment and never chosen.
+**Migration**: None; the policy path is not shown.
+
+### Requirement: Assignment detail view tab set
+**Reason**: The detail view is now one page of sections.
+**Migration**: See "Detail view shows the assignment as sections".
+
+### Requirement: Assignment Properties tab content
+**Reason**: Replaced by the Properties section of the detail view, which no longer shows a policy selector or a read-only cost object.
+**Migration**: See "Detail view shows the assignment as sections".
+
+### Requirement: Assignment Subjects tab edits the subject rule list
+**Reason**: The free rule editor (function and source per rule) is replaced by the Subject component.
+**Migration**: Rules written by other tools that the component cannot express are not editable in the UI.

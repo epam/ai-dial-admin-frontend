@@ -7,7 +7,6 @@ import { isEqual } from 'lodash';
 import SchemaUiRenderer from '@/src/components/Common/SchemaUIRenderer/SchemaUIRenderer';
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { canRenderSettingsForm } from '@/src/components/Assets/Platform/Plugins/settings-utils';
 import { ButtonsI18nKey, CompareI18nKey, EntitiesI18nKey, PluginI18nKey } from '@/src/constants/i18n';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
@@ -35,8 +34,7 @@ const Settings: FC<Props> = ({ value, schema, jsonText, isJsonValid, onChangeTex
   const [view, setView] = useState(SettingsView.Json);
   const [formKey, setFormKey] = useState(0);
   const lastValue = useRef(value);
-  const isSupported = schema != null && canRenderSettingsForm(schema, value);
-  const canUseForm = isSupported && isJsonValid;
+  const canUseForm = schema != null && isJsonValid;
   const activeView = view === SettingsView.Form && canUseForm ? SettingsView.Form : SettingsView.Json;
   const formSchema = useMemo(() => (schema ? ({ ...schema, isRoot: true } as JsonSchema) : undefined), [schema]);
   const properties = schema?.properties as Record<string, unknown> | undefined;
@@ -89,7 +87,6 @@ const Settings: FC<Props> = ({ value, schema, jsonText, isJsonValid, onChangeTex
 
   let caption: string | undefined;
   if (!schema) caption = t(PluginI18nKey.NoSchema);
-  else if (!isSupported) caption = t(PluginI18nKey.UnsupportedSchema);
   else if (!isJsonValid) caption = t(PluginI18nKey.InvalidSettings);
 
   return (

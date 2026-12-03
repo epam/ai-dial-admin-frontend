@@ -1,6 +1,6 @@
 import { FC, useCallback, useMemo, useState } from 'react';
 
-import { Label, Popup, PopupSize } from '@epam/ai-dial-ui-kit';
+import { ErrorText, Label, LiveRegionPoliteness, Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 
 import { JSONSchema7 } from 'json-schema';
 
@@ -125,11 +125,14 @@ const JsonAtaInput: FC<Props> = ({
                   variables={variables}
                 />
               </div>
-              {isTooLong && (
-                <span role="alert" className="text-error dial-tiny-text">
-                  {t(BasicI18nKey.FieldValueTooLong, { field: header, limit: MAX_JSONATA_EXPRESSION_SYMBOLS })}
-                </span>
-              )}
+              <ErrorText
+                text={
+                  isTooLong
+                    ? t(BasicI18nKey.FieldValueTooLong, { field: header, limit: MAX_JSONATA_EXPRESSION_SYMBOLS })
+                    : undefined
+                }
+                announce={LiveRegionPoliteness.Assertive}
+              />
             </div>
           </div>
         </Popup>

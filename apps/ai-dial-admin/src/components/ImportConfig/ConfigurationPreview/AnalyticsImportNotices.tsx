@@ -1,18 +1,30 @@
 'use client';
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- a long list scrolls inside its notice and must be keyboard accessible. */
 import { Checkbox, Notification, NotificationType, NotificationVariant } from '@epam/ai-dial-ui-kit';
 import { FC } from 'react';
 
 import {
+  getAnalyticsImportEffects,
   getReusedNames,
   hasFailRow,
   hasNoTablesOrPipelines,
+  hasPlannedChanges,
 } from '@/src/components/ImportConfig/ConfigurationPreview/analytics-import.utils';
+import {
+  AnalyticsImportEffectsNoticeProps,
+  AnalyticsImportScrollableListProps,
+} from '@/src/components/ImportConfig/ConfigurationPreview/models';
 import { ImportI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
-import { CatalogImportPreview, CatalogImportResult } from '@/src/models/analytics/catalog-import';
-import { CatalogImportOutcome } from '@/src/types/analytics/import';
+import {
+  CatalogEnvSpecificValue,
+  CatalogImportPreview,
+  CatalogImportResult,
+} from '@/src/models/analytics/catalog-import';
+import { CatalogImportOutcome, CatalogResolutionPolicy } from '@/src/types/analytics/import';
 
 interface Props {
+  policy: CatalogResolutionPolicy;
   preview?: CatalogImportPreview;
   result?: CatalogImportResult;
   isAccessIncluded: boolean;
@@ -20,7 +32,49 @@ interface Props {
   onChangeReusedNamesAcknowledged: (isAcknowledged: boolean) => void;
 }
 
+const getEnvSpecificLabel = (
+  { type, name, field, value, target_value, kept }: CatalogEnvSpecificValue,
+  t: (key: string, params?: Record<string, string>) => string,
+): string => {
+  const label = `${type} ${name} · ${field}: ${value ?? t(ImportI18nKey.AnalyticsEnvNotSet)}`;
+  if (target_value == null) return label;
+  const targetKey = kept ? ImportI18nKey.AnalyticsEnvTargetKept : ImportI18nKey.AnalyticsEnvTargetReplaced;
+  return `${label} (${t(targetKey, { value: target_value })})`;
+};
+
+const ScrollableList: FC<AnalyticsImportScrollableListProps> = ({ label, children }) => (
+  <div role="region" aria-label={label} tabIndex={0} className="max-h-40 overflow-y-auto">
+    <ul className="list-disc pl-4">{children}</ul>
+  </div>
+);
+
+const PREVIEW_EFFECTS_TITLE_KEYS: Partial<Record<CatalogResolutionPolicy, string>> = {
+  [CatalogResolutionPolicy.OVERWRITE]: ImportI18nKey.AnalyticsEffectsAfterImport,
+  [CatalogResolutionPolicy.SKIP_IF_EXISTS]: ImportI18nKey.AnalyticsEffectsIfOverride,
+};
+
+const EffectsNotice: FC<AnalyticsImportEffectsNoticeProps> = ({ source, title }) => {
+  const t = useI18n();
+  const effects = getAnalyticsImportEffects(source, t);
+  if (!effects.length) return null;
+  return (
+    <Notification
+      type={NotificationType.SectionMessage}
+      variant={NotificationVariant.Warning}
+      title={title}
+      message={
+        <ScrollableList label={title}>
+          {effects.map(({ pipeline, label }) => (
+            <li key={`${pipeline}:${label}`}>{`${pipeline}: ${label}`}</li>
+          ))}
+        </ScrollableList>
+      }
+    />
+  );
+};
+
 const AnalyticsImportNotices: FC<Props> = ({
+  policy,
   preview,
   result,
   isAccessIncluded,
@@ -33,16 +87,19 @@ const AnalyticsImportNotices: FC<Props> = ({
     switch (result.outcome) {
       case CatalogImportOutcome.COMPLETED:
         return (
-          <Notification
-            type={NotificationType.SectionMessage}
-            variant={NotificationVariant.Success}
-            title={t(ImportI18nKey.AnalyticsResultCompleted)}
-            message={t(
-              isAccessIncluded
-                ? ImportI18nKey.AnalyticsResultPipelinesReminder
-                : ImportI18nKey.AnalyticsResultCompletedReminder,
-            )}
-          />
+          <>
+            <Notification
+              type={NotificationType.SectionMessage}
+              variant={NotificationVariant.Success}
+              title={t(ImportI18nKey.AnalyticsResultCompleted)}
+              message={t(
+                isAccessIncluded
+                  ? ImportI18nKey.AnalyticsResultPipelinesReminder
+                  : ImportI18nKey.AnalyticsResultCompletedReminder,
+              )}
+            />
+            <EffectsNotice source={result} title={t(ImportI18nKey.AnalyticsEffectsAfterImport)} />
+          </>
         );
       case CatalogImportOutcome.ROLLED_BACK:
         return (
@@ -68,6 +125,7 @@ const AnalyticsImportNotices: FC<Props> = ({
   }
 
   const reusedNames = getReusedNames(preview);
+  const previewEffectsTitleKey = PREVIEW_EFFECTS_TITLE_KEYS[policy];
 
   return (
     <>
@@ -93,24 +151,32 @@ const AnalyticsImportNotices: FC<Props> = ({
           message={t(ImportI18nKey.AnalyticsNoObjectsWithoutAccess)}
         />
       )}
-      {hasFailRow(preview) && (
+      {policy === CatalogResolutionPolicy.FAIL_IF_EXISTS && hasFailRow(preview) && (
         <Notification
           type={NotificationType.SectionMessage}
           variant={NotificationVariant.Warning}
           message={t(ImportI18nKey.AnalyticsSkipHint)}
         />
       )}
+      {policy === CatalogResolutionPolicy.SKIP_IF_EXISTS && hasPlannedChanges(preview) && (
+        <Notification
+          type={NotificationType.SectionMessage}
+          variant={NotificationVariant.Info}
+          message={t(ImportI18nKey.AnalyticsSkipPreviewsOverride)}
+        />
+      )}
+      {previewEffectsTitleKey && <EffectsNotice source={preview} title={t(previewEffectsTitleKey)} />}
       {!!preview.env_specific?.length && (
         <Notification
           type={NotificationType.SectionMessage}
           variant={NotificationVariant.Info}
           title={t(ImportI18nKey.AnalyticsEnvSpecificHeading)}
           message={
-            <ul className="list-disc pl-4">
-              {preview.env_specific.map(({ type, name, field, value }) => (
-                <li key={`${type}:${name}:${field}`}>{`${type} ${name} · ${field}: ${value}`}</li>
+            <ScrollableList label={t(ImportI18nKey.AnalyticsEnvSpecificHeading)}>
+              {preview.env_specific.map((item) => (
+                <li key={`${item.type}:${item.name}:${item.field}`}>{getEnvSpecificLabel(item, t)}</li>
               ))}
-            </ul>
+            </ScrollableList>
           }
         />
       )}

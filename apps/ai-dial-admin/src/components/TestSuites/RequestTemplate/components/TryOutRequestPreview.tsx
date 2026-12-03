@@ -159,7 +159,7 @@ const TryOutRequestPreview: FC<Props> = ({
 
   const renderVariables = (vars: TemplateVariable[], key: string, requestIndex: number, title?: string) => (
     <div key={key} className="flex flex-col gap-y-4 shrink-0">
-      {title ? <h2 className="dial-small-text font-semibold">{title}</h2> : null}
+      {title ? <h2 className="dial-small-semi-text">{title}</h2> : null}
       {vars.length === 0 ? (
         <p className="text-secondary dial-small-text">{t(TestSuitesI18nKey.RequestNoTemplateVariables)}</p>
       ) : (

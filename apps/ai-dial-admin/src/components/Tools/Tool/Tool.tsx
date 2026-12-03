@@ -1,5 +1,7 @@
 import { FC, useState } from 'react';
 
+import { Badge, BadgeColor, BadgeVariant } from '@epam/ai-dial-ui-kit';
+
 import Accordion from '@/src/components/Common/Accordion/Accordion';
 import ViewSelector from '@/src/components/Common/ViewSelector/ViewSelector';
 import { ToolsetI18nKey } from '@/src/constants/i18n';
@@ -39,9 +41,7 @@ const Tool: FC<Props> = ({
     return (
       <div className="flex flex-row items-center gap-4 rounded border border-secondary p-4 pl-[36px]">
         <span className="dial-body-text text-primary">{tool.name}</span>
-        <span className="dial-tiny-text h-[22px] block px-2 py-1 border border-accent bg-control-accent-alpha rounded">
-          {t(ToolsetI18nKey.AddedManually)}
-        </span>
+        <Badge label={t(ToolsetI18nKey.AddedManually)} variant={BadgeVariant.Filled} color={BadgeColor.Blue} />
       </div>
     );
   }

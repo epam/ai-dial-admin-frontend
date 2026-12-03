@@ -1,6 +1,6 @@
 'use client';
 
-import { Label, Select } from '@epam/ai-dial-ui-kit';
+import { CaptionText, Label, Select } from '@epam/ai-dial-ui-kit';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
 import InputPopup from '@/src/components/Common/InputPopup/InputPopup';
@@ -157,11 +157,7 @@ const TargetField: FC<Props> = ({ target, presentAs, isModal, isPublic, isReadOn
             onApply={onApplyTarget}
           />
         </InputPopup>
-        {hasUnparsableTarget && (
-          <p className="dial-tiny-text text-secondary">
-            {t(AliasI18nKey.UnparsableTarget, { path: target?.path ?? '' })}
-          </p>
-        )}
+        {hasUnparsableTarget && <CaptionText text={t(AliasI18nKey.UnparsableTarget, { path: target?.path ?? '' })} />}
       </div>
       <Select
         id="alias-present-as"
@@ -170,9 +166,9 @@ const TargetField: FC<Props> = ({ target, presentAs, isModal, isPublic, isReadOn
         value={presentAs ?? getAliasDefaultPresentAs(targetType)}
         className={controlClassName}
         disabled={isReadOnly}
+        caption={t(AliasI18nKey.PresentAsDescription)}
         onChange={onChangePresentAs}
       />
-      <p className="dial-tiny-text text-secondary -mt-6">{t(AliasI18nKey.PresentAsDescription)}</p>
     </div>
   );
 };

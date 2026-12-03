@@ -97,9 +97,9 @@ const ColumnResultCard: FC<{ column: EvaluatedColumn }> = ({ column }) => {
         </div>
         <Badge label={statusLabel} variant={statusStyle.badgeVariant} color={statusStyle.badgeColor} />
       </div>
-      <div className="text-secondary text-sm">{column.expression}</div>
-      {reason ? <div className="text-secondary text-sm">{reason}</div> : null}
-      {isNotExtracted ? null : <div className="text-primary text-sm overflow-auto">{column.result}</div>}
+      <div className="text-secondary dial-small-text">{column.expression}</div>
+      {reason ? <div className="text-secondary dial-small-text">{reason}</div> : null}
+      {isNotExtracted ? null : <div className="text-primary dial-small-text overflow-auto">{column.result}</div>}
     </div>
   );
 };
@@ -126,9 +126,7 @@ const TurnColumnSection: FC<{ turn: TryOutColumnTurnResult; showTurnLabel: boole
   return (
     <div className="flex flex-col gap-y-4 shrink-0">
       {showTurnLabel ? (
-        <h2 className="dial-small-text font-semibold">
-          {t(TestSuitesI18nKey.TurnLabel, { index: turn.turnIndex + 1 })}
-        </h2>
+        <h2 className="dial-small-semi-text">{t(TestSuitesI18nKey.TurnLabel, { index: turn.turnIndex + 1 })}</h2>
       ) : null}
       <ColumnResultsList columns={turn.columns} />
       <CollapsibleSection

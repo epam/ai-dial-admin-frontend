@@ -73,6 +73,7 @@ export const DEPLOYMENT_IMPORT_RESOLUTIONS = (t: TranslateFn): RadioButtonWithCo
 export const ANALYTICS_IMPORT_RESOLUTIONS = (t: TranslateFn): RadioButtonWithContent[] => [
   { id: CatalogResolutionPolicy.FAIL_IF_EXISTS, name: t(ImportI18nKey.AnalyticsFailIfExists) },
   { id: CatalogResolutionPolicy.SKIP_IF_EXISTS, name: t(ImportI18nKey.AnalyticsSkipIfExists) },
+  { id: CatalogResolutionPolicy.OVERWRITE, name: t(ImportI18nKey.Override) },
 ];
 
 export const IMPORT_FILE_TYPES = (t: TranslateFn, route?: ApplicationRoute): RadioButtonWithContent[] => {

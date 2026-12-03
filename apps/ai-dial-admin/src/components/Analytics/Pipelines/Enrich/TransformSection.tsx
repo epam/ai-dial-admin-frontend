@@ -4,7 +4,7 @@ import { FC, useMemo } from 'react';
 
 import Link from 'next/link';
 
-import { Label, Textarea, Tooltip, Select } from '@epam/ai-dial-ui-kit';
+import { CaptionText, ErrorText, Label, LiveRegionPoliteness, Textarea, Tooltip, Select } from '@epam/ai-dial-ui-kit';
 import { IconInfoCircle } from '@tabler/icons-react';
 
 import EnrichmentRouteFields from '@/src/components/Analytics/Common/EnrichmentRouteFields';
@@ -57,6 +57,8 @@ const asJsonObject = (template?: string): object | null => {
 };
 
 const LABEL_ICON_SIZE = 14;
+const TEMPLATE_JSON_FORM_CAPTION_ID = 'transform-request-template-json-form';
+const TEMPLATE_PLACEHOLDERS_CAPTION_ID = 'transform-request-template-placeholders';
 
 const PLACEHOLDER_DESCRIPTION: Record<string, AnalyticsPipelinesI18nKey> = {
   members: AnalyticsPipelinesI18nKey.PlaceholderMembers,
@@ -213,7 +215,7 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
 
           <section aria-label={t(AnalyticsPipelinesI18nKey.SectionParams)} className="flex flex-col gap-2">
             <h2 className="text-primary dial-small-text">{t(AnalyticsPipelinesI18nKey.SectionParams)}</h2>
-            <span className="text-secondary dial-tiny-text">{t(AnalyticsPipelinesI18nKey.ParamsHint)}</span>
+            <CaptionText text={t(AnalyticsPipelinesI18nKey.ParamsHint)} />
             <TransformParamsEditor
               params={transform?.params ?? {}}
               isDisabled={isDisabled}
@@ -241,7 +243,7 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
             />
 
             <PlaceholderTokens tokens={memberTokens} label={t(AnalyticsPipelinesI18nKey.TemplatePlaceholders)} />
-            <span className="text-secondary dial-tiny-text">{t(AnalyticsPipelinesI18nKey.PlaceholderJsonForm)}</span>
+            <CaptionText id={TEMPLATE_JSON_FORM_CAPTION_ID} text={t(AnalyticsPipelinesI18nKey.PlaceholderJsonForm)} />
 
             {templateObject ? (
               <JsonEditorInput
@@ -257,6 +259,9 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
                 value={transform?.request_template ?? ''}
                 disabled={isDisabled}
                 caption={t(AnalyticsPipelinesI18nKey.TemplateNotJson)}
+                aria-describedby={[TEMPLATE_JSON_FORM_CAPTION_ID, !isGroupGrain && TEMPLATE_PLACEHOLDERS_CAPTION_ID]
+                  .filter(Boolean)
+                  .join(' ')}
                 className="font-mono"
                 rows={8}
                 spellCheck={false}
@@ -265,16 +270,16 @@ const TransformSection: FC<Props> = ({ form, isDisabled }) => {
             )}
 
             {/* An error rather than a hint: the save would be refused, not merely degraded. */}
-            {isMembersMissing && (
-              <span role="alert" className="text-error dial-tiny-text">
-                {t(AnalyticsPipelinesI18nKey.MembersPlaceholderMissing)}
-              </span>
-            )}
+            <ErrorText
+              text={isMembersMissing ? t(AnalyticsPipelinesI18nKey.MembersPlaceholderMissing) : undefined}
+              announce={LiveRegionPoliteness.Assertive}
+            />
 
             {!isGroupGrain && (
-              <span className="text-secondary dial-tiny-text">
-                {t(AnalyticsPipelinesI18nKey.TemplatePlaceholdersCaption)}
-              </span>
+              <CaptionText
+                id={TEMPLATE_PLACEHOLDERS_CAPTION_ID}
+                text={t(AnalyticsPipelinesI18nKey.TemplatePlaceholdersCaption)}
+              />
             )}
           </section>
         </>

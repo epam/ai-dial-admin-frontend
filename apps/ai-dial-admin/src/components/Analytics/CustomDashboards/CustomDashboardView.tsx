@@ -42,7 +42,6 @@ import DashboardSwitcher from '@/src/components/Analytics/CustomDashboards/Switc
 import { useCustomDashboard } from '@/src/components/Analytics/CustomDashboards/use-custom-dashboard';
 import WidgetCard from '@/src/components/Analytics/CustomDashboards/Widget/WidgetCard';
 import ActionsDropdown from '@/src/components/Common/ActionsDropdown/ActionsDropdown';
-import { TimeFilterAppearance } from '@/src/components/Common/TimeFilter/models';
 import TimeFilter from '@/src/components/Common/TimeFilter/TimeFilter';
 import ChangedEntityButtons from '@/src/components/EntityHeaderControls/Buttons/ChangedEntityButtons';
 import { DEFAULT_CURRENCY, DEFAULT_WIDGET_ROWS } from '@/src/constants/analytics/dashboards';
@@ -323,7 +322,6 @@ const CustomDashboardView: FC<Props> = ({ resolved, dashboards, createPermission
           onTimePeriodChange={dashboard.onTimePeriodChange}
           timeRange={timeFilter.timeRange}
           onTimeRangeChange={dashboard.onTimeRangeChange}
-          appearance={TimeFilterAppearance.Modern}
         />
         <CompareSelect value={compare} onChange={dashboard.onCompareChange} />
         <div className="grow" />

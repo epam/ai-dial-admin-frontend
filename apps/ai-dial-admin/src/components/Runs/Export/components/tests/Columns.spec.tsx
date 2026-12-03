@@ -38,7 +38,7 @@ describe('Columns', () => {
       />,
     );
 
-    const checkbox = screen.getByLabelText('id');
+    const checkbox = screen.getByRole('checkbox', { name: 'id' });
     await userEvent.click(checkbox);
     expect(onToggleColumn).toHaveBeenCalledWith('id', expect.any(Boolean));
   });
@@ -57,7 +57,7 @@ describe('Columns', () => {
       />,
     );
 
-    const groupCheckbox = screen.getByLabelText(ExportRunI18nKey.GroupIdentification);
+    const groupCheckbox = screen.getByRole('checkbox', { name: ExportRunI18nKey.GroupIdentification });
     await userEvent.click(groupCheckbox);
     expect(onToggleGroup).toHaveBeenCalledWith(ColumnGroupId.Identification, expect.any(Boolean));
   });

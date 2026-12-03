@@ -27,7 +27,11 @@ const MetricSubSection: FC<MetricSubSectionProps> = ({ metricName, items, checke
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-1">
-        <CollapseButton isCollapsed={isCollapsed} onToggle={() => setIsCollapsed((prev) => !prev)} />
+        <CollapseButton
+          isCollapsed={isCollapsed}
+          label={`metric:${metricName}`}
+          onToggle={() => setIsCollapsed((prev) => !prev)}
+        />
         <Checkbox
           id={`metric-sub-${metricName}`}
           labelProps={{ label: `metric:${metricName}` }}

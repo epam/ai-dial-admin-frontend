@@ -19,6 +19,7 @@ import { ROOT_FOLDER } from '@/src/constants/file';
 import { useAppContext } from '@/src/context/AppContext';
 import { useToolsetFolder } from '@/src/context/assets/ToolsetsFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
+import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
 import { useI18n } from '@/src/locales/client';
 import { AssetToolset } from '@/src/models/dial/deployment-asset';
@@ -50,6 +51,9 @@ const ToolsetView: FC<Props> = ({ oAuthCode, etag: initialEtag, originalToolset,
   const { fetchFiles } = useToolsetFolder();
   const { showNotification } = useNotification();
   const getReqRef = useRef(useProtectedRequest());
+
+  // In unit mode the unit owning the toolset's folder decides whether it can be edited.
+  useEntityReadOnlyAt(ApplicationRoute.AssetsToolsets, originalToolset.folderId || originalToolset._metadata?.folderId);
 
   const [etag, setEtag] = useState(initialEtag);
   const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);

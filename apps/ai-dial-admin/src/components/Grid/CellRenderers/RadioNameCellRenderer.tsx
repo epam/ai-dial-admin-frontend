@@ -41,7 +41,7 @@ const RadioNameCellRenderer = ({
             initials={getAvatarInitials(name)}
             size={iconSize}
             className={iconClassName}
-            textClassName={iconSize < 40 ? 'dial-small-text-semi' : 'dial-h3-text'}
+            textClassName={iconSize < 40 ? 'dial-small-semi-text' : 'dial-h3-text'}
           />
         )}
       </span>

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  CaptionText,
   NotificationVariant,
   Notification,
   NotificationType,
@@ -148,9 +149,7 @@ const Whitelists: FC<Props> = ({ entity, setEntity, route, disabled }) => {
             {!(route === ApplicationRoute.Images && !!globalWhitelist.length) && (
               <p className="dial-small-semi-text">{t(DeploymentsI18nKey.AllowedDomains)}</p>
             )}
-            <p className="dial-tiny-text text-secondary">
-              {t(DeploymentsI18nKey.SpecificWhitelist, { type: getDeploymentEntityKey(route, t) })}
-            </p>
+            <CaptionText text={t(DeploymentsI18nKey.SpecificWhitelist, { type: getDeploymentEntityKey(route, t) })} />
             <ItemsList
               items={entity?.allowedDomains || []}
               setItems={setItems}

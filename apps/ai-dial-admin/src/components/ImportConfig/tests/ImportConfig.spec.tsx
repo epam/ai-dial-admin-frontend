@@ -60,7 +60,7 @@ describe('ImportConfig — Analytics scope', () => {
     expect(screen.queryByText(ExportI18nKey.Deployments)).toBeNull();
   });
 
-  test('hides the file type and offers Fail if exists and Skip if exists without Override', () => {
+  test('hides the file type and offers Fail if exists, Skip if exists and Override', () => {
     render(<ImportConfig deploymentsEnabled isAnalyticsEnabled />);
 
     fireEvent.click(screen.getByText(MenuI18nKey.Analytics));
@@ -68,7 +68,7 @@ describe('ImportConfig — Analytics scope', () => {
     expect(screen.queryByText(ImportI18nKey.FileType)).toBeNull();
     expect(screen.getByText(ImportI18nKey.AnalyticsFailIfExists)).toBeInTheDocument();
     expect(screen.getByText(ImportI18nKey.AnalyticsSkipIfExists)).toBeInTheDocument();
-    expect(screen.queryByText(ImportI18nKey.Override)).toBeNull();
+    expect(screen.getByText(ImportI18nKey.Override)).toBeInTheDocument();
     expect(screen.getByText(ImportI18nKey.AnalyticsDropBundle)).toBeInTheDocument();
   });
 });

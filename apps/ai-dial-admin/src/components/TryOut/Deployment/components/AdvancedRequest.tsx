@@ -2,7 +2,7 @@
 
 import { FC, useCallback, useMemo, useRef, useState } from 'react';
 
-import { OutlinedButton, Tabs } from '@epam/ai-dial-ui-kit';
+import { ErrorText, LiveRegionPoliteness, OutlinedButton, Tabs } from '@epam/ai-dial-ui-kit';
 import { IconPlus } from '@tabler/icons-react';
 
 import JsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -53,11 +53,10 @@ const AdvancedRequest: FC<Props> = ({ template, onChangeTemplate, bodyText, isBo
           <div className="w-full h-[320px]">
             <JsonEditor entity={bodyEntity} text={bodyText} onChangeText={onChangeBody} />
           </div>
-          {!isBodyValid && (
-            <p role="alert" className="text-error dial-small-text">
-              {t(DeploymentTryOutI18nKey.InvalidJson)}
-            </p>
-          )}
+          <ErrorText
+            text={isBodyValid ? undefined : t(DeploymentTryOutI18nKey.InvalidJson)}
+            announce={LiveRegionPoliteness.Assertive}
+          />
         </>
       )}
       {activeTab === EntityViewTab.Headers && (

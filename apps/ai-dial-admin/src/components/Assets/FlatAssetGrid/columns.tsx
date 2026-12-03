@@ -14,9 +14,9 @@ import { getCostObjectOfRecord } from '@/src/utils/policies/path';
 const COST_OBJECT_COL_ID = 'costObject';
 const ASSET_ICON_SIZE = 28;
 
-/** Policies and assignments are stored under a cost object, shown as a column instead of a folder. */
+/** Assignments are stored under a cost object, shown as a column instead of a folder. */
 export const isCostObjectView = (view: ApplicationRoute): boolean =>
-  view === ApplicationRoute.PlatformPolicies || view === ApplicationRoute.PlatformPolicyAssignments;
+  view === ApplicationRoute.PlatformPolicyAssignments;
 
 const getNameColumn = (view: ApplicationRoute, getHref: EntityHrefGetter, nameHeader: string): ColDef => ({
   field: 'name',

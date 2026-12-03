@@ -14,6 +14,7 @@ import {
   SELECT_ENTITY_MOBILE_HEADER_CLASS,
 } from '@/src/constants/main-layout';
 import { useIsMobileScreen } from '@/src/hooks/use-is-mobile-screen';
+import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useIsOnlyTabletScreen } from '@/src/hooks/use-is-tablet-screen';
 import { useI18n } from '@/src/locales/client';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
@@ -40,6 +41,7 @@ const ConversationButtonsWrapper = <T extends object>({
   getAssetContext,
 }: ConversationButtonsWrapperProps<T>) => {
   const t = useI18n();
+  const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const isTablet = useIsOnlyTabletScreen();
   const isMobile = useIsMobileScreen();
 
@@ -66,10 +68,12 @@ const ConversationButtonsWrapper = <T extends object>({
     <>
       <div className={containerClassName}>
         <div className="flex flex-row items-center w-full gap-x-4">
-          <div className="flex-1 flex flex-row gap-x-4 justify-center">
-            <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
-            {children}
-          </div>
+          {!isReadOnlyAdmin && (
+            <div className="flex-1 flex flex-row gap-x-4 justify-center">
+              <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
+              {children}
+            </div>
+          )}
         </div>
       </div>
       {isModalOpen &&

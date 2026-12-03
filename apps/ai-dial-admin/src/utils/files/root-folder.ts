@@ -26,10 +26,7 @@ export const isFlatPlatformView = (view?: ApplicationRoute): boolean => !!view &
  * folder is the cost object. Same bucket and root as the flat views, but the list shows that folder level,
  * and create/duplicate write `[folder/]name`. Rename, move and a second level are never offered.
  */
-const NESTED_PLATFORM_VIEWS: readonly ApplicationRoute[] = [
-  ApplicationRoute.PlatformPolicies,
-  ApplicationRoute.PlatformPolicyAssignments,
-];
+const NESTED_PLATFORM_VIEWS: readonly ApplicationRoute[] = [ApplicationRoute.PlatformPolicyAssignments];
 
 export const isNestedPlatformView = (view?: ApplicationRoute): boolean =>
   !!view && NESTED_PLATFORM_VIEWS.includes(view);

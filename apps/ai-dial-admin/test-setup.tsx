@@ -108,11 +108,6 @@ vi.mock('@/src/context/assets/RoutesFolderContext', () => ({
   RoutesFolderProvider: ({ children }: any) => <div>{children}</div>,
 }));
 
-vi.mock('@/src/context/assets/PoliciesFolderContext', () => ({
-  usePoliciesFolder: () => ({ fetchFiles: vi.fn() }),
-  PoliciesFolderProvider: ({ children }: any) => <div>{children}</div>,
-}));
-
 vi.mock('@/src/context/assets/PolicyAssignmentsFolderContext', () => ({
   usePolicyAssignmentsFolder: () => ({ fetchFiles: vi.fn() }),
   PolicyAssignmentsFolderProvider: ({ children }: any) => <div>{children}</div>,

@@ -1,7 +1,14 @@
 'use client';
 
-import { Notification, NotificationType, NotificationVariant, RadioGroup, Select } from '@epam/ai-dial-ui-kit';
-import { FC, useMemo } from 'react';
+import {
+  CaptionText,
+  Notification,
+  NotificationType,
+  NotificationVariant,
+  RadioGroup,
+  Select,
+} from '@epam/ai-dial-ui-kit';
+import { FC, useId, useMemo } from 'react';
 
 import { LIMIT_STEP_HEADING } from '@/src/components/Analytics/Tables/access/constants';
 import { ColumnsMode } from '@/src/components/Analytics/Tables/access/models';
@@ -33,6 +40,7 @@ const ColumnLimitStep: FC<Props> = ({
   onChange,
 }) => {
   const t = useI18n();
+  const derivedNoteId = useId();
   const heading = t(AnalyticsTableAccessI18nKey.StepColumns, { number: stepNumber });
 
   const options = useMemo(() => {
@@ -63,9 +71,9 @@ const ColumnLimitStep: FC<Props> = ({
           { value: ColumnsMode.All, label: t(AnalyticsTableAccessI18nKey.ColumnsAll) },
           { value: ColumnsMode.Some, label: t(AnalyticsTableAccessI18nKey.ColumnsSome) },
         ]}
+        caption={t(AnalyticsTableAccessI18nKey.ColumnsScope)}
         onChange={(next) => onChangeMode(next as ColumnsMode)}
       />
-      <p className="dial-tiny-text text-secondary">{t(AnalyticsTableAccessI18nKey.ColumnsScope)}</p>
       {mode === ColumnsMode.Some && (
         <>
           <Select
@@ -76,6 +84,7 @@ const ColumnLimitStep: FC<Props> = ({
             multiple
             searchable
             disabled={isDisabled}
+            ariaDescribedBy={derivedNoteId}
             onChange={(next) => onChange(next as string[])}
           />
           {hasEnrichmentsFailed && (
@@ -85,7 +94,7 @@ const ColumnLimitStep: FC<Props> = ({
               message={t(AnalyticsTableAccessI18nKey.ColumnsEnrichmentsFailed)}
             />
           )}
-          <p className="dial-tiny-text text-secondary">{t(AnalyticsTableAccessI18nKey.DerivedTablesNote)}</p>
+          <CaptionText id={derivedNoteId} text={t(AnalyticsTableAccessI18nKey.DerivedTablesNote)} />
         </>
       )}
     </section>

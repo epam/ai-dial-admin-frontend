@@ -14,7 +14,7 @@ const PageMaintenance: FC = () => {
       <div>
         <Icon />
       </div>
-      <div className="text-2xl mt-6 mb-2">{t(ErrorI18nKey.MaintenanceInProgress)}</div>
+      <div className="dial-display3-text mt-6 mb-2">{t(ErrorI18nKey.MaintenanceInProgress)}</div>
       <div className="flex flex-col text-center text-secondary">
         <h2>{t(ErrorI18nKey.SystemUnavailable)}</h2>
         <h2>{t(ErrorI18nKey.TryAgainLater)}</h2>

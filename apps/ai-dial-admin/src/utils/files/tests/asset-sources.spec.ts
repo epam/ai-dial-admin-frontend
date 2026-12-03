@@ -40,13 +40,12 @@ describe('getAvailableSources', () => {
     ]);
   });
 
-  it.each([
-    ApplicationRoute.PlatformKeys,
-    ApplicationRoute.PlatformPolicies,
-    ApplicationRoute.PlatformPolicyAssignments,
-  ])('offers Platform only for %s, which has no config-file type', (view) => {
-    expect(getAvailableSources(view, false)).toEqual([AssetSource.Platform]);
-  });
+  it.each([ApplicationRoute.PlatformKeys, ApplicationRoute.PlatformPolicyAssignments])(
+    'offers Platform only for %s, which has no config-file type',
+    (view) => {
+      expect(getAvailableSources(view, false)).toEqual([AssetSource.Platform]);
+    },
+  );
 
   it.each([ApplicationRoute.AssetsApplications, ApplicationRoute.AssetsToolsets, ApplicationRoute.AssetsAliases])(
     'offers Public only to a unit-mode caller on %s',

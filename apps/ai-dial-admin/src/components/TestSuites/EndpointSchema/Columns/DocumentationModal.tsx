@@ -97,7 +97,7 @@ const DocumentationModal: FC<Props> = ({ schema, isModalOpen, onClose }) => {
         <div className="flex-1 min-h-0 overflow-auto flex flex-col gap-4 py-4">
           {sections.map(({ titleKey, rowData }) => (
             <div key={titleKey} className="flex flex-col gap-1">
-              <span className="text-sm font-semibold text-primary">{t(titleKey)}</span>
+              <span className="dial-small-semi-text text-primary">{t(titleKey)}</span>
               <GridView<DocumentationRow>
                 columnDefs={columnDefs}
                 rowData={rowData}
@@ -109,7 +109,7 @@ const DocumentationModal: FC<Props> = ({ schema, isModalOpen, onClose }) => {
           ))}
         </div>
         <div className="flex flex-col gap-2">
-          <div className="text-sm">{t(JsonAtaI18nKey.MoreResources)}</div>
+          <div className="dial-small-text">{t(JsonAtaI18nKey.MoreResources)}</div>
           <div className="flex flex-row items-center gap-3 justify-center">
             {RESOURCE_LINKS.map(({ labelKey, url }) => (
               <PrimaryButton

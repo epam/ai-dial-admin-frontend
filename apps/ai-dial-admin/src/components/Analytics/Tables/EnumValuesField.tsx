@@ -2,6 +2,7 @@
 
 import { FC } from 'react';
 
+import { CaptionText } from '@epam/ai-dial-ui-kit';
 import classNames from 'classnames';
 
 import Multiselect from '@/src/components/Common/Multiselect/Multiselect';
@@ -48,7 +49,7 @@ const EnumValuesField: FC<Props> = ({ rowId, values, errorText, isLabelHidden, d
           getItemError={getAnalyticsEnumValueError}
           onChangeItems={onChange}
         />
-        {!disabled && <p className="dial-tiny-text text-secondary">{t(AnalyticsTablesI18nKey.EnumValuesOrderHint)}</p>}
+        {!disabled && <CaptionText text={t(AnalyticsTablesI18nKey.EnumValuesOrderHint)} />}
       </div>
     </SaveValidationContextProvider>
   );

@@ -32,7 +32,7 @@ export enum AccessMode {
   DENIED = 'denied',
 }
 
-/** A unit the caller works in; `roles` and `permissions` are empty for a unit seen only through `member` above it. */
+/** A unit the caller works in; `roles` and `permissions` are empty for a unit seen only as an ancestor of one. */
 export interface UserOrgUnit extends OrgUnit {
   roles: string[];
   permissions: Record<string, UnitAction[]>;

@@ -5,6 +5,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DialItemType,
   DIAL_ICON_SIZE,
+  ErrorText,
   FileIcon,
   ButtonDropdown,
   ButtonVariant,
@@ -650,7 +651,7 @@ const QueryBuilder: FC<Props> = ({
 
     return (
       <div className="flex h-full min-h-0 flex-col gap-2">
-        {sqlError && <span className="text-error dial-tiny-text">{sqlError}</span>}
+        <ErrorText text={sqlError ?? undefined} />
         <div className="min-h-0 flex-1 overflow-hidden">
           {sqlLoading ? (
             <div className="flex h-full items-center justify-center">

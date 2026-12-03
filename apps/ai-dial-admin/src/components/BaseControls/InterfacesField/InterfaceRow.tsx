@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 
-import { Input, Select } from '@epam/ai-dial-ui-kit';
+import { ErrorText, Input, LiveRegionPoliteness, Select } from '@epam/ai-dial-ui-kit';
 
 import BaseUrlControl from '@/src/components/BaseControls/BaseUrlControl/BaseUrlControl';
 import { isPluginUrl } from '@/src/components/BaseControls/BaseUrlControl/utils';
@@ -190,7 +190,7 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
   return (
     <div className="flex flex-col gap-y-4">
       <div className="flex items-center gap-x-2">
-        <p className="flex-1 dial-body-text font-semibold text-primary">{typeLabel}</p>
+        <p className="flex-1 dial-body-semi-text text-primary">{typeLabel}</p>
         <div className="flex items-center gap-x-2">
           <InterfaceDefaultsButton
             fieldId={fieldId}
@@ -267,11 +267,10 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
         )}
       </div>
 
-      {hasPluginOverrideConflict && (
-        <p role="alert" className="text-error dial-small-text">
-          {t(InterfacesI18nKey.PluginOverridePathsError)}
-        </p>
-      )}
+      <ErrorText
+        text={hasPluginOverrideConflict ? t(InterfacesI18nKey.PluginOverridePathsError) : undefined}
+        announce={LiveRegionPoliteness.Assertive}
+      />
 
       {isAsset && isPassthrough && (
         <OverridePathsField

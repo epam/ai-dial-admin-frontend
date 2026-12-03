@@ -2,7 +2,14 @@
 
 import { FC } from 'react';
 import classNames from 'classnames';
-import { GhostButton, RadioGroup, RadioGroupItem, RadioGroupOrientation, Select } from '@epam/ai-dial-ui-kit';
+import {
+  CaptionText,
+  GhostButton,
+  RadioGroup,
+  RadioGroupItem,
+  RadioGroupOrientation,
+  Select,
+} from '@epam/ai-dial-ui-kit';
 
 import SqlPredicateField from '@/src/components/Analytics/Pipelines/Common/SqlPredicateField';
 import FilterConditionRow from '@/src/components/Analytics/Pipelines/Filter/FilterConditionRow';
@@ -132,7 +139,7 @@ const PipelineFilterField: FC<Props> = ({
             label={t(AnalyticsPipelinesI18nKey.FilterAddCondition)}
             onClick={() => filter.onChangeRows([...rows, createFilterRow()])}
           />
-          <span className="text-secondary dial-tiny-text">{t(AnalyticsPipelinesI18nKey.FilterCaption)}</span>
+          <CaptionText text={t(AnalyticsPipelinesI18nKey.FilterCaption)} />
         </div>
       )}
 

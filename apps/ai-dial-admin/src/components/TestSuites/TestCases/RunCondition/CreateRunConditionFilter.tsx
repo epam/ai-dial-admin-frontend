@@ -1,10 +1,11 @@
 'use client';
 
 import { GhostButton, Input, ElementSize, SelectOption, Select } from '@epam/ai-dial-ui-kit';
-import { IconPlus, IconX } from '@tabler/icons-react';
+import { IconPlus } from '@tabler/icons-react';
 import { FC, useCallback, useEffect, useMemo } from 'react';
 
 import CompactSelect from '@/src/components/Analytics/QueryBuilder/Common/CompactSelect';
+import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import { BasicI18nKey, ButtonsI18nKey, QueryBuilderI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
@@ -162,16 +163,7 @@ const CreateRunConditionFilter: FC<Props> = ({ draft, fieldOptions, onChange, on
           </>
         ) : null}
         <div className={ACTION_COL}>
-          <button
-            type="button"
-            aria-label={t(ButtonsI18nKey.Delete)}
-            className="hover:text-accent"
-            onClick={() => {
-              onRemovePredicate(0);
-            }}
-          >
-            <IconX height={16} width={16} />
-          </button>
+          <RemoveButton size={ElementSize.Small} onClick={() => onRemovePredicate(0)} />
         </div>
       </div>
 
@@ -208,16 +200,7 @@ const CreateRunConditionFilter: FC<Props> = ({ draft, fieldOptions, onChange, on
                 />
               </div>
               <div className={ACTION_COL}>
-                <button
-                  type="button"
-                  aria-label={t(ButtonsI18nKey.Delete)}
-                  className="hover:text-accent"
-                  onClick={() => {
-                    onRemovePredicate(i + 1);
-                  }}
-                >
-                  <IconX height={16} width={16} />
-                </button>
+                <RemoveButton size={ElementSize.Small} onClick={() => onRemovePredicate(i + 1)} />
               </div>
             </div>
           ))

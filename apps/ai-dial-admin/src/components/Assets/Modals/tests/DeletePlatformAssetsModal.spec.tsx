@@ -59,7 +59,7 @@ describe('DeletePlatformAssetsModal', () => {
     expect(screen.queryByRole('tree')).not.toBeInTheDocument();
   });
 
-  test.each([ApplicationRoute.PlatformPolicies, ApplicationRoute.PlatformPolicyAssignments])(
+  test.each([ApplicationRoute.PlatformPolicyAssignments])(
     'distinguishes selected records with the same name in different cost objects for %s',
     (view) => {
       const items = [

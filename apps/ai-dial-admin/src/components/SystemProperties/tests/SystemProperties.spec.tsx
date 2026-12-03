@@ -556,7 +556,7 @@ describe('SystemProperties', () => {
     await openSpendingLimitsTab(user);
     await user.clear(screen.getByRole('textbox', { name: SystemPropertiesI18nKey.DefaultCostObjectLabel }));
     await user.type(screen.getByRole('textbox', { name: SystemPropertiesI18nKey.DefaultCostObjectLabel }), 'TEAM-B');
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(SystemPropertiesI18nKey.DefaultCostObjectInvalid)).toBeNull();
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
     expect(updateProperties).toHaveBeenCalledWith(

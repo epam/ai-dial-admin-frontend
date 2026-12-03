@@ -31,7 +31,7 @@ const SelectedFilter: FC<Props> = ({ selectedFilters, isAllSelected, isDropdownO
   }, [isAllSelected, selectedFilters, t]);
 
   return (
-    <div role="button" tabIndex={0} aria-expanded={!!isDropdownOpen} className={classNames('flex', TRIGGER_CLASS)}>
+    <button type="button" aria-expanded={!!isDropdownOpen} className={classNames('flex', TRIGGER_CLASS)}>
       <span className="shrink-0">{t(ToolsetI18nKey.Filter)}:</span>
       <EllipsisTooltip text={title} className="min-w-0" />
       <IconChevronDown
@@ -40,7 +40,7 @@ const SelectedFilter: FC<Props> = ({ selectedFilters, isAllSelected, isDropdownO
         aria-hidden
         className={classNames('shrink-0 text-secondary transition-transform', isDropdownOpen && 'rotate-180')}
       />
-    </div>
+    </button>
   );
 };
 

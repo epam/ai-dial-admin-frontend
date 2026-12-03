@@ -2,6 +2,7 @@ import { ICellRendererParams } from 'ag-grid-community';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
+import { RunsI18nKey } from '@/src/constants/i18n';
 import { GroupedGridRow } from '@/src/models/evaluation/test-case-grouping';
 
 import TurnExpanderCellRenderer from '../TurnExpanderCellRenderer';
@@ -39,20 +40,20 @@ describe('TurnExpanderCellRenderer', () => {
   test('should render a collapsed chevron on a GROUP row with an Expand turns aria-label', () => {
     renderExpander(groupRow());
 
-    expect(screen.getByRole('button', { name: 'Expand turns' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: RunsI18nKey.ExpandTurns })).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('should render an expanded chevron on a GROUP row with a Collapse turns aria-label', () => {
     renderExpander(groupRow({ expanded: true }));
 
-    expect(screen.getByRole('button', { name: 'Collapse turns' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: RunsI18nKey.CollapseTurns })).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('should call onToggleExpand with the group key when the chevron is clicked', () => {
     const onToggleExpand = vi.fn();
     renderExpander(groupRow(), onToggleExpand);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand turns' }));
+    fireEvent.click(screen.getByRole('button', { name: RunsI18nKey.ExpandTurns }));
 
     expect(onToggleExpand).toHaveBeenCalledWith('case-1');
   });
@@ -68,7 +69,7 @@ describe('TurnExpanderCellRenderer', () => {
       </div>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand turns' }));
+    fireEvent.click(screen.getByRole('button', { name: RunsI18nKey.ExpandTurns }));
 
     expect(onToggleExpand).toHaveBeenCalledTimes(1);
     expect(onParentClick).not.toHaveBeenCalled();

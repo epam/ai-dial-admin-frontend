@@ -5,7 +5,6 @@
   "scripts": {
     "start": "nx serve ai-dial-admin",
     "test": "node scripts/run-tests.mjs",
-    "test:next-runtime": "node scripts/test-next-runtime.mjs",
     "build": "nx run-many -t build",
     "lint": "nx run-many -t lint",
     "lint:specs": "eslint -c eslint.specs.config.mjs \"apps/**/*.spec.{ts,tsx}\"",
@@ -84,7 +83,7 @@
     "remark-gfm": "^4.0.1",
     "sql-formatter": "^15.8.2",
     "tailwind-merge": "^3.5.0",
-    "undici": "^7.30.1",
+    "undici": "^7.30.2",
     "uuid": "^14.0.0"
   },
   "devDependencies": {
@@ -139,7 +138,7 @@
   "overrides": {
     "@hono/node-server": "2.1.6",
     "smol-toml": "^1.9.0",
-    "cross-spawn@^7": "7.1.0",
+    "cross-spawn@^7": "7.1.2",
     "axios": "1.20.0",
     "follow-redirects": "1.16.2",
     "hono": "4.13.18",
@@ -154,21 +153,24 @@
     },
     "nx": {
       "brace-expansion": "^5.0.12",
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     },
     "@nx/devkit": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     },
     "@nx/react": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.8"
     },
     "monaco-editor": {
       "dompurify": "$dompurify"
     },
-    "@epam/ai-dial-react-file-manager": "0.5.0-dev.2"
+    "@epam/ai-dial-react-file-manager": "0.5.0-dev.2",
+    "@mcp-ui/client": {
+      "zod": "^4.6.6"
+    }
   },
   "engines": {
     "node": ">=24.12.0",

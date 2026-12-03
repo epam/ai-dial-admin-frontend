@@ -7,7 +7,6 @@ import { GhostButton, ElementSize, Select } from '@epam/ai-dial-ui-kit';
 
 import CompareSelect from '@/src/components/Analytics/Usage/Controls/CompareSelect';
 import { ComparePeriod, UsageView } from '@/src/components/Analytics/Usage/models';
-import { TimeFilterAppearance } from '@/src/components/Common/TimeFilter/models';
 import TimeFilter from '@/src/components/Common/TimeFilter/TimeFilter';
 import { AnalyticsUsageI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
@@ -79,7 +78,6 @@ const UsageControls: FC<Props> = ({
         onTimePeriodChange={onTimePeriodChange}
         timeRange={timeRange}
         onTimeRangeChange={onTimeRangeChange}
-        appearance={TimeFilterAppearance.Modern}
       />
       <CompareSelect value={compare} onChange={onCompareChange} />
       <div className="grow" />
