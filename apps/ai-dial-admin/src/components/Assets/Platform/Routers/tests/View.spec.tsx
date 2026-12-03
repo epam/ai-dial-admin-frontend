@@ -75,12 +75,21 @@ describe('RouterView', () => {
     expect(capturedHeader.jsonConfiguration.onHideFormatSelector()).toBe(false);
   });
 
+  test('hands the link target options to the tab content', () => {
+    const linkTargets = { options: {}, unavailable: [] } as never;
+
+    render(<RouterView etag="etag" originalRouter={router} roles={[]} linkTargets={linkTargets} />);
+
+    expect(capturedTabs.linkTargets).toBe(linkTargets);
+  });
+
   test('offers no Parameters, Interceptors or Audit tab for a router without a schema', () => {
     render(<RouterView etag="etag" originalRouter={router} roles={[]} />);
 
     expect(tabIds()).toEqual([
       EntityViewTab.Properties,
       EntityViewTab.Features,
+      EntityViewTab.ResourceDependencies,
       EntityViewTab.Catalog,
       EntityViewTab.Roles,
     ]);
@@ -99,6 +108,7 @@ describe('RouterView', () => {
       EntityViewTab.Properties,
       EntityViewTab.Features,
       EntityViewTab.Parameters,
+      EntityViewTab.ResourceDependencies,
       EntityViewTab.Catalog,
       EntityViewTab.Roles,
     ]);
@@ -108,6 +118,7 @@ describe('RouterView', () => {
     EntityViewTab.Properties,
     EntityViewTab.Features,
     EntityViewTab.Parameters,
+    EntityViewTab.ResourceDependencies,
     EntityViewTab.Catalog,
     EntityViewTab.Roles,
   ];

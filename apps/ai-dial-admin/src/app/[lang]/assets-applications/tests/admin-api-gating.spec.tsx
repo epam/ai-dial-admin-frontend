@@ -9,6 +9,9 @@ vi.mock('@/src/app/api/api', () => ({
   applicationRunnersApi: { getApplicationSchemesList: vi.fn().mockResolvedValue([]) },
   applicationsApi: { getApplicationsList: vi.fn().mockResolvedValue([]) },
 }));
+vi.mock('@/src/server/config-entities/read-link-target-options', () => ({
+  readLinkTargetOptions: vi.fn().mockResolvedValue({ options: {}, unavailable: [] }),
+}));
 vi.mock('@/src/server/config-entities/read-plugin-options', () => ({
   readPluginOptions: vi.fn().mockResolvedValue({ options: [] }),
 }));
@@ -18,6 +21,7 @@ vi.mock('@/src/components/Assets/Entities/Apps/List', () => ({ __esModule: true,
 vi.mock('@/src/app/[lang]/assets-applications/actions', () => ({
   getApp: vi.fn().mockResolvedValue({ etag: 'e', response: { name: 'my-app', folderId: 'f' } }),
   getApps: vi.fn().mockResolvedValue([]),
+  getConfigFileApplication: vi.fn().mockResolvedValue({ success: true, data: { name: 'my-app' } }),
   getPlatformApplication: vi.fn().mockResolvedValue({ etag: 'e', response: { name: 'my-app' } }),
 }));
 vi.mock('@/src/app/[lang]/models/actions', () => ({ getModelsList: vi.fn().mockResolvedValue([]) }));
@@ -35,6 +39,7 @@ vi.mock('@/src/components/Assets/Platform/Applications/View', () => ({ __esModul
 import { applicationRunnersApi, applicationsApi } from '@/src/app/api/api';
 import ListPage from '@/src/app/[lang]/assets-applications/page';
 import DetailPage from '@/src/app/[lang]/assets-applications/[id]/page';
+import { readLinkTargetOptions } from '@/src/server/config-entities/read-link-target-options';
 import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
 
 describe('Assets > Applications :: admin API gating', () => {
@@ -72,6 +77,30 @@ describe('Assets > Applications :: admin API gating', () => {
       });
       expect(readPluginOptions).not.toHaveBeenCalled();
     });
+    test('reads the delegated link targets for a platform application', async () => {
+      await DetailPage({ params: Promise.resolve({ id: 'my-app' }), searchParams: Promise.resolve({}) });
+
+      expect(readLinkTargetOptions).toHaveBeenCalledOnce();
+    });
+
+    test('reads no delegated link targets for a public application', async () => {
+      await DetailPage({
+        params: Promise.resolve({ id: 'my-app' }),
+        searchParams: Promise.resolve({ path: 'public/my-app' }),
+      });
+
+      expect(readLinkTargetOptions).not.toHaveBeenCalled();
+    });
+
+    test('reads no delegated link targets for a read-only config-file application', async () => {
+      await DetailPage({
+        params: Promise.resolve({ id: 'my-app' }),
+        searchParams: Promise.resolve({ configFile: 'true' }),
+      });
+
+      expect(readLinkTargetOptions).not.toHaveBeenCalled();
+    });
+
     const renderDetailPage = () =>
       DetailPage({
         params: Promise.resolve({ id: 'my-app' }),

@@ -30,6 +30,7 @@ import { AssetApp } from '@/src/models/dial/deployment-asset';
 import { DialInterceptor } from '@/src/models/dial/interceptor';
 import { DialModel } from '@/src/models/dial/model';
 import { DialPlatformApplicationResource } from '@/src/models/dial/resource';
+import { LinkTargetOptions } from '@/src/models/dial/resource-dependency';
 import { DialRole } from '@/src/models/dial/role';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
@@ -40,7 +41,13 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { GrafanaTraceLinks } from '@/src/utils/grafana/models';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
-import { EntityViewTab, getTabsForAsset, rolesTab, toolsTab } from '@/src/utils/tabs/utils';
+import {
+  EntityViewTab,
+  getTabsForAsset,
+  rolesTab,
+  toolsTab,
+  withResourceDependenciesTab,
+} from '@/src/utils/tabs/utils';
 import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
@@ -54,6 +61,8 @@ interface Props {
   globalInterceptors?: string[];
   translators?: ResourceInfo[];
   plugins?: PluginOptions;
+  /** Names the Resource Dependencies tab offers as delegated link targets; absent on a read-only config-file view. */
+  linkTargets?: LinkTargetOptions;
   catalogSchemas?: CatalogSchemaOptions;
   /** i18n keys for non-fatal problems from the server-side option reads, resolved here. */
   optionWarnings?: EntitiesI18nKey[];
@@ -101,6 +110,7 @@ const PlatformApplicationView: FC<Props> = ({
   globalInterceptors,
   translators,
   plugins,
+  linkTargets,
   catalogSchemas,
   optionWarnings,
   isConfigFileSource,
@@ -163,12 +173,15 @@ const PlatformApplicationView: FC<Props> = ({
   // supported for platform-bucket applications, unlike `function`/code-runtime apps. Only
   // `evaluationEnabled` is passed into `getTabsForAsset` so Audit (`analyticsUsageEnabled`) stays off.
   const tabs = useMemo(() => {
-    const baseTabs = withPlatformApplicationTabs(
+    const baseTabs = withResourceDependenciesTab(
+      withPlatformApplicationTabs(
+        t,
+        getTabsForAsset(t, ApplicationRoute.AssetsApplications, {
+          evaluationEnabled: featureFlags.evaluationEnabled,
+        }),
+        isAssetUnavailable(selectedAppUserRoles),
+      ),
       t,
-      getTabsForAsset(t, ApplicationRoute.AssetsApplications, {
-        evaluationEnabled: featureFlags.evaluationEnabled,
-      }),
-      isAssetUnavailable(selectedAppUserRoles),
     );
     if (originalApp.mcp?.endpoint || appRunner?.['dial:applicationTypeMcp']) {
       return baseTabs.toSpliced(1, 0, toolsTab(t));
@@ -336,6 +349,7 @@ const PlatformApplicationView: FC<Props> = ({
             translators={translators}
             plugins={plugins}
             isPlatformApplication
+            linkTargets={linkTargets}
             catalogSchemas={catalogSchemas}
             view={ApplicationRoute.AssetsApplications}
             selectedApplication={selectedApp}

@@ -12,7 +12,9 @@ export interface ResourceDependency {
   link_id: string;
   target: ResourceDependencyTarget;
   access: ResourceAccess[];
-  required: boolean;
+  required?: boolean;
+  /** A delegated link (Core: a grant by the holder's own authority), not a request. Absent on a request. */
+  delegate?: boolean;
 }
 
 export interface ApprovedResource {
@@ -30,4 +32,24 @@ export interface AdminConsentStatus {
   grantedBy?: string;
   grantedAt?: number;
   grantedResources?: ApprovedResource[];
+}
+
+/** The deployment kinds a delegated link can target; `Alias` covers platform and stored (public) aliases. */
+export enum LinkTargetType {
+  Model = 'model',
+  Application = 'application',
+  Router = 'router',
+  Alias = 'alias',
+}
+
+export interface LinkTargetOption {
+  name: string;
+  /** A stored alias (`aliases/public/<name>`); absent for every platform deployment. */
+  isPublic?: boolean;
+}
+
+/** The names a delegated link's target picker offers, by type; a type that could not be read is listed in `unavailable`. */
+export interface LinkTargetOptions {
+  options: Record<LinkTargetType, LinkTargetOption[]>;
+  unavailable: LinkTargetType[];
 }
