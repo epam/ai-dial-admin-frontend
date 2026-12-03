@@ -10,6 +10,7 @@ import {
   Tag,
 } from '@epam/ai-dial-ui-kit';
 import { FC, useCallback, useMemo, useState } from 'react';
+import classNames from 'classnames';
 
 import {
   CLAIM_TYPES,
@@ -23,6 +24,7 @@ import { PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { addTags, getTagLabel, parseValues, removeTag } from '@/src/utils/policies/subject-draft';
+import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 
 const CLAIM_LABELS: Record<ClaimType, PolicyAssignmentsI18nKey> = {
   [ClaimType.Email]: PolicyAssignmentsI18nKey.ClaimEmail,
@@ -110,35 +112,37 @@ const SubjectControl: FC<Props> = ({ subject, isValidationShown = false, onChang
       {isSpecified && (
         <>
           <div className="flex flex-row items-start gap-x-2">
-            <Select
-              id="subject-claim"
-              className="w-40 shrink-0"
-              ariaLabel={t(PolicyAssignmentsI18nKey.ClaimType)}
-              options={claimOptions}
-              value={claimType}
-              disabled={isReadOnlyAdmin}
-              onChange={(type) => setClaimType(type as ClaimType)}
-            />
-            {isCustom && (
-              <Input
-                id="subject-claim-name"
-                containerClassName="flex-1"
-                aria-label={t(PolicyAssignmentsI18nKey.ClaimName)}
-                placeholder={t(PolicyAssignmentsI18nKey.ClaimNamePlaceholder)}
-                value={claimName}
+            <div className={classNames('flex flex-row items-start gap-x-2 pl-6', STANDARD_CONTROL_WIDTH)}>
+              <Select
+                id="subject-claim"
+                className="w-40 shrink-0"
+                ariaLabel={t(PolicyAssignmentsI18nKey.ClaimType)}
+                options={claimOptions}
+                value={claimType}
                 disabled={isReadOnlyAdmin}
-                onChange={(value) => setClaimName(value ?? '')}
+                onChange={(type) => setClaimType(type as ClaimType)}
               />
-            )}
-            <Input
-              id="subject-claim-values"
-              containerClassName="flex-1"
-              aria-label={t(PolicyAssignmentsI18nKey.ClaimValues)}
-              placeholder={t(PolicyAssignmentsI18nKey.ClaimValuesPlaceholder)}
-              value={valuesInput}
-              disabled={isReadOnlyAdmin}
-              onChange={(value) => setValuesInput(value ?? '')}
-            />
+              {isCustom && (
+                <Input
+                  id="subject-claim-name"
+                  containerClassName="flex-1"
+                  aria-label={t(PolicyAssignmentsI18nKey.ClaimName)}
+                  placeholder={t(PolicyAssignmentsI18nKey.ClaimNamePlaceholder)}
+                  value={claimName}
+                  disabled={isReadOnlyAdmin}
+                  onChange={(value) => setClaimName(value ?? '')}
+                />
+              )}
+              <Input
+                id="subject-claim-values"
+                containerClassName="flex-1"
+                aria-label={t(PolicyAssignmentsI18nKey.ClaimValues)}
+                placeholder={t(PolicyAssignmentsI18nKey.ClaimValuesPlaceholder)}
+                value={valuesInput}
+                disabled={isReadOnlyAdmin}
+                onChange={(value) => setValuesInput(value ?? '')}
+              />
+            </div>
             <PrimaryButton
               appearance={ButtonAppearance.Outlined}
               label={t(PolicyAssignmentsI18nKey.AddClaim)}
@@ -147,24 +151,27 @@ const SubjectControl: FC<Props> = ({ subject, isValidationShown = false, onChang
             />
           </div>
           {subject.tags.length > 0 && (
-            <div className="flex flex-row flex-wrap items-center gap-2">
+            <div className="flex flex-col gap-y-2 pl-6">
               <span className="dial-small-text text-secondary">{t(PolicyAssignmentsI18nKey.AddedClaims)}</span>
-              {subject.tags.map((tag) => {
-                const label = getTagLabel(tag);
-                return (
-                  <Tag
-                    key={`${tag.source}:${tag.value}`}
-                    label={label}
-                    closable={!isReadOnlyAdmin}
-                    removeLabel={t(PolicyAssignmentsI18nKey.RemoveClaim, { value: label })}
-                    onRemove={() => onRemoveClaim(tag)}
-                  />
-                );
-              })}
+              <div className="flex flex-row flex-wrap items-center gap-2">
+                {subject.tags.map((tag) => {
+                  const label = getTagLabel(tag);
+                  return (
+                    <Tag
+                      key={`${tag.source}:${tag.value}`}
+                      label={label}
+                      closable={!isReadOnlyAdmin}
+                      removeLabel={t(PolicyAssignmentsI18nKey.RemoveClaim, { value: label })}
+                      onRemove={() => onRemoveClaim(tag)}
+                      className="h-6 rounded-md border border-secondary bg-layer-sunken"
+                    />
+                  );
+                })}
+              </div>
             </div>
           )}
           {isTagsMissing && isValidationShown && (
-            <p role="alert" className="dial-tiny-text text-error">
+            <p role="alert" className="dial-tiny-text text-error pl-6">
               {t(PolicyAssignmentsI18nKey.SubjectRequired)}
             </p>
           )}

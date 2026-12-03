@@ -8,6 +8,7 @@ import CreateApplication from '@/src/components/Assets/Entities/Apps/CreateAppli
 import { CreateAssetActionMap, PlatformCreateAssetActionMap } from '@/src/components/Assets/BaseAssetList/utils';
 import { CreateAssetRoute } from '@/src/components/Assets/BaseAssetList/types';
 import CreateAliasModal from '@/src/components/Assets/Entities/Aliases/CreateAliasModal';
+import CreatePackageModal from '@/src/components/Assets/Platform/InferencePackages/CreatePackageModal';
 import CreateKeyModal from '@/src/components/Assets/Platform/Keys/CreateKeyModal';
 import CreatePluginModal from '@/src/components/Assets/Platform/Plugins/CreatePluginModal';
 import CreatePolicyAssignmentModal from '@/src/components/Assets/Platform/PolicyAssignments/CreatePolicyAssignmentModal';
@@ -67,6 +68,8 @@ const CreatePlatformEntity: FC<Props> = ({
   switch (view) {
     case ApplicationRoute.PlatformKeys:
       return <CreateKeyModal isOpen={isOpen} names={names} onClose={onClose} />;
+    case ApplicationRoute.PlatformInferencePackages:
+      return <CreatePackageModal isOpen={isOpen} names={names} onClose={onClose} />;
     case ApplicationRoute.PlatformPlugins:
       return <CreatePluginModal isOpen={isOpen} names={names} onClose={onClose} onCreate={createEntity} />;
     case ApplicationRoute.PlatformPolicyAssignments:

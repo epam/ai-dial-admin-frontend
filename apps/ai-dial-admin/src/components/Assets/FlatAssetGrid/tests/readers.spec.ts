@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getAliases, getConfigFileAliases } from '@/src/app/[lang]/assets-aliases/actions';
 import { getApps } from '@/src/app/[lang]/assets-applications/actions';
 import { getConfigFileModels, getModels } from '@/src/app/[lang]/platform-models/actions';
+import { getPackages } from '@/src/app/[lang]/platform-inference-packages/actions';
 import { getPolicyAssignments } from '@/src/app/[lang]/platform-policy-assignments/actions';
 import { AssetListItem, BucketType } from '@/src/models/dial/asset-list-item';
 import { AssetSource } from '@/src/models/dial/asset-source';
@@ -40,6 +41,7 @@ vi.mock('@/src/app/[lang]/platform-models/actions', () => ({
   getModels: vi.fn(),
   getConfigFileModels: vi.fn(),
 }));
+vi.mock('@/src/app/[lang]/platform-inference-packages/actions', () => ({ getPackages: vi.fn() }));
 vi.mock('@/src/app/[lang]/platform-policy-assignments/actions', () => ({ getPolicyAssignments: vi.fn() }));
 vi.mock('@/src/app/[lang]/platform-roles/actions', () => ({ getRoles: vi.fn(), getConfigFileRoles: vi.fn() }));
 vi.mock('@/src/app/[lang]/platform-routers/actions', () => ({
@@ -125,6 +127,18 @@ describe('readFlatAssets', () => {
   test('fails for a view with no reader and for a view with no config.json source', async () => {
     expect(await readFlatAssets(ApplicationRoute.Models, AssetSource.Platform)).toEqual({ success: false });
     expect(await readFlatAssets(ApplicationRoute.PlatformKeys, AssetSource.ConfigFile)).toEqual({ success: false });
+    expect(await readFlatAssets(ApplicationRoute.PlatformInferencePackages, AssetSource.ConfigFile)).toEqual({
+      success: false,
+    });
+  });
+
+  test('reads packages flat from the platform root', async () => {
+    vi.mocked(getPackages).mockResolvedValue([item('platform/engineering')] as never);
+
+    const result = await readFlatAssets(ApplicationRoute.PlatformInferencePackages, AssetSource.Platform);
+
+    expect(getPackages).toHaveBeenCalledWith('platform/');
+    expect(result).toMatchObject({ success: true, rows: [{ name: 'engineering' }] });
   });
 
   describe('aliases, whose Public source is flat', () => {

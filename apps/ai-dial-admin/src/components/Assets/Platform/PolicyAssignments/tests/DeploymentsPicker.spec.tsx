@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import DeploymentsPicker from '@/src/components/Assets/Platform/PolicyAssignments/DeploymentsPicker';
 
 interface GridViewProps {
-  rowData?: { name: string }[];
+  rowData?: { id: string; label: string }[];
   columnDefs?: { headerName?: string }[];
   additionalGridOptions?: GridOptions;
 }
@@ -23,10 +23,10 @@ const createApi = (selected: string[], names = ['m1', 'm2', 'm3']) => {
   const setSelected = vi.fn();
   const api = {
     refreshCells: vi.fn(),
-    getSelectedRows: () => selected.map((name) => ({ name })),
+    getSelectedRows: () => selected.map((id) => ({ id })),
     forEachNode: (callback: (node: unknown) => void) =>
       names.forEach((name) =>
-        callback({ data: { name }, setSelected: (isSelected: boolean) => setSelected(name, isSelected) }),
+        callback({ data: { id: name }, setSelected: (isSelected: boolean) => setSelected(name, isSelected) }),
       ),
   } as unknown as GridApi;
   return { api, setSelected };
@@ -46,8 +46,18 @@ describe('DeploymentsPicker', () => {
     renderPicker();
 
     expect(screen.getByRole('region', { name: 'deployments-grid' })).toBeInTheDocument();
-    expect(capturedGridProps?.rowData).toEqual([{ name: 'm1' }, { name: 'm2' }, { name: 'm3' }]);
+    expect(capturedGridProps?.rowData).toEqual([
+      { id: 'm1', label: 'm1' },
+      { id: 'm2', label: 'm2' },
+      { id: 'm3', label: 'm3' },
+    ]);
     expect(capturedGridProps?.columnDefs?.[0].headerName).toBe('EntityFields.name');
+  });
+
+  test('shows no type column for plain names', () => {
+    renderPicker();
+
+    expect(capturedGridProps?.columnDefs).toHaveLength(1);
   });
 
   test('selects many rows without a built-in checkbox column', () => {

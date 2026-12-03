@@ -21,6 +21,16 @@ vi.mock('@/src/app/[lang]/platform-policy-assignments/actions');
 vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-model-names', () => ({
   useModelNames: () => ({ names: ['m1', 'm2', 'm3'], isLoading: false }),
 }));
+vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-package-options', () => ({
+  usePackageOptions: () => ({ packages: [{ name: 'engineering' }], isLoading: false }),
+}));
+vi.mock('@/src/components/Assets/Platform/PolicyAssignments/PackagePicker', () => ({
+  default: ({ onChange }: { onChange: (name: string) => void }) => (
+    <button type="button" onClick={() => onChange('engineering')}>
+      pick-engineering
+    </button>
+  ),
+}));
 vi.mock('@/src/components/Assets/Platform/PolicyAssignments/DeploymentsPicker', () => ({
   default: ({ selected, onChange }: { selected: string[]; onChange: (names: string[]) => void }) => (
     <button type="button" onClick={() => onChange([...selected, 'm2'])}>
@@ -131,6 +141,27 @@ describe('CreatePolicyAssignmentModal', () => {
 
     await user.click(screen.getByRole('button', { name: 'pick-m2' }));
     expect(createButton()).toBeEnabled();
+  });
+
+  test('blocks Create for an inference package until one is picked, then stores only the reference', async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderModal();
+    fillProperties();
+    await user.click(nextButton());
+
+    await user.click(screen.getByRole('radio', { name: PolicyAssignmentsI18nKey.DeploymentsPackage }));
+    expect(createButton()).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'pick-engineering' }));
+    expect(createButton()).toBeEnabled();
+    await user.click(createButton());
+
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+    expect(createPolicyAssignment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        deployments: expect.objectContaining({ mode: DeploymentsMode.Package, packageName: 'engineering' }),
+      }),
+    );
   });
 
   test('creates the assignment, notifies, opens it and closes', async () => {

@@ -161,6 +161,15 @@ export const breadcrumbConfig: Partial<Record<ApplicationRoute, BreadcrumbConfig
       },
     ],
   },
+  [ApplicationRoute.PlatformInferencePackages]: {
+    segments: [
+      { name: 'PlatformInferencePackages', i18nKey: MenuI18nKey.PlatformInferencePackages },
+      {
+        name: 'Id',
+        href: false,
+      },
+    ],
+  },
   [ApplicationRoute.PlatformRoles]: {
     segments: [
       { name: 'PlatformRoles', i18nKey: MenuI18nKey.PlatformRoles },

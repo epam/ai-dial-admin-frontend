@@ -163,6 +163,11 @@ export const MENU_CONFIGURATION = (iconSize: number, featureFlags: FeatureFlags)
           href: ApplicationRoute.PlatformInterceptors,
         },
         {
+          key: MenuI18nKey.PlatformInferencePackages,
+          href: ApplicationRoute.PlatformInferencePackages,
+          badge: MenuBadge.Preview,
+        },
+        {
           key: MenuI18nKey.PlatformPolicyAssignments,
           href: ApplicationRoute.PlatformPolicyAssignments,
           badge: MenuBadge.Preview,

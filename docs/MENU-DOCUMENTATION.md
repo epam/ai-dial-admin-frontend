@@ -160,7 +160,10 @@ Documented per capability under `openspec/specs/analytics/`. Items, in order: Da
     - **Description**: Navigate to the interceptors page to manage interceptors and their catalog metadata.
   - **Policy Assignments** [Preview]
     - **Key**: `PlatformPolicyAssignments`
-    - **Description**: Navigate to the policy assignments page (`/platform-policy-assignments`) to manage spending limits: each assignment sets a budget for a cost object, who it applies to and which models it covers. Core does not enforce them yet. Hide it with `DISABLE_MENU_ITEMS`.
+    - **Description**: Navigate to the policy assignments page (`/platform-policy-assignments`) to manage spending limits: each assignment sets a budget for a cost object, who it applies to and which models it covers: all of them, a selection, or one inference package. Core does not enforce them yet. Hide it with `DISABLE_MENU_ITEMS`.
+  - **Inference Packages** [Preview]
+    - **Key**: `PlatformInferencePackages`
+    - **Description**: Navigate to the inference packages page (`/platform-inference-packages`) to manage named sets of models and aliases, such as the `weak`, `medium` and `strong` tiers. A policy assignment can cover a package instead of listing models, so one budget pays for every call that reaches any of them. Hide it with `DISABLE_MENU_ITEMS`.
   - **Approvals**
     - **Key**: `Approvals`
     - **Description**: Navigate to the approvals page (`/publications`) to review and approve publication requests. One list shows the requests of every resource type (Application, Toolset, Prompt, Conversation, File, Skill), told apart by the Type column; opening a row shows the type's review page.

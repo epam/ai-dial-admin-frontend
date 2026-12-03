@@ -32,6 +32,7 @@ import {
   createPolicyAssignment,
   getPolicyAssignmentEntity,
 } from '@/src/app/[lang]/platform-policy-assignments/actions';
+import { bulkDeletePackages, createPackage, getPackage } from '@/src/app/[lang]/platform-inference-packages/actions';
 import { bulkDeleteRoutes, createRoute, getRoute } from '@/src/app/[lang]/platform-routes/actions';
 import { bulkDeleteProjects, getProject } from '@/src/app/[lang]/projects/actions';
 import { bulkDeleteSkills, getSkill } from '@/src/app/[lang]/skills/actions';
@@ -68,6 +69,7 @@ import { useTranslatorsFolder } from '@/src/context/assets/TranslatorsFolderCont
 import { usePluginsFolder } from '@/src/context/assets/PluginsFolderContext';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
 import { useRolesFolder } from '@/src/context/assets/RolesFolderContext';
+import { usePackagesFolder } from '@/src/context/assets/PackagesFolderContext';
 import { usePolicyAssignmentsFolder } from '@/src/context/assets/PolicyAssignmentsFolderContext';
 import { useRoutesFolder } from '@/src/context/assets/RoutesFolderContext';
 import { useModelsFolder } from '@/src/context/assets/ModelsFolderContext';
@@ -266,6 +268,8 @@ export const getFileManagerLabel = (view: ApplicationRoute): string => {
       return FileManagerI18nKey.Keys;
     case ApplicationRoute.PlatformPolicyAssignments:
       return FileManagerI18nKey.PolicyAssignments;
+    case ApplicationRoute.PlatformInferencePackages:
+      return FileManagerI18nKey.InferencePackages;
     case ApplicationRoute.Skills:
       return FileManagerI18nKey.Skills;
     case ApplicationRoute.Projects:
@@ -359,6 +363,11 @@ export const getEmptyStateContent = (
       return {
         title: t(FileManagerI18nKey.PolicyAssignmentsEmptyStateTitle),
         description: t(FileManagerI18nKey.PolicyAssignmentsEmptyStateDescription),
+      };
+    case ApplicationRoute.PlatformInferencePackages:
+      return {
+        title: t(FileManagerI18nKey.InferencePackagesEmptyStateTitle),
+        description: t(FileManagerI18nKey.InferencePackagesEmptyStateDescription),
       };
     case ApplicationRoute.Skills:
       return {
@@ -457,6 +466,7 @@ export const AssetFolderContextMap = {
   [ApplicationRoute.PlatformRoles]: useRolesFolder,
   [ApplicationRoute.PlatformKeys]: useKeysFolder,
   [ApplicationRoute.PlatformPolicyAssignments]: usePolicyAssignmentsFolder,
+  [ApplicationRoute.PlatformInferencePackages]: usePackagesFolder,
   [ApplicationRoute.Skills]: useSkillFolder,
   [ApplicationRoute.Projects]: useProjectFolder,
 };
@@ -478,6 +488,7 @@ export const GetAssetActionMap = {
   [ApplicationRoute.PlatformRoles]: getRole,
   [ApplicationRoute.PlatformKeys]: getKey,
   [ApplicationRoute.PlatformPolicyAssignments]: getPolicyAssignmentEntity,
+  [ApplicationRoute.PlatformInferencePackages]: getPackage,
   [ApplicationRoute.Skills]: getSkill,
   [ApplicationRoute.Projects]: getProject,
 };
@@ -562,6 +573,9 @@ export const CreateAssetActionMap: Record<CreateAssetRoute, CreateAssetAction> =
   ),
   // Not sanitized: the entity carries its own `costObject`, which the pair action builds both paths from.
   [ApplicationRoute.PlatformPolicyAssignments]: createPolicyAssignment as unknown as CreateAssetAction,
+  [ApplicationRoute.PlatformInferencePackages]: sanitizePlatformCreateAsset(
+    createPackage as unknown as (asset: AssetWithVersion) => Promise<ServerActionResponse<Record<string, unknown>>>,
+  ),
 };
 
 export const PlatformCreateAssetActionMap: Partial<
@@ -624,6 +638,7 @@ export const BulkDeleteAssetActionMap = {
   [ApplicationRoute.PlatformRoles]: bulkDeleteRoles,
   [ApplicationRoute.PlatformKeys]: bulkDeleteKeys,
   [ApplicationRoute.PlatformPolicyAssignments]: bulkDeletePolicyAssignments,
+  [ApplicationRoute.PlatformInferencePackages]: bulkDeletePackages,
   [ApplicationRoute.Skills]: bulkDeleteSkills,
   [ApplicationRoute.Projects]: bulkDeleteProjects,
 };

@@ -58,6 +58,17 @@ describe('toPolicyPayload', () => {
     const entity = { ...ENTITY, deployments: { mode: DeploymentsMode.Specific, names: ['m1'] } };
     expect(toPolicyPayload(entity, 10).object).toEqual(['m1']);
   });
+
+  test('references a package as one "@name" string', () => {
+    const entity = { ...ENTITY, deployments: { mode: DeploymentsMode.Package, names: [], packageName: 'eng' } };
+    expect(toPolicyPayload(entity, 10).object).toBe('@eng');
+  });
+
+  test('writes an unsupported stored object back as stored', () => {
+    const rawObject = ['@eng', 'm1'];
+    const entity = { ...ENTITY, deployments: { mode: DeploymentsMode.Unsupported, names: [], rawObject } };
+    expect(toPolicyPayload(entity, 10).object).toEqual(rawObject);
+  });
 });
 
 describe('toAssignmentPayload', () => {
@@ -89,6 +100,21 @@ describe('toAssignmentPayload', () => {
     ['kind', 'quantity', 'cost', 'object', 'per', 'priority'].forEach((field) =>
       expect(payload).not.toHaveProperty(field),
     );
+  });
+});
+
+describe('fromPair — package object', () => {
+  test('reads a stored "@name" as a package and keeps a mixed list untouched', () => {
+    const assignment = { policy: 'team-a/grant-1' };
+    const read = (object: string | string[]) =>
+      fromPair({ name: 'grant-1', costObject: 'team-a', policy: { object }, assignment }).deployments;
+
+    expect(read('@eng')).toEqual({ mode: DeploymentsMode.Package, names: [], packageName: 'eng' });
+    expect(read(['@eng', 'm1'])).toEqual({
+      mode: DeploymentsMode.Unsupported,
+      names: [],
+      rawObject: ['@eng', 'm1'],
+    });
   });
 });
 
