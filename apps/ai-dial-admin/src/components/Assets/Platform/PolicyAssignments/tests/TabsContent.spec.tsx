@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
@@ -75,5 +76,55 @@ describe('PolicyAssignments TabsContent', () => {
     expect(screen.getByRole('spinbutton', { name: PolicyAssignmentsI18nKey.LimitAmount })).toBeDisabled();
     expect(screen.queryByRole('button', { name: PolicyAssignmentsI18nKey.AddLimit })).toBeNull();
     expect(screen.queryByRole('button', { name: PolicyAssignmentsI18nKey.AddModels })).toBeNull();
+  });
+
+  test('shows the sharing checkboxes with the stored values', () => {
+    renderContent({ ...ENTITY, sharing: { isPerSubject: false, isPerObject: true } });
+
+    expect(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerObject })).toBeChecked();
+  });
+
+  test('puts the Sharing section after Deployments', () => {
+    renderContent();
+
+    const addModels = screen.getByRole('button', { name: PolicyAssignmentsI18nKey.AddModels });
+    const sharing = screen.getByRole('group', { name: PolicyAssignmentsI18nKey.Sharing });
+
+    expect(addModels.compareDocumentPosition(sharing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  test('reports a changed sharing together with the rest of the entity', async () => {
+    const user = userEvent.setup();
+    const onChange = renderContent();
+
+    await user.click(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject }));
+
+    expect(onChange).toHaveBeenCalledWith({ ...ENTITY, sharing: { isPerSubject: false, isPerObject: false } });
+  });
+
+  test('locks the sharing and explains why when the policy is shared', () => {
+    renderContent({ ...ENTITY, isPolicyShared: true });
+
+    expect(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerSubject })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: PolicyAssignmentsI18nKey.SharingPerObject })).toBeDisabled();
+  });
+
+  test('warns that counting restarts once the sharing differs from the loaded one', () => {
+    render(
+      <TabsContent
+        entity={{ ...ENTITY, sharing: { isPerSubject: false, isPerObject: false } }}
+        loadedSharing={ENTITY.sharing}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(PolicyAssignmentsI18nKey.SharingRestart)).toBeTruthy();
+  });
+
+  test('shows no restart warning while the sharing is as loaded', () => {
+    render(<TabsContent entity={ENTITY} loadedSharing={ENTITY.sharing} onChange={vi.fn()} />);
+
+    expect(screen.queryByText(PolicyAssignmentsI18nKey.SharingRestart)).toBeNull();
   });
 });

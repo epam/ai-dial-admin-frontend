@@ -1017,6 +1017,17 @@ export enum PolicyAssignmentsI18nKey {
   NoPackages = 'PolicyAssignments.NoPackages',
   PackageMissing = 'PolicyAssignments.PackageMissing',
   DeploymentsUnsupported = 'PolicyAssignments.DeploymentsUnsupported',
+  Sharing = 'PolicyAssignments.Sharing',
+  SharingPerSubject = 'PolicyAssignments.SharingPerSubject',
+  SharingPerObject = 'PolicyAssignments.SharingPerObject',
+  SharingSummarySubject = 'PolicyAssignments.SharingSummarySubject',
+  SharingSummaryPool = 'PolicyAssignments.SharingSummaryPool',
+  SharingSummaryObject = 'PolicyAssignments.SharingSummaryObject',
+  SharingSummarySubjectObject = 'PolicyAssignments.SharingSummarySubjectObject',
+  SharingSummaryModel = 'PolicyAssignments.SharingSummaryModel',
+  SharingSummarySubjectModel = 'PolicyAssignments.SharingSummarySubjectModel',
+  SharingUnsupported = 'PolicyAssignments.SharingUnsupported',
+  SharingRestart = 'PolicyAssignments.SharingRestart',
 }
 
 export enum InferencePackagesI18nKey {
