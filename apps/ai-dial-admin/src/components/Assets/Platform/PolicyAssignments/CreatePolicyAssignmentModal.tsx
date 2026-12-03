@@ -20,7 +20,7 @@ import {
   SharingDraft,
 } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import Sharing from '@/src/components/Assets/Platform/PolicyAssignments/Sharing';
-import SubjectControl from '@/src/components/Assets/Platform/PolicyAssignments/SubjectControl';
+import SubjectControl from '@/src/components/Common/SubjectControl/SubjectControl';
 import { useModelNames } from '@/src/components/Assets/Platform/PolicyAssignments/use-model-names';
 import { usePackageOptions } from '@/src/components/Assets/Platform/PolicyAssignments/use-package-options';
 import IdControl from '@/src/components/BaseControls/Id/Id';
@@ -48,7 +48,7 @@ import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 import { ALL_DEPLOYMENTS, isDeploymentsValid } from '@/src/utils/policies/deployments';
 import { areLimitsValid, createLimitRow } from '@/src/utils/policies/limits';
 import { isPolicyPathElementValid } from '@/src/utils/policies/path';
-import { EMPTY_SUBJECT, isSubjectValid } from '@/src/utils/policies/subject-draft';
+import { EMPTY_SUBJECT, isSubjectValid } from '@/src/components/Common/SubjectControl/utils';
 import { getErrorForName } from '@/src/utils/validation/name-error';
 
 const ROUTE = ApplicationRoute.PlatformPolicyAssignments;
@@ -227,7 +227,7 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
           />
           <div className="flex flex-col gap-y-2">
             <Label label={t(PolicyAssignmentsI18nKey.Subject)} required />
-            <SubjectControl subject={draft.subject} onChange={(subject) => onChangeDraft({ subject })} />
+            <SubjectControl subject={draft.subject} isFullWidth onChange={(subject) => onChangeDraft({ subject })} />
           </div>
         </div>
         {isDeploymentsStep && (

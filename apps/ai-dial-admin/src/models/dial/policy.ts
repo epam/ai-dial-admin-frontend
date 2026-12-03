@@ -1,3 +1,5 @@
+import { SubjectRule } from '@/src/models/dial/subject';
+
 export enum PolicyKind {
   BUDGET = 'budget',
 }
@@ -6,22 +8,6 @@ export enum PolicyQuantity {
   COST = 'cost',
   TOKENS = 'tokens',
   REQUESTS = 'requests',
-}
-
-export enum PolicySubjectFunction {
-  TRUE = 'TRUE',
-  FALSE = 'FALSE',
-  EQUAL = 'EQUAL',
-  CONTAIN = 'CONTAIN',
-  REGEX = 'REGEX',
-}
-
-/** One rule of a subject; the rules of a subject are OR-composed and matched against the caller's claims. */
-export interface PolicySubjectRule {
-  /** `roles` or a dotted claim path. */
-  source: string;
-  function: PolicySubjectFunction;
-  targets?: string[];
 }
 
 /** Amount per calendar window; a window left unset is not limited. */
@@ -48,7 +34,7 @@ export interface DialPolicy {
   object?: string | string[];
   per?: string[];
   cost?: PolicyAmounts;
-  subject?: PolicySubjectRule[];
+  subject?: SubjectRule[];
   costObject?: string;
 }
 
@@ -56,7 +42,7 @@ export interface DialPolicy {
 export interface DialPolicyAssignment {
   /** Path of the policy under `policies`. */
   policy?: string;
-  subject?: PolicySubjectRule[];
+  subject?: SubjectRule[];
   costObject?: string;
   source?: string;
   ticket?: string;

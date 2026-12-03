@@ -3,17 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { createPolicyAssignment } from '@/src/app/[lang]/platform-policy-assignments/actions';
-import {
-  DeploymentsMode,
-  LimitWindow,
-  SubjectKind,
-} from '@/src/components/Assets/Platform/PolicyAssignments/constants';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import CreatePolicyAssignmentModal from '@/src/components/Assets/Platform/PolicyAssignments/CreatePolicyAssignmentModal';
-import { ButtonsI18nKey, PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, PolicyAssignmentsI18nKey, SubjectControlI18nKey } from '@/src/constants/i18n';
 import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 import { navigationMock } from '@/test-mocks/navigation';
 import { notificationMock } from '@/test-mocks/notification';
+import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
 
 vi.unmock('@/src/context/SaveValidationContext');
 
@@ -71,7 +68,7 @@ describe('CreatePolicyAssignmentModal', () => {
 
     expect(costObjectInput()).toHaveValue('');
     expect(screen.getByText(PolicyAssignmentsI18nKey.LimitMonthSuffix)).toBeTruthy();
-    expect(screen.getByRole('radio', { name: PolicyAssignmentsI18nKey.SubjectEveryone })).toBeChecked();
+    expect(screen.getByRole('radio', { name: SubjectControlI18nKey.Everyone })).toBeChecked();
     expect(nextButton()).toBeDisabled();
   });
 
@@ -100,7 +97,7 @@ describe('CreatePolicyAssignmentModal', () => {
     renderModal();
     fillProperties();
 
-    await user.click(screen.getByRole('radio', { name: PolicyAssignmentsI18nKey.SubjectSpecified }));
+    await user.click(screen.getByRole('radio', { name: SubjectControlI18nKey.Specified }));
 
     expect(nextButton()).toBeDisabled();
   });
@@ -179,7 +176,7 @@ describe('CreatePolicyAssignmentModal', () => {
       quantity: PolicyQuantity.COST,
       kind: PolicyKind.BUDGET,
       limits: [{ window: LimitWindow.Month, amount: 100 }],
-      subject: { kind: SubjectKind.Everyone, tags: [] },
+      subject: { mode: SubjectMode.Everyone, tags: [] },
       deployments: { mode: DeploymentsMode.All, names: [] },
       sharing: { isPerSubject: true, isPerObject: false },
     });

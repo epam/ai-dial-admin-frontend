@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import {
-  DeploymentsMode,
-  LimitWindow,
-  SubjectKind,
-} from '@/src/components/Assets/Platform/PolicyAssignments/constants';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import { PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 import { AssetApi } from '@/src/server/core/asset-api';
@@ -17,6 +13,7 @@ import {
 } from '@/src/server/policies/assignment-pair';
 import { ResourceType } from '@/src/types/resource-type';
 import { TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
 
 vi.mock('@/src/server/logger');
 
@@ -30,7 +27,7 @@ const ENTITY: PolicyAssignmentEntity = {
   quantity: PolicyQuantity.COST,
   kind: PolicyKind.BUDGET,
   limits: [{ window: LimitWindow.Month, amount: 200 }],
-  subject: { kind: SubjectKind.Everyone, tags: [] },
+  subject: { mode: SubjectMode.Everyone, tags: [] },
   deployments: { mode: DeploymentsMode.All, names: [] },
   sharing: { isPerSubject: true, isPerObject: false },
 };
