@@ -7,6 +7,7 @@ import { BaseEntity, EntityAttachment, EntityDefaults, ModifiedEntity } from '@/
 import { DeploymentInterfaceType, DialResourceInterface } from '@/src/models/dial/interfaces';
 import { RouterDecision, RouterMode } from '@/src/models/dial/router';
 import { DialModelEndpoint, DialModelLimit, DialModelPricing } from '@/src/models/dial/model';
+import { DialPackage } from '@/src/models/dial/package';
 import { DialCoreRoleLimits, DialCoreRoleShare } from '@/src/models/dial/role-limits';
 import { CoreAppRunnerRoutes } from '@/src/models/dial/core-app-runner-route';
 import { DialPolicy, DialPolicyAssignment } from '@/src/models/dial/policy';
@@ -330,6 +331,9 @@ export interface DialPolicyResource extends DialPolicy, NamedCoreResource {}
 
 /** A policy assignment resource (`policy_assignments/platform/{costObject}/{id}`) as returned by Core. */
 export interface DialPolicyAssignmentResource extends DialPolicyAssignment, NamedCoreResource {}
+
+/** A package resource (`packages/platform/{name}`) as returned by Core. */
+export interface DialPackageResource extends DialPackage, NamedCoreResource {}
 
 /**
  * A role resource (`roles/platform/{name}`) as returned by Core. Flat and unversioned like

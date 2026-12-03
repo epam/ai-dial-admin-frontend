@@ -25,6 +25,9 @@ export enum ClaimType {
 export enum DeploymentsMode {
   All = 'all',
   Specific = 'specific',
+  Package = 'package',
+  /** A stored `object` the control cannot express (packages mixed with names, several packages); kept as stored. */
+  Unsupported = 'unsupported',
 }
 
 /** The windows Core accepts, in display order; the Limit control is derived from this list. */

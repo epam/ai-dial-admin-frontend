@@ -109,6 +109,7 @@ Shared analytics plumbing (`Analytics/Common`, `Analytics/EntityTraces`) — use
 | `Governance/FoldersStorage`    | `folders-storage`                                                                                                                                                               | `FoldersStorage`                    |
 | `Governance/Interceptors`      | `platform-interceptors`                                                                                                                                                         | `Assets/Platform/Interceptors`      |
 | `Governance/PolicyAssignments` | `platform-policy-assignments`                                                                                                                                                   | `Assets/Platform/PolicyAssignments` |
+| `Governance/InferencePackages` | `platform-inference-packages`                                                                                                                                                   | `Assets/Platform/InferencePackages` |
 | `Governance/Approvals`         | `publications` (detail tabs: `application-publications`, `toolset-publications`, `prompt-publications`, `file-publications`, `conversation-publications`, `skill-publications`) | `Publications`                      |
 
 ### `Audit` (deprecated group)

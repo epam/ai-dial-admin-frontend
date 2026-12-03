@@ -27,6 +27,10 @@ export interface SubjectDraft {
 export interface DeploymentsDraft {
   mode: DeploymentsMode;
   names: string[];
+  /** Set only for `DeploymentsMode.Package`: the package's name, without the `@`. */
+  packageName?: string;
+  /** Set only for `DeploymentsMode.Unsupported`: the stored `object`, written back untouched. */
+  rawObject?: string | string[];
 }
 
 /** What the console shows for one assignment; the Core policy and assignment behind it are not visible. */

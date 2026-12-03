@@ -170,7 +170,8 @@ export const getEntityPath = (
     case ApplicationRoute.PlatformRouters:
     case ApplicationRoute.PlatformRoutes:
     case ApplicationRoute.PlatformRoles:
-    case ApplicationRoute.PlatformKeys: {
+    case ApplicationRoute.PlatformKeys:
+    case ApplicationRoute.PlatformInferencePackages: {
       // Flat platform entities: `parseEncodedFlatPath` always yields `path === name`, so the `[id]`
       // segment alone identifies the resource. No `?path=` needed.
       const { name, _metadata } = data as { name?: string; _metadata?: { name?: string } };

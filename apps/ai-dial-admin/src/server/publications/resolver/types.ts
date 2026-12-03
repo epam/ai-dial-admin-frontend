@@ -44,6 +44,7 @@ export type PublishableResourceType = Exclude<
   | ResourceType.PROJECT_KEY
   | ResourceType.POLICY
   | ResourceType.POLICY_ASSIGNMENT
+  | ResourceType.PACKAGE
   | ResourceType.ALIAS
 >;
 

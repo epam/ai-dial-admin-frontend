@@ -170,6 +170,20 @@ describe('BaseAssetList', () => {
     });
   });
 
+  describe('inference packages - flat platform view', () => {
+    test('labels the file manager and its empty state', () => {
+      const t = (key: string) => key;
+
+      expect(getFileManagerLabel(ApplicationRoute.PlatformInferencePackages)).toBe(
+        FileManagerI18nKey.InferencePackages,
+      );
+      expect(getEmptyStateContent(ApplicationRoute.PlatformInferencePackages, t)).toEqual({
+        title: FileManagerI18nKey.InferencePackagesEmptyStateTitle,
+        description: FileManagerI18nKey.InferencePackagesEmptyStateDescription,
+      });
+    });
+  });
+
   describe('getFlatDuplicateDestination', () => {
     const row = (folderId?: string) => ({ name: 'cap', _metadata: { folderId } }) as unknown as PlatformAsset;
 

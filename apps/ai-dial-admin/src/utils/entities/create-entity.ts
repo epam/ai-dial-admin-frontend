@@ -9,6 +9,7 @@ const createEntityMap: Record<string, CreateI18nKey> = {
   [ApplicationRoute.PlatformInterceptors]: CreateI18nKey.Interceptor,
   [ApplicationRoute.PlatformRoutes]: CreateI18nKey.Route,
   [ApplicationRoute.PlatformPolicyAssignments]: CreateI18nKey.PolicyAssignment,
+  [ApplicationRoute.PlatformInferencePackages]: CreateI18nKey.InferencePackage,
   [ApplicationRoute.PlatformTranslators]: CreateI18nKey.Translator,
   [ApplicationRoute.PlatformPlugins]: CreateI18nKey.Plugin,
   [ApplicationRoute.AssetsAliases]: CreateI18nKey.Alias,

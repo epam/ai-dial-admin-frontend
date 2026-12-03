@@ -19,6 +19,7 @@ const PROVIDER_BY_VIEW: Partial<Record<ApplicationRoute, string>> = {
   [ApplicationRoute.PlatformModels]: 'ModelsFolderProvider',
   [ApplicationRoute.PlatformAppRunners]: 'AppRunnersFolderProvider',
   [ApplicationRoute.PlatformPolicyAssignments]: 'PolicyAssignmentsFolderProvider',
+  [ApplicationRoute.PlatformInferencePackages]: 'PackagesFolderProvider',
   [ApplicationRoute.Skills]: 'SkillFolderProvider',
 };
 

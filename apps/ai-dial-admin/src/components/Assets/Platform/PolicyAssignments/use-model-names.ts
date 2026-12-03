@@ -9,7 +9,7 @@ interface ModelNames {
 }
 
 /** One source failing or being empty only shortens the list: the other one still offers its models. */
-const readNames = async <T>(read: () => Promise<T[] | undefined>, toName: (item: T) => string | undefined) => {
+export const readNames = async <T>(read: () => Promise<T[] | undefined>, toName: (item: T) => string | undefined) => {
   try {
     return ((await read()) ?? []).flatMap((item) => toName(item) ?? []);
   } catch {

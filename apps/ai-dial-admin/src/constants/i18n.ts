@@ -27,6 +27,7 @@ export enum MenuI18nKey {
   PlatformAliases = 'Menu.PlatformAliases',
   PlatformRoutes = 'Menu.PlatformRoutes',
   PlatformPolicyAssignments = 'Menu.PlatformPolicyAssignments',
+  PlatformInferencePackages = 'Menu.PlatformInferencePackages',
   PlatformRoles = 'Menu.PlatformRoles',
   PlatformKeys = 'Menu.PlatformKeys',
   PlatformAppRunners = 'Menu.PlatformAppRunners',
@@ -355,6 +356,7 @@ export enum DeleteI18nKey {
   Project = 'DeleteEntity.Entities.Project',
   Route = 'DeleteEntity.Entities.Route',
   PolicyAssignment = 'DeleteEntity.Entities.PolicyAssignment',
+  InferencePackage = 'DeleteEntity.Entities.InferencePackage',
   Interceptor = 'DeleteEntity.Entities.Interceptor',
   Translator = 'DeleteEntity.Entities.Translator',
   Plugin = 'DeleteEntity.Entities.Plugin',
@@ -395,6 +397,7 @@ export enum DeleteI18nKey {
   Routers = 'DeleteEntity.BulkDelete.Routers',
   Routes = 'DeleteEntity.BulkDelete.Routes',
   PolicyAssignments = 'DeleteEntity.BulkDelete.PolicyAssignments',
+  InferencePackages = 'DeleteEntity.BulkDelete.InferencePackages',
   Roles = 'DeleteEntity.BulkDelete.Roles',
 
   //  No related artefacts
@@ -408,6 +411,8 @@ export enum DeleteI18nKey {
   RelatedModels = 'DeleteEntity.NoRelatedArtefacts.RelatedModels',
   RelatedContainers = 'DeleteEntity.NoRelatedArtefacts.RelatedContainers',
   RelatedTestSuites = 'DeleteEntity.NoRelatedArtefacts.RelatedTestSuites',
+  PackageWarning = 'DeleteEntity.NoRelatedArtefacts.PackageWarning',
+  RelatedPolicies = 'DeleteEntity.NoRelatedArtefacts.RelatedPolicies',
 }
 
 export enum DuplicateI18nKey {
@@ -421,6 +426,7 @@ export enum DuplicateI18nKey {
   Toolset = 'DuplicateEntity.Entities.Toolset',
   Route = 'DuplicateEntity.Entities.Route',
   PolicyAssignment = 'DuplicateEntity.Entities.PolicyAssignment',
+  InferencePackage = 'DuplicateEntity.Entities.InferencePackage',
   Interceptor = 'DuplicateEntity.Entities.Interceptor',
   Translator = 'DuplicateEntity.Entities.Translator',
   Alias = 'DuplicateEntity.Entities.Alias',
@@ -536,6 +542,7 @@ export enum UpdateI18nKey {
   Router = 'UpdateEntity.Entities.Router',
   Route = 'UpdateEntity.Entities.Route',
   PolicyAssignment = 'UpdateEntity.Entities.PolicyAssignment',
+  InferencePackage = 'UpdateEntity.Entities.InferencePackage',
   Interceptor = 'UpdateEntity.Entities.Interceptor',
   Role = 'UpdateEntity.Entities.Role',
   Key = 'UpdateEntity.Entities.Key',
@@ -574,6 +581,7 @@ export enum CreateI18nKey {
   Toolsets = 'CreateEntity.Entities.Toolsets',
   Route = 'CreateEntity.Entities.Route',
   PolicyAssignment = 'CreateEntity.Entities.PolicyAssignment',
+  InferencePackage = 'CreateEntity.Entities.InferencePackage',
   Translator = 'CreateEntity.Entities.Translator',
   Plugin = 'CreateEntity.Entities.Plugin',
   Alias = 'CreateEntity.Entities.Alias',
@@ -1003,6 +1011,27 @@ export enum PolicyAssignmentsI18nKey {
   CostObjectPlaceholder = 'PolicyAssignments.CostObjectPlaceholder',
   PolicyShared = 'PolicyAssignments.PolicyShared',
   AddModelsTitle = 'PolicyAssignments.AddModelsTitle',
+  DeploymentsPackage = 'PolicyAssignments.DeploymentsPackage',
+  ChangePackage = 'PolicyAssignments.ChangePackage',
+  PackageRequired = 'PolicyAssignments.PackageRequired',
+  NoPackages = 'PolicyAssignments.NoPackages',
+  PackageMissing = 'PolicyAssignments.PackageMissing',
+  DeploymentsUnsupported = 'PolicyAssignments.DeploymentsUnsupported',
+}
+
+export enum InferencePackagesI18nKey {
+  StepProperties = 'InferencePackages.StepProperties',
+  StepDeployments = 'InferencePackages.StepDeployments',
+  Deployments = 'InferencePackages.Deployments',
+  NamePlaceholder = 'InferencePackages.NamePlaceholder',
+  NameInvalid = 'InferencePackages.NameInvalid',
+  DescriptionPlaceholder = 'InferencePackages.DescriptionPlaceholder',
+  DeploymentType = 'InferencePackages.DeploymentType',
+  DeploymentModel = 'InferencePackages.DeploymentModel',
+  DeploymentAlias = 'InferencePackages.DeploymentAlias',
+  AddDeployments = 'InferencePackages.AddDeployments',
+  AddDeploymentsTitle = 'InferencePackages.AddDeploymentsTitle',
+  DeploymentsRequired = 'InferencePackages.DeploymentsRequired',
 }
 
 export enum RoutesI18nKey {
@@ -2821,7 +2850,9 @@ export enum FileManagerI18nKey {
   Routes = 'FileManager.Routes',
   Route = 'FileManager.Route',
   PolicyAssignments = 'FileManager.PolicyAssignments',
+  InferencePackages = 'FileManager.InferencePackages',
   PolicyAssignment = 'FileManager.PolicyAssignment',
+  InferencePackage = 'FileManager.InferencePackage',
   Roles = 'FileManager.Roles',
   Role = 'FileManager.Role',
   Keys = 'FileManager.Keys',
@@ -2876,7 +2907,9 @@ export enum FileManagerI18nKey {
   RoutesEmptyStateTitle = 'FileManager.RoutesEmptyStateTitle',
   RoutesEmptyStateDescription = 'FileManager.RoutesEmptyStateDescription',
   PolicyAssignmentsEmptyStateTitle = 'FileManager.PolicyAssignmentsEmptyStateTitle',
+  InferencePackagesEmptyStateTitle = 'FileManager.InferencePackagesEmptyStateTitle',
   PolicyAssignmentsEmptyStateDescription = 'FileManager.PolicyAssignmentsEmptyStateDescription',
+  InferencePackagesEmptyStateDescription = 'FileManager.InferencePackagesEmptyStateDescription',
   RolesEmptyStateTitle = 'FileManager.RolesEmptyStateTitle',
   RolesEmptyStateDescription = 'FileManager.RolesEmptyStateDescription',
   KeysEmptyStateTitle = 'FileManager.KeysEmptyStateTitle',

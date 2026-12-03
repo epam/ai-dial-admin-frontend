@@ -6,6 +6,7 @@ import { getCatalogSchemas, getConfigFileCatalogSchemas } from '@/src/app/[lang]
 import { getConfigFileInterceptors, getInterceptors } from '@/src/app/[lang]/platform-interceptors/actions';
 import { getKeys } from '@/src/app/[lang]/platform-keys/actions';
 import { getConfigFileModels, getModels } from '@/src/app/[lang]/platform-models/actions';
+import { getPackages } from '@/src/app/[lang]/platform-inference-packages/actions';
 import { getPolicyAssignments } from '@/src/app/[lang]/platform-policy-assignments/actions';
 import { getConfigFileRoles, getRoles } from '@/src/app/[lang]/platform-roles/actions';
 import { getConfigFileRouters, getRouters } from '@/src/app/[lang]/platform-routers/actions';
@@ -47,6 +48,7 @@ const FLAT_READERS: Partial<Record<ApplicationRoute, FlatReader>> = {
   [ApplicationRoute.PlatformRoutes]: { list: getRoutes, listConfigFileNames: getConfigFileRoutes },
   [ApplicationRoute.PlatformRoles]: { list: getRoles, listConfigFileNames: getConfigFileRoles },
   [ApplicationRoute.PlatformKeys]: { list: getKeys },
+  [ApplicationRoute.PlatformInferencePackages]: { list: getPackages },
   [ApplicationRoute.PlatformPolicyAssignments]: { list: getPolicyAssignments, isNested: true },
   [ApplicationRoute.AssetsApplications]: { list: getApps, listConfigFileNames: getConfigFileApplications },
   [ApplicationRoute.AssetsToolsets]: { list: getToolsets, listConfigFileNames: getConfigFileToolsets },
