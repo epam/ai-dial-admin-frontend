@@ -28,6 +28,26 @@ describe('Server :: Core :: AdminConsentApi', () => {
     expect(result).toMatchObject({ success: true, response: { consented: false } });
   });
 
+  test('getStatus calls GET v1/admin-consent/{name} for a platform application', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ consented: false }), JSON_HEADERS);
+
+    await instance.getStatus(TOKEN_MOCK, 'platform/my app');
+
+    const [calledUrl] = fetch.mock.calls[0];
+    expect(calledUrl).toContain('v1/admin-consent/my%20app');
+    expect(calledUrl).not.toContain('applications');
+  });
+
+  test('grant and withdraw use the platform admin-consent endpoint for a platform application', async () => {
+    fetch.mockResponse(JSON.stringify({}), JSON_HEADERS);
+
+    await instance.grant(TOKEN_MOCK, 'platform/app', []);
+    await instance.withdraw(TOKEN_MOCK, 'platform/app');
+
+    expect(fetch.mock.calls[0][0]).toMatch(/v1\/admin-consent\/app$/);
+    expect(fetch.mock.calls[1][0]).toMatch(/v1\/admin-consent\/app$/);
+  });
+
   test('getStatus maps approved targets from url to path', async () => {
     fetch.mockResponseOnce(
       JSON.stringify({

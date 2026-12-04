@@ -49,6 +49,23 @@ vi.mock('../DependenciesGrid', () => ({
   ),
 }));
 
+vi.mock('../DelegatedLinks', () => ({
+  default: ({
+    dependencies,
+    onChange,
+  }: {
+    dependencies?: ResourceDependency[];
+    onChange: (dependencies?: ResourceDependency[]) => void;
+  }) => (
+    <div>
+      <span>links section {dependencies?.length ?? 0}</span>
+      <button onClick={() => onChange([...(dependencies ?? []), { ...dependencies![0], link_id: 'added-link' }])}>
+        add link
+      </button>
+    </div>
+  ),
+}));
+
 const APP_PATH = 'public/team/assistant__1.0';
 
 const makeDependency = (linkId: string, overrides: Partial<ResourceDependency> = {}): ResourceDependency => ({
@@ -77,11 +94,15 @@ describe('ResourceDependencies', () => {
     vi.mocked(withdrawAdminConsent).mockResolvedValue({ success: true });
   });
 
-  const renderTab = (saved: ResourceDependency[] | undefined, props?: { selected?: ResourceDependency[] }) => {
+  const renderTab = (
+    saved: ResourceDependency[] | undefined,
+    props?: { selected?: ResourceDependency[]; isLinksEnabled?: boolean },
+  ) => {
     const element = (original: AssetApp, selected = props?.selected ?? saved) => (
       <ResourceDependencies
         originalApplication={original}
         selectedApplication={{ ...original, resource_dependencies: selected } as DialApplication}
+        isLinksEnabled={props?.isLinksEnabled}
         onChangeApplication={onChangeApplication}
       />
     );
@@ -271,6 +292,110 @@ describe('ResourceDependencies', () => {
       await user.click(await screen.findByRole('button', { name: 'remove a' }));
 
       expect(onChangeApplication).toHaveBeenCalledWith(expect.objectContaining({ resource_dependencies: undefined }));
+    });
+  });
+
+  describe('ResourceDependencies — delegated links', () => {
+    const makeLink = (linkId: string) =>
+      makeDependency(linkId, {
+        target: { url: `models/platform/${linkId}` },
+        delegate: true,
+        required: undefined as unknown as boolean,
+      });
+
+    test('shows no buttons and Not approved when the saved declaration holds links only', async () => {
+      renderTab([makeLink('l1')]);
+
+      expect(await screen.findByText(ResourceDependenciesI18nKey.NotApproved)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: ButtonsI18nKey.Approve })).toBeNull();
+      expect(screen.queryByRole('button', { name: ResourceDependenciesI18nKey.Revoke })).toBeNull();
+    });
+
+    test('lists requests only', async () => {
+      renderTab([makeDependency('r1'), makeLink('l1')]);
+
+      await screen.findByText(ResourceDependenciesI18nKey.NotApproved);
+      expect(screen.getByText('r1')).toBeTruthy();
+      expect(screen.queryByText('l1')).toBeNull();
+    });
+
+    test('a link added to the draft does not dirty the consent block', async () => {
+      vi.mocked(getAdminConsentStatus).mockResolvedValue(ok({ consented: false }));
+      renderTab([makeDependency('r1')], { selected: [makeDependency('r1'), makeLink('l1')] });
+
+      expect(await screen.findByRole('button', { name: ButtonsI18nKey.Approve })).not.toBeDisabled();
+      expect(screen.queryByText(ResourceDependenciesI18nKey.SavedDefinitionNote)).toBeNull();
+    });
+
+    test('a request changed in the draft still dirties the consent block', async () => {
+      renderTab([makeDependency('r1'), makeLink('l1')], { selected: [makeDependency('r2'), makeLink('l1')] });
+
+      expect(await screen.findByRole('button', { name: ButtonsI18nKey.Approve })).toBeDisabled();
+      expect(screen.getByText(ResourceDependenciesI18nKey.SavedDefinitionNote)).toBeTruthy();
+    });
+
+    test('removing a request keeps the links and the order within each kind', async () => {
+      renderTab([makeDependency('r1'), makeLink('l1'), makeDependency('r2')]);
+      await screen.findByText(ResourceDependenciesI18nKey.NotApproved);
+
+      await user.click(screen.getByRole('button', { name: 'remove r1' }));
+
+      expect(lastChange()?.map((entry: ResourceDependency) => entry.link_id)).toEqual(['r2', 'l1']);
+    });
+
+    test('a duplicated request gets a link ID free across links too', async () => {
+      renderTab([makeDependency('r1'), makeLink('r1_copy')]);
+      await screen.findByText(ResourceDependenciesI18nKey.NotApproved);
+
+      await user.click(screen.getByRole('button', { name: 'duplicate r1' }));
+
+      const ids = lastChange()?.map((entry: ResourceDependency) => entry.link_id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids).toHaveLength(3);
+    });
+  });
+
+  describe('ResourceDependencies — Requests / Delegated links switcher', () => {
+    const makeLink = (linkId: string) =>
+      makeDependency(linkId, { target: { url: `models/platform/${linkId}` }, delegate: true });
+    const switcher = () => screen.getByRole('radiogroup', { name: ResourceDependenciesI18nKey.Switcher });
+
+    test('shows no switcher and no links section for a public application', async () => {
+      renderTab([makeDependency('r1')]);
+
+      await screen.findByText(ResourceDependenciesI18nKey.NotApproved);
+      expect(screen.queryByRole('radiogroup')).toBeNull();
+      expect(screen.queryByText(/links section/)).toBeNull();
+    });
+
+    test('opens a platform application on Requests, with consent and the requests grid', async () => {
+      renderTab([makeDependency('r1'), makeLink('l1')], { isLinksEnabled: true });
+
+      expect(await screen.findByText(ResourceDependenciesI18nKey.NotApproved)).toBeTruthy();
+      expect(switcher()).toBeTruthy();
+      expect(screen.getByRole('radio', { name: ResourceDependenciesI18nKey.Requests })).toBeChecked();
+      expect(screen.queryByText(/links section/)).toBeNull();
+    });
+
+    test('shows the links section and hides consent under Delegated links', async () => {
+      renderTab([makeDependency('r1'), makeLink('l1')], { isLinksEnabled: true });
+      await screen.findByText(ResourceDependenciesI18nKey.NotApproved);
+
+      await user.click(screen.getByRole('radio', { name: ResourceDependenciesI18nKey.DelegatedLinks }));
+
+      expect(screen.getByText('links section 2')).toBeTruthy();
+      expect(screen.queryByText(ResourceDependenciesI18nKey.AdminConsent)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'add' })).toBeNull();
+    });
+
+    test('writes a link change into the same declaration', async () => {
+      renderTab([makeDependency('r1'), makeLink('l1')], { isLinksEnabled: true });
+      await screen.findByText(ResourceDependenciesI18nKey.NotApproved);
+      await user.click(screen.getByRole('radio', { name: ResourceDependenciesI18nKey.DelegatedLinks }));
+
+      await user.click(screen.getByRole('button', { name: 'add link' }));
+
+      expect(lastChange()?.map((entry: ResourceDependency) => entry.link_id)).toEqual(['r1', 'l1', 'added-link']);
     });
   });
 });

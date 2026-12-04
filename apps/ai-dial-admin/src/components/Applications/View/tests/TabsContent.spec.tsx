@@ -12,7 +12,9 @@ import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import TabsContent from '../TabsContent';
 
-let capturedResourceDependenciesProps: { originalApplication?: unknown } | undefined;
+let capturedResourceDependenciesProps:
+  | { originalApplication?: unknown; isLinksEnabled?: boolean; linkTargets?: unknown }
+  | undefined;
 
 vi.mock('@/src/components/Assets/Entities/Apps/ResourceDependencies/ResourceDependencies', () => ({
   default: (props: typeof capturedResourceDependenciesProps) => {
@@ -246,6 +248,35 @@ describe('TabsContent — Resource Dependencies tab', () => {
 
     expect(screen.getByLabelText('resource-dependencies')).toBeInTheDocument();
     expect(capturedResourceDependenciesProps?.originalApplication).toBe(original);
+  });
+
+  test('enables delegated links only for a platform application, and hands it the target options', () => {
+    const linkTargets = { options: {}, unavailable: [] } as never;
+    const { rerender } = render(
+      <TabsContent
+        {...baseProps}
+        activeTab={EntityViewTab.ResourceDependencies}
+        view={ApplicationRoute.AssetsApplications}
+        selectedApplication={original}
+        originalApplication={original}
+      />,
+    );
+    expect(capturedResourceDependenciesProps?.isLinksEnabled).toBeFalsy();
+
+    rerender(
+      <TabsContent
+        {...baseProps}
+        activeTab={EntityViewTab.ResourceDependencies}
+        view={ApplicationRoute.AssetsApplications}
+        selectedApplication={original}
+        originalApplication={original}
+        isPlatformApplication
+        linkTargets={linkTargets}
+      />,
+    );
+
+    expect(capturedResourceDependenciesProps?.isLinksEnabled).toBe(true);
+    expect(capturedResourceDependenciesProps?.linkTargets).toBe(linkTargets);
   });
 
   test('renders nothing without the saved application to compare against', () => {
