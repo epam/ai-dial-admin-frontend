@@ -5471,4 +5471,19 @@ export default {
     FireStatusInProgress: 'In progress',
     FireStatusMissed: 'Missed',
   },
+  AnalyticsSecured: {
+    Label: 'Analytics secured',
+    HintModel:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies. This also covers the calls its interceptors make and the callers above it in the same trace.',
+    HintApplication:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies. This also covers the calls the application makes and the callers above it in the same trace.',
+    HintToolset:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies. This also covers the callers above the toolset in the same trace.',
+    HintInterceptor:
+      'Every deployment this interceptor is in front of is treated as secured: the analytics log keeps the call, user, tokens and cost, but not the request and response bodies.',
+    HintRouter:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies, for the deployment the router picks and for every call made with the per-request key of the router.',
+    HintAlias:
+      'Calls made through the alias are logged without request and response bodies, while the call, user, tokens and cost are kept. A direct call to the target keeps its bodies.',
+  },
 } as const;
