@@ -1,7 +1,4 @@
 import {
-  CORE_RESOURCE_METADATA_URL,
-  CORE_RESOURCE_MOVE_URL,
-  CORE_RESOURCE_URL,
   DEFAULT_LIST_LIMIT,
   DEFAULT_LIST_PATH,
   DEFAULT_LIST_PATH_TYPES,
@@ -33,19 +30,19 @@ import {
   ResourceInfo,
   toResourceInfoList,
 } from './asset-metadata';
-import { AssetMetadataQuery } from './models';
+import { AssetMetadataQuery, AssetSdkOps } from './models';
 import { fetchAllPages } from './pagination';
 
 /**
- * The hand-written URL for a type with no SDK row yet. A type with neither throws here, naming it, instead of
- * requesting `undefinedfoo`.
+ * The SDK operations of a type. A type with no row (`FILE`, `SKILL` and `PROJECT` reach `AssetApi` only through
+ * `move`) throws here, naming it, before any request is built.
  */
-const resourceUrl = (urls: Partial<Record<ResourceType, string>>, type: ResourceType): string => {
-  const url = urls[type];
-  if (url === undefined) {
-    throw new Error(`No Core URL or SDK operation for resource type: ${type}`);
+const sdkOpsFor = (type: ResourceType): AssetSdkOps => {
+  const ops = ASSET_SDK_OPS[type];
+  if (!ops) {
+    throw new Error(`No SDK operation for resource type: ${type}`);
   }
-  return url;
+  return ops;
 };
 
 export interface GetMetadataOptions {
@@ -62,10 +59,11 @@ export interface GetMetadataOptions {
 const RESOURCE_TYPES_REQUIRING_CONTENT_ID: ReadonlySet<ResourceType> = new Set([ResourceType.PROMPT]);
 
 /**
- * Generic direct-to-Core client for every asset type with an `ASSET_SDK_OPS` row or a URL-map entry: the versioned
- * application and toolset, the versionless folder-nested prompt, conversation, alias and policy records, and the flat
- * platform types. File has its own client (`FilesCoreApi`) — it has no version suffix and a different metadata shape
- * (see design D1's "not five classes, and File is the outlier" decision).
+ * Generic direct-to-Core client for every asset type with an `ASSET_SDK_OPS` row: the versioned application and
+ * toolset, the versionless folder-nested prompt, conversation, alias and policy records, and the flat platform types.
+ * `move` works for every type, including the move-only file, skill and project. File has its own client
+ * (`FilesCoreApi`) — it has no version suffix and a different metadata shape (see design D1's "not five classes, and
+ * File is the outlier" decision).
  */
 export class AssetApi extends CoreApi {
   /** Reads a resource's metadata node (`GET /v1/metadata/{type}/{path}`), optionally recursive/paginated. */
@@ -88,23 +86,8 @@ export class AssetApi extends CoreApi {
       query.limit = limit;
     }
 
-    const ops = ASSET_SDK_OPS[type];
-    if (ops) {
-      return this.sdkGet<CoreResourceMetadataNode>(token, (init) =>
-        ops.getMetadata(this.sdk, resolvedPath, query, init),
-      );
-    }
-
-    // An unset key must not reach the URL as the string "undefined", so only defined values are sent.
-    const params = new URLSearchParams(
-      Object.entries(query)
-        .filter(([, value]) => value !== undefined)
-        .map(([key, value]) => [key, String(value)]),
-    );
-    return this.get<CoreResourceMetadataNode>(
-      `${resourceUrl(CORE_RESOURCE_METADATA_URL, type)}${resolvedPath}?${params.toString()}`,
-      token,
-    );
+    const ops = sdkOpsFor(type);
+    return this.sdkGet<CoreResourceMetadataNode>(token, (init) => ops.getMetadata(this.sdk, resolvedPath, query, init));
   }
 
   /** Lists the items directly under a folder as lightweight rows (metadata only, no content fetch). */
@@ -145,15 +128,8 @@ export class AssetApi extends CoreApi {
     etag?: string,
   ): Promise<T | null | undefined> {
     const encodedPath = encodeCorePath(path);
-    const ops = ASSET_SDK_OPS[type];
-    if (ops) {
-      return this.sdkGet<T>(
-        token,
-        (init) => ops.getContent(this.sdk, encodedPath, init),
-        createIfNoneMatchHeaders(etag),
-      );
-    }
-    return this.get<T>(`${resourceUrl(CORE_RESOURCE_URL, type)}${encodedPath}`, token, createIfNoneMatchHeaders(etag));
+    const ops = sdkOpsFor(type);
+    return this.sdkGet<T>(token, (init) => ops.getContent(this.sdk, encodedPath, init), createIfNoneMatchHeaders(etag));
   }
 
   /**
@@ -195,20 +171,12 @@ export class AssetApi extends CoreApi {
       throw new Error(`No content+metadata mapper registered for resource type: ${type}`);
     }
     const encodedPath = encodeCorePath(path);
-    const ops = ASSET_SDK_OPS[type];
-    const contentResult = ops
-      ? await this.sdkAction(
-          token,
-          (init) => ops.getContent(this.sdk, encodedPath, init),
-          createIfNoneMatchHeaders(etag),
-        )
-      : await this.sendActionRequest(
-          `${resourceUrl(CORE_RESOURCE_URL, type)}${encodedPath}`,
-          'GET',
-          token,
-          undefined,
-          createIfNoneMatchHeaders(etag),
-        );
+    const ops = sdkOpsFor(type);
+    const contentResult = await this.sdkAction(
+      token,
+      (init) => ops.getContent(this.sdk, encodedPath, init),
+      createIfNoneMatchHeaders(etag),
+    );
     if (!contentResult.success) {
       return contentResult as ServerActionResponse<T>;
     }
@@ -245,10 +213,8 @@ export class AssetApi extends CoreApi {
     const encodedPath = encodeCorePath(path);
     const headers = createHeadersForCreate(Boolean(options.allowOverride || options.etag), options.etag);
     const content = this.withContentId(type, path, body);
-    const ops = ASSET_SDK_OPS[type];
-    const result = ops
-      ? await this.sdkAction(token, (init) => ops.save(this.sdk, encodedPath, content, init), headers)
-      : await this.putAction(`${resourceUrl(CORE_RESOURCE_URL, type)}${encodedPath}`, content, token, headers);
+    const ops = sdkOpsFor(type);
+    const result = await this.sdkAction(token, (init) => ops.save(this.sdk, encodedPath, content, init), headers);
     if (!result.success) {
       return result;
     }
@@ -310,24 +276,15 @@ export class AssetApi extends CoreApi {
   /** Deletes a resource (`DELETE /v1/{type}/{path}`), conditionally on `etag` when supplied. */
   delete(token: Token, type: ResourceType, path: string, etag?: string): Promise<ServerActionResponse> {
     const encodedPath = encodeCorePath(path);
-    const ops = ASSET_SDK_OPS[type];
-    if (ops) {
-      return this.sdkDelete(token, (init) => ops.delete(this.sdk, encodedPath, init), createIfMatchHeaders(etag));
-    }
-    return this.sendActionRequest(
-      `${resourceUrl(CORE_RESOURCE_URL, type)}${encodedPath}`,
-      'DELETE',
-      token,
-      undefined,
-      createIfMatchHeaders(etag),
-    );
+    const ops = sdkOpsFor(type);
+    return this.sdkDelete(token, (init) => ops.delete(this.sdk, encodedPath, init), createIfMatchHeaders(etag));
   }
 
   /**
    * Moves a resource (`POST /v1/ops/resource/move`) — a generic Core "ops" endpoint shared
    * across every resource type (the backend's `ResourceClient.move`), not a per-type
-   * `/v1/{type}/{path}` operation. `sourcePath`/`destinationPath` are bare (unprefixed) paths;
-   * this method applies the type's prefix and per-segment encoding before sending.
+   * `/v1/{type}/{path}` operation, so it needs no `ASSET_SDK_OPS` row. `sourcePath`/`destinationPath` are bare
+   * (unprefixed) paths; this method applies the type's prefix and per-segment encoding before sending.
    */
   move(
     token: Token,
@@ -342,7 +299,7 @@ export class AssetApi extends CoreApi {
       destinationUrl: encodeCorePath(`${prefix}${destinationPath}`),
       overwrite,
     };
-    return this.postAction(CORE_RESOURCE_MOVE_URL, body, token);
+    return this.sdkAction(token, (init) => this.sdk.moveResource({ ...init, body }));
   }
 
   /**

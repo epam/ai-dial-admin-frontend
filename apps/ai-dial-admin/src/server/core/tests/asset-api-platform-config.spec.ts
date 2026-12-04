@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
 import { IF_MATCH, IF_NONE_MATCH } from '@/src/constants/api-headers';
-import { stripPrefix } from '@/src/server/publications/path';
 import { ResourceType } from '@/src/types/resource-type';
 import { AssetApi } from '../asset-api';
 
@@ -13,22 +12,9 @@ fetch.enableMocks();
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
- * The nine flat platform-bucket types moved onto the SDK together, and `APPLICATION` is a type that is still read by the
- * hand-written client (until umbrella PR 5). For the same name a request differs from an application request only by the
- * `{segment}` of the prefix, so the hand-written request is the reference an SDK request has to equal: a change in how
- * the SDK treats a path then fails here instead of reaching Core as a different URL.
+ * The nine flat platform-bucket types go through the SDK. A platform type has the `platform` bucket in its prefix, so a
+ * bare name reaches Core as `/v1/{segment}/platform/{name}`. Each case asserts the expected request literally.
  */
-const REFERENCE_TYPE = ResourceType.APPLICATION;
-const REFERENCE_SEGMENT = 'applications';
-
-/**
- * A bucketed type sends `{prefix}{bucket}/{path}`, so the reference reaches the same request as a platform type by
- * taking `platform/` as the first segment of its path; a platform type takes the bare name. Only the metadata read of a
- * platform type strips a leading `platform/`, so the reference path is stripped first.
- */
-const contentPath = (type: ResourceType, path: string): string => (type === REFERENCE_TYPE ? `platform/${path}` : path);
-const metadataPath = (type: ResourceType, path: string): string =>
-  type === REFERENCE_TYPE ? `platform/${stripPrefix(path, 'platform/')}` : path;
 
 /** [label, type, the URL segment of its `RESOURCE_TYPE_PREFIX`] */
 const TYPES: Array<[string, ResourceType, string]> = [
@@ -43,39 +29,12 @@ const TYPES: Array<[string, ResourceType, string]> = [
   ['catalog schema', ResourceType.CATALOG_SCHEMA, 'catalog_schemas'],
 ];
 
-/** The SDK hands `fetch` a `Request`; the hand-written client hands it a URL string. */
 const sentCall = (index: number): unknown => fetch.mock.calls[index][0] as unknown;
-const isSdkRequest = (index: number): boolean => typeof sentCall(index) !== 'string';
 const sentRequest = (index = 0): Request => sentCall(index) as Request;
 const sentBody = (index = 0): Promise<string> => sentRequest(index).clone().text();
-const urlOf = (index: number): string => {
-  const sent = sentCall(index);
-  return typeof sent === 'string' ? sent : (sent as Request).url;
-};
-const asReferenceUrl = (url: string, segment: string): string =>
-  url.replace(`/${segment}/platform/`, `/${REFERENCE_SEGMENT}/platform/`);
+const urlOf = (index: number): string => (sentCall(index) as Request).url;
 
 const instance = new AssetApi({ host: CORE_TEST_URL });
-
-/**
- * Runs `read` for the reference type, then for `type`, and returns both URLs in the reference's terms. It fails when the
- * reference request is no longer hand-written (once `APPLICATION` is migrated): the comparison would then be between two SDK
- * requests and prove nothing.
- */
-const readPair = async (type: ResourceType, segment: string, read: (type: ResourceType) => Promise<unknown>) => {
-  // `mockResponse` persists across calls: reset here so each pair starts from an empty call log and urlOf(0) / urlOf(1)
-  // are the pair's own requests, whatever ran before in the same test.
-  fetch.resetMocks();
-  fetch.mockResponse('{}', { headers: JSON_HEADERS });
-  await read(REFERENCE_TYPE);
-  await read(type);
-  expect(isSdkRequest(0)).toBe(false);
-  return {
-    reference: urlOf(0),
-    sdk: asReferenceUrl(urlOf(1), segment),
-    isSdkBacked: isSdkRequest(1),
-  };
-};
 
 describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label, type, segment) => {
   const resourceUrl = `${CORE_TEST_URL}v1/${segment}/platform/my-res`;
@@ -194,73 +153,63 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
   });
 
   test.each([
-    ['content get', (t: ResourceType) => instance.getContent(TOKEN_MOCK, t, contentPath(t, 'my-res'))],
-    ['metadata get', (t: ResourceType) => instance.getMetadata(TOKEN_MOCK, t, metadataPath(t, 'my-res'))],
+    ['content get', 'GET', 'v1/{segment}/platform/my-res', () => instance.getContent(TOKEN_MOCK, type, 'my-res')],
+    [
+      'metadata get',
+      'GET',
+      'v1/metadata/{segment}/platform/my-res?recursive=false',
+      () => instance.getMetadata(TOKEN_MOCK, type, 'my-res'),
+    ],
     [
       'root listing',
-      (t: ResourceType) => instance.getMetadata(TOKEN_MOCK, t, metadataPath(t, ''), { recursive: true, limit: 50 }),
+      'GET',
+      'v1/metadata/{segment}/platform/?recursive=true&limit=50',
+      () => instance.getMetadata(TOKEN_MOCK, type, '', { recursive: true, limit: 50 }),
     ],
-    ['save', (t: ResourceType) => instance.put(TOKEN_MOCK, t, contentPath(t, 'my-res'), { a: 1 })],
-    ['delete', (t: ResourceType) => instance.delete(TOKEN_MOCK, t, contentPath(t, 'my-res'))],
-  ])('the %s request URL equals the hand-written client URL of the reference type', async (_verb, read) => {
-    const { reference, sdk, isSdkBacked } = await readPair(type, segment, read);
+    ['save', 'PUT', 'v1/{segment}/platform/my-res', () => instance.put(TOKEN_MOCK, type, 'my-res', { a: 1 })],
+    ['delete', 'DELETE', 'v1/{segment}/platform/my-res', () => instance.delete(TOKEN_MOCK, type, 'my-res')],
+  ])('the %s request is %s {host}/%s', async (_verb, method, template, run) => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
+    await run();
+
+    expect(sentRequest().method).toBe(method);
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}${template.replace('{segment}', segment)}`);
   });
 });
 
 describe('Server :: Core :: AssetApi :: platform configuration path encoding', () => {
-  const NAMES: Array<[string, string]> = [
-    ['a plain name', 'gpt-4'],
-    ['a percent sign', '100%'],
-    ['a plus sign', 'a+b'],
-    ['a query and a fragment delimiter', 'q?x#y'],
-    ['an existing percent escape', 'm%20n'],
-    ['a space', 'my model'],
-    ['non-ASCII letters', 'modèle-é'],
-    ['a nested path', 'a b/c d'],
-    ['a reserved sub-delimiter set', 'a;b,c[1]'],
+  /** [label, name, the name as it reaches Core] */
+  const NAMES: Array<[string, string, string]> = [
+    ['a plain name', 'gpt-4', 'gpt-4'],
+    ['a percent sign', '100%', '100%25'],
+    ['a plus sign', 'a+b', 'a%2Bb'],
+    ['a query and a fragment delimiter', 'q?x#y', 'q%3Fx%23y'],
+    ['an existing percent escape', 'm%20n', 'm%2520n'],
+    ['a space', 'my model', 'my%20model'],
+    ['non-ASCII letters', 'modèle-é', 'mod%C3%A8le-%C3%A9'],
+    ['a nested path', 'a b/c d', 'a%20b/c%20d'],
+    ['a reserved sub-delimiter set', 'a;b,c[1]', 'a%3Bb%2Cc%5B1%5D'],
   ];
 
   beforeEach(() => {
     fetch.resetMocks();
   });
 
-  test.each(NAMES)('a role content get with %s equals the hand-written URL', async (_, name) => {
-    const { reference, sdk, isSdkBacked } = await readPair(ResourceType.ROLE, 'roles', (type) =>
-      instance.getContent(TOKEN_MOCK, type, contentPath(type, name)),
-    );
+  test.each(NAMES)('a role with %s reaches Core as the encoded name for every verb', async (_, name, encoded) => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
-  });
+    await instance.getContent(TOKEN_MOCK, ResourceType.ROLE, name);
+    await instance.getMetadata(TOKEN_MOCK, ResourceType.ROLE, name);
+    await instance.put(TOKEN_MOCK, ResourceType.ROLE, name, { a: 1 });
+    await instance.delete(TOKEN_MOCK, ResourceType.ROLE, name);
 
-  test.each(NAMES)('a role metadata get with %s equals the hand-written URL', async (_, name) => {
-    const { reference, sdk, isSdkBacked } = await readPair(ResourceType.ROLE, 'roles', (type) =>
-      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, name)),
-    );
-
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
-  });
-
-  test.each(NAMES)('a role save with %s equals the hand-written URL', async (_, name) => {
-    const { reference, sdk, isSdkBacked } = await readPair(ResourceType.ROLE, 'roles', (type) =>
-      instance.put(TOKEN_MOCK, type, contentPath(type, name), { a: 1 }),
-    );
-
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
-  });
-
-  test.each(NAMES)('a role delete with %s equals the hand-written URL', async (_, name) => {
-    const { reference, sdk, isSdkBacked } = await readPair(ResourceType.ROLE, 'roles', (type) =>
-      instance.delete(TOKEN_MOCK, type, contentPath(type, name)),
-    );
-
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
+    expect([0, 1, 2, 3].map(urlOf)).toEqual([
+      `${CORE_TEST_URL}v1/roles/platform/${encoded}`,
+      `${CORE_TEST_URL}v1/metadata/roles/platform/${encoded}?recursive=false`,
+      `${CORE_TEST_URL}v1/roles/platform/${encoded}`,
+      `${CORE_TEST_URL}v1/roles/platform/${encoded}`,
+    ]);
   });
 
   test.each([
@@ -315,35 +264,36 @@ describe('Server :: Core :: AssetApi :: platform configuration path encoding', (
   });
 
   test('only the metadata read strips a leading platform/', async () => {
-    const { reference, sdk } = await readPair(ResourceType.ROLE, 'roles', (type) =>
-      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, 'platform/x')),
-    );
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(sdk).toBe(reference);
-    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/applications/platform/x?recursive=false`);
+    await instance.getMetadata(TOKEN_MOCK, ResourceType.ROLE, 'platform/x');
+
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/roles/platform/x?recursive=false`);
   });
 
   test.each([
-    ['an empty path (the root listing)', ''],
-    ['platform/ (the root, as a folder tree sends it)', 'platform/'],
-    ['a folder path ending in a slash', 'x/'],
-  ])('a role metadata get with %s equals the hand-written URL', async (_, path) => {
-    const { reference, sdk } = await readPair(ResourceType.ROLE, 'roles', (type) =>
-      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, path)),
-    );
+    ['an empty path (the root listing)', '', 'platform/?recursive=false'],
+    ['platform/ (the root, as a folder tree sends it)', 'platform/', 'platform/?recursive=false'],
+    ['a folder path ending in a slash', 'x/', 'platform/x/?recursive=false'],
+  ])('a role metadata get with %s lists %s', async (_, path, expected) => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(sdk).toBe(reference);
+    await instance.getMetadata(TOKEN_MOCK, ResourceType.ROLE, path);
+
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/roles/${expected}`);
   });
 
-  test('the metadata query keeps its order and is byte-identical for a token of + / = and non-ASCII', async () => {
-    const options = { recursive: true, nextToken: 'ab+/=é', limit: 50 };
-    const { reference, sdk } = await readPair(ResourceType.ROLE, 'roles', (type) =>
-      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, 'x/'), options),
-    );
+  test('the metadata query keeps its order and encodes a token of + / = and non-ASCII', async () => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(sdk).toBe(reference);
-    expect(sdk).toBe(
-      `${CORE_TEST_URL}v1/metadata/applications/platform/x/?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`,
+    await instance.getMetadata(TOKEN_MOCK, ResourceType.ROLE, 'x/', {
+      recursive: true,
+      nextToken: 'ab+/=é',
+      limit: 50,
+    });
+
+    expect(urlOf(0)).toBe(
+      `${CORE_TEST_URL}v1/metadata/roles/platform/x/?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`,
     );
   });
 });

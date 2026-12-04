@@ -15,12 +15,9 @@ const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
  * Prompts, conversations and aliases are bucketed: the caller's path starts with the bucket, and the SDK takes
- * `(bucket, path)`. A bucketed type sends `{prefix}{path}`, so the still-hand-written `APPLICATION` reaches the same
- * request for the same path, and a request of these types equals it once the type segment is mapped. A change in how
- * the SDK or the bucket split treats a path then fails here instead of reaching Core as a different URL.
+ * `(bucket, path)`. A bucketed type sends `{prefix}{path}`. Each case asserts the expected request literally, so a
+ * change in how the SDK or the bucket split treats a path fails here instead of reaching Core as a different URL.
  */
-const REFERENCE_TYPE = ResourceType.APPLICATION;
-const REFERENCE_SEGMENT = 'applications';
 
 /** [label, type, the URL segment of its `RESOURCE_TYPE_PREFIX`] */
 const TYPES: Array<[string, ResourceType, string]> = [
@@ -30,30 +27,11 @@ const TYPES: Array<[string, ResourceType, string]> = [
 ];
 
 const sentCall = (index: number): unknown => fetch.mock.calls[index][0] as unknown;
-const isSdkRequest = (index: number): boolean => typeof sentCall(index) !== 'string';
 const sentRequest = (index = 0): Request => sentCall(index) as Request;
 const sentBody = (index = 0): Promise<string> => sentRequest(index).clone().text();
-const urlOf = (index: number): string => {
-  const sent = sentCall(index);
-  return typeof sent === 'string' ? sent : (sent as Request).url;
-};
+const urlOf = (index: number): string => (sentCall(index) as Request).url;
 
 const instance = new AssetApi({ host: CORE_TEST_URL });
-
-/** Runs `read` for the reference type, then for `type`, and returns both URLs in the reference's terms. */
-const readPair = async (type: ResourceType, segment: string, read: (type: ResourceType) => Promise<unknown>) => {
-  fetch.resetMocks();
-  fetch.mockResponse('{}', { headers: JSON_HEADERS });
-  await read(REFERENCE_TYPE);
-  await read(type);
-  // The guard: the reference must still be hand-written, or the comparison proves nothing.
-  expect(isSdkRequest(0)).toBe(false);
-  return {
-    reference: urlOf(0),
-    sdk: urlOf(1).replace(`/${segment}/`, `/${REFERENCE_SEGMENT}/`),
-    isSdkBacked: isSdkRequest(1),
-  };
-};
 
 /** [label, path] — both sides send the same path; the bucket is the first segment. */
 const PATHS: Array<[string, string]> = [
@@ -83,64 +61,60 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     fetch.resetMocks();
   });
 
-  test.each(PATHS)('getContent of %s equals the hand-written URL', async (_, path) => {
-    const { reference, sdk, isSdkBacked } = await readPair(type, segment, (t) =>
-      instance.getContent(TOKEN_MOCK, t, path),
-    );
+  test.each(PATHS)('getContent of %s reads the path as given', async (_, path) => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
+    await instance.getContent(TOKEN_MOCK, type, path);
+
+    expect(sentRequest().method).toBe('GET');
+    expect(urlOf(0)).toBe(resourceUrl(path));
   });
 
-  test.each(PATHS)('getMetadata of %s equals the hand-written URL', async (_, path) => {
-    const { reference, sdk, isSdkBacked } = await readPair(type, segment, (t) =>
-      instance.getMetadata(TOKEN_MOCK, t, path, { recursive: true, nextToken: 'ab+/=é', limit: 50 }),
-    );
+  test.each(PATHS)('getMetadata of %s keeps recursive, token and limit in order', async (_, path) => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
+    await instance.getMetadata(TOKEN_MOCK, type, path, { recursive: true, nextToken: 'ab+/=é', limit: 50 });
+
+    expect(urlOf(0)).toBe(metadataUrl(`${path}?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`));
   });
 
-  test.each(PATHS)('put of %s equals the hand-written URL for a create and an update', async (_, path) => {
-    const create = await readPair(type, segment, (t) => instance.put(TOKEN_MOCK, t, path, { a: 1 }));
-    const update = await readPair(type, segment, (t) => instance.put(TOKEN_MOCK, t, path, { a: 1 }, { etag: '"e1"' }));
+  test.each(PATHS)('put of %s sends a create with If-None-Match and an update with If-Match', async (_, path) => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(create.isSdkBacked).toBe(true);
-    expect(create.sdk).toBe(create.reference);
-    expect(update.isSdkBacked).toBe(true);
-    expect(update.sdk).toBe(update.reference);
+    await instance.put(TOKEN_MOCK, type, path, { a: 1 });
+    await instance.put(TOKEN_MOCK, type, path, { a: 1 }, { etag: '"e1"' });
+
+    expect([0, 1].map(urlOf)).toEqual([resourceUrl(path), resourceUrl(path)]);
+    expect(sentRequest(0).method).toBe('PUT');
+    expect(sentRequest(0).headers.get(IF_NONE_MATCH)).toBe('*');
+    expect(sentRequest(1).headers.get(IF_MATCH)).toBe('"e1"');
   });
 
-  test.each(PATHS)('delete of %s equals the hand-written URL', async (_, path) => {
-    const { reference, sdk, isSdkBacked } = await readPair(type, segment, (t) => instance.delete(TOKEN_MOCK, t, path));
+  test.each(PATHS)('delete of %s sends DELETE to the path as given', async (_, path) => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-    expect(isSdkBacked).toBe(true);
-    expect(sdk).toBe(reference);
+    await instance.delete(TOKEN_MOCK, type, path);
+
+    expect(sentRequest().method).toBe('DELETE');
+    expect(urlOf(0)).toBe(resourceUrl(path));
   });
 
-  test.each(NAMES)(
-    'a name %s reaches Core as %s for every verb, equal to the hand-written URL',
-    async (name, encoded) => {
-      const path = `public/${name}`;
-      const reads = [
-        (t: ResourceType) => instance.getContent(TOKEN_MOCK, t, path),
-        (t: ResourceType) => instance.getMetadata(TOKEN_MOCK, t, path, { limit: 50 }),
-        (t: ResourceType) => instance.put(TOKEN_MOCK, t, path, { a: 1 }),
-        (t: ResourceType) => instance.delete(TOKEN_MOCK, t, path),
-      ];
+  test.each(NAMES)('a name %s reaches Core as %s for every verb', async (name, encoded) => {
+    const path = `public/${name}`;
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
-      for (const read of reads) {
-        const { reference, sdk, isSdkBacked } = await readPair(type, segment, read);
-        expect(isSdkBacked).toBe(true);
-        expect(sdk).toBe(reference);
-      }
+    await instance.getContent(TOKEN_MOCK, type, path);
+    await instance.getMetadata(TOKEN_MOCK, type, path, { limit: 50 });
+    await instance.put(TOKEN_MOCK, type, path, { a: 1 });
+    await instance.delete(TOKEN_MOCK, type, path);
 
-      fetch.resetMocks();
-      fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
-      await instance.getContent(TOKEN_MOCK, type, path);
-      expect(urlOf(0)).toBe(resourceUrl(`public/${encoded}`));
-    },
-  );
+    expect([0, 1, 2, 3].map(urlOf)).toEqual([
+      resourceUrl(`public/${encoded}`),
+      metadataUrl(`public/${encoded}?recursive=false&limit=50`),
+      resourceUrl(`public/${encoded}`),
+      resourceUrl(`public/${encoded}`),
+    ]);
+  });
 
   test('getContent reads /v1/{type}/{bucket}/{path} with the caller token', async () => {
     fetch.mockResponseOnce(JSON.stringify({ a: 1 }), { headers: JSON_HEADERS });
@@ -268,13 +242,6 @@ describe('Server :: Core :: AssetApi :: the bucket split', () => {
     [ResourceType.PROMPT, 'prompts'],
     [ResourceType.CONVERSATION, 'conversations'],
   ])('an omitted list path of %s lists public/ with the default limit of 100', async (type, segment) => {
-    const pair = await readPair(type, segment, (t) =>
-      instance.getMetadata(TOKEN_MOCK, t, t === type ? '' : 'public/', { limit: 100 }),
-    );
-
-    expect(pair.isSdkBacked).toBe(true);
-    expect(pair.sdk).toBe(pair.reference);
-
     fetch.resetMocks();
     fetch.mockResponseOnce(JSON.stringify({ name: '', nodeType: 'FOLDER', items: [] }), { headers: JSON_HEADERS });
     await instance.getMetadata(TOKEN_MOCK, type, '');
