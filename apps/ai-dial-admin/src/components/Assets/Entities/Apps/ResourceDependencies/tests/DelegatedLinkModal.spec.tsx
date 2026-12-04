@@ -6,8 +6,28 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ButtonsI18nKey, ResourceDependenciesI18nKey } from '@/src/constants/i18n';
 import { LinkTargetOptions, LinkTargetType } from '@/src/models/dial/resource-dependency';
 import DelegatedLinkModal from '../DelegatedLinkModal';
-import { LinkFormValues } from '../models';
+import { LinkFormValues, TargetRow } from '../models';
 import { NEW_LINK } from '../utils/link-form';
+
+interface GridProps {
+  data: TargetRow[];
+  selectedId?: string;
+  emptyTitle: string;
+  onSelect: (item: TargetRow) => void;
+}
+
+vi.mock('@/src/components/Grid/GridView/RadioSelectGrid', () => ({
+  default: ({ data, selectedId, emptyTitle, onSelect }: GridProps) => (
+    <div>
+      {data.length === 0 && <span>{emptyTitle}</span>}
+      {data.map((item) => (
+        <button key={item.key} type="button" aria-pressed={item.key === selectedId} onClick={() => onSelect(item)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  ),
+}));
 
 const OPTIONS: LinkTargetOptions = {
   options: {
@@ -42,13 +62,14 @@ describe('DelegatedLinkModal', () => {
 
   const linkIdInput = () => screen.getByRole('textbox', { name: new RegExp(ResourceDependenciesI18nKey.LinkId) });
   const typeSelect = () => screen.getByRole('combobox', { name: new RegExp(ResourceDependenciesI18nKey.LinkType) });
-  const targetSelect = () => screen.getByRole('combobox', { name: new RegExp(ResourceDependenciesI18nKey.LinkTarget) });
   const submit = () => screen.getByRole('button', { name: ButtonsI18nKey.Add });
 
   const pick = async (select: HTMLElement, option: string) => {
     await user.click(select);
     await user.click(await screen.findByRole('option', { name: option }));
   };
+
+  const pickTarget = (label: string) => user.click(screen.getByRole('button', { name: label }));
 
   test('renders the fields without access or required controls and with Add disabled', () => {
     renderModal();
@@ -59,10 +80,10 @@ describe('DelegatedLinkModal', () => {
     expect(submit()).toBeDisabled();
   });
 
-  test('keeps the target disabled until a type is chosen', () => {
+  test('offers no targets until a type is chosen', () => {
     renderModal();
 
-    expect(targetSelect()).toBeDisabled();
+    expect(screen.getByText(ResourceDependenciesI18nKey.LinkTargetPlaceholder)).toBeTruthy();
   });
 
   test('confirms a platform link as read-only values with the chosen type and name', async () => {
@@ -70,7 +91,7 @@ describe('DelegatedLinkModal', () => {
 
     fireEvent.change(linkIdInput(), { target: { value: 'hidden' } });
     await pick(typeSelect(), ResourceDependenciesI18nKey.TypeModel);
-    await pick(targetSelect(), 'hidden-model');
+    await pickTarget('hidden-model');
     await user.click(submit());
 
     expect(onConfirm).toHaveBeenCalledWith({
@@ -87,7 +108,7 @@ describe('DelegatedLinkModal', () => {
 
     fireEvent.change(linkIdInput(), { target: { value: 'a' } });
     await pick(typeSelect(), ResourceDependenciesI18nKey.TypeAlias);
-    await pick(targetSelect(), `team-alias (${ResourceDependenciesI18nKey.PublicAlias})`);
+    await pickTarget(`team-alias (${ResourceDependenciesI18nKey.PublicAlias})`);
     await user.click(submit());
 
     expect(onConfirm).toHaveBeenCalledWith(
@@ -100,7 +121,7 @@ describe('DelegatedLinkModal', () => {
 
     fireEvent.change(linkIdInput(), { target: { value: 'a' } });
     await pick(typeSelect(), ResourceDependenciesI18nKey.TypeModel);
-    await pick(targetSelect(), 'hidden-model');
+    await pickTarget('hidden-model');
     expect(submit()).toBeEnabled();
 
     await pick(typeSelect(), ResourceDependenciesI18nKey.TypeRouter);
