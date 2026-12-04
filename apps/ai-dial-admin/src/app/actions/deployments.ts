@@ -12,7 +12,6 @@ import {
   imagesApi,
   mcpRegistryApi,
   nodePoolsApi,
-  topicApi,
   whitelistApi,
 } from '@/src/app/api/api';
 import {
@@ -72,11 +71,6 @@ export async function stopBuild(id: string) {
 export async function getImageLogs(id: string) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return imagesApi.getImageLogs(id, token);
-}
-
-export async function getTopics() {
-  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return topicApi.getTopics(token);
 }
 
 export async function getNodePools() {

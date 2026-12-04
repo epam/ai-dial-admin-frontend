@@ -16,11 +16,6 @@ vi.mock('@/src/components/Common/Multiselect/Multiselect', () => ({
   },
 }));
 
-const getModelsTopics = vi.fn();
-vi.mock('@/src/app/[lang]/models/actions', () => ({
-  getModelsTopics: () => getModelsTopics(),
-}));
-
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const TopicsControl = (await import('@/src/components/BaseControls/Topics')).default;
 
@@ -29,7 +24,7 @@ const renderTopics = (view?: ApplicationRoute) => {
   return recordedProps[recordedProps.length - 1];
 };
 
-describe('TopicsControl :: catalogue fetch by surface', () => {
+describe('TopicsControl :: no catalogue fetch', () => {
   beforeEach(() => {
     recordedProps.length = 0;
     vi.clearAllMocks();
@@ -47,19 +42,12 @@ describe('TopicsControl :: catalogue fetch by surface', () => {
     expect(renderTopics(ApplicationRoute.PlatformModels).getItems).toBeUndefined();
   });
 
-  // Positive controls — without these, the assertions above would pass even if the catalogue had
-  // been dropped for every surface.
-  test('still offers the catalogue on Entities > Application Runners', () => {
-    expect(renderTopics(ApplicationRoute.ApplicationRunners).getItems).toBeInstanceOf(Function);
-  });
-
-  test('still offers the catalogue on Entities > Models', () => {
-    expect(renderTopics(ApplicationRoute.Models).getItems).toBeInstanceOf(Function);
-  });
-
-  test('still offers the catalogue when no view is given', () => {
-    expect(renderTopics(undefined).getItems).toBeInstanceOf(Function);
-  });
+  test.each([ApplicationRoute.ApplicationRunners, ApplicationRoute.Models, undefined])(
+    'offers no catalogue on %s',
+    (view) => {
+      expect(renderTopics(view).getItems).toBeUndefined();
+    },
+  );
 
   test('seeds the control from the resource so topics stay addable without a catalogue', () => {
     const props = renderTopics(ApplicationRoute.PlatformAppRunners);
