@@ -30,7 +30,6 @@ import { HuggingfaceApi } from '@/src/server/deployments/huggingface';
 import { ImagesApi } from '@/src/server/deployments/images';
 import { McpRegistryApi } from '@/src/server/deployments/mcp-registry';
 import { NodePoolsApi } from '@/src/server/deployments/node-pools';
-import { TopicApi } from '@/src/server/deployments/topics';
 import { WhitelistApi } from '@/src/server/deployments/whitelist';
 import { ActivityAuditApi } from '@/src/server/entities/activity-audit-api';
 import { AdaptersApi } from '@/src/server/entities/adapters-api';
@@ -118,10 +117,6 @@ export const containersApi = new ContainersApi({
 });
 
 export const imagesApi = new ImagesApi({
-  host: process.env.DIAL_DEPLOYMENTS_API_URL,
-});
-
-export const topicApi = new TopicApi({
   host: process.env.DIAL_DEPLOYMENTS_API_URL,
 });
 
