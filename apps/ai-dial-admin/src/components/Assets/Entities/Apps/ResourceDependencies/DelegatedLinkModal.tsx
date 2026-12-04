@@ -3,12 +3,15 @@
 import { FC, useMemo, useState } from 'react';
 
 import { CaptionText, Input, Popup, PopupSize, Select } from '@epam/ai-dial-ui-kit';
+import { ColDef } from 'ag-grid-community';
 
 import { getFormPopupButtons } from '@/src/components/Common/FormPopup/utils';
+import RadioNameCellRenderer from '@/src/components/Grid/CellRenderers/RadioNameCellRenderer';
+import RadioSelectGrid from '@/src/components/Grid/GridView/RadioSelectGrid';
 import { ButtonsI18nKey, ResourceDependenciesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { LinkTargetOptions, LinkTargetType } from '@/src/models/dial/resource-dependency';
-import { LinkFormValues } from './models';
+import { LinkFormValues, TargetRow } from './models';
 import { fromTargetKey, toTargetKey } from './utils/link-form';
 import { hasLinkErrors, validateLink } from './utils/validate-link';
 
@@ -21,6 +24,8 @@ interface Props {
   onClose: () => void;
   onConfirm: (values: LinkFormValues) => void;
 }
+
+const TARGET_GRID_HEIGHT = 540;
 
 const TYPE_LABEL_KEYS: Record<LinkTargetType, ResourceDependenciesI18nKey> = {
   [LinkTargetType.Model]: ResourceDependenciesI18nKey.TypeModel,
@@ -46,18 +51,34 @@ const DelegatedLinkModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, ta
   const selectedKey = values.rawUrl && !values.type ? values.rawUrl : toTargetKey(values.name, values.isPublic);
   const hasTarget = !!values.rawUrl || (!!values.type && !!values.name);
 
-  const nameOptions = useMemo(() => {
+  const targetRows = useMemo<TargetRow[]>(() => {
     const listed = (values.type ? targetOptions?.options[values.type] : undefined) ?? [];
-    const options = listed.map(({ name, isPublic = false }) => ({
-      value: toTargetKey(name, isPublic),
+    const rows = listed.map(({ name, isPublic = false }) => ({
+      key: toTargetKey(name, isPublic),
       label: isPublic ? `${name} (${publicMarker})` : name,
     }));
     // The current target stays visible even when the lists do not offer it (Core does not check that it exists).
-    if (hasTarget && !options.some(({ value }) => value === selectedKey)) {
-      options.unshift({ value: selectedKey, label: values.rawUrl && !values.type ? values.rawUrl : values.name });
+    if (hasTarget && !rows.some(({ key }) => key === selectedKey)) {
+      rows.unshift({ key: selectedKey, label: values.rawUrl && !values.type ? values.rawUrl : values.name });
     }
-    return options;
+    return rows;
   }, [values, targetOptions, publicMarker, hasTarget, selectedKey]);
+
+  const columnDefs = useMemo<ColDef<TargetRow>[]>(
+    () => [
+      {
+        field: 'label',
+        headerName: t(ResourceDependenciesI18nKey.LinkTarget),
+        flex: 1,
+        sortable: false,
+        suppressMovable: true,
+        cellRenderer: RadioNameCellRenderer,
+        cellRendererParams: { groupName: 'delegated-link-target', idField: 'key', iconSize: 32 },
+        tooltipValueGetter: () => undefined,
+      },
+    ],
+    [t],
+  );
 
   const isTypeUnavailable = !!values.type && !!targetOptions?.unavailable.includes(values.type);
 
@@ -70,8 +91,7 @@ const DelegatedLinkModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, ta
       rawUrl: undefined,
     }));
 
-  const onChangeTarget = (next: string | string[]) => {
-    const key = String(next);
+  const onChangeTarget = ({ key }: TargetRow) => {
     if (values.rawUrl && !values.type) {
       return;
     }
@@ -112,15 +132,23 @@ const DelegatedLinkModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, ta
           value={values.type}
           onChange={onChangeType}
         />
-        <Select
-          id="delegatedLinkTarget"
-          labelProps={{ label: t(ResourceDependenciesI18nKey.LinkTarget), required: true }}
-          placeholder={t(ResourceDependenciesI18nKey.LinkTargetPlaceholder)}
-          options={nameOptions}
-          value={hasTarget ? selectedKey : undefined}
-          disabled={!values.type && !values.rawUrl}
-          onChange={onChangeTarget}
-        />
+        <div role="group" aria-labelledby="delegatedLinkTargetLabel" className="flex flex-col gap-2">
+          <div className="flex flex-col" style={{ height: TARGET_GRID_HEIGHT }}>
+            <RadioSelectGrid
+              data={targetRows}
+              columnDefs={columnDefs}
+              idField="key"
+              selectedId={hasTarget ? selectedKey : undefined}
+              emptyTitle={t(
+                values.type || values.rawUrl
+                  ? ResourceDependenciesI18nKey.NoTargets
+                  : ResourceDependenciesI18nKey.LinkTargetPlaceholder,
+              )}
+              isRadioInNameColumn
+              onSelect={onChangeTarget}
+            />
+          </div>
+        </div>
         {isTypeUnavailable && values.type && (
           <CaptionText
             text={t(ResourceDependenciesI18nKey.TargetOptionsUnavailable, {
