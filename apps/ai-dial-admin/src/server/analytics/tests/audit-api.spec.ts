@@ -6,15 +6,18 @@ import { AuditPageData, FilterDto, SortDto } from '@/src/models/request';
 import { ActivityAuditEntity } from '@/src/types/activity-audit';
 import { FilterOperatorDto, SortDirectionDto } from '@/src/types/request';
 import { ANALYTICS_ACTIVITIES_URL, AnalyticsAuditApi } from '@/src/server/analytics/audit-api';
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { ANALYTICS_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
 
+const sentRequest = () => fetch.mock.lastCall as [Request, RequestInit];
+const sentBody = async (): Promise<unknown> => JSON.parse(await sentRequest()[0].clone().text());
+
 const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
 
 describe('Server :: AnalyticsAuditApi', () => {
-  const instance = new AnalyticsAuditApi({ host: TEST_URL });
+  const instance = new AnalyticsAuditApi({ host: ANALYTICS_TEST_URL });
 
   const activity = { activityId: 'abc-123', resourceType: 'TableColumn', resourceId: 'orders:total' } as DialActivity;
   const page: AuditPageData<DialActivity> = { total: 1, totalPages: 1, data: [activity] };
@@ -32,12 +35,10 @@ describe('Server :: AnalyticsAuditApi', () => {
     await instance.getActivitiesList(25, 0, TOKEN_MOCK, sorts, filters);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(`/${ANALYTICS_ACTIVITIES_URL}`),
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ pageSize: 25, pageNumber: 0, sorts, filters }),
-      }),
+      expect.objectContaining({ url: expect.stringContaining(`/${ANALYTICS_ACTIVITIES_URL}`), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual({ pageSize: 25, pageNumber: 0, sorts, filters });
   });
 
   test('getActivitiesList returns the parsed total, totalPages and data envelope', async () => {
@@ -53,12 +54,7 @@ describe('Server :: AnalyticsAuditApi', () => {
 
     await instance.getActivitiesList(25, 1, TOKEN_MOCK, sorts, filters);
 
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(`/${ANALYTICS_ACTIVITIES_URL}`),
-      expect.objectContaining({
-        body: JSON.stringify({ pageSize: 25, pageNumber: 1, sorts, filters }),
-      }),
-    );
+    expect(await sentBody()).toEqual({ pageSize: 25, pageNumber: 1, sorts, filters });
   });
 
   test('getActivitiesListAction returns the page under response on success', async () => {
@@ -95,8 +91,8 @@ describe('Server :: AnalyticsAuditApi', () => {
     const res = await instance.getActivityById('abc-123', TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(`/${ANALYTICS_ACTIVITIES_URL}/abc-123`),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining(`/${ANALYTICS_ACTIVITIES_URL}/abc-123`), method: 'GET' }),
+      expect.anything(),
     );
     expect(res.response).toEqual(activity);
   });
