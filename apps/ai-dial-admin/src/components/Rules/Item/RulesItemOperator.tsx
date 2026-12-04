@@ -2,6 +2,8 @@
 
 import { FC } from 'react';
 
+import { Badge, BadgeColor, BadgeVariant } from '@epam/ai-dial-ui-kit';
+
 import { ROOT_FOLDER } from '@/src/constants/file';
 import { BasicI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
@@ -25,9 +27,7 @@ const RulesItemOperator: FC<Props> = ({ folderName, isEmpty, isReadonly }) => {
       {isEmpty && isReadonly ? (
         <span className="dial-small-text">{message}</span>
       ) : (
-        <span className="border border-accent rounded bg-control-accent-alpha inline-block px-2">
-          {t(BasicI18nKey.Or)}
-        </span>
+        <Badge label={t(BasicI18nKey.Or)} variant={BadgeVariant.Filled} color={BadgeColor.Blue} />
       )}
     </div>
   );

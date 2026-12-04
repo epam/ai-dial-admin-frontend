@@ -269,7 +269,7 @@ const ComplexResourcePublicationView = <T extends Publication>({ view, publicati
           message={
             <div className="flex flex-col gap-3">
               <h3>{publication.resourceIssues[0].message}</h3>
-              <span className="text-sm">{t(PublicationsI18nKey.Warning)}</span>
+              <span className="dial-small-text">{t(PublicationsI18nKey.Warning)}</span>
             </div>
           }
         />

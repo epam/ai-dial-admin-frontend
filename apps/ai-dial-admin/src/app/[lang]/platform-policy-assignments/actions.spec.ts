@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { assetApi } from '@/src/app/api/api';
-import { bulkDeleteAssets } from '@/src/server/assets/bulk-delete';
+import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import {
+  createAssignmentPair,
+  getAssignmentPair,
+  removeAssignmentPair,
+  removeAssignmentPairs,
+  updateAssignmentPair,
+} from '@/src/server/policies/assignment-pair';
 import { ResourceType } from '@/src/types/resource-type';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
@@ -10,6 +17,7 @@ import {
   bulkDeletePolicyAssignments,
   createPolicyAssignment,
   getPolicyAssignment,
+  getPolicyAssignmentEntity,
   getPolicyAssignments,
   removePolicyAssignment,
   updatePolicyAssignment,
@@ -18,17 +26,20 @@ import {
 vi.mock('@/src/utils/auth/auth-request');
 vi.mock('@/src/utils/env/get-auth-toggle');
 vi.mock('@/src/app/api/api');
-vi.mock('@/src/server/assets/bulk-delete');
+vi.mock('@/src/server/policies/assignment-pair');
+
+const ENTITY = { name: 'grant-1', costObject: 'team-a' } as PolicyAssignmentEntity;
+const NEXT = { ...ENTITY, ticket: 'T-1' } as PolicyAssignmentEntity;
 
 describe('Platform policy assignments :: server actions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    (getUserToken as any).mockResolvedValue(TOKEN_MOCK);
-    (getIsEnableAuthToggle as any).mockReturnValue(true);
+    vi.mocked(getUserToken).mockResolvedValue(TOKEN_MOCK);
+    vi.mocked(getIsEnableAuthToggle).mockReturnValue(true);
   });
 
   test('lists assignments under a cost object folder with the token', async () => {
-    (assetApi.list as any).mockResolvedValue(RESPONSE_MOCK);
+    vi.mocked(assetApi.list).mockResolvedValue(RESPONSE_MOCK as never);
 
     const result = await getPolicyAssignments('team-a/');
 
@@ -36,77 +47,60 @@ describe('Platform policy assignments :: server actions', () => {
     expect(result).toBe(RESPONSE_MOCK);
   });
 
-  test('reads one assignment with its etag', async () => {
-    (assetApi.getMergedWithEtag as any).mockResolvedValue(RESPONSE_MOCK);
+  test('creates the pair through the pair module with the token', async () => {
+    vi.mocked(createAssignmentPair).mockResolvedValue(RESPONSE_MOCK);
 
-    const result = await getPolicyAssignment('team-a/grant-1', 'etag');
-
-    expect(assetApi.getMergedWithEtag).toHaveBeenCalledWith(
-      TOKEN_MOCK,
-      ResourceType.POLICY_ASSIGNMENT,
-      'team-a/grant-1',
-      'etag',
-    );
-    expect(result).toBe(RESPONSE_MOCK);
+    expect(await createPolicyAssignment(ENTITY)).toBe(RESPONSE_MOCK);
+    expect(createAssignmentPair).toHaveBeenCalledWith(assetApi, TOKEN_MOCK, ENTITY);
   });
 
-  test('writes an assignment into its cost object folder and derives costObject from it', async () => {
-    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
-
-    await createPolicyAssignment({ name: 'grant-1', folderId: 'team-a/', policy: 'daily-cap' } as any);
-
-    expect(assetApi.put).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY_ASSIGNMENT, 'team-a/grant-1', {
-      policy: 'daily-cap',
-      costObject: 'team-a',
+  test('reads the plain entity of a pair for callers that duplicate it', async () => {
+    vi.mocked(getAssignmentPair).mockResolvedValue({
+      success: true,
+      response: { entity: ENTITY, etags: { assignment: 'a-1' } },
     });
+
+    const result = await getPolicyAssignmentEntity('team-a/grant-1', 'etag');
+
+    expect(result.response).toBe(ENTITY);
+    expect(result.success).toBe(true);
   });
 
-  test('createPolicyAssignment returns a Core rejection unchanged', async () => {
-    const rejection = { success: false, errorHeader: 'Unprocessable', errorMessage: "Policy 'x' does not exist" };
-    (assetApi.put as any).mockResolvedValue(rejection);
+  test('passes a failed read through without an entity', async () => {
+    vi.mocked(getAssignmentPair).mockResolvedValue({ success: false, status: 404 });
 
-    expect(await createPolicyAssignment({ name: 'grant-1', folderId: 'team-a/', policy: 'x' } as any)).toBe(rejection);
+    const result = await getPolicyAssignmentEntity('team-a/missing', 'etag');
+
+    expect(result.success).toBe(false);
+    expect(result.response).toBeUndefined();
   });
 
-  test('updates with the etag and takes the folder from the merged read metadata', async () => {
-    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+  test('reads one pair with its etag', async () => {
+    vi.mocked(getAssignmentPair).mockResolvedValue(RESPONSE_MOCK);
 
-    await updatePolicyAssignment(
-      {
-        name: 'grant-1',
-        policy: 'daily-cap',
-        ticket: 'T-1',
-        _metadata: { name: 'grant-1', path: 'team-a/grant-1', folderId: 'team-a/' },
-      },
-      'etag',
-    );
-
-    expect(assetApi.put).toHaveBeenCalledWith(
-      TOKEN_MOCK,
-      ResourceType.POLICY_ASSIGNMENT,
-      'team-a/grant-1',
-      { policy: 'daily-cap', ticket: 'T-1', costObject: 'team-a' },
-      { etag: 'etag' },
-    );
+    expect(await getPolicyAssignment('team-a/grant-1', 'etag')).toBe(RESPONSE_MOCK);
+    expect(getAssignmentPair).toHaveBeenCalledWith(assetApi, TOKEN_MOCK, 'team-a/grant-1', 'etag');
   });
 
-  test('removes an assignment conditionally on its etag', async () => {
-    (assetApi.delete as any).mockResolvedValue(RESPONSE_MOCK);
+  test('updates with the original, the edited entity and both etags', async () => {
+    vi.mocked(updateAssignmentPair).mockResolvedValue(RESPONSE_MOCK);
+    const etags = { policy: 'p', assignment: 'a' };
 
-    const result = await removePolicyAssignment('team-a/grant-1', 'etag');
-
-    expect(assetApi.delete).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY_ASSIGNMENT, 'team-a/grant-1', 'etag');
-    expect(result).toBe(RESPONSE_MOCK);
+    expect(await updatePolicyAssignment(ENTITY, NEXT, etags)).toBe(RESPONSE_MOCK);
+    expect(updateAssignmentPair).toHaveBeenCalledWith(assetApi, TOKEN_MOCK, ENTITY, NEXT, etags);
   });
 
-  test('bulk-deletes through the shared fail-fast helper', async () => {
-    (bulkDeleteAssets as any).mockResolvedValue(RESPONSE_MOCK);
+  test('removes a pair conditionally on the assignment etag', async () => {
+    vi.mocked(removeAssignmentPair).mockResolvedValue(RESPONSE_MOCK);
 
-    const result = await bulkDeletePolicyAssignments([{ path: 'team-a/a' }]);
+    expect(await removePolicyAssignment('team-a/grant-1', 'etag')).toBe(RESPONSE_MOCK);
+    expect(removeAssignmentPair).toHaveBeenCalledWith(assetApi, TOKEN_MOCK, 'team-a/grant-1', 'etag');
+  });
 
-    expect(bulkDeleteAssets).toHaveBeenCalledWith(assetApi, TOKEN_MOCK, ResourceType.POLICY_ASSIGNMENT, [
-      { path: 'team-a/a' },
-    ]);
-    expect(result).toBe(RESPONSE_MOCK);
+  test('bulk-deletes pairs through the fail-fast helper', async () => {
+    vi.mocked(removeAssignmentPairs).mockResolvedValue(RESPONSE_MOCK);
+
+    expect(await bulkDeletePolicyAssignments([{ path: 'team-a/a' }])).toBe(RESPONSE_MOCK);
+    expect(removeAssignmentPairs).toHaveBeenCalledWith(assetApi, TOKEN_MOCK, [{ path: 'team-a/a' }]);
   });
 });

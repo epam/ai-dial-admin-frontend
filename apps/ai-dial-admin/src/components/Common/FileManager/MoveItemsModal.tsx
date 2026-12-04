@@ -36,8 +36,8 @@ const MoveItemsModal: FC<Props> = ({ isModalOpen, totalItems = 0, movedItems = 0
         />
 
         <div className="flex flex-col gap-2 text-center text-primary">
-          <div className="text-lg font-semibold">{t(FileManagerI18nKey.MovingItems)}</div>
-          <div className="text-sm">
+          <div className="dial-h2-text">{t(FileManagerI18nKey.MovingItems)}</div>
+          <div className="dial-small-text">
             {t(FileManagerI18nKey.MovingProgress, { count: movedItems, total: totalItems })}
           </div>
         </div>

@@ -125,7 +125,7 @@ const Properties: FC<Props> = ({ selectedConversation }) => {
         <div className="flex flex-col gap-2">
           <Label label={t(EntityFieldsI18nKey.prompt)} />
           <ExpandableText lines={5} popupHeader={t(BasicI18nKey.PreviewPrompt)}>
-            <div className="text-sm whitespace-pre-wrap">{selectedConversation.prompt}</div>
+            <div className="dial-small-text whitespace-pre-wrap">{selectedConversation.prompt}</div>
           </ExpandableText>
         </div>
       )}

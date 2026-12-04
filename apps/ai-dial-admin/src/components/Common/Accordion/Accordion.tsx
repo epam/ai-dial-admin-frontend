@@ -1,113 +1,118 @@
-import { cloneElement, FC, ReactElement, ReactNode, useCallback, useState } from 'react';
+import { FC, ReactNode, useCallback, useState } from 'react';
+import { Accordion as KitAccordion, AccordionCaretPosition } from '@epam/ai-dial-ui-kit';
 import classNames from 'classnames';
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 
-import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { ErrorI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 
 interface Props {
-  title?: string;
-  /** Sits under the title while the section is open; it describes the body, so it folds away with it. */
+  title: string;
+  /** Secondary text under the title. */
   description?: string;
+  /** Initial state; the section manages its own open state afterwards. */
   collapsed?: boolean;
   collapsible?: boolean;
+  /**
+   * Controls at the inline end of the header. They sit beside the toggle, not inside it: the kit header
+   * is one `<button>`, which cannot hold another control.
+   */
   actionButtons?: ReactNode;
   children?: ReactNode;
-  header?: ReactElement<{ isCollapsed: boolean }>;
   containerClassName?: string;
-  containerPaddingClassName?: string;
-  contentPaddingClassName?: string;
   contentClassName?: string;
   errorIndicator?: boolean;
+  /**
+   * While expanded, the section takes the remaining height of its flex-column parent and the content
+   * fills it — for content sized by its container (a grid, an editor) rather than by what it holds.
+   */
+  shouldFillHeight?: boolean;
   onCollapsedChange?: (collapsed: boolean) => void;
 }
 
-// TODO: review after design implementation
+const SECTION_HEADING_LEVEL = 3;
+
+// The kit has no fill-height option, so this stretches its collapse wrapper (the root's last child) and the
+// padded box two levels inside it; the region itself takes `h-full` through `contentClassName`.
+const FILL_HEIGHT_KIT_CLASS =
+  'min-h-0 flex-1 [&>div:last-child]:min-h-0 [&>div:last-child]:flex-1 [&>div:last-child>div>div]:h-full';
+
+/** The kit `Accordion` drawn as this app's unframed form section. */
 const Accordion: FC<Props> = ({
-  children,
   title,
   description,
-  header,
   collapsed = true,
   collapsible = true,
   actionButtons,
-  contentClassName,
+  children,
   containerClassName,
+  contentClassName,
   errorIndicator,
-  containerPaddingClassName = 'p-4',
-  contentPaddingClassName = 'px-6 pb-4',
+  shouldFillHeight,
   onCollapsedChange,
 }) => {
   const t = useI18n();
-  const [isCollapsed, setIsCollapsed] = useState(collapsed);
+  const [isExpanded, setIsExpanded] = useState(!collapsed);
 
-  const toggleCollapse = useCallback(() => {
-    if (!collapsible) return;
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      onCollapsedChange?.(next);
-      return next;
-    });
-  }, [collapsible, onCollapsedChange]);
+  const onToggle = useCallback(
+    (isNextExpanded: boolean) => {
+      setIsExpanded(isNextExpanded);
+      onCollapsedChange?.(!isNextExpanded);
+    },
+    [onCollapsedChange],
+  );
 
-  const icon = collapsible ? (
-    isCollapsed ? (
-      <IconChevronRight className="text-secondary" {...BASE_BUTTON_ICON_PROPS} />
-    ) : (
-      <IconChevronDown className="text-secondary" {...BASE_BUTTON_ICON_PROPS} />
-    )
-  ) : null;
+  const isFilling = !!shouldFillHeight && (isExpanded || !collapsible);
+
+  // The dot is decorative; the error reaches assistive tech through the header's name instead.
+  const titleNode = (
+    <span
+      // The kit header sets body size; a section title in this app is small semibold, as before the migration.
+      className="flex items-center gap-2 dial-small-semi-text"
+      // A static header is plain text, so it can be the heading itself.
+      role={collapsible ? undefined : 'heading'}
+      aria-level={collapsible ? undefined : SECTION_HEADING_LEVEL}
+    >
+      {title}
+      {errorIndicator && <span aria-hidden className="size-2 shrink-0 rounded bg-control-error-active" />}
+    </span>
+  );
+  const accessibleName = errorIndicator ? `${title}, ${t(ErrorI18nKey.Error)}` : title;
 
   return (
     <div
       className={classNames(
-        'flex flex-col rounded border border-secondary gap-4',
+        'group/accordion relative',
+        { 'flex min-h-0 flex-col': shouldFillHeight, 'flex-1': isFilling },
         containerClassName,
-        containerPaddingClassName,
       )}
     >
-      {title && (
-        // The description sits beside the toggle rather than inside it: within the button it joins the
-        // accessible name, so the control announces itself as the title plus a sentence about the body.
-        <div className="flex flex-col gap-1">
-          <div className="flex flex-row justify-between">
-            <button className="flex items-center w-full" onClick={toggleCollapse}>
-              {icon}
-              <h3 className="mx-2">{title}</h3>
-              {errorIndicator && (
-                <span
-                  role="status"
-                  className="flex size-2 rounded no-user-select bg-control-error-active"
-                  aria-label={t(ErrorI18nKey.Error)}
-                />
-              )}
-            </button>
-            {actionButtons}
-          </div>
-          {description && !isCollapsed && (
-            <span className={classNames('text-secondary dial-tiny-text', collapsible ? 'ml-7' : 'ml-2')}>
-              {description}
-            </span>
-          )}
-        </div>
-      )}
-      {header && (
-        <div className="flex items-center cursor-pointer group/accordion" onClick={toggleCollapse} role="button">
-          {icon}
-          {cloneElement(header, { isCollapsed })}
-        </div>
-      )}
-      <div
-        className={classNames(
-          'flex flex-col overflow-auto',
-          isCollapsed && 'hidden',
+      {/* The kit toggle is not wrapped in a heading, and a heading role inside a button is not exposed,
+          so a collapsible section keeps its place in the page outline through a visually hidden one,
+          named rather than filled so the title text is not in the page twice. */}
+      {collapsible && <div role="heading" aria-level={SECTION_HEADING_LEVEL} aria-label={title} className="sr-only" />}
+      <KitAccordion
+        title={titleNode}
+        ariaLabel={accessibleName}
+        description={description}
+        defaultExpanded={!collapsed}
+        nonCollapsible={!collapsible}
+        caretPosition={AccordionCaretPosition.Start}
+        onToggle={onToggle}
+        className={isFilling ? FILL_HEIGHT_KIT_CLASS : undefined}
+        // A flat, unframed header flush with the fields around it: the kit's inset and rounded hover fill
+        // read as a box of their own on a form page.
+        headerClassName={classNames('px-0 rounded-none hover:bg-transparent', { 'min-h-8': !!actionButtons })}
+        // Aligns the content with the title text: past the caret (16px + 8px gap) when there is one.
+        contentClassName={classNames(
+          'flex flex-col',
+          collapsible ? 'px-6' : 'px-0',
+          { 'h-full': isFilling },
           contentClassName,
-          contentPaddingClassName,
         )}
       >
         {children}
-      </div>
+      </KitAccordion>
+      {actionButtons && <div className="absolute right-0 top-3 flex h-8 items-center">{actionButtons}</div>}
     </div>
   );
 };

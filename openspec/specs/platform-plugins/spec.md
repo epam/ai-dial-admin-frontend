@@ -1,7 +1,7 @@
 # platform-plugins Specification
 
 ## Purpose
-The Plugins entity of the admin console: a plugin is an admin-managed DIAL Core resource with a name, a type and free-form settings. Covers the AI Gateway menu entry, the Platform and config.json listing, the create flow, the write payload, the detail view, the settings hints, deletion, the absence of entity connections and i18n. Created by archiving change `add-plugins`.
+The Plugins entity of the admin console: a plugin is an admin-managed DIAL Core resource with an instance name, a provider ID and settings. Covers the AI Gateway menu entry, Platform and config.json listings, creation, provider metadata and schema-guided editing, detail views, base-URL selection, deletion and i18n.
 
 ## Requirements
 
@@ -47,18 +47,15 @@ offered.
 - **THEN** no create or delete action is offered
 
 ### Requirement: Creating a plugin requires a name and a type
-The system SHALL open a create modal from the Create button with a name field, a required `type` text input and a
-`settings` JSON input that defaults to `{}`. The name SHALL use the shared entity-name field and validation and
-SHALL be rejected when it contains `/`. `type` SHALL be required and trimmed, and the form SHALL NOT offer a list of
-types, because Core lists none. Its create-form placeholder SHALL be the localized `Enter type`. Submitting SHALL create the resource and navigate to its detail view.
+The system SHALL open a two-step create wizard with Properties and Settings. Properties SHALL contain a validated instance name and required PluginId selected from loaded Core providers. The name SHALL use the shared entity-name validation and SHALL be rejected when it contains `/`. Settings SHALL default to `{}`. Submitting SHALL create the resource and navigate to its detail view.
 
 #### Scenario: Submit is blocked without a type
-- **WHEN** a user fills the name and leaves `type` empty or blank
-- **THEN** the form reports `type` as required and nothing is sent to Core
+- **WHEN** a user fills the name without selecting a PluginId
+- **THEN** the wizard reports PluginId as required and nothing is sent to Core
 
 #### Scenario: Create type placeholder
-- **WHEN** a user opens the plugin create modal
-- **THEN** the type input shows the localized placeholder `Enter type`
+- **WHEN** a user opens the plugin create wizard without selecting a provider
+- **THEN** the PluginId selector shows a localized selection placeholder
 
 #### Scenario: A name containing a slash is rejected
 - **WHEN** a user enters a name containing `/`
@@ -69,65 +66,54 @@ types, because Core lists none. Its create-form placeholder SHALL be the localiz
 - **THEN** the unique-name error is shown and no write is made
 
 #### Scenario: Settings default to an empty object
-- **WHEN** a user creates a plugin without touching `settings`
+- **WHEN** a user creates a plugin without touching `settings` and `{}` satisfies the provider schema
 - **THEN** the write carries `settings: {}`
 
 #### Scenario: Create navigates to the detail view
 - **WHEN** Core accepts the create
-- **THEN** the user lands on the new plugin's detail view
+- **THEN** a success notification is shown and the user lands on the new plugin's detail view
+
+#### Scenario: Failed creation preserves the draft
+- **WHEN** Core rejects creation
+- **THEN** an error notification shows Core's message and the wizard retains the entered values
 
 ### Requirement: Plugin writes carry only type and settings
-The system SHALL build every plugin write body from `type` and `settings` alone, with no `name`, timestamp or
-`_metadata` field, because Core rejects any other field. Creates SHALL send `If-None-Match: *`; updates SHALL send
-the entity's ETag.
+The system SHALL build every plugin write body from `pluginId` and `settings` alone, with no `type`, `name`, timestamp, `_metadata` or provider metadata. Creates SHALL send `If-None-Match: *`; updates SHALL send the entity's ETag.
 
 #### Scenario: Body has no extra fields
 - **WHEN** a plugin is created or saved
-- **THEN** the request body contains exactly `type` and `settings`
+- **THEN** the request body contains exactly `pluginId` and `settings`
 
 #### Scenario: Update uses the fetched ETag
 - **WHEN** a user saves an edited plugin
 - **THEN** the write carries the ETag read with the entity
 
+#### Scenario: Create uses a nonexistence precondition
+- **WHEN** a user creates a plugin
+- **THEN** the write carries `If-None-Match: *`
+
 ### Requirement: Plugin detail view edits type and settings
-The system SHALL render `/platform-plugins/<name>` with a Properties tab holding the resource info header, a
-`type` text input and a `settings` JSON input, plus the JSON toggle. It SHALL offer save, discard and delete with
-the same change tracking as Translators, and SHALL NOT show a Roles tab, display name, description or catalog
-fields. The name SHALL NOT be editable.
+The system SHALL render `/platform-plugins/<name>` with Properties and Settings tabs and the whole-entry JSON toggle. Properties SHALL show the resource info header, PluginId and read-only Targets, followed by the nonblank provider Description and read-only provider schema when provided. Settings SHALL edit `settings`. Save, discard and delete SHALL retain existing change tracking. No Roles tab, editable instance description, display name or catalog fields SHALL be shown; the name SHALL NOT be editable.
 
 #### Scenario: Properties tab shows the two fields
 - **WHEN** a user opens a plugin
-- **THEN** the Properties tab shows the info header, `type` and `settings`, and no Roles tab
+- **THEN** Properties shows the info header, PluginId and Targets, followed by Description and the read-only schema when provided; there is no Roles tab
 
 #### Scenario: Save and discard follow edits
-- **WHEN** a user changes `type` or `settings`
-- **THEN** save and discard become enabled, discard restores the loaded values, and save writes and refreshes the view
+- **WHEN** a user changes PluginId or settings
+- **THEN** save and discard become enabled, discard restores the loaded values, and a successful save shows a success notification and refreshes the view
 
 #### Scenario: Core rejection is shown
-- **WHEN** Core answers a save with `422`, for example a warning on `type` or `settings.<path>`
+- **WHEN** Core answers a save with `422`, for example a warning on `pluginId` or `settings.<path>`
 - **THEN** an error notification shows Core's message and the form keeps the user's edits
 
 #### Scenario: JSON toggle edits the whole entry
-- **WHEN** a user turns the JSON editor on
+- **WHEN** a user turns the whole-entry JSON editor on
 - **THEN** the entry is shown and editable as JSON, with no format selector for a config-file entry
 
 #### Scenario: A config-file plugin opens read-only
 - **WHEN** a user opens a plugin from the config.json tab
 - **THEN** every field is read-only and save and delete are not offered
-
-### Requirement: Settings carry a no-secrets hint and a preview notice
-The system SHALL show a hint on the `settings` field stating that settings hold no secrets, because Core stores and
-returns them as written and plugin credentials come from the Core environment. The Properties tab SHALL show a
-notice that plugins are a preview Core feature that may change incompatibly. Both SHALL be i18n text, and the hint
-SHALL be reachable by keyboard.
-
-#### Scenario: Hint is reachable by keyboard
-- **WHEN** a keyboard user tabs to the hint beside `settings`
-- **THEN** the control takes focus and exposes the hint as its accessible name
-
-#### Scenario: Preview notice is visible
-- **WHEN** a user opens the Properties tab
-- **THEN** the preview notice is shown
 
 ### Requirement: Plugin deletion
 The system SHALL delete one or many plugins from the Platform tab and from the detail view after confirmation, with
@@ -143,19 +129,27 @@ names with a `dial-plugin://` URL SHALL NOT be blocked by the console, because C
 - **THEN** deleting the plugin still proceeds, and nothing is changed on the model
 
 ### Requirement: Plugin entries are not connected to other entities in this version
-The system SHALL provide plugin base-URL selection for platform models, their passthrough interfaces and custom inline translators, platform routers and their passthrough interfaces and custom inline translators, and standalone Translator create and detail forms. Other entity and interface URL fields, including application and interceptor custom translators, passthrough fields and upstreams, SHALL retain their existing controls and validation. The system SHALL NOT require an existing plugin entry to retain a previously saved reference or block plugin deletion because of a reference.
+The system SHALL provide plugin base-URL selection for platform models, routers and platform-bucket applications, their supported passthrough interfaces and custom inline translators, and standalone Translator create and detail forms. Other entity and interface URL fields, including non-platform applications, interceptors and upstreams, SHALL retain their existing controls and validation. The system SHALL NOT require an existing plugin entry to retain a previously saved reference or block plugin deletion because of a reference.
 
 #### Scenario: URL fields are unchanged
-- **WHEN** a user edits an application or interceptor entity or passthrough base URL, custom inline translator base URL, or an upstream URL
+- **WHEN** a user edits a non-platform application or interceptor entity or passthrough base URL, its custom inline translator base URL, or an upstream URL
 - **THEN** no plugin-specific control is added to that field
 
 #### Scenario: Supported fields offer plugin selection
-- **WHEN** an admin edits a platform model or router base URL, its passthrough interface base URL or custom inline translator base URL, or a standalone Translator base URL
+- **WHEN** an admin edits a supported model, router or platform-bucket application base URL, its passthrough interface or custom inline translator base URL, or a standalone Translator base URL
 - **THEN** the field offers Url and Plugin choices
 
 #### Scenario: Other URL fields remain unchanged
-- **WHEN** an admin edits an application or interceptor entity or passthrough base URL, custom inline translator base URL, or an upstream URL
+- **WHEN** an admin edits a non-platform application or interceptor base URL, its custom inline translator base URL, or an upstream URL
 - **THEN** no plugin-specific control is added to that field
+
+#### Scenario: Router base URLs use the router target
+- **WHEN** an admin selects a plugin for a platform router base URL
+- **THEN** known providers without the `router` target are excluded from new choices
+
+#### Scenario: Standalone translators use the translator target
+- **WHEN** an admin selects a plugin for a standalone Translator base URL in create or detail
+- **THEN** known providers without the `translator` target are excluded from new choices
 
 ### Requirement: Plugin base-URL selection
 On each supported base-URL field the system SHALL show an accessible group of Url and Plugin radio choices after the field label. Url SHALL be selected for an empty field and SHALL show the existing URL text input. Plugin SHALL show a selector populated with plugin instance names, where each option label and value is `dial-plugin://<name>`. The system SHALL store the selected value in the existing base-URL field, not in a new persisted mode field. A source switch SHALL clear the active base-URL value; existing requiredness rules SHALL then apply. The selected input or selector SHALL have an accessible localized name without a redundant visible Url or Plugin label duplicating the radio caption. The field label, required indication, validation errors and keyboard operation SHALL remain available.
@@ -178,23 +172,35 @@ On each supported base-URL field the system SHALL show an accessible group of Ur
 - **AND** the visible field label and radio captions appear without a second visible Url or Plugin label on the active control
 
 ### Requirement: Plugin options use both Core configuration sources
-The system SHALL obtain plugin names with the caller's credentials from Core's Platform metadata (`GET /v1/metadata/plugins/platform/`, including all pages) and config-file names (`GET /v1/admin/config/file/plugins`). It SHALL combine the successful results, deduplicate names and use Platform precedence for duplicate names. A partial or total source failure SHALL be reported through an accessible localized warning; successfully read names SHALL remain selectable. A failed read SHALL NOT be presented as a successful empty population or clear an existing reference.
+The system SHALL obtain plugin names with the caller's credentials from Core's Platform metadata (`GET /v1/metadata/plugins/platform/`, including all pages) and config-file names (`GET /v1/admin/config/file/plugins`). It SHALL combine successful results and deduplicate names with Platform precedence, then resolve each winning instance's `pluginId` from its source and join it to the caller-authorized provider list. For each supported field, it SHALL offer known-compatible instances and instances whose compatibility is unknown, but exclude known-incompatible instances from new choices. A provider's empty targets list SHALL match no target. Missing or failed instance or provider data SHALL make compatibility unknown, not incompatible, and SHALL produce an accessible localized warning while leaving the instance selectable. A partial or total source-list failure SHALL be reported through an accessible localized warning; successfully read names SHALL remain selectable subject to compatibility. A failed read SHALL NOT be presented as a successful empty population or clear an existing reference.
 
 #### Scenario: Both sources contribute options
 - **WHEN** Platform contains `one` and config.json contains `two`
 - **THEN** the selector offers `dial-plugin://one` and `dial-plugin://two`
 
 #### Scenario: Duplicate names yield one option
-- **WHEN** both sources contain a plugin named `one`
-- **THEN** the selector offers one `dial-plugin://one` option corresponding to Core's Platform-precedence resolution
+- **WHEN** both sources contain a plugin named `one` with different providers
+- **THEN** compatibility is determined from the Platform instance, and the selector offers at most one `dial-plugin://one` option
 
 #### Scenario: One source fails
 - **WHEN** one plugin source fails and the other succeeds
-- **THEN** a warning identifies unavailable options, the successful source's names remain selectable, and the current base URL is unchanged
+- **THEN** a warning identifies unavailable options, compatible and unknown options from the successful source remain selectable, and the current base URL is unchanged
 
 #### Scenario: Neither source can be read
 - **WHEN** both plugin sources fail to load
 - **THEN** a warning is shown and the existing base URL remains unchanged
+
+#### Scenario: Known provider targets filter new choices
+- **WHEN** configured plugins have providers with matching, non-matching and empty target lists for the current field
+- **THEN** the selector offers the matching instance and excludes the non-matching and empty-target instances from new choices
+
+#### Scenario: Compatibility cannot be determined
+- **WHEN** an instance cannot be read, its provider is missing, or provider discovery fails or is unusable
+- **THEN** its name remains selectable and an accessible localized warning indicates that compatibility is unknown
+
+#### Scenario: Saved reference is incompatible or unavailable
+- **WHEN** a saved plugin reference is known-incompatible, missing, or has a path suffix
+- **THEN** the field displays the reference and retains the complete stored value until the user explicitly changes it
 
 ### Requirement: Existing plugin references round trip without loss
 A value beginning with the exact `dial-plugin://` prefix SHALL open in Plugin mode. The system SHALL interpret the instance name as the characters before the first subsequent slash and preserve the complete stored value, including any suffix, unless the user explicitly changes source or selects a different plugin. A syntactically valid reference absent from the option list SHALL remain visible and SHALL NOT fail existence validation. The system SHALL NOT offer suffix editing in Plugin mode. A blank plugin name SHALL be invalid.
@@ -226,3 +232,87 @@ from i18n enums with matching entries in `locales/en.ts`, reusing existing gener
 #### Scenario: Every plugin key resolves
 - **WHEN** the locale spec runs
 - **THEN** every new plugin i18n enum key has a non-empty entry in `locales/en.ts`
+
+### Requirement: Plugin providers are discovered from Core
+The system SHALL load provider options using the caller's credentials from Core's admin-only preview `GET /v1/admin/plugin-providers`. The PluginId field SHALL retain its label and show an accessible loader while providers load and the selector otherwise. Creation SHALL require an available provider selection.
+
+#### Scenario: Providers populate PluginId
+- **WHEN** Core returns providers with IDs `alpha` and `beta`
+- **THEN** the PluginId selector offers `alpha` and `beta`
+
+#### Scenario: Providers are loading
+- **WHEN** provider discovery is in progress
+- **THEN** the PluginId label remains visible with an accessible loader instead of the selector, and Targets remains visible
+
+#### Scenario: Provider list is empty
+- **WHEN** Core successfully returns no providers
+- **THEN** the PluginId selector is empty and disabled and creation cannot proceed
+
+#### Scenario: Provider request is forbidden or fails
+- **WHEN** the provider request returns `403` or fails
+- **THEN** the PluginId selector is shown without a separate error message and creation cannot select a provider
+
+#### Scenario: Existing provider is unavailable
+- **WHEN** an existing plugin's provider is missing from the list or the list cannot be loaded
+- **THEN** its stored PluginId remains visible and unchanged, and unrelated edits do not replace it
+
+### Requirement: Provider metadata follows PluginId
+The system SHALL show PluginId and read-only Targets on creation and detail Properties, followed by Description only when nonblank. Targets SHALL show an unavailable placeholder if no targets are available. Detail Properties SHALL show the read-only schema after those fields only when supplied, including an empty object; creation Properties SHALL NOT show it. Metadata SHALL NOT be editable instance fields.
+
+#### Scenario: Changing the selected provider
+- **WHEN** a user changes PluginId from one loaded provider to another
+- **THEN** Description, Targets and the displayed schema update to the new provider and the existing settings remain unchanged
+
+#### Scenario: Provider has no description or schema
+- **WHEN** the selected provider omits a nonblank description or settings schema
+- **THEN** the corresponding Description field or Schema section is absent, while PluginId and Targets remain visible
+
+#### Scenario: Provider has a description and schema
+- **WHEN** the selected provider supplies a nonblank description and a schema
+- **THEN** detail Properties shows PluginId, Targets, Description and Schema in that order, while creation Properties omits Schema
+
+#### Scenario: Provider has an empty schema object
+- **WHEN** the selected provider supplies an empty schema object
+- **THEN** detail Properties shows the read-only Schema section
+
+### Requirement: Plugin settings have JSON and Form views
+The wizard Settings step and detail Settings tab SHALL offer JSONEditor and Form views over the same settings object, initially selecting JSONEditor. Form SHALL be disabled with an explanation when no provider schema is available or it cannot be faithfully rendered. The system SHALL preserve the settings object and all unknown properties across view changes.
+
+#### Scenario: JSON is the default
+- **WHEN** a user first opens a plugin Settings step or tab
+- **THEN** JSONEditor is selected and displays the current settings object
+
+#### Scenario: Creation Settings step has a minimum height
+- **WHEN** a user opens the Settings step in the plugin creation wizard
+- **THEN** the step content has a minimum height of 540 pixels
+
+#### Scenario: Form and JSON share data
+- **WHEN** a user changes valid settings in Form and switches to JSONEditor, or changes valid JSON and switches to Form
+- **THEN** the other view displays the same settings without losing undeclared properties
+
+#### Scenario: No schema
+- **WHEN** the selected provider has no settings schema
+- **THEN** Form is disabled with an explanation and JSONEditor remains usable
+
+#### Scenario: Unsupported form schema
+- **WHEN** a provider schema cannot be faithfully represented by Form
+- **THEN** Form is disabled with an explanation and JSONEditor remains usable
+
+### Requirement: Plugin settings remain valid across navigation
+The system SHALL require settings to be a syntactically valid JSON object regardless of the visible step, tab or view. Invalid JSON text or non-object values SHALL be retained and SHALL block save and any transition that would discard them. The client SHALL NOT block create or save based on provider schema validation. Core SHALL remain authoritative for schema and provider-specific validation, and its rejection SHALL retain the draft.
+
+#### Scenario: Provider change preserves settings
+- **WHEN** a user selects another provider whose schema would reject the existing settings
+- **THEN** the settings remain unchanged and create or save is not blocked by client-side schema validation
+
+#### Scenario: Invalid JSON survives attempted navigation
+- **WHEN** a user enters invalid JSON and attempts to switch to Form or a different wizard step
+- **THEN** the invalid text remains visible and the transition that would discard it is blocked
+
+#### Scenario: Non-object settings remain invalid on another tab
+- **WHEN** the user enters a valid JSON value that is not an object and opens Properties
+- **THEN** save remains blocked and the draft remains intact
+
+#### Scenario: Core validation fails
+- **WHEN** syntactically valid object settings fail the provider's Core validation
+- **THEN** Core's rejection is shown in an error notification and the settings draft remains intact

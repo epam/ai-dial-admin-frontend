@@ -152,7 +152,7 @@ describe('JsonAtaInput', () => {
     const user = renderInput({ value: 'a'.repeat(MAX_JSONATA_EXPRESSION_SYMBOLS) });
     await user.click(rowButton('a'));
 
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(BasicI18nKey.FieldValueTooLong)).toBeNull();
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Apply }).hasAttribute('disabled')).toBe(false);
 
     fireEvent.change(screen.getByRole('textbox'), {

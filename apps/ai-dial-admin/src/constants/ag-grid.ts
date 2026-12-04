@@ -111,6 +111,17 @@ export const MULTI_ROW_SELECTION: Partial<GridOptions> = {
   },
 };
 
+/** A click toggles a row without a modifier key; the row's own renderer draws the checkbox. */
+export const MULTI_ROW_SELECTION_NO_CHECKBOX: Partial<GridOptions> = {
+  rowSelection: {
+    mode: 'multiRow',
+    enableClickSelection: true,
+    enableSelectionWithoutKeys: true,
+    checkboxes: false,
+    headerCheckbox: false,
+  },
+};
+
 export const SINGLE_ROW_SELECTION: Partial<GridOptions> = {
   rowSelection: {
     mode: 'singleRow',

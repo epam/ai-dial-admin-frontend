@@ -77,7 +77,7 @@ const ColorScale: FC<Props> = ({ variant = ColorScaleVariant.Default }) => {
       data-variant={variant}
     >
       {!isCompact && (
-        <div className="flex justify-between text-sm text-secondary">
+        <div className="flex justify-between dial-small-text text-secondary">
           <span>{t(BasicI18nKey.LowAccuracy)}</span>
           <span>{t(BasicI18nKey.HighAccuracy)}</span>
         </div>

@@ -162,7 +162,7 @@ const PickPublicDataset: FC<Props> = ({ isOpen, onClose, onConfirm, showWarning 
         <div className="flex-1 min-h-0">
           {currentStepId === AttachDatasetTab.SelectDataset && (
             <div className="flex flex-col h-full gap-y-3">
-              <p className="dial-small text-secondary">{t(TestSuitesI18nKey.SelectDatasetDescription)}</p>
+              <p className="dial-small-text text-secondary">{t(TestSuitesI18nKey.SelectDatasetDescription)}</p>
               <div className="flex-1 min-h-0">
                 <RadioSelectGrid
                   data={datasets}

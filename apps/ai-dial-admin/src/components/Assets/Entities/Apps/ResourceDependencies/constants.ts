@@ -25,3 +25,9 @@ export const COPY_LINK_ID_SUFFIX = '_copy';
 export const PERSONAL_PATH_EXAMPLE = `skills/${CURRENT_USER_PLACEHOLDER}/`;
 
 export const SHARED_PATH_EXAMPLE = 'files/public/folder/';
+
+export const LINK_PLATFORM_BUCKET = 'platform';
+
+export const LINK_PUBLIC_BUCKET = 'public';
+
+export const LINK_URL_SEGMENT_COUNT = 3;

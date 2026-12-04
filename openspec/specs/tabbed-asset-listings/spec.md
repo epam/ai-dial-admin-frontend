@@ -2,7 +2,9 @@
 
 ## Purpose
 The shared listing shell for every platform entity, Assets Applications and Assets Toolsets: one header (title, count, Create), a tab row for the sources that exist (Public, Platform, config.json) with count badges, and a body per source (the single-root file manager for Public, flat grids for Platform and config.json). Also covers the entity picker, which offers the same tabs and reports each selection with its source. Created by archiving change `tabbed-asset-listings`.
+
 ## Requirements
+
 ### Requirement: Asset listings share one header, tab row and body
 
 The system SHALL render every platform entity listing, the Assets Applications listing and the Assets Toolsets
@@ -190,7 +192,7 @@ it is the flat grid of `aliases/public/` with the row actions the Platform grid 
 The system SHALL render the Platform tab as a flat grid of entities with no folder tree, no folder-create,
 rename-folder or move-to-folder control, and the row actions the entity already offers on the platform bucket
 (create, duplicate where supported, delete, open in new tab). Writable listings SHALL offer a selection column and
-bulk delete. Policies and Policy Assignments SHALL list every record as a row with a **Cost object** column, and SHALL
+bulk delete. Policy Assignments SHALL list every record as a row with a **Cost object** column, and SHALL
 NOT render cost-object folders as rows or offer to delete a folder.
 
 #### Scenario: Entities are direct rows
@@ -200,7 +202,7 @@ NOT render cost-object folders as rows or offer to delete a folder.
 
 #### Scenario: Policy rows show their cost object
 
-- **WHEN** Core holds `daily-cap` and `team-a/team-cap` and a user opens the Platform tab of `/platform-policies`
+- **WHEN** Core holds `daily-cap` and `team-a/team-cap` assignments and a user opens the Platform tab of `/platform-policy-assignments`
 - **THEN** two rows are shown, and `team-cap` has `team-a` in its Cost object column while `daily-cap` has an empty Cost object cell
 
 ### Requirement: config.json tab is a read-only flat grid
@@ -369,4 +371,3 @@ The system SHALL show success notifications after successful deletion. If deleti
 
 - **WHEN** the deletion finishes but refreshing the affected source fails
 - **THEN** the list-load error is reported and the source count is not presented as a successful refreshed count
-

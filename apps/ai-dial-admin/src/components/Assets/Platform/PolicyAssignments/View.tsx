@@ -4,126 +4,121 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removePolicyAssignment, updatePolicyAssignment } from '@/src/app/[lang]/platform-policy-assignments/actions';
-import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
+import {
+  PolicyAssignmentEntity,
+  PolicyAssignmentEtags,
+} from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
-import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { usePolicyAssignmentsFolder } from '@/src/context/assets/PolicyAssignmentsFolderContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
 import { useI18n } from '@/src/locales/client';
-import { DialPolicyAssignmentResource } from '@/src/models/dial/resource';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/src/utils/entities/update-entity';
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
-import { areRulesValid } from '@/src/utils/policies/subjects';
+import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
+import { isDeploymentsValid } from '@/src/utils/policies/deployments';
+import { areLimitsValid } from '@/src/utils/policies/limits';
+import { isPolicyPathElementValid } from '@/src/utils/policies/path';
+import { isSubjectValid } from '@/src/components/Common/SubjectControl/utils';
 import { getExpiresAtError } from '@/src/utils/policies/validation';
-import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
 import TabsContent from './TabsContent';
 
+const ROUTE = ApplicationRoute.PlatformPolicyAssignments;
+
 interface Props {
-  etag: string;
-  originalAssignment: DialPolicyAssignmentResource;
+  etags: PolicyAssignmentEtags;
+  originalEntity: PolicyAssignmentEntity;
 }
 
-const PolicyAssignmentAssetView: FC<Props> = ({ etag, originalAssignment }) => {
+const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
   const t = useI18n();
   const router = useRouter();
-  const { fetchFiles } = usePolicyAssignmentsFolder();
+  const { fetchFiles, filePath } = usePolicyAssignmentsFolder();
   const { showNotification } = useNotification();
   const { dispatch } = useSaveValidationContext();
   const getReqRef = useRef(useProtectedRequest());
 
-  const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
-  const [selectedAssignment, setSelectedAssignment] = useState(structuredClone(originalAssignment));
+  const [selectedEntity, setSelectedEntity] = useState(() => structuredClone(originalEntity));
   const [isChanged, setIsChanged] = useState(false);
-  const [isEditorEnabled, setIsEditorEnabled] = useState(false);
-  const [discardKey, setDiscardKey] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const jsonConfiguration = useMemo<JsonConfiguration>(
-    () => ({
-      isEditorEnabled,
-      onToggleEditor: () => setIsEditorEnabled((prev) => !prev),
-      // An assignment has no admin-backend projection, so there is no format to choose between.
-      onHideFormatSelector: () => true,
-    }),
-    [isEditorEnabled],
+  // The header derives the record path from the folder, which for this entity is the cost object it was loaded under.
+  const headerEntity = useMemo(
+    () => ({ name: originalEntity.name, folderId: `${originalEntity.costObject}/` }),
+    [originalEntity.name, originalEntity.costObject],
   );
 
-  const tabs = useMemo(() => getTabsForAsset(t, ApplicationRoute.PlatformPolicyAssignments), [t]);
+  useEffect(() => {
+    setSelectedEntity(structuredClone(originalEntity));
+  }, [originalEntity]);
 
   useEffect(() => {
-    setSelectedAssignment(structuredClone(originalAssignment));
-  }, [originalAssignment]);
+    setIsChanged(!isEqualSkippingUndefined(originalEntity, selectedEntity));
+  }, [selectedEntity, originalEntity]);
 
-  useEffect(() => {
-    setIsChanged(!isEqualSkippingUndefined(originalAssignment, selectedAssignment));
-  }, [selectedAssignment, originalAssignment]);
-
-  // Held here, not in the Properties tab, so an invalid assignment cannot be saved from the Subjects tab.
   useEffect(() => {
     dispatch({
       type: ValidationActionType.SetField,
       field: 'assignment',
       isValid:
-        !!selectedAssignment.policy &&
-        !getExpiresAtError(selectedAssignment.expiresAt) &&
-        areRulesValid(selectedAssignment.subject),
+        !!selectedEntity.costObject &&
+        isPolicyPathElementValid(selectedEntity.costObject) &&
+        areLimitsValid(selectedEntity.limits) &&
+        isSubjectValid(selectedEntity.subject) &&
+        isDeploymentsValid(selectedEntity.deployments) &&
+        !getExpiresAtError(selectedEntity.expiresAt),
     });
-  }, [dispatch, selectedAssignment.policy, selectedAssignment.expiresAt, selectedAssignment.subject]);
+  }, [dispatch, selectedEntity]);
 
-  const onDiscard = useCallback(() => {
-    setSelectedAssignment(structuredClone(originalAssignment));
-    setDiscardKey((prev) => prev + 1);
-  }, [originalAssignment]);
+  const onDiscard = useCallback(() => setSelectedEntity(structuredClone(originalEntity)), [originalEntity]);
 
-  const onSave = useCallback(() => {
-    getReqRef.current(updatePolicyAssignment, selectedAssignment, etag).then((res) => {
-      if (res.success) {
-        showNotification(
-          getSuccessNotification(
-            getUpdateNotificationTitle(ApplicationRoute.PlatformPolicyAssignments, t),
-            getUpdateNotificationDescription(ApplicationRoute.PlatformPolicyAssignments, selectedAssignment.name, t),
-          ),
-        );
-        fetchFiles(selectedAssignment._metadata?.folderId ?? 'platform/');
+  const onSave = useCallback(async () => {
+    setIsSaving(true);
+    try {
+      const res = await getReqRef.current(updatePolicyAssignment, originalEntity, selectedEntity, etags);
+      if (!res.success) {
+        showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
+        return;
+      }
+      showNotification(
+        getSuccessNotification(
+          getUpdateNotificationTitle(ROUTE, t),
+          getUpdateNotificationDescription(ROUTE, selectedEntity.name, t),
+        ),
+      );
+      fetchFiles(filePath);
+      if (selectedEntity.costObject === originalEntity.costObject) {
         router.refresh();
       } else {
-        showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
+        // A new cost object is a new path, so the page for the old one no longer exists.
+        router.push(getUrnForEntity(ROUTE, { name: selectedEntity.name, folderId: `${selectedEntity.costObject}/` }));
       }
-    });
-  }, [selectedAssignment, etag, showNotification, t, router, fetchFiles]);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [originalEntity, selectedEntity, etags, showNotification, t, fetchFiles, filePath, router]);
 
   return (
     <div className={ENTITY_VIEW_CLASS_NAME}>
       <SimpleEntityHeader
-        view={ApplicationRoute.PlatformPolicyAssignments}
-        entity={selectedAssignment}
-        etag={etag}
+        view={ROUTE}
+        entity={headerEntity}
+        etag={etags.assignment}
         isChanged={isChanged}
+        isSaving={isSaving}
         onDiscard={onDiscard}
         onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
         onRemove={removePolicyAssignment}
         getAssetContext={usePolicyAssignmentsFolder}
+        hasValidityBadge={false}
       />
 
       <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedAssignment}
-            setSelectedEntity={setSelectedAssignment}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent activeTab={activeTab} selectedAssignment={selectedAssignment} onChange={setSelectedAssignment} />
-        )}
+        <TabsContent entity={selectedEntity} loadedSharing={originalEntity.sharing} onChange={setSelectedEntity} />
       </div>
     </div>
   );

@@ -101,12 +101,17 @@ describe('Router asset Properties', () => {
       <RouterAssetProperties
         asset={asset}
         onChange={onChange}
-        plugins={{ options: ['first', 'other'], error: EntitiesI18nKey.OptionListPartial }}
+        plugins={{
+          options: ['first', 'other', 'model-only'],
+          targetsByName: { first: ['router'], other: ['router'], 'model-only': ['model'] },
+          error: EntitiesI18nKey.OptionListPartial,
+        }}
       />,
     );
 
     const selects = screen.getAllByRole('combobox', { name: BasicI18nKey.Plugin });
     expect(selects).toHaveLength(2);
+    expect(screen.queryByRole('option', { name: 'dial-plugin://model-only' })).toBeNull();
     expect(
       screen
         .getAllByRole('status', { name: '' })

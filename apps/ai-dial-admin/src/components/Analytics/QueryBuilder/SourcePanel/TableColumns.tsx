@@ -2,7 +2,7 @@
 
 import { FC, useMemo } from 'react';
 
-import { GhostButton, Spinner } from '@epam/ai-dial-ui-kit';
+import { ErrorText, GhostButton, LiveRegionPoliteness, Spinner } from '@epam/ai-dial-ui-kit';
 
 import ColumnRow from '@/src/components/Analytics/QueryBuilder/SourcePanel/ColumnRow';
 import TagGroup from '@/src/components/Analytics/QueryBuilder/SourcePanel/TagGroup';
@@ -35,9 +35,7 @@ const TableColumns: FC<Props> = ({ id, table }) => {
   if (load.status === ColumnLoadStatus.Failed) {
     return (
       <div id={id} className="flex h-8 items-center gap-2 pl-17">
-        <span role="alert" className="text-error dial-tiny-text">
-          {t(QuerySourcePanelI18nKey.ColumnsLoadFailed)}
-        </span>
+        <ErrorText text={t(QuerySourcePanelI18nKey.ColumnsLoadFailed)} announce={LiveRegionPoliteness.Assertive} />
         <GhostButton label={t(QuerySourcePanelI18nKey.Retry)} onClick={() => onLoadColumns(table.name)} />
       </div>
     );

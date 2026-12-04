@@ -236,7 +236,7 @@ const PipelinePreview: FC<Props> = ({
       {result == null && !failure && !isRunning && (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-10 text-center">
           <IconEye size={24} className="text-secondary" aria-hidden />
-          <h3 className="dial-h3">{t(PipelinePreviewI18nKey.FirstVisitTitle)}</h3>
+          <h3 className="dial-h3-text">{t(PipelinePreviewI18nKey.FirstVisitTitle)}</h3>
           <p className="max-w-[440px] text-secondary dial-small-text">{t(getFirstVisitKey(pipeline))}</p>
           {isModelRunOffered && (
             <p className="max-w-[440px] text-secondary dial-small-text">{t(firstVisitModelHintKey)}</p>
@@ -247,7 +247,7 @@ const PipelinePreview: FC<Props> = ({
       {result == null && isRunning && (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 px-4 py-10 text-center" aria-busy="true">
           <Spinner size={40} fullWidth />
-          <h3 className="dial-h3">{t(PipelinePreviewI18nKey.ReadingTitle)}</h3>
+          <h3 className="dial-h3-text">{t(PipelinePreviewI18nKey.ReadingTitle)}</h3>
           <p className="max-w-[440px] text-secondary dial-small-text">{t(PipelinePreviewI18nKey.ReadingHint)}</p>
         </div>
       )}

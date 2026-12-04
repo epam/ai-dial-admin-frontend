@@ -2,7 +2,7 @@
 
 import { FC, useEffect, useState } from 'react';
 
-import { Input, RadioGroup, RadioGroupItem, RadioGroupOrientation } from '@epam/ai-dial-ui-kit';
+import { CaptionText, Input, RadioGroup, RadioGroupItem, RadioGroupOrientation } from '@epam/ai-dial-ui-kit';
 
 import OrderByEditor from '@/src/components/Analytics/Pipelines/Enrich/OrderByEditor';
 import SqlPredicateField from '@/src/components/Analytics/Pipelines/Common/SqlPredicateField';
@@ -75,13 +75,13 @@ const MemberSelectEditor: FC<Props> = ({ memberSelect, fields, sourceName, readS
         orientation={RadioGroupOrientation.Column}
         items={scopeRadios}
         value={scope}
+        caption={
+          scope === MemberScope.All
+            ? t(AnalyticsPipelinesI18nKey.MemberScopeAllCaption)
+            : t(AnalyticsPipelinesI18nKey.MemberScopeSelectedCaption)
+        }
         onChange={(id) => onScopeChange(id as MemberScope)}
       />
-      <span className="text-secondary dial-tiny-text">
-        {scope === MemberScope.All
-          ? t(AnalyticsPipelinesI18nKey.MemberScopeAllCaption)
-          : t(AnalyticsPipelinesI18nKey.MemberScopeSelectedCaption)}
-      </span>
 
       {scope === MemberScope.Selected && (
         <>
@@ -101,13 +101,15 @@ const MemberSelectEditor: FC<Props> = ({ memberSelect, fields, sourceName, readS
           />
 
           <div className="flex flex-col gap-2">
-            <span className="text-primary dial-small">{t(AnalyticsPipelinesI18nKey.OrderBy)}</span>
+            <span className="text-primary dial-small-text">{t(AnalyticsPipelinesI18nKey.OrderBy)}</span>
             <OrderByEditor orderBy={kept?.order_by} fields={fields} onChange={(order_by) => update({ order_by })} />
-            <span className="text-secondary dial-tiny-text">
-              {orderColumns
-                ? `${orderColumns} · ${t(AnalyticsPipelinesI18nKey.MemberTiebreak)}`
-                : t(AnalyticsPipelinesI18nKey.MemberTiebreakUnresolved)}
-            </span>
+            <CaptionText
+              text={
+                orderColumns
+                  ? `${orderColumns} · ${t(AnalyticsPipelinesI18nKey.MemberTiebreak)}`
+                  : t(AnalyticsPipelinesI18nKey.MemberTiebreakUnresolved)
+              }
+            />
           </div>
 
           <SqlPredicateField

@@ -226,9 +226,9 @@ const PublicationsButtonsWrapper = <T extends Publication>({
           <Notification
             type={NotificationType.SectionMessage}
             variant={NotificationVariant.Info}
-            message={<span className="text-sm">{t(PublicationsI18nKey.PublishWarningTitle)}</span>}
+            message={<span className="dial-small-text">{t(PublicationsI18nKey.PublishWarningTitle)}</span>}
           />
-          <span className="text-sm text-secondary">{t(PublicationsI18nKey.PublishWarningDescription)}</span>
+          <span className="dial-small-text text-secondary">{t(PublicationsI18nKey.PublishWarningDescription)}</span>
         </div>
       );
     }

@@ -7,7 +7,9 @@ import { SelectionChangedEvent } from 'ag-grid-community';
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
-import { createKey, getKeyRolesOptions } from '@/src/app/[lang]/platform-keys/actions';
+import { createKey, getKeyBudgetOptions, getKeyRolesOptions } from '@/src/app/[lang]/platform-keys/actions';
+import BudgetControl from '@/src/components/Assets/Platform/Keys/BudgetControl';
+import { EMPTY_KEY_BUDGET_OPTIONS } from '@/src/components/Assets/Platform/Keys/constants';
 import IdControl from '@/src/components/BaseControls/Id/Id';
 import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
 import StepperModalButtons from '@/src/components/Common/StepperModalButtons/StepperModalButtons';
@@ -23,20 +25,25 @@ import {
   TabsI18nKey,
 } from '@/src/constants/i18n';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
+import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
-import { DialKeyResource } from '@/src/models/dial/resource';
+import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
+import { DialKeyResource, KeyBudget } from '@/src/models/dial/resource';
 import { DialRole } from '@/src/models/dial/role';
 import { ApplicationRoute } from '@/src/types/routes';
 import { withSourceColumn } from '@/src/utils/config-entities/source-column';
 import { getCreateEntityTitle } from '@/src/utils/entities/create-entity';
 import { getRootFolder } from '@/src/utils/files/root-folder';
 import { generateKey } from '@/src/utils/keys/generate-key';
+import { isKeyBudgetRequired, isKeyBudgetValid } from '@/src/utils/keys/budget';
+import { getErrorNotification } from '@/src/utils/notification';
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 
 enum CreateStep {
   Details = 'details',
   Roles = 'roles',
+  Budget = 'budget',
   Reveal = 'reveal',
 }
 
@@ -47,7 +54,7 @@ interface Props {
 }
 
 /**
- * Three-step key creation modal, rendered as one popup with the ui-kit `Steps` indicator.
+ * Four-step key creation modal, rendered as one popup with the ui-kit `Steps` indicator.
  *
  * Step 1 (Details): resource name (identifier) + project. Both are required by Core's
  * `validateProjectKey`, which rejects a blank `project` with a 400.
@@ -55,7 +62,10 @@ interface Props {
  * also rejects a key with no role assigned, so at least one is required before Create.
  * Role selection mirrors `KeyRoles`/`AddEntitiesView`: a grid of chosen roles with a remove
  * action, and an Add button that opens `AddEntitiesGrid` (checkbox multi-select).
- * Step 3 (Reveal): the generated key value with a copy button. Only visible here — Core
+ * Step 3 (Budget): the Policy Assignment that pays for the key's calls. Core requires it while the spending
+ * mode is `shadow` or `enforce` (a write without it is a 400) and accepts it in `off`; the mode comes from
+ * `getKeyBudgetOptions`, so the step is required exactly when Core would refuse its absence.
+ * Step 4 (Reveal): the generated key value with a copy button. Only visible here — Core
  * never returns `key` on subsequent GETs (`@JsonProperty(WRITE_ONLY)`). It is an informative last
  * step: the earlier steps are locked once the key exists and the footer offers only Close.
  *
@@ -68,13 +78,18 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
   const router = useRouter();
   const { dispatch } = useSaveValidationContext();
   const { fetchFiles } = useKeysFolder();
+  const { showNotification } = useNotification();
 
   const [step, setStep] = useState<CreateStep>(CreateStep.Details);
   const [asset, setAsset] = useState<DialKeyResource>({ name: '', project: '' } as unknown as DialKeyResource);
   const [roles, setRoles] = useState<DialRole[]>([]);
   const [selectedRoleNames, setSelectedRoleNames] = useState<string[]>([]);
+  const [budget, setBudget] = useState<KeyBudget | undefined>();
+  const [budgetOptions, setBudgetOptions] = useState<KeyBudgetOptions>(EMPTY_KEY_BUDGET_OPTIONS);
   const [createdKeyValue, setCreatedKeyValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  // True until the options of the current open arrive; set again on close so the next open starts loading.
+  const [isBudgetLoading, setIsBudgetLoading] = useState(true);
 
   // Load the role option list once when the modal opens — same read the detail page uses, so the
   // picker offers exactly the roles Core validates a reference against.
@@ -85,6 +100,28 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
         .catch(() => setRoles([]));
     }
   }, [isOpen, roles.length]);
+
+  // The budget options are read on every open: the spending mode can change between two uses of the modal.
+  useEffect(() => {
+    if (!isOpen) return;
+    let isCancelled = false;
+    const loadBudgetOptions = async () => {
+      let options = EMPTY_KEY_BUDGET_OPTIONS;
+      try {
+        options = await getKeyBudgetOptions();
+      } catch {
+        // Keep the empty options: Core stays the authority on whether a budget was needed.
+      }
+      if (!isCancelled) {
+        setBudgetOptions(options);
+        setIsBudgetLoading(false);
+      }
+    };
+    void loadBudgetOptions();
+    return () => {
+      isCancelled = true;
+    };
+  }, [isOpen]);
 
   // Reset validation whenever the step changes so the submit gate reflects the active step's fields.
   useEffect(() => {
@@ -121,6 +158,8 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
     setStep(CreateStep.Details);
     setAsset({ name: '', project: '' } as unknown as DialKeyResource);
     setSelectedRoleNames([]);
+    setBudget(undefined);
+    setIsBudgetLoading(true);
     setCreatedKeyValue('');
     onClose();
     // After a successful create, the reveal step's Close navigates to the new key's detail page —
@@ -134,7 +173,7 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
   const onCreate = useCallback(() => {
     const generated = generateKey();
     setIsLoading(true);
-    createKey({ ...asset, roles: selectedRoleNames, key: generated }).then((res) => {
+    createKey({ ...asset, roles: selectedRoleNames, ...(budget && { budget }), key: generated }).then((res) => {
       setIsLoading(false);
       if (res.success) {
         setCreatedKeyValue(generated);
@@ -142,14 +181,20 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
         // `asset` is seeded as `{ name, project }` with no `folderId` — the list displays
         // `fetchedFoldersData['platform/']`, so refresh the view's root folder, not `undefined`.
         fetchFiles(`${getRootFolder(ApplicationRoute.PlatformKeys)}/`);
+      } else {
+        showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
       }
     });
-  }, [asset, selectedRoleNames, fetchFiles]);
+  }, [asset, selectedRoleNames, budget, fetchFiles, showNotification]);
 
   const onChangeStep = useCallback((id: string) => setStep(id as CreateStep), []);
 
   const isDetailsValid = !!asset.name && !!asset.project;
   const isRolesValid = selectedRoleNames.length > 0;
+  // The options only matter on the Budget step, so their fetch must not hold back Next on the earlier ones.
+  const isBusy = isLoading || (step === CreateStep.Budget && isBudgetLoading);
+  const isBudgetRequired = isKeyBudgetRequired(budgetOptions.mode);
+  const isBudgetStepValid = isKeyBudgetValid(budget, isBudgetRequired);
   const isRevealStep = step === CreateStep.Reveal;
 
   const steps = useMemo<Step[]>(
@@ -167,13 +212,19 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
         disabled: isRevealStep,
       },
       {
+        id: CreateStep.Budget,
+        name: t(TabsI18nKey.Budget),
+        status: isBudgetStepValid ? StepStatus.VALID : undefined,
+        disabled: isRevealStep,
+      },
+      {
         id: CreateStep.Reveal,
         name: t(KeysI18nKey.KeyValueRevealTitle),
         status: isRevealStep ? StepStatus.VALID : undefined,
         disabled: !isRevealStep,
       },
     ],
-    [t, isDetailsValid, isRolesValid, isRevealStep],
+    [t, isDetailsValid, isRolesValid, isBudgetStepValid, isRevealStep],
   );
 
   const title = getCreateEntityTitle(ApplicationRoute.PlatformKeys, t);
@@ -202,22 +253,30 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
               />
             </div>
           )}
-          {step === CreateStep.Roles &&
-            (isLoading ? (
+          {step === CreateStep.Roles && (
+            <div className="flex flex-col h-full min-h-0">
+              <p className="text-secondary dial-small-paragraph-text mb-4">{t(KeysI18nKey.BearerRolesDescription)}</p>
+              <GridView
+                emptyDataProps={{ title: t(KeysI18nKey.NoRolesAvailable) }}
+                columnDefs={rolesColumnDefs}
+                rowData={roles}
+                additionalGridOptions={{
+                  ...MULTI_ROW_SELECTION,
+                  onSelectionChanged: onRolesSelectionChanged,
+                }}
+              />
+            </div>
+          )}
+          {step === CreateStep.Budget &&
+            (isBusy ? (
               <PopupLoader />
             ) : (
-              <div className="flex flex-col h-full min-h-0">
-                <p className="text-secondary dial-small-paragraph-text mb-4">{t(KeysI18nKey.BearerRolesDescription)}</p>
-                <GridView
-                  emptyDataProps={{ title: t(KeysI18nKey.NoRolesAvailable) }}
-                  columnDefs={rolesColumnDefs}
-                  rowData={roles}
-                  additionalGridOptions={{
-                    ...MULTI_ROW_SELECTION,
-                    onSelectionChanged: onRolesSelectionChanged,
-                  }}
-                />
-              </div>
+              <BudgetControl
+                budget={budget}
+                assignments={budgetOptions.assignments}
+                isRequired={isBudgetRequired}
+                onChange={setBudget}
+              />
             ))}
           {isRevealStep && (
             <div className="flex flex-col gap-4">
@@ -236,7 +295,7 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
         currentStep={steps.find((item) => item.id === step)}
         finishButtonLabel={t(ButtonsI18nKey.Create)}
         isLastStepInformative
-        isLoading={isLoading}
+        isLoading={isBusy}
         onChangeStep={onChangeStep}
         onFinishClick={onCreate}
         onClose={onCloseAndReset}

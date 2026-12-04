@@ -1,11 +1,14 @@
 'use client';
-import { FC, PropsWithChildren, ReactNode, useCallback, useId, useState } from 'react';
+import { FC, PropsWithChildren, ReactNode, useCallback, useState } from 'react';
 
 import { GhostIconButton, ElementSize } from '@epam/ai-dial-ui-kit';
-import { IconChevronDown, IconMaximize } from '@tabler/icons-react';
+import { IconMaximize } from '@tabler/icons-react';
 import classNames from 'classnames';
 
+import Accordion from '@/src/components/Common/Accordion/Accordion';
 import FullscreenViewer from '@/src/components/Common/FullscreenViewer/FullscreenViewer';
+import { RunsI18nKey } from '@/src/constants/i18n';
+import { useI18n } from '@/src/locales/client';
 import { ViewerContentType } from '@/src/types/evaluation';
 
 interface Props {
@@ -24,57 +27,52 @@ const CollapsibleSection: FC<PropsWithChildren<Props>> = ({
   fullViewContent,
   children,
 }) => {
+  const t = useI18n();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const contentId = useId();
 
-  const toggle = useCallback(() => setIsOpen((prev) => !prev), []);
+  const onCollapsedChange = useCallback((isCollapsed: boolean) => setIsOpen(!isCollapsed), []);
+  const onOpenFullscreen = useCallback(() => setIsFullscreen(true), []);
+  const onCloseFullscreen = useCallback(() => setIsFullscreen(false), []);
+
+  const hasActions = !!headerIcon || !!fullViewContent;
+  const actionButtons = hasActions ? (
+    <div className="flex items-center gap-x-2">
+      {headerIcon}
+      {fullViewContent && (
+        <GhostIconButton
+          size={ElementSize.Small}
+          icon={<IconMaximize size={16} aria-hidden />}
+          aria-label={t(RunsI18nKey.OpenFullscreen)}
+          onClick={onOpenFullscreen}
+        />
+      )}
+    </div>
+  ) : undefined;
 
   return (
-    <div
-      className={classNames(
-        'min-h-0 flex flex-col',
-        isOpen && growOnOpen && 'flex-1',
-        isOpen && !growOnOpen && 'shrink-0',
-      )}
-    >
-      <div className="w-full mb-4 flex items-center gap-x-2">
-        <button
-          type="button"
-          className="flex-1 min-w-0 flex items-center gap-x-2 cursor-pointer select-none dial-small-text font-semibold text-left"
-          onClick={toggle}
-          aria-expanded={isOpen}
-          aria-controls={isOpen ? contentId : undefined}
-        >
-          <IconChevronDown
-            className={classNames('transition-transform shrink-0', !isOpen && '-rotate-90')}
-            size={16}
-            aria-hidden
-          />
-          {title}
-        </button>
-        {headerIcon}
-        {fullViewContent && (
-          <GhostIconButton
-            size={ElementSize.Small}
-            icon={<IconMaximize size={16} aria-hidden />}
-            onClick={() => setIsFullscreen(true)}
-          />
-        )}
-      </div>
-      {isOpen && (
-        <div id={contentId} className={classNames('min-h-0 overflow-y-auto flex flex-col', growOnOpen && 'flex-1')}>
-          {children}
-        </div>
-      )}
+    <>
+      <Accordion
+        title={title}
+        collapsed={!defaultOpen}
+        actionButtons={actionButtons}
+        shouldFillHeight={growOnOpen}
+        containerClassName={classNames({ 'shrink-0': isOpen && !growOnOpen })}
+        // The viewers span the full width of the panel rather than aligning with the title.
+        contentClassName={classNames('px-0', { 'min-h-0 overflow-y-auto': growOnOpen })}
+        onCollapsedChange={onCollapsedChange}
+      >
+        {/* Mounted only while open: the content is a Monaco editor, too heavy to keep alive collapsed. */}
+        {isOpen && children}
+      </Accordion>
       <FullscreenViewer
         isOpen={isFullscreen}
         title={title}
         content={fullViewContent || ''}
         contentType={ViewerContentType.Json}
-        onClose={() => setIsFullscreen(false)}
+        onClose={onCloseFullscreen}
       />
-    </div>
+    </>
   );
 };
 

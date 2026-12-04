@@ -27,9 +27,9 @@ const TooltipRow: FC<RowProps> = ({ label, count, icon, isNested, isStrong }) =>
   <div className={classNames('flex items-center justify-between gap-6', { 'pl-4': isNested })}>
     <span className="flex items-center gap-1">
       {icon}
-      <span className={classNames({ 'dial-small-semi': isStrong })}>{label}</span>
+      <span className={classNames({ 'dial-small-semi-text': isStrong })}>{label}</span>
     </span>
-    <span className={classNames({ 'dial-small-semi': isStrong || !isNested })}>{count}</span>
+    <span className={classNames({ 'dial-small-semi-text': isStrong || !isNested })}>{count}</span>
   </div>
 );
 

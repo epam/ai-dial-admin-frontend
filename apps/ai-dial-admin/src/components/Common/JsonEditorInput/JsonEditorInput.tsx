@@ -117,7 +117,7 @@ const JsonEditorInput: FC<Props> = ({
       >
         <Popup
           onClose={onCancelModal}
-          header={t(EntityPlaceholdersI18nKey.Object)}
+          header={label || t(EntityPlaceholdersI18nKey.Object)}
           portalId="jsonInputModal"
           open={isModalOpen}
           mainButtons={getFormPopupButtons({

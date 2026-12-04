@@ -4,6 +4,7 @@ import {
   Button,
   ButtonAppearance,
   ButtonVariant,
+  CaptionText,
   ConfirmationPopup,
   ConfirmationPopupVariant,
   Notification,
@@ -398,7 +399,7 @@ const RoleDrawer: FC<Props> = ({
                   onChange={onToggle(TableGrantKey.Sensitive)}
                 />
               </div>
-              <p className="dial-tiny-text text-secondary">{t(AnalyticsTableAccessI18nKey.SensitiveScope)}</p>
+              <CaptionText text={t(AnalyticsTableAccessI18nKey.SensitiveScope)} />
               {banners([TableGrantKey.Sensitive])}
             </section>
           )}
@@ -413,9 +414,9 @@ const RoleDrawer: FC<Props> = ({
                   { value: RowsMode.All, label: t(AnalyticsTableAccessI18nKey.RowsAll) },
                   { value: RowsMode.Some, label: t(AnalyticsTableAccessI18nKey.RowsSome) },
                 ]}
+                caption={t(AnalyticsTableAccessI18nKey.RowsScope)}
                 onChange={(next) => setRowsMode(next as RowsMode)}
               />
-              <p className="dial-tiny-text text-secondary">{t(AnalyticsTableAccessI18nKey.RowsScope)}</p>
               {isEveryone && rowsMode === RowsMode.All && phase === DrawerPhase.Editing && (
                 <Notification
                   role="status"
@@ -434,9 +435,7 @@ const RoleDrawer: FC<Props> = ({
                     highlightedField={highlightedField}
                     onChange={setRowLimit}
                   />
-                  {!isColumnLimitSet && (
-                    <p className="dial-tiny-text text-secondary">{t(AnalyticsTableAccessI18nKey.DerivedTablesNote)}</p>
-                  )}
+                  {!isColumnLimitSet && <CaptionText text={t(AnalyticsTableAccessI18nKey.DerivedTablesNote)} />}
                 </>
               )}
             </section>

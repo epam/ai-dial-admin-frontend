@@ -16,8 +16,8 @@ export const isAssetView = (view?: ApplicationRoute): boolean => {
     view === ApplicationRoute.PlatformRouters ||
     view === ApplicationRoute.PlatformKeys ||
     view === ApplicationRoute.AssetsAliases ||
-    view === ApplicationRoute.PlatformPolicies ||
     view === ApplicationRoute.PlatformPolicyAssignments ||
+    view === ApplicationRoute.PlatformInferencePackages ||
     view === ApplicationRoute.Skills ||
     view === ApplicationRoute.Projects ||
     isDeploymentAsset(view)
@@ -74,7 +74,9 @@ export const isBuildersView = (view?: ApplicationRoute): boolean => {
 };
 
 export const hasRelatedArtefacts = (view?: ApplicationRoute): boolean => {
-  return isBuildersView(view) || view === ApplicationRoute.Datasets;
+  return (
+    isBuildersView(view) || view === ApplicationRoute.Datasets || view === ApplicationRoute.PlatformInferencePackages
+  );
 };
 
 export const isEntitiesWithDisplayVersion = (view?: ApplicationRoute) => {
@@ -126,8 +128,8 @@ const CATALOG_VIEWS: readonly ApplicationRoute[] = [
   ApplicationRoute.PlatformRoles,
   ApplicationRoute.PlatformKeys,
   ApplicationRoute.AssetsAliases,
-  ApplicationRoute.PlatformPolicies,
   ApplicationRoute.PlatformPolicyAssignments,
+  ApplicationRoute.PlatformInferencePackages,
 ];
 
 export const isCatalogView = (view?: ApplicationRoute): boolean => !!view && CATALOG_VIEWS.includes(view);

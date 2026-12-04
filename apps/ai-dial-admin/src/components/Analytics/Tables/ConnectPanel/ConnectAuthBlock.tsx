@@ -14,7 +14,7 @@ const ConnectAuthBlock: FC<Props> = ({ snippet }) => {
 
   return (
     <div className="flex flex-col gap-2">
-      <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectAuth)}</h4>
+      <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectAuth)}</h4>
       <p className="dial-tiny-text text-secondary">{t(AnalyticsTablesI18nKey.ConnectAuthHint)}</p>
       <CodeSnippet title={SNIPPET_LANGUAGE_SHELL} value={snippet} />
     </div>

@@ -37,7 +37,7 @@ const RowDetailHeader: FC<Props> = ({
 
   return (
     <div className="flex items-center justify-between gap-4 shrink-0 px-6 py-4">
-      <h3 className="dial-h3 text-primary truncate">{title}</h3>
+      <h3 className="dial-h3-text text-primary truncate">{title}</h3>
       <div className="flex items-center gap-4 shrink-0">
         {grafanaUrl && (
           <LinkButton

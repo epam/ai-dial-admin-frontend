@@ -70,7 +70,7 @@ describe('DisplayNameCellRenderer', () => {
   });
 
   test.each([
-    [28, 'dial-small-text-semi'],
+    [28, 'dial-small-semi-text'],
     [40, 'dial-h3-text'],
   ])('renders appropriately sized initials for a %ipx avatar', (iconSize, textClass) => {
     render(<DisplayNameCellRenderer {...params({ name: 'Chat' })} iconSize={iconSize} />);

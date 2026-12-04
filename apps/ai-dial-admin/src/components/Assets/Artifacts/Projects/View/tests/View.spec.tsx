@@ -1,3 +1,4 @@
+import { appContextMock } from '@/test-mocks/app-context';
 import { notificationMock } from '@/test-mocks/notification';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -277,5 +278,26 @@ describe('ProjectView', () => {
     expect(screen.queryByRole('button', { name: ButtonsI18nKey.Save })).toBeNull();
     expect(uploadProjectFile).not.toHaveBeenCalled();
     expect(removeProjectFile).not.toHaveBeenCalled();
+  });
+
+  describe('in unit mode', () => {
+    const canWriteAt = vi.fn();
+
+    test('marks the project read-only when the owning unit grants no write', () => {
+      canWriteAt.mockReturnValue(false);
+      appContextMock.set({ isUnitMode: true, canWriteAt });
+      renderView(MANIFEST, buildProject({ folderId: 'public/Acme/' }));
+
+      expect(canWriteAt).toHaveBeenCalledWith('projects', 'public/Acme/');
+      expect(appContextMock.setEntityReadOnly).toHaveBeenCalledWith(true);
+    });
+
+    test('leaves the project editable when the owning unit grants write', () => {
+      canWriteAt.mockReturnValue(true);
+      appContextMock.set({ isUnitMode: true, canWriteAt });
+      renderView(MANIFEST, buildProject({ folderId: 'public/Acme/' }));
+
+      expect(appContextMock.setEntityReadOnly).toHaveBeenLastCalledWith(false);
+    });
   });
 });

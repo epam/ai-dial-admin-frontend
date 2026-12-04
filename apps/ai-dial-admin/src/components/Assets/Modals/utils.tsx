@@ -153,13 +153,13 @@ export const getDeleteModalTitle = (
       return t(FileManagerI18nKey.DeleteItemsModalTitle, {
         items: itemsCount > 1 ? t(FileManagerI18nKey.Keys) : t(FileManagerI18nKey.Key),
       });
-    case ApplicationRoute.PlatformPolicies:
-      return t(FileManagerI18nKey.DeleteItemsModalTitle, {
-        items: itemsCount > 1 ? t(FileManagerI18nKey.Policies) : t(FileManagerI18nKey.Policy),
-      });
     case ApplicationRoute.PlatformPolicyAssignments:
       return t(FileManagerI18nKey.DeleteItemsModalTitle, {
         items: itemsCount > 1 ? t(FileManagerI18nKey.PolicyAssignments) : t(FileManagerI18nKey.PolicyAssignment),
+      });
+    case ApplicationRoute.PlatformInferencePackages:
+      return t(FileManagerI18nKey.DeleteItemsModalTitle, {
+        items: itemsCount > 1 ? t(FileManagerI18nKey.InferencePackages) : t(FileManagerI18nKey.InferencePackage),
       });
     case ApplicationRoute.Skills:
       return t(FileManagerI18nKey.DeleteItemsModalTitle, {
@@ -272,15 +272,18 @@ export const getDeleteModalDescription = (
       return t(FileManagerI18nKey.DeleteItemsModalDescription, {
         items: (itemsCount > 1 ? t(FileManagerI18nKey.Keys) : t(FileManagerI18nKey.Key)).toLowerCase(),
       });
-    case ApplicationRoute.PlatformPolicies:
-      return t(FileManagerI18nKey.DeleteItemsModalDescription, {
-        items: (itemsCount > 1 ? t(FileManagerI18nKey.Policies) : t(FileManagerI18nKey.Policy)).toLowerCase(),
-      });
     case ApplicationRoute.PlatformPolicyAssignments:
       return t(FileManagerI18nKey.DeleteItemsModalDescription, {
         items: (itemsCount > 1
           ? t(FileManagerI18nKey.PolicyAssignments)
           : t(FileManagerI18nKey.PolicyAssignment)
+        ).toLowerCase(),
+      });
+    case ApplicationRoute.PlatformInferencePackages:
+      return t(FileManagerI18nKey.DeleteItemsModalDescription, {
+        items: (itemsCount > 1
+          ? t(FileManagerI18nKey.InferencePackages)
+          : t(FileManagerI18nKey.InferencePackage)
         ).toLowerCase(),
       });
     case ApplicationRoute.Projects:

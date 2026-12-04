@@ -33,7 +33,7 @@ const DisplayNameCellRenderer = (params: DisplayNameCellRendererParams) => {
         initials={getAvatarInitials(displayName)}
         shape={AvatarShape.Square}
         size={iconSize}
-        textClassName={iconSize < 40 ? 'dial-small-text-semi' : 'dial-h3-text'}
+        textClassName={iconSize < 40 ? 'dial-small-semi-text' : 'dial-h3-text'}
       />
     );
   };

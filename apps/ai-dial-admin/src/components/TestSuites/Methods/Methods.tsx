@@ -200,7 +200,7 @@ const Methods: FC<Props> = ({
                       role="group"
                       aria-labelledby={headingId}
                     >
-                      <span id={headingId} className="dial-tiny text-secondary block">
+                      <span id={headingId} className="dial-tiny-text text-secondary block">
                         {t(group.titleKey)}
                       </span>
                       {group.options.map((option, optionIndex) => {

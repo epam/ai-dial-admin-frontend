@@ -25,6 +25,7 @@ import { EntitiesI18nKey } from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { useAppsFolder } from '@/src/context/assets/AppsFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
+import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
 import { useI18n } from '@/src/locales/client';
 import { DialApplication, DialApplicationScheme } from '@/src/models/dial/application';
@@ -80,6 +81,9 @@ const AppView: FC<Props> = ({
   const getReqRef = useRef(useProtectedRequest());
 
   const { visualizerConnector, featureFlags } = useAppContext();
+
+  // In unit mode the unit owning the application's folder decides whether it can be edited.
+  useEntityReadOnlyAt(ApplicationRoute.AssetsApplications, originalApp.folderId || originalApp._metadata?.folderId);
 
   const [tabs, setTabs] = useState<TabItem[]>(
     withResourceDependenciesTab(getTabsForAsset(t, ApplicationRoute.AssetsApplications, featureFlags), t),

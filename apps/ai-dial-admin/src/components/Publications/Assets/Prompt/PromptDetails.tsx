@@ -1,38 +1,12 @@
-import { FC, useMemo } from 'react';
+import { FC, useId, useState } from 'react';
+import { Input } from '@epam/ai-dial-ui-kit';
 
-import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import PromptProperties from '@/src/components/Assets/Artifacts/Prompts/View/Properties';
 import Accordion from '@/src/components/Common/Accordion/Accordion';
-import EditableTitle from '@/src/components/Common/EditableTitle/EditableTitle';
-import { ButtonsI18nKey } from '@/src/constants/i18n';
+import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
+import { ButtonsI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { DialPrompt } from '@/src/models/dial/prompt';
-
-interface HeaderProps {
-  isCollapsed: boolean;
-  promptName?: string;
-  changeName: (name: string) => void;
-  remove: () => void;
-}
-
-const PromptHeader: FC<HeaderProps> = ({ isCollapsed, promptName, changeName, remove }) => {
-  const t = useI18n();
-
-  return (
-    <div className="flex items-center justify-between gap-4 ml-1 w-full h-[38px]">
-      <EditableTitle size={3} title={promptName || ''} changeTitle={changeName} disabled={isCollapsed} />
-      {!isCollapsed && (
-        <RemoveButton
-          label={t(ButtonsI18nKey.Delete)}
-          onClick={(e) => {
-            e.stopPropagation();
-            remove();
-          }}
-        />
-      )}
-    </div>
-  );
-};
 
 interface Props {
   prompt: DialPrompt;
@@ -41,21 +15,32 @@ interface Props {
 }
 
 const PromptDetails: FC<Props> = ({ prompt, onChange, onRemove }) => {
-  const header = useMemo(() => {
-    return (
-      <PromptHeader
-        promptName={prompt.name}
-        changeName={(name) => onChange({ ...prompt, name })}
-        remove={onRemove}
-        isCollapsed={false}
-      />
-    );
-  }, [prompt, onRemove, onChange]);
+  const t = useI18n();
+  const [isCollapsed, setIsCollapsed] = useState(true);
+  // PromptsList renders one PromptDetails per prompt, so the field id must be unique per instance.
+  const nameInputId = useId();
+
+  const onChangeName = (name?: string) => onChange({ ...prompt, name: name ?? '' });
+
+  const removeButton = isCollapsed ? undefined : <RemoveButton label={t(ButtonsI18nKey.Delete)} onClick={onRemove} />;
 
   return (
-    <Accordion contentClassName="h-full justify-between" header={header}>
+    <Accordion
+      title={prompt.name || ''}
+      contentClassName="gap-y-8"
+      actionButtons={removeButton}
+      onCollapsedChange={setIsCollapsed}
+    >
+      <Input
+        id={nameInputId}
+        labelProps={{ label: t(EntityFieldsI18nKey.name) }}
+        placeholder={t(EntityPlaceholdersI18nKey.Name)}
+        value={prompt.name || ''}
+        onChange={onChangeName}
+      />
       <PromptProperties prompt={prompt} onChangePrompt={onChange} isPublication />
     </Accordion>
   );
 };
+
 export default PromptDetails;

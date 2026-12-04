@@ -1,4 +1,5 @@
 import { appContextMock } from '@/test-mocks/app-context';
+import { FeatureFlags } from '@/src/models/feature-flags';
 import { TestSuite } from '@/src/models/evaluation/test-suite';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import { act, render, screen, waitFor } from '@testing-library/react';
@@ -89,6 +90,9 @@ vi.mock('@/src/components/EntityHeaderControls/SimpleHeader', () => ({
     <div>
       <div>Entity: {entity.name}</div>
       <div>Changed: {isChanged.toString()}</div>
+      {tabs.map((tab: { id: string }) => (
+        <span key={tab.id}>tab:{tab.id}</span>
+      ))}
       <button onClick={onDiscard}>Discard</button>
       <button onClick={onSave} disabled={isSaving}>
         Save
@@ -140,6 +144,22 @@ describe('TestSuiteView', () => {
 
     expect(screen.getByText('Entity: Test Suite 1')).toBeInTheDocument();
     expect(screen.getByText('Changed: false')).toBeInTheDocument();
+  });
+
+  describe('Schedule tab', () => {
+    test('offers the Schedule tab when the scheduler is enabled', () => {
+      appContextMock.set({ featureFlags: { schedulerEnabled: true } as FeatureFlags });
+      render(<TestSuiteView originalTestSuite={mockTestSuite} etag="etag" />);
+
+      expect(screen.getByText(`tab:${EntityViewTab.Schedule}`)).toBeInTheDocument();
+    });
+
+    test('hides the Schedule tab when the scheduler is disabled', () => {
+      appContextMock.set({ featureFlags: { schedulerEnabled: false } as FeatureFlags });
+      render(<TestSuiteView originalTestSuite={mockTestSuite} etag="etag" />);
+
+      expect(screen.queryByText(`tab:${EntityViewTab.Schedule}`)).toBeNull();
+    });
   });
 
   describe('Dataset schema updates', () => {

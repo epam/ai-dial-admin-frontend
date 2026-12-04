@@ -14,6 +14,11 @@ export const streamRequest = async (
 ): Promise<Response> => {
   try {
     const res = await sendRequest(url, 'GET', getAuthorizationHeader(token));
+    // Forward an upstream failure as-is: streaming its (empty) body under a 200 and the file's
+    // content type makes the client report an empty/corrupt file instead of the real error.
+    if (res && !res.ok) {
+      return new Response(null, { status: res.status });
+    }
     const reader = res?.body as ReadableStream<Uint8Array>;
     const stream = createReadableStream(reader);
     const headers = new Headers();

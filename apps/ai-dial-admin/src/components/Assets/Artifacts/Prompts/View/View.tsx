@@ -38,7 +38,7 @@ const PromptView: FC<Props> = ({ originalPrompt, etag }) => {
   const { fetchFiles } = usePromptFolder();
   const { showNotification } = useNotification();
   const getReqRef = useRef(useProtectedRequest());
-  useEntityReadOnlyAt(ApplicationRoute.Prompts, originalPrompt.folderId);
+  useEntityReadOnlyAt(ApplicationRoute.Prompts, originalPrompt.folderId || originalPrompt._metadata?.folderId);
 
   const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
   const [selectedPrompt, setSelectedPrompt] = useState(structuredClone(originalPrompt));

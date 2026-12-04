@@ -4,11 +4,13 @@ import { TabStatus } from '@epam/ai-dial-ui-kit';
 
 import {
   getAnalyticsImportColDefs,
+  getAnalyticsImportEffects,
   getAnalyticsImportRows,
   getAnalyticsImportTabs,
   getReusedNames,
   hasFailRow,
   hasNoTablesOrPipelines,
+  hasPlannedChanges,
   isAnalyticsImportBlocked,
 } from '@/src/components/ImportConfig/ConfigurationPreview/analytics-import.utils';
 import { ActionMenuOperationDeclaration } from '@/src/models/action-menu-operations';
@@ -25,6 +27,10 @@ import {
   CatalogAccessImportAction,
   CatalogAccessImportStatus,
   CatalogImportAction,
+  CatalogImportEffectKind,
+  CatalogImportStatus,
+  CatalogNotAppliedKind,
+  CatalogPlannedChangeOp,
 } from '@/src/types/analytics/import';
 
 const t = (key: string) => key;
@@ -99,9 +105,122 @@ describe('getAnalyticsImportColDefs', () => {
     expect(fields(AnalyticsImportPreviewTab.TABLES, false)).not.toContain('status');
     expect(fields(AnalyticsImportPreviewTab.TABLES, true)).toContain('status');
   });
+
+  test('shows Changes and Kept after Differs on tables and pipelines only', () => {
+    expect(fields(AnalyticsImportPreviewTab.TABLES, false)).toEqual(
+      expect.arrayContaining(['differs', 'changes', 'kept']),
+    );
+    const pipelineFields = fields(AnalyticsImportPreviewTab.PIPELINES, false);
+    expect(pipelineFields.slice(pipelineFields.indexOf('differs'), pipelineFields.indexOf('differs') + 3)).toEqual([
+      'differs',
+      'changes',
+      'kept',
+    ]);
+    expect(fields(AnalyticsImportPreviewTab.REQUIRED_SYSTEM_TABLES, false)).not.toContain('changes');
+    expect(fields(AnalyticsImportPreviewTab.ACCESS, false)).not.toContain('kept');
+  });
+});
+
+describe('getAnalyticsImportRows — Override', () => {
+  test('reads Update and updated as the admin labels', () => {
+    const [row] = getAnalyticsImportRows(
+      preview({ tables: [entry({ import_action: CatalogImportAction.UPDATE, status: CatalogImportStatus.UPDATED })] }),
+      t,
+    )[AnalyticsImportPreviewTab.TABLES];
+
+    expect(row).toEqual(
+      expect.objectContaining({
+        action: ImportConfigurationAction.UPDATE,
+        status: ImportI18nKey.AnalyticsStatusUpdated,
+        isInvalid: false,
+      }),
+    );
+  });
+
+  test('summarises planned changes and kept differences', () => {
+    const [row] = getAnalyticsImportRows(
+      preview({
+        tables: [
+          entry({
+            import_action: CatalogImportAction.UPDATE,
+            changes: [
+              { op: CatalogPlannedChangeOp.ADD_COLUMN, name: 'client_version', fields: [] },
+              { op: CatalogPlannedChangeOp.UPDATE_TABLE, fields: ['description', 'tag_order'] },
+            ],
+            not_applied: [{ kind: CatalogNotAppliedKind.EXTRA_COLUMN, name: 'local_note', reason: 'never dropped' }],
+          }),
+        ],
+      }),
+      t,
+    )[AnalyticsImportPreviewTab.TABLES];
+
+    expect(row.changes).toBe(
+      `${ImportI18nKey.AnalyticsChangeAddColumn} client_version; ${ImportI18nKey.AnalyticsChangeUpdateTable} description, tag_order`,
+    );
+    expect(row.kept).toBe(`${ImportI18nKey.AnalyticsKeptExtraColumn} local_note: never dropped`);
+  });
+
+  test('shows an unknown operation or kind as sent, and empty lists as empty cells', () => {
+    const rows = getAnalyticsImportRows(
+      preview({
+        tables: [
+          entry({
+            changes: [{ op: 'rename_column' as CatalogPlannedChangeOp, name: 'a', fields: [] }],
+            not_applied: [{ kind: 'new_kind' as CatalogNotAppliedKind, name: 'b', reason: '' }],
+          }),
+          entry({ name: 'plain' }),
+        ],
+      }),
+      t,
+    )[AnalyticsImportPreviewTab.TABLES];
+
+    expect([rows[0].changes, rows[0].kept]).toEqual(['rename_column a', 'new_kind b']);
+    expect([rows[1].changes, rows[1].kept]).toEqual(['', '']);
+  });
+});
+
+describe('getAnalyticsImportEffects / hasPlannedChanges', () => {
+  test('collects effects across tabs once per pipeline and kind', () => {
+    const effects = getAnalyticsImportEffects(
+      preview({
+        tables: [entry({ effects: [{ kind: CatalogImportEffectKind.GENERATION_BUMP, pipeline: 'usage_enrich' }] })],
+        pipelines: [
+          entry({
+            name: 'usage_enrich',
+            effects: [
+              { kind: CatalogImportEffectKind.GENERATION_BUMP, pipeline: 'usage_enrich' },
+              { kind: CatalogImportEffectKind.EXISTING_ROWS_NOT_REDERIVED, pipeline: 'usage_enrich' },
+            ],
+          }),
+        ],
+      }),
+      t,
+    );
+
+    expect(effects).toEqual([
+      { pipeline: 'usage_enrich', label: ImportI18nKey.AnalyticsEffectGenerationBump },
+      { pipeline: 'usage_enrich', label: ImportI18nKey.AnalyticsEffectExistingRowsNotRederived },
+    ]);
+    expect(getAnalyticsImportEffects(undefined, t)).toEqual([]);
+  });
+
+  test('detects planned changes on any object tab', () => {
+    expect(hasPlannedChanges(preview())).toBe(false);
+    expect(
+      hasPlannedChanges(
+        preview({ pipelines: [entry({ changes: [{ op: CatalogPlannedChangeOp.REDECLARE, fields: ['transform'] }] })] }),
+      ),
+    ).toBe(true);
+  });
 });
 
 describe('isAnalyticsImportBlocked', () => {
+  test('does not block on an Update row', () => {
+    expect(
+      isAnalyticsImportBlocked(preview({ tables: [entry({ import_action: CatalogImportAction.UPDATE })] }), false),
+    ).toBe(false);
+  });
+
   test('blocks without a preview', () => {
     expect(isAnalyticsImportBlocked(undefined, false)).toBe(true);
   });
