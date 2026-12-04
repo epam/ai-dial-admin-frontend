@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
+import { appContextMock } from '@/test-mocks/app-context';
 import { useAppContext } from '@/src/context/AppContext';
 import { fireEvent, render, screen } from '@testing-library/react';
 
 import ApplicationAssetProperties from '@/src/components/Assets/Entities/Apps/Properties';
-import { EntityFieldsI18nKey, ErrorI18nKey, BasicI18nKey } from '@/src/constants/i18n';
+import { AnalyticsSecuredI18nKey, EntityFieldsI18nKey, ErrorI18nKey, BasicI18nKey } from '@/src/constants/i18n';
 import { DialApplicationResource } from '@/src/models/dial/resource';
 
 const mockSourceField = vi.fn();
@@ -235,5 +236,64 @@ describe('ApplicationAssetProperties', () => {
     render(<ApplicationAssetProperties asset={baseAsset} onChange={vi.fn()} />);
 
     expect(screen.getByText(`key-value-grid: ${EntityFieldsI18nKey.defaultHeaders}`)).toBeInTheDocument();
+  });
+});
+
+describe('ApplicationAssetProperties :: analytics secured', () => {
+  beforeEach(() => {
+    useAppContext().isReadOnlyAdmin = false;
+    appContextMock.setFeatureFlags({ analyticsEnabled: true });
+  });
+
+  const getSwitch = () => screen.getByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) });
+
+  test.each(['platform/', 'public/'])('shows the switch off for an application without the field in %s', (folderId) => {
+    render(<ApplicationAssetProperties asset={{ ...baseAsset, folderId }} onChange={vi.fn()} />);
+
+    expect(getSwitch()).not.toBeChecked();
+  });
+
+  test('describes the flag through the label info button', () => {
+    render(<ApplicationAssetProperties asset={baseAsset} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: AnalyticsSecuredI18nKey.HintApplication })).toBeInTheDocument();
+  });
+
+  test('writes analytics_secured true when turned on', async () => {
+    const onChange = vi.fn();
+    render(<ApplicationAssetProperties asset={baseAsset} onChange={onChange} />);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analytics_secured: true }));
+  });
+
+  test('drops the field, not writes false, when turned off', async () => {
+    const onChange = vi.fn();
+    render(<ApplicationAssetProperties asset={{ ...baseAsset, analytics_secured: true }} onChange={onChange} />);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange.mock.calls[0][0].analytics_secured).toBeUndefined();
+  });
+
+  test('is hidden when analytics is disabled', () => {
+    appContextMock.setFeatureFlags({ analyticsEnabled: false });
+    render(<ApplicationAssetProperties asset={baseAsset} onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
+  });
+
+  test('is omitted from the publication form', () => {
+    render(<ApplicationAssetProperties asset={baseAsset} isPublication onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
+  });
+
+  test('is disabled for a read-only admin', () => {
+    useAppContext().isReadOnlyAdmin = true;
+    render(<ApplicationAssetProperties asset={{ ...baseAsset, analytics_secured: true }} onChange={vi.fn()} />);
+
+    expect(getSwitch()).toBeDisabled();
   });
 });
