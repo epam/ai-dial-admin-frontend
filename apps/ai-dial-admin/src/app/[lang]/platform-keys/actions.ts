@@ -2,16 +2,25 @@
 
 import { cookies, headers } from 'next/headers';
 
-import { assetApi } from '@/src/app/api/api';
+import { assetApi, settingsApi } from '@/src/app/api/api';
+import { DialFileNodeType } from '@/src/models/dial/file';
+import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
 import { DialRole } from '@/src/models/dial/role';
 import { DialKeyResource } from '@/src/models/dial/resource';
+import { SpendingLimitMode } from '@/src/models/system-properties';
 import { bulkDeleteAssets } from '@/src/server/assets/bulk-delete';
 import { stripMetadata } from '@/src/server/assets/exim';
 import { readConfigEntities } from '@/src/server/config-entities/read-page-options';
+import { toResourceInfoList } from '@/src/server/core/asset-metadata';
+import { fetchAllPages } from '@/src/server/core/pagination';
+import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { ResourceType } from '@/src/types/resource-type';
+import { Token } from '@/src/models/auth';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
+import { PLATFORM_ROOT_FOLDER } from '@/src/utils/files/root-folder';
+import { toKeyBudgetOption } from '@/src/utils/keys/budget';
 
 /**
  * Core's `Key` is a plain POJO — it declares none of the merge layer's grafts — and Core's
@@ -70,9 +79,16 @@ export async function getKey(path: string, etag: string) {
   return assetApi.getMergedWithEtag<DialKeyResource>(token, ResourceType.PROJECT_KEY, path, etag);
 }
 
-export async function updateKey(key: DialKeyResource, etag: string) {
+/**
+ * `shouldCopyCounters` asks Core to copy this period's role spend into the key's rows of the bound budget
+ * (`?copyCounters=true`). It is a property of one save, never of the key, so it is not part of the payload.
+ */
+export async function updateKey(key: DialKeyResource, etag: string, options: { shouldCopyCounters?: boolean } = {}) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key), { etag });
+  return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key), {
+    etag,
+    ...(options.shouldCopyCounters && { query: { copyCounters: 'true' } }),
+  });
 }
 
 export async function rotateKey(key: DialKeyResource, etag: string) {
@@ -100,3 +116,41 @@ export async function getKeyRolesOptions() {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return readConfigEntities<DialRole>(token, ConfigFileEntityType.Roles, []);
 }
+
+/**
+ * What the key screens need to offer a budget: every Policy Assignment (one recursive listing) and the spending
+ * mode, which decides whether a budget is required. Neither read is allowed to block the key screens — a failed
+ * listing offers nothing to pick and a failed settings read gives `off`, so Core's own answer stays the authority.
+ */
+export async function getKeyBudgetOptions(): Promise<KeyBudgetOptions> {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  const [assignments, mode] = await Promise.all([readAssignmentPaths(token), readSpendingMode(token)]);
+  return { mode, assignments: assignments.map(toKeyBudgetOption) };
+}
+
+const readAssignmentPaths = async (token: Token): Promise<string[]> => {
+  try {
+    const rows = await fetchAllPages(
+      (nextToken) =>
+        assetApi.getMetadata(token, ResourceType.POLICY_ASSIGNMENT, `${PLATFORM_ROOT_FOLDER}/`, {
+          recursive: true,
+          nextToken,
+        }),
+      (node) => toResourceInfoList(node, ResourceType.POLICY_ASSIGNMENT),
+    );
+    return rows.filter((row) => row.nodeType === DialFileNodeType.ITEM).map((row) => row.path);
+  } catch (error) {
+    errorObjLog(error, 'Failed to list policy assignments for the key budget');
+    return [];
+  }
+};
+
+const readSpendingMode = async (token: Token): Promise<SpendingLimitMode> => {
+  try {
+    const result = await settingsApi.globalSettings(token);
+    return result.success ? (result.response?.spendingLimits?.mode ?? SpendingLimitMode.Off) : SpendingLimitMode.Off;
+  } catch (error) {
+    errorObjLog(error, 'Failed to read the spending mode for the key budget');
+    return SpendingLimitMode.Off;
+  }
+};

@@ -2,10 +2,8 @@ import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyA
 import { DialPolicy, DialPolicyAssignment, PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 import { deploymentsToObject, objectToDeployments } from '@/src/utils/policies/deployments';
 import { costToLimits, limitsToCost } from '@/src/utils/policies/limits';
-import { rulesToSubject, subjectToRules } from '@/src/utils/policies/subject-draft';
-
-/** The one `per` value the console writes: one counter per user. */
-export const POLICY_PER_SUBJECT = ['subject'];
+import { perToSharing, sharingToPer } from '@/src/utils/policies/per';
+import { rulesToSubject, subjectToRules } from '@/src/components/Common/SubjectControl/utils';
 
 const isBlank = (value?: string): boolean => value == null || value.trim() === '';
 
@@ -18,7 +16,7 @@ export const toPolicyPayload = (entity: PolicyAssignmentEntity, priority: number
   quantity: entity.quantity,
   priority,
   object: deploymentsToObject(entity.deployments),
-  per: POLICY_PER_SUBJECT,
+  per: sharingToPer(entity.sharing),
   cost: limitsToCost(entity.limits),
 });
 
@@ -48,6 +46,7 @@ export const fromPair = ({ name, costObject, policy, assignment }: PairSource): 
   limits: costToLimits(policy?.cost),
   subject: rulesToSubject(assignment.subject),
   deployments: objectToDeployments(policy?.object),
+  sharing: perToSharing(policy?.per),
   source: assignment.source,
   ticket: assignment.ticket,
   description: assignment.description,
@@ -60,6 +59,7 @@ const getPolicyFields = (entity: PolicyAssignmentEntity) => ({
   kind: entity.kind,
   cost: limitsToCost(entity.limits),
   object: deploymentsToObject(entity.deployments),
+  per: sharingToPer(entity.sharing),
 });
 
 export const hasPolicyChanged = (before: PolicyAssignmentEntity, after: PolicyAssignmentEntity): boolean =>

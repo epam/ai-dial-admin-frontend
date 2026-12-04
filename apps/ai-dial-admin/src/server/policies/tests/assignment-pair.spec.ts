@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import {
-  DeploymentsMode,
-  LimitWindow,
-  SubjectKind,
-} from '@/src/components/Assets/Platform/PolicyAssignments/constants';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import { PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 import { AssetApi } from '@/src/server/core/asset-api';
@@ -17,6 +13,7 @@ import {
 } from '@/src/server/policies/assignment-pair';
 import { ResourceType } from '@/src/types/resource-type';
 import { TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
 
 vi.mock('@/src/server/logger');
 
@@ -30,8 +27,9 @@ const ENTITY: PolicyAssignmentEntity = {
   quantity: PolicyQuantity.COST,
   kind: PolicyKind.BUDGET,
   limits: [{ window: LimitWindow.Month, amount: 200 }],
-  subject: { kind: SubjectKind.Everyone, tags: [] },
+  subject: { mode: SubjectMode.Everyone, tags: [] },
   deployments: { mode: DeploymentsMode.All, names: [] },
+  sharing: { isPerSubject: true, isPerObject: false },
 };
 
 const POLICY_BODY = {
@@ -76,6 +74,16 @@ describe('createAssignmentPair', () => {
       expect.objectContaining({ policy: 'team-a/grant-1', costObject: 'team-a' }),
     );
     expect(api.delete).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [{ isPerSubject: false, isPerObject: false }, []],
+    [{ isPerSubject: false, isPerObject: true }, ['object']],
+    [{ isPerSubject: true, isPerObject: true }, ['subject', 'object']],
+  ])('writes the policy with the chosen sharing %j as per %j', async (sharing, per) => {
+    await createAssignmentPair(asApi(api), TOKEN_MOCK, { ...ENTITY, sharing });
+
+    expect(api.put.mock.calls[0][3]).toEqual(expect.objectContaining({ per }));
   });
 
   test('ranks the policy after the budgets already in the cost object', async () => {
@@ -235,6 +243,43 @@ describe('updateAssignmentPair', () => {
       { ...POLICY_BODY, cost: { month: 5 }, priority: 30 },
       { etag: 'p' },
     );
+  });
+
+  test('a sharing-only edit writes the policy with the new per and not the assignment', async () => {
+    api.getContent.mockResolvedValue({ priority: 30 });
+    const next = { ...ENTITY, sharing: { isPerSubject: false, isPerObject: false } };
+
+    await updateAssignmentPair(asApi(api), TOKEN_MOCK, ENTITY, next, etags);
+
+    expect(api.put).toHaveBeenCalledOnce();
+    expect(api.put).toHaveBeenCalledWith(
+      TOKEN_MOCK,
+      ResourceType.POLICY,
+      'team-a/grant-1',
+      { ...POLICY_BODY, per: [], priority: 30 },
+      { etag: 'p' },
+    );
+  });
+
+  test('a limit edit keeps a stored pool instead of turning it per person', async () => {
+    api.getContent.mockResolvedValue({ priority: 30 });
+    const pool = { ...ENTITY, sharing: { isPerSubject: false, isPerObject: false } };
+    const next = { ...pool, limits: [{ window: LimitWindow.Month, amount: 5 }] };
+
+    await updateAssignmentPair(asApi(api), TOKEN_MOCK, pool, next, etags);
+
+    expect(api.put.mock.calls[0][3]).toEqual(expect.objectContaining({ per: [], cost: { month: 5 } }));
+  });
+
+  test('a limit edit keeps a stored per the console cannot express', async () => {
+    api.getContent.mockResolvedValue({ priority: 30 });
+    const sharing = { isPerSubject: true, isPerObject: false, rawPer: ['subject', 'key'] };
+    const stored = { ...ENTITY, sharing };
+    const next = { ...stored, limits: [{ window: LimitWindow.Month, amount: 5 }] };
+
+    await updateAssignmentPair(asApi(api), TOKEN_MOCK, stored, next, etags);
+
+    expect(api.put.mock.calls[0][3]).toEqual(expect.objectContaining({ per: ['subject', 'key'] }));
   });
 
   test('stops at a rejected policy write and does not touch the assignment', async () => {

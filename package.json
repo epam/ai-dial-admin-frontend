@@ -1,6 +1,6 @@
 {
   "name": "@dial/source",
-  "version": "0.24.0-rc.3",
+  "version": "0.0.0",
   "license": "Apache-2.0",
   "scripts": {
     "start": "nx serve ai-dial-admin",
@@ -60,7 +60,7 @@
     "ag-grid-react": "^35.2.1",
     "big.js": "^7.0.1",
     "classnames": "^2.5.1",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "echarts": "^6.1.0",
     "echarts-for-react": "^3.0.6",
     "jsonata": "^2.2.1",
@@ -165,6 +165,9 @@
       "minimatch": "11.0.8"
     },
     "monaco-editor": {
+      "dompurify": "$dompurify"
+    },
+    "@epam/ai-dial-chat-shared": {
       "dompurify": "$dompurify"
     },
     "@epam/ai-dial-react-file-manager": "0.5.0-dev.2",

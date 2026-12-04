@@ -26,6 +26,7 @@ export enum ApplicationRoute {
   PlatformRoutes = '/platform-routes',
   PlatformRouters = '/platform-routers',
   PlatformPolicyAssignments = '/platform-policy-assignments',
+  PlatformInferencePackages = '/platform-inference-packages',
   PlatformRoles = '/platform-roles',
   PlatformKeys = '/platform-keys',
   // Assets

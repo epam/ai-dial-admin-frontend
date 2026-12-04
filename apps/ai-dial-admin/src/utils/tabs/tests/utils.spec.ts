@@ -48,6 +48,7 @@ import {
   getSystemPropertiesTabs,
   sessionsSourceTab,
   enrichmentRoutesTab,
+  securedSubjectTab,
   getTabsForAsset,
   getTestSuiteRequestTemplateTabs,
   getTestSuiteTabs,
@@ -77,6 +78,7 @@ import {
   responseTab,
   resourcesTab,
   rolesTab,
+  budgetTab,
   runsTab,
   getSkillPublicationTabs,
   skillTab,
@@ -402,10 +404,10 @@ describe('Entities :: tabs', () => {
     ]);
   });
 
-  test('returns Properties, Features, Catalog, Roles for PlatformRouters, with no Interceptors or Audit', () => {
+  test('returns Properties, Features, Resource Dependencies, Catalog, Roles for PlatformRouters, with no Interceptors or Audit', () => {
     expect(
       getTabsForAsset(t, ApplicationRoute.PlatformRouters, flags({ dashboardEnabled: true, adminApiEnabled: true })),
-    ).toEqual([propertiesTab(t), featuresTab(t), catalogTab(t), rolesTab(t)]);
+    ).toEqual([propertiesTab(t), featuresTab(t), resourceDependenciesTab(t), catalogTab(t), rolesTab(t)]);
   });
 
   test('inserts Parameters after Features for PlatformRouters that have a schema', () => {
@@ -413,6 +415,7 @@ describe('Entities :: tabs', () => {
       propertiesTab(t),
       featuresTab(t),
       parametersTab(t),
+      resourceDependenciesTab(t),
       catalogTab(t),
       rolesTab(t),
     ]);
@@ -532,6 +535,19 @@ describe('Entities :: tabs', () => {
     expect(getTabsForAsset(t, view)).not.toContainEqual(catalogTab(t));
   });
 
+  test('budgetTab is labelled Budget and carries no status', () => {
+    expect(budgetTab(t)).toEqual({
+      id: EntityViewTab.Budget,
+      label: TabsI18nKey.Budget,
+      status: undefined,
+      statusLabel: undefined,
+    });
+  });
+
+  test('offers Properties, Roles and Budget tabs for a platform key', () => {
+    expect(getTabsForAsset(t, ApplicationRoute.PlatformKeys)).toEqual([propertiesTab(t), rolesTab(t), budgetTab(t)]);
+  });
+
   test('returns correct tabs for key', () => {
     expect(getKeyTabs(t, flags({ adminApiEnabled: true }))).toEqual([propertiesTab(t), rolesTab(t), auditTab(t)]);
   });
@@ -629,13 +645,14 @@ describe('Entities :: tabs', () => {
     ]);
   });
 
-  test('adds the sessions source and enrichment routes tabs to system properties when analytics is enabled', () => {
+  test('adds the sessions source, enrichment routes and secured subjects tabs to system properties when analytics is enabled', () => {
     expect(getSystemPropertiesTabs(t, true)).toEqual([
       globalInterceptorsTab(t),
       rateLimitScheduleTab(t),
       spendingLimitsTab(t),
       sessionsSourceTab(t),
       enrichmentRoutesTab(t),
+      securedSubjectTab(t),
     ]);
   });
 

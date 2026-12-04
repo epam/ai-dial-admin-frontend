@@ -14,6 +14,7 @@ export enum EntityViewTab {
   Features = 'Features',
   Parameters = 'Parameters',
   Roles = 'Roles',
+  Budget = 'Budget',
   Target = 'Target',
   Interceptors = 'Interceptors',
   GlobalInterceptors = 'GlobalInterceptors',
@@ -21,6 +22,7 @@ export enum EntityViewTab {
   SpendingLimits = 'SpendingLimits',
   SessionsSource = 'SessionsSource',
   EnrichmentRoutes = 'EnrichmentRoutes',
+  SecuredSubject = 'SecuredSubject',
   ErrorCodes = 'ErrorCodes',
   Keys = 'Keys',
   Entities = 'Entities',
@@ -112,6 +114,12 @@ export const rolesTab = (t: (key: string) => string, warning?: boolean) => ({
   ...getTabStatusProps(t, warning ? TabStatus.Warning : undefined),
 });
 
+export const budgetTab = (t: (key: string) => string) => ({
+  id: EntityViewTab.Budget,
+  label: t(TabsI18nKey.Budget),
+  ...getTabStatusProps(t),
+});
+
 export const targetTab = (t: (key: string) => string) => ({
   id: EntityViewTab.Target,
   label: t(TabsI18nKey.Target),
@@ -145,6 +153,11 @@ export const sessionsSourceTab = (t: (key: string) => string) => ({
 export const enrichmentRoutesTab = (t: (key: string) => string) => ({
   id: EntityViewTab.EnrichmentRoutes,
   label: t(SystemPropertiesI18nKey.EnrichmentRoutesTitle),
+});
+
+export const securedSubjectTab = (t: (key: string) => string) => ({
+  id: EntityViewTab.SecuredSubject,
+  label: t(SystemPropertiesI18nKey.SecuredSubjectTitle),
 });
 
 export const parametersTab = (t: (key: string) => string) => ({
@@ -572,6 +585,7 @@ export const getTabsForAsset = (
       propertiesTab(t),
       featuresTab(t),
       ...(hasParameters ? [parametersTab(t)] : []),
+      resourceDependenciesTab(t),
       catalogTab(t),
       rolesTab(t, rolesWarning),
     ];
@@ -592,7 +606,7 @@ export const getTabsForAsset = (
     return [propertiesTab(t), rolesTab(t, rolesWarning)];
   }
   if (view === ApplicationRoute.PlatformKeys) {
-    return [propertiesTab(t), rolesTab(t)];
+    return [propertiesTab(t), rolesTab(t), budgetTab(t)];
   }
   if (view === ApplicationRoute.PlatformRoles) {
     return [propertiesTab(t), entitiesTab(t)];
@@ -681,7 +695,7 @@ export const getDeploymentsViewTabs = (
 
 export const getSystemPropertiesTabs = (t: (key: string) => string, isAnalyticsEnabled?: boolean): TabItem[] => {
   const tabs = [globalInterceptorsTab(t), rateLimitScheduleTab(t), spendingLimitsTab(t)];
-  return isAnalyticsEnabled ? [...tabs, sessionsSourceTab(t), enrichmentRoutesTab(t)] : tabs;
+  return isAnalyticsEnabled ? [...tabs, sessionsSourceTab(t), enrichmentRoutesTab(t), securedSubjectTab(t)] : tabs;
 };
 
 export const getTestSuiteTabs = (t: (key: string) => string, featureFlags?: FeatureFlags): TabItem[] => {

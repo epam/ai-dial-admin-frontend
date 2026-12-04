@@ -4,10 +4,12 @@ import { Input, Label, Notification, NotificationType, NotificationVariant, Sele
 import { FC } from 'react';
 
 import Deployments from '@/src/components/Assets/Platform/PolicyAssignments/Deployments';
+import { DeploymentsMode } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import LimitRows from '@/src/components/Assets/Platform/PolicyAssignments/LimitRows';
-import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import { PolicyAssignmentEntity, SharingDraft } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import PolicyAssignmentProperties from '@/src/components/Assets/Platform/PolicyAssignments/Properties';
-import SubjectControl from '@/src/components/Assets/Platform/PolicyAssignments/SubjectControl';
+import Sharing from '@/src/components/Assets/Platform/PolicyAssignments/Sharing';
+import SubjectControl from '@/src/components/Common/SubjectControl/SubjectControl';
 import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHeader';
 import { PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
 import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
@@ -17,6 +19,8 @@ import { isPolicyPathElementValid } from '@/src/utils/policies/path';
 
 interface Props {
   entity: PolicyAssignmentEntity;
+  /** Sharing as stored, so the view can warn that changing it restarts the count. */
+  loadedSharing?: SharingDraft;
   onChange: (entity: PolicyAssignmentEntity) => void;
 }
 
@@ -24,7 +28,7 @@ interface Props {
  * One page, no tabs: every part of the assignment is a section, so nothing the budget depends on is hidden behind
  * another view. Quantity and kind are read-only because Core accepts one value of each.
  */
-const TabsContent: FC<Props> = ({ entity, onChange }) => {
+const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
   const t = useI18n();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const isShared = !!entity.isPolicyShared;
@@ -89,6 +93,16 @@ const TabsContent: FC<Props> = ({ entity, onChange }) => {
           deployments={entity.deployments}
           isDisabled={isShared}
           onChange={(deployments) => onChange({ ...entity, deployments })}
+        />
+      </div>
+      <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
+        <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
+        <Sharing
+          sharing={entity.sharing}
+          isAllModels={entity.deployments.mode === DeploymentsMode.All}
+          loaded={loadedSharing}
+          isDisabled={isShared}
+          onChange={(sharing) => onChange({ ...entity, sharing })}
         />
       </div>
       <PolicyAssignmentProperties entity={entity} onChange={onChange} />

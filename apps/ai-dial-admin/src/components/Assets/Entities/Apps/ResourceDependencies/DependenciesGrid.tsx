@@ -18,6 +18,8 @@ import { isDependencyLimitReached } from './utils/validate-dependency';
 
 interface Props {
   dependencies: ResourceDependency[];
+  /** Whether the declaration as a whole is at Core's limit; defaults to the rows shown. */
+  isLimitReached?: boolean;
   onAdd: () => void;
   onEdit: (dependency?: ResourceDependency) => void;
   onDuplicate: (dependency?: ResourceDependency) => void;
@@ -29,15 +31,22 @@ const GRID_OPTIONS: GridOptions = {
   suppressHeaderFocus: true,
 };
 
-const DependenciesGrid: FC<Props> = ({ dependencies, onAdd, onEdit, onDuplicate, onRemove }) => {
+const DependenciesGrid: FC<Props> = ({
+  dependencies,
+  isLimitReached: isDeclarationFull,
+  onAdd,
+  onEdit,
+  onDuplicate,
+  onRemove,
+}) => {
   const t = useI18n();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const gridApiRef = useRef<GridApi | null>(null);
-  const isLimitReached = isDependencyLimitReached(dependencies.length);
+  const isLimitReached = isDeclarationFull ?? isDependencyLimitReached(dependencies.length);
 
   const columns = useMemo(
-    () => getDependencyColumns({ t, isReadonly: isReadOnlyAdmin, onEdit, onDuplicate, onRemove }),
-    [t, isReadOnlyAdmin, onEdit, onDuplicate, onRemove],
+    () => getDependencyColumns({ t, isReadonly: isReadOnlyAdmin, isLimitReached, onEdit, onDuplicate, onRemove }),
+    [t, isReadOnlyAdmin, isLimitReached, onEdit, onDuplicate, onRemove],
   );
 
   const onGridReady = useCallback(

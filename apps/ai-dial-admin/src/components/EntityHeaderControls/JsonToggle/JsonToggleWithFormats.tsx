@@ -29,6 +29,7 @@ const ONLY_ADMIN_ENTITIES = [
   ApplicationRoute.PlatformRoutes,
   ApplicationRoute.PlatformRoles,
   ApplicationRoute.PlatformKeys,
+  ApplicationRoute.PlatformInferencePackages,
   ApplicationRoute.TestSuites,
   ApplicationRoute.Datasets,
 ];

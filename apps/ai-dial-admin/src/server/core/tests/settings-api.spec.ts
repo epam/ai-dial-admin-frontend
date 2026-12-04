@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
 import { SettingsApi } from '../settings-api';
+import { SubjectRuleFunction } from '@/src/models/dial/subject';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
@@ -12,6 +13,12 @@ fetch.enableMocks();
 const SETTINGS_URL = 'http://core.test/v1/settings/platform/global';
 const JSON_HEADERS = { 'content-type': 'application/json' };
 const SETTINGS: GlobalSettings = { globalInterceptors: ['global'] };
+const SECURED_SETTINGS: GlobalSettings = {
+  globalInterceptors: ['global'],
+  analytics: {
+    securedSubject: [{ source: 'roles', function: SubjectRuleFunction.EQUAL, targets: ['legal'] }],
+  },
+};
 
 /** The SDK hands `fetch` a `Request`; `coreFetch` passes the final headers as the second argument. */
 const sentRequest = () => fetch.mock.calls[0] as [Request, RequestInit];
@@ -54,6 +61,24 @@ describe('SettingsApi.globalSettings', () => {
     const result = await instance.globalSettings(TOKEN_MOCK);
 
     expect(result.response).toEqual({ ...SETTINGS, futureField: 1 });
+  });
+});
+
+describe('SettingsApi.globalSettings — analytics', () => {
+  const instance = new SettingsApi({ host: CORE_TEST_URL });
+
+  beforeEach(() => {
+    fetch.resetMocks();
+  });
+
+  test('returns analytics.securedSubject as Core sent it', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ ...SECURED_SETTINGS, name: 'global', status: 'ok' }), {
+      headers: JSON_HEADERS,
+    });
+
+    const result = await instance.globalSettings(TOKEN_MOCK);
+
+    expect(result.response).toEqual(SECURED_SETTINGS);
   });
 });
 
@@ -149,5 +174,20 @@ describe('SettingsApi.updateSystemProperties', () => {
     await instance.updateSystemProperties(read.response as GlobalSettings, TOKEN_MOCK, DEFAULT_ETAG);
 
     expect(await sentBody()).toEqual({ ...SETTINGS, futureField: 1 });
+  });
+
+  test('sends analytics.securedSubject in the body, and an empty list as an empty list', async () => {
+    fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
+    await instance.updateSystemProperties(SECURED_SETTINGS, TOKEN_MOCK, DEFAULT_ETAG);
+    expect(await sentBody()).toEqual(SECURED_SETTINGS);
+
+    fetch.resetMocks();
+    fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
+    await instance.updateSystemProperties(
+      { globalInterceptors: [], analytics: { securedSubject: [] } },
+      TOKEN_MOCK,
+      DEFAULT_ETAG,
+    );
+    expect(await sentBody()).toEqual({ globalInterceptors: [], analytics: { securedSubject: [] } });
   });
 });

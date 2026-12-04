@@ -19,6 +19,7 @@ export type VersionedResourceType = Exclude<
   | ResourceType.PROJECT_KEY
   | ResourceType.POLICY
   | ResourceType.POLICY_ASSIGNMENT
+  | ResourceType.PACKAGE
   | ResourceType.ALIAS
   | ResourceType.CONVERSATION
   | ResourceType.PROMPT
@@ -79,6 +80,7 @@ export const CORE_RESOURCE_URL: Record<ResourceType, string> = {
   [ResourceType.PROJECT_KEY]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT_KEY]}`,
   [ResourceType.POLICY]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.POLICY]}`,
   [ResourceType.POLICY_ASSIGNMENT]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.POLICY_ASSIGNMENT]}`,
+  [ResourceType.PACKAGE]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
   [ResourceType.ALIAS]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.ALIAS]}`,
 };
 
@@ -103,6 +105,7 @@ export const CORE_RESOURCE_METADATA_URL: Record<ResourceType, string> = {
   [ResourceType.PROJECT_KEY]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT_KEY]}`,
   [ResourceType.POLICY]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.POLICY]}`,
   [ResourceType.POLICY_ASSIGNMENT]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.POLICY_ASSIGNMENT]}`,
+  [ResourceType.PACKAGE]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
   [ResourceType.ALIAS]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.ALIAS]}`,
 };
 
@@ -133,6 +136,7 @@ export const PLATFORM_BUCKET_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set
   ResourceType.PROJECT_KEY,
   ResourceType.POLICY,
   ResourceType.POLICY_ASSIGNMENT,
+  ResourceType.PACKAGE,
 ]);
 
 /** Backend default metadata page size for Conversation/Prompt list reads when the caller omits a limit. */

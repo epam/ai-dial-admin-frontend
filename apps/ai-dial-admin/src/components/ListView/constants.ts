@@ -21,6 +21,7 @@ export const listViewTitleMap: Record<string, MenuI18nKey> = {
   [ApplicationRoute.PlatformPlugins]: MenuI18nKey.PlatformPlugins,
   [ApplicationRoute.AssetsAliases]: MenuI18nKey.PlatformAliases,
   [ApplicationRoute.PlatformPolicyAssignments]: MenuI18nKey.PlatformPolicyAssignments,
+  [ApplicationRoute.PlatformInferencePackages]: MenuI18nKey.PlatformInferencePackages,
   [ApplicationRoute.PlatformRoles]: MenuI18nKey.PlatformRoles,
   [ApplicationRoute.PlatformKeys]: MenuI18nKey.PlatformKeys,
   [ApplicationRoute.AssetsApplications]: MenuI18nKey.Applications,

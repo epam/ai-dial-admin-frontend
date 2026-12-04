@@ -223,6 +223,22 @@ describe('Server :: Core :: AssetApi', () => {
     expect((fetch.mock.calls[1][1] as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'abc' });
   });
 
+  test('put appends the query options to the URL, and adds nothing without them', async () => {
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(
+      TOKEN_MOCK,
+      ResourceType.PROJECT_KEY,
+      'my-key',
+      { project: 'p' },
+      { etag: 'abc', query: { copyCounters: 'true' } },
+    );
+    expect(fetch.mock.calls[0][0]).toContain('/v1/keys/platform/my-key?copyCounters=true');
+
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(TOKEN_MOCK, ResourceType.PROJECT_KEY, 'my-key', { project: 'p' }, { etag: 'abc' });
+    expect(fetch.mock.calls[1][0]).not.toContain('?');
+  });
+
   test('put with an etag sends If-Match', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
     await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });
@@ -447,5 +463,42 @@ describe('Server :: Core :: AssetApi :: listStrict', () => {
     fetch.mockResponseOnce('', { status: 500 });
 
     expect(await instance.list(TOKEN_MOCK, ResourceType.ROUTE, 'platform/')).toEqual([]);
+  });
+});
+
+describe('Server :: Core :: AssetApi :: packages', () => {
+  const instance = new AssetApi({ host: TEST_URL });
+
+  beforeEach(() => {
+    fetch.resetMocks();
+  });
+
+  test('lists packages from the platform metadata endpoint without repeating the bucket', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ name: 'platform', nodeType: 'FOLDER', items: [] }));
+    await instance.getMetadata(TOKEN_MOCK, ResourceType.PACKAGE, 'platform/');
+    expect(fetch.mock.calls[0][0]).toContain('/v1/metadata/packages/platform/?');
+    expect(fetch.mock.calls[0][0]).not.toContain('platform/platform');
+  });
+
+  test('creates a package with If-None-Match and updates it with the supplied ETag', async () => {
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(TOKEN_MOCK, ResourceType.PACKAGE, 'engineering', { deployments: ['weak'] });
+    const [createUrl, createInit] = fetch.mock.calls[0];
+    expect(createUrl).toContain('/v1/packages/platform/engineering');
+    expect((createInit as RequestInit).method).toBe('PUT');
+    expect((createInit as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
+    expect(JSON.parse((createInit as RequestInit).body as string)).toEqual({ deployments: ['weak'] });
+
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await instance.put(TOKEN_MOCK, ResourceType.PACKAGE, 'engineering', { deployments: ['weak'] }, { etag: 'e1' });
+    expect((fetch.mock.calls[1][1] as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'e1' });
+  });
+
+  test('deletes a package at its platform url', async () => {
+    fetch.mockResponseOnce('');
+    await instance.delete(TOKEN_MOCK, ResourceType.PACKAGE, 'engineering');
+    const [calledUrl, init] = fetch.mock.calls[0];
+    expect(calledUrl).toContain('/v1/packages/platform/engineering');
+    expect((init as RequestInit).method).toBe('DELETE');
   });
 });

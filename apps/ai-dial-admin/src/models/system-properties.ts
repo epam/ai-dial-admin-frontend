@@ -1,3 +1,5 @@
+import { SubjectRule } from '@/src/models/dial/subject';
+
 export enum WeekDay {
   Mon = 'Mon',
   Tue = 'Tue',
@@ -27,6 +29,15 @@ export interface SpendingLimits {
   defaultCostObject: string;
 }
 
+/** Core's `analytics` dynamic setting. The SDK does not model it yet, so it is declared here. */
+export interface AnalyticsSettings {
+  /**
+   * Callers whose analytics rows leave out request and response bodies. Rules are OR-composed; an empty list
+   * (the default) matches nobody, and Core rejects `null`.
+   */
+  securedSubject?: SubjectRule[];
+}
+
 export interface GlobalSettings {
   globalInterceptors: string[];
   /** Not editable here yet — kept only so a save round-trips it unchanged instead of dropping it. */
@@ -42,6 +53,12 @@ export interface GlobalSettings {
    * the defaults and writes both values only once a control is edited.
    */
   spendingLimits?: SpendingLimits;
+  /**
+   * Absent means the default (nobody secured). Same convention as `rateLimitSchedule`: the tab shows the
+   * default and writes the field only once a control is edited. Fields of it this page does not model are
+   * kept on a save.
+   */
+  analytics?: AnalyticsSettings;
 }
 
 export interface SystemPropertiesTabStore {

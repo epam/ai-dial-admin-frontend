@@ -12,6 +12,7 @@ import { DialApplicationScheme } from '@/src/models/dial/application';
 import { DialRouterResource } from '@/src/models/dial/resource';
 import { DialRole } from '@/src/models/dial/role';
 import { readCatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
+import { readLinkTargetOptions } from '@/src/server/config-entities/read-link-target-options';
 import { readConfigEntities } from '@/src/server/config-entities/read-page-options';
 import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { ResourceInfo } from '@/src/server/core/asset-metadata';
@@ -60,11 +61,13 @@ export default async function Page(params: {
   // prevent the router from loading, and one list failing must not skip another. Core-direct, as for
   // Platform > Models. The schema list is the one the application source picker offers: configuration-file
   // schemas plus platform App Runners.
-  const [roles, fileSchemas, catalogSchemas, plugins] = await Promise.all([
+  const [roles, fileSchemas, catalogSchemas, plugins, linkTargets] = await Promise.all([
     readConfigEntities<DialRole>(token, ConfigFileEntityType.Roles, optionWarnings),
     readConfigEntities<DialApplicationScheme>(token, ConfigFileEntityType.Schemas, optionWarnings, true),
     readCatalogSchemaOptions(token),
     readPluginOptions(token),
+    // A config-file router is read-only, so it needs no target picker.
+    isConfigFileMode ? undefined : readLinkTargetOptions(token),
   ]);
 
   if (router == null) {
@@ -82,6 +85,7 @@ export default async function Page(params: {
         plugins={plugins}
         catalogSchemas={catalogSchemas}
         schemes={buildAppRunnerOptions(fileSchemas, platformSchemas)}
+        linkTargets={linkTargets}
         isConfigFileSource={isConfigFileMode}
       />
     </SaveValidationContextProvider>

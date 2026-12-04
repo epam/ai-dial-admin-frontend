@@ -7,10 +7,12 @@ import { BaseEntity, EntityAttachment, EntityDefaults, ModifiedEntity } from '@/
 import { DeploymentInterfaceType, DialResourceInterface } from '@/src/models/dial/interfaces';
 import { RouterDecision, RouterMode } from '@/src/models/dial/router';
 import { DialModelEndpoint, DialModelLimit, DialModelPricing } from '@/src/models/dial/model';
+import { DialPackage } from '@/src/models/dial/package';
 import { DialCoreRoleLimits, DialCoreRoleShare } from '@/src/models/dial/role-limits';
 import { CoreAppRunnerRoutes } from '@/src/models/dial/core-app-runner-route';
 import { DialPolicy, DialPolicyAssignment } from '@/src/models/dial/policy';
 import { AttachmentPaths, RouteResponse } from '@/src/models/dial/route';
+import { ResourceDependency } from '@/src/models/dial/resource-dependency';
 import { ToolsetTransport } from '@/src/types/toolset';
 
 // ---------------------------------------------------------------------------------------------
@@ -273,6 +275,8 @@ export interface DialRouterResource extends CoreDeploymentResource {
   applicationTypeSchemaId?: string;
   applicationProperties?: Record<string, unknown>;
   editorUrl?: string;
+  /** Delegated links only: Core rejects any other entry on a router. */
+  resourceDependencies?: ResourceDependency[];
 }
 
 /**
@@ -331,6 +335,9 @@ export interface DialPolicyResource extends DialPolicy, NamedCoreResource {}
 /** A policy assignment resource (`policy_assignments/platform/{costObject}/{id}`) as returned by Core. */
 export interface DialPolicyAssignmentResource extends DialPolicyAssignment, NamedCoreResource {}
 
+/** A package resource (`packages/platform/{name}`) as returned by Core. */
+export interface DialPackageResource extends DialPackage, NamedCoreResource {}
+
 /**
  * A role resource (`roles/platform/{name}`) as returned by Core. Flat and unversioned like
  * `DialModelResource`/`DialInterceptorResource`/`DialRouteResource`. `Role` is a plain class — it
@@ -359,6 +366,15 @@ export interface DialRoleResource extends NamedCoreResource {
  * The `roles` field lists the role names this key GRANTS to its bearer, which is the inverse of
  * the `userRoles` pattern on other entity types.
  */
+/**
+ * The one budget that pays a key's calls. `policy` is the path of the bound policy under `policies/platform/`
+ * and `costObject` the cost object the key's calls are charged to. Core derives the key's assignment from it.
+ */
+export interface KeyBudget {
+  policy: string;
+  costObject: string;
+}
+
 export interface DialKeyResource extends CoreResource {
   /**
    * Client-only create-flow identity — Core's `Key` declares no `name` field, so this only ever
@@ -371,6 +387,7 @@ export interface DialKeyResource extends CoreResource {
   secured?: boolean;
   roles?: string[];
   allowedIpAddressRanges?: string[];
+  budget?: KeyBudget;
 }
 
 /**

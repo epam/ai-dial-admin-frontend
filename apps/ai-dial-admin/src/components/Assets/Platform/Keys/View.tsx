@@ -17,12 +17,15 @@ import {
 } from '@/src/constants/main-layout';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
+import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
 import { useI18n } from '@/src/locales/client';
+import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { DialRole } from '@/src/models/dial/role';
 import { ApplicationRoute } from '@/src/types/routes';
+import { isKeyBudgetRequired, isKeyBudgetValid } from '@/src/utils/keys/budget';
 import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/src/utils/entities/update-entity';
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
@@ -34,15 +37,17 @@ interface Props {
   etag: string;
   originalKey: DialKeyResource;
   roles: DialRole[];
+  budgetOptions: KeyBudgetOptions;
 }
 
-const KeyAssetView: FC<Props> = ({ etag, originalKey, roles }) => {
+const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) => {
   const t = useI18n();
   const tabs = getTabsForAsset(t, ApplicationRoute.PlatformKeys);
   const router = useRouter();
   const { fetchFiles } = useKeysFolder();
   const { showNotification } = useNotification();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
+  const { dispatch } = useSaveValidationContext();
   const getReqRef = useRef(useProtectedRequest());
 
   const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
@@ -51,6 +56,7 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles }) => {
   const [isEditorEnabled, setIsEditorEnabled] = useState(false);
   const [discardKey, setDiscardKey] = useState(0);
   const [isRotateModalOpen, setIsRotateModalOpen] = useState(false);
+  const [shouldCopyCounters, setShouldCopyCounters] = useState(false);
 
   const jsonConfiguration = useMemo<JsonConfiguration>(
     () => ({
@@ -64,6 +70,16 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles }) => {
     setSelectedKey(structuredClone(originalKey));
   }, [originalKey]);
 
+  // Kept here, not in the tab, so a key that needs a budget cannot be saved from another tab either.
+  const isBudgetRequired = isKeyBudgetRequired(budgetOptions.mode);
+  useEffect(() => {
+    dispatch({
+      type: ValidationActionType.SetField,
+      field: 'budget',
+      isValid: isKeyBudgetValid(selectedKey.budget, isBudgetRequired),
+    });
+  }, [dispatch, selectedKey.budget, isBudgetRequired]);
+
   useEffect(() => {
     if (Object.keys(selectedKey).length && originalKey) {
       setIsChanged(!isEqualSkippingUndefined(originalKey, selectedKey));
@@ -72,12 +88,14 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles }) => {
 
   const onDiscard = useCallback(() => {
     setSelectedKey(structuredClone(originalKey));
+    setShouldCopyCounters(false);
     setDiscardKey((prev) => prev + 1);
   }, [originalKey]);
 
   const onSave = useCallback(() => {
-    getReqRef.current(updateKey, selectedKey, etag).then((res) => {
+    getReqRef.current(updateKey, selectedKey, etag, { shouldCopyCounters }).then((res) => {
       if (res.success) {
+        setShouldCopyCounters(false);
         showNotification(
           getSuccessNotification(
             getUpdateNotificationTitle(ApplicationRoute.PlatformKeys, t),
@@ -94,7 +112,7 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles }) => {
         showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
       }
     });
-  }, [selectedKey, etag, showNotification, t, router, fetchFiles]);
+  }, [selectedKey, etag, shouldCopyCounters, showNotification, t, router, fetchFiles]);
 
   const onRotate = useCallback(
     async (keyWithSecret: DialKeyResource, currentEtag: string) => {
@@ -151,7 +169,10 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles }) => {
             selectedKey={selectedKey}
             originalKey={originalKey}
             roles={roles}
+            budgetOptions={budgetOptions}
+            shouldCopyCounters={shouldCopyCounters}
             onChange={setSelectedKey}
+            onChangeShouldCopyCounters={setShouldCopyCounters}
           />
         )}
       </div>

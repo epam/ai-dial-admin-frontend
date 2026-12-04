@@ -23,7 +23,7 @@ import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 import { isDeploymentsValid } from '@/src/utils/policies/deployments';
 import { areLimitsValid } from '@/src/utils/policies/limits';
 import { isPolicyPathElementValid } from '@/src/utils/policies/path';
-import { isSubjectValid } from '@/src/utils/policies/subject-draft';
+import { isSubjectValid } from '@/src/components/Common/SubjectControl/utils';
 import { getExpiresAtError } from '@/src/utils/policies/validation';
 import TabsContent from './TabsContent';
 
@@ -118,7 +118,7 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
       />
 
       <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
-        <TabsContent entity={selectedEntity} onChange={setSelectedEntity} />
+        <TabsContent entity={selectedEntity} loadedSharing={originalEntity.sharing} onChange={setSelectedEntity} />
       </div>
     </div>
   );

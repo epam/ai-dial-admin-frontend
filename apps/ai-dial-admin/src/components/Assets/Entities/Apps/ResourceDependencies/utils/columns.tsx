@@ -10,6 +10,8 @@ import { ResourceAccess, ResourceDependency } from '@/src/models/dial/resource-d
 interface Params {
   t: ReturnType<typeof useI18n>;
   isReadonly?: boolean;
+  /** Hides Duplicate while the declaration is at Core's limit. */
+  isLimitReached?: boolean;
   onEdit: (dependency?: ResourceDependency) => void;
   onDuplicate: (dependency?: ResourceDependency) => void;
   onRemove: (dependency?: ResourceDependency) => void;
@@ -28,7 +30,14 @@ const TEXT_COLUMN: ColDef = {
   floatingFilter: false,
 };
 
-export const getDependencyColumns = ({ t, isReadonly, onEdit, onDuplicate, onRemove }: Params): ColDef[] => {
+export const getDependencyColumns = ({
+  t,
+  isReadonly,
+  isLimitReached,
+  onEdit,
+  onDuplicate,
+  onRemove,
+}: Params): ColDef[] => {
   const columns: ColDef[] = [
     {
       ...TEXT_COLUMN,
@@ -66,7 +75,11 @@ export const getDependencyColumns = ({ t, isReadonly, onEdit, onDuplicate, onRem
   if (!isReadonly) {
     columns.push(
       { ...ONE_ACTION_COLUMN(getEditOperation(onEdit)), colId: 'edit', floatingFilter: false },
-      { ...ONE_ACTION_COLUMN(getDuplicateOperation(onDuplicate)), colId: 'duplicate', floatingFilter: false },
+      {
+        ...ONE_ACTION_COLUMN(getDuplicateOperation(onDuplicate, () => !!isLimitReached)),
+        colId: 'duplicate',
+        floatingFilter: false,
+      },
       {
         ...ONE_ACTION_COLUMN(getRemoveOperation(onRemove, undefined, 'text-error w-4 h-4')),
         colId: 'remove',

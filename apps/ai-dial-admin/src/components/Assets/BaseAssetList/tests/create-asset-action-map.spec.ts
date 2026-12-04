@@ -10,6 +10,7 @@ import { createPlugin } from '@/src/app/[lang]/platform-plugins/actions';
 import { createRoute } from '@/src/app/[lang]/platform-routes/actions';
 import { createRole } from '@/src/app/[lang]/platform-roles/actions';
 import { createKey } from '@/src/app/[lang]/platform-keys/actions';
+import { createPackage } from '@/src/app/[lang]/platform-inference-packages/actions';
 import { createPolicyAssignment } from '@/src/app/[lang]/platform-policy-assignments/actions';
 import { ApplicationRoute } from '@/src/types/routes';
 import { CreateAssetRoute } from '../types';
@@ -56,6 +57,11 @@ vi.mock('@/src/app/[lang]/platform-keys/actions', async (importOriginal) => ({
   createKey: vi.fn(),
 }));
 
+vi.mock('@/src/app/[lang]/platform-inference-packages/actions', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/src/app/[lang]/platform-inference-packages/actions')>()),
+  createPackage: vi.fn(),
+}));
+
 vi.mock('@/src/app/[lang]/platform-policy-assignments/actions', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/src/app/[lang]/platform-policy-assignments/actions')>()),
   createPolicyAssignment: vi.fn(),
@@ -84,6 +90,7 @@ describe('CreateAssetActionMap', () => {
     [ApplicationRoute.PlatformRoutes, createRoute, { name: 'route', paths: ['/v1'] }],
     [ApplicationRoute.PlatformRoles, createRole, { name: 'role', costLimit: { minute: 1 } }],
     [ApplicationRoute.PlatformKeys, createKey, { name: 'key', key: 'secret' }],
+    [ApplicationRoute.PlatformInferencePackages, createPackage, { name: 'eng', deployments: ['weak'] }],
   ])('removes transient fields before delegating a %s create', async (view, createAction, content) => {
     vi.mocked(createAction).mockResolvedValue({ success: true });
 

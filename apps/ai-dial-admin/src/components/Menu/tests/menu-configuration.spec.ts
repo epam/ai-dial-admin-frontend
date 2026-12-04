@@ -279,12 +279,13 @@ describe('MENU_CONFIGURATION — Governance group', () => {
   const findGroup = (flags: FeatureFlags) =>
     MENU_CONFIGURATION(ICON_SIZE, flags).find((group) => group.key === MenuI18nKey.Governance);
 
-  test('lists roles, keys, folder permissions, interceptors, policy assignments, then Approvals', () => {
+  test('lists roles, keys, folder permissions, interceptors, policy assignments, inference packages, then Approvals', () => {
     expect(findGroup(baseFlags)?.items.map((item) => item.key)).toEqual([
       MenuI18nKey.PlatformRoles,
       MenuI18nKey.PlatformKeys,
       MenuI18nKey.FoldersStorage,
       MenuI18nKey.PlatformInterceptors,
+      MenuI18nKey.PlatformInferencePackages,
       MenuI18nKey.PlatformPolicyAssignments,
       MenuI18nKey.Approvals,
     ]);
@@ -449,15 +450,24 @@ describe('MENU_CONFIGURATION — Policies entries', () => {
       .find((group) => group.key === MenuI18nKey.Governance)
       ?.items.map((item) => item.key);
 
-  test('places Policy Assignments between Interceptors and Approvals ', () => {
+  test('places Policy Assignments after Interceptors, and Inference Packages right after them', () => {
     const keys = findGovernanceKeys(baseFlags);
     const interceptors = keys?.indexOf(MenuI18nKey.PlatformInterceptors) ?? -1;
 
-    expect(keys?.slice(interceptors, interceptors + 3)).toEqual([
+    expect(keys?.slice(interceptors, interceptors + 4)).toEqual([
       MenuI18nKey.PlatformInterceptors,
+      MenuI18nKey.PlatformInferencePackages,
       MenuI18nKey.PlatformPolicyAssignments,
       MenuI18nKey.Approvals,
     ]);
+  });
+
+  test('links Inference Packages to its route with the Preview badge', () => {
+    const item = MENU_CONFIGURATION(ICON_SIZE, baseFlags)
+      .find((group) => group.key === MenuI18nKey.Governance)
+      ?.items.find((entry) => entry.key === MenuI18nKey.PlatformInferencePackages);
+
+    expect(item).toMatchObject({ href: ApplicationRoute.PlatformInferencePackages, badge: MenuBadge.Preview });
   });
 
   test('links the entries to their routes with the Preview badge', () => {
