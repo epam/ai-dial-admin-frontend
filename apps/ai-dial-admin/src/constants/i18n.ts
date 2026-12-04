@@ -4832,6 +4832,7 @@ export enum ResourceDependenciesI18nKey {
   LinkType = 'ResourceDependencies.LinkType',
   LinkTarget = 'ResourceDependencies.LinkTarget',
   LinkTargetPlaceholder = 'ResourceDependencies.LinkTargetPlaceholder',
+  NoTargets = 'ResourceDependencies.NoTargets',
   TypeModel = 'ResourceDependencies.TypeModel',
   TypeApplication = 'ResourceDependencies.TypeApplication',
   TypeRouter = 'ResourceDependencies.TypeRouter',

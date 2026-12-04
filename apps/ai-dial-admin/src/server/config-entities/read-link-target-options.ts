@@ -1,11 +1,13 @@
-import { assetApi } from '@/src/app/api/api';
+import { assetApi, configFileApi } from '@/src/app/api/api';
 import { ROOT_FOLDER } from '@/src/constants/file';
 import { Token } from '@/src/models/auth';
+import { ConfigFileReadResult } from '@/src/models/dial/config-file';
 import { LinkTargetOption, LinkTargetOptions, LinkTargetType } from '@/src/models/dial/resource-dependency';
-import { getConfigEntityOptions } from '@/src/server/config-entities/read';
 import { errorLog } from '@/src/server/logger';
-import { ConfigFileEntityType } from '@/src/types/config-file-entity';
+import { ConfigFileEntityType, ConfigFileFailureReason } from '@/src/types/config-file-entity';
 import { ResourceType } from '@/src/types/resource-type';
+import { unionConfigEntityOptions } from '@/src/utils/config-entities/options';
+import { PLATFORM_ROOT_FOLDER } from '@/src/utils/files/root-folder';
 
 const PLATFORM_SOURCES: Record<LinkTargetType, ConfigFileEntityType> = {
   [LinkTargetType.Model]: ConfigFileEntityType.Models,
@@ -16,9 +18,43 @@ const PLATFORM_SOURCES: Record<LinkTargetType, ConfigFileEntityType> = {
 
 const byName = (a: LinkTargetOption, b: LinkTargetOption) => a.name.localeCompare(b.name);
 
+const PLATFORM_RESOURCES: Record<LinkTargetType, ResourceType> = {
+  [LinkTargetType.Model]: ResourceType.MODEL,
+  [LinkTargetType.Application]: ResourceType.APPLICATION,
+  [LinkTargetType.Router]: ResourceType.ROUTER,
+  [LinkTargetType.Alias]: ResourceType.ALIAS,
+};
+
+const toReadFailure = (message: string): ConfigFileReadResult<string[]> => ({
+  success: false,
+  failure: { reason: ConfigFileFailureReason.RequestFailed, errorMessage: message },
+});
+
+/** The `platform/` bucket's API-written names of a type; applications and aliases are dual-bucket, so a bare root list would not do. */
+async function listApiWrittenNames(token: Token, type: LinkTargetType): Promise<ConfigFileReadResult<string[]>> {
+  try {
+    const rows = await assetApi.listStrict(token, PLATFORM_RESOURCES[type], `${PLATFORM_ROOT_FOLDER}/`);
+    return rows ? { success: true, data: rows.map(({ name }) => name) } : toReadFailure(`${type} listing failed`);
+  } catch (error) {
+    return toReadFailure(error instanceof Error ? error.message : String(error));
+  }
+}
+
+async function listConfigFileNames(token: Token, type: LinkTargetType): Promise<ConfigFileReadResult<string[]>> {
+  try {
+    return await configFileApi.listNames(token, PLATFORM_SOURCES[type]);
+  } catch (error) {
+    return toReadFailure(error instanceof Error ? error.message : String(error));
+  }
+}
+
 /** Platform deployments of a type, from Core's merged population (API-written and config-file). Null when unreadable. */
 async function readPlatformNames(token: Token, type: LinkTargetType): Promise<LinkTargetOption[] | null> {
-  const result = await getConfigEntityOptions(token, PLATFORM_SOURCES[type]).catch(() => null);
+  const [apiWritten, configFile] = await Promise.all([
+    listApiWrittenNames(token, type),
+    listConfigFileNames(token, type),
+  ]);
+  const result = unionConfigEntityOptions(apiWritten, configFile);
   if (!result?.success) {
     errorLog(`Failed to read ${type} link targets from Core`);
     return null;

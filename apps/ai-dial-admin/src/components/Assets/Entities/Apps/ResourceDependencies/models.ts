@@ -55,6 +55,12 @@ export interface LinkFormValues {
   rawUrl?: string;
 }
 
+/** One selectable row of the target grid; `key` is the bucket-qualified name from `toTargetKey`. */
+export interface TargetRow {
+  key: string;
+  label: string;
+}
+
 export interface LinkFormErrors {
   linkId?: ValidationIssue;
   target?: ValidationIssue;
