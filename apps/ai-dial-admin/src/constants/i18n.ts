@@ -5208,3 +5208,13 @@ export enum SchedulesI18nKey {
   FireStatusInProgress = 'Schedules.FireStatusInProgress',
   FireStatusMissed = 'Schedules.FireStatusMissed',
 }
+
+export enum AnalyticsSecuredI18nKey {
+  Label = 'AnalyticsSecured.Label',
+  HintModel = 'AnalyticsSecured.HintModel',
+  HintApplication = 'AnalyticsSecured.HintApplication',
+  HintToolset = 'AnalyticsSecured.HintToolset',
+  HintInterceptor = 'AnalyticsSecured.HintInterceptor',
+  HintRouter = 'AnalyticsSecured.HintRouter',
+  HintAlias = 'AnalyticsSecured.HintAlias',
+}
