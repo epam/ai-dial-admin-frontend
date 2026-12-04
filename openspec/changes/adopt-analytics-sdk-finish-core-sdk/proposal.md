@@ -1,5 +1,5 @@
 > **Status: in progress.** Scope agreed on 2026-12-04. This change is the roadmap: it holds no spec deltas and no
-> tasks — each phase in `design.md` gets its own change, as the SDK epic (#5629) already requires. Phases 0 and A1
+> tasks — each phase in `design.md` gets its own change, as the SDK epic (#5629) already requires. Phases 0 and A1–A3
 > are the change `adopt-analytics-sdk-pilot`.
 
 ## Why

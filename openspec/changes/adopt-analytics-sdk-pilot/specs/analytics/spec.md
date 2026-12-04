@@ -5,7 +5,15 @@ The server API layer SHALL be able to reach the Analytics data-access service th
 
 An SDK-backed method SHALL resolve to the same `ServerActionResponse` the hand-written client produces for the same HTTP response: success is decided by the HTTP status alone; `etag` comes from the `etag` header and `requestId` from `traceparent`; a failure carries the service's own `error` as `errorHeader` and `message` as `errorMessage`; a 2xx body carrying an `error` field is a failure; a `text/plain` success body is returned as text; and a cancelled request resolves to `{ success: false, status: 0, errorMessage: 'Request cancelled' }`. One known difference: a non-JSON success body that is not `text/plain` SHALL be returned as its raw text, while the hand-written client resolves it to `''`.
 
-The SDK-backed calls are the read and the replace of the sessions-source setting (`SessionsSourceApi`) and of the app-routes allowlist (`EnrichmentRoutesApi`). Every other call to the service SHALL stay on the hand-written client until a change of its own moves it.
+Every call to the service SHALL be SDK-backed: queries and their CSV exports, saved queries, tables with their schema, rows and access, pipelines, the catalog export and import, data sync and backfill (`AnalyticsDataApi`), dashboards (`DashboardsApi`), the sessions-source setting (`SessionsSourceApi`), the app-routes allowlist (`EnrichmentRoutesApi`), and the activity list and a single activity (`AnalyticsAuditApi`). One call SHALL stay on the hand-written client: the read of a revision snapshot, whose address is a service-relative URL taken from an activity record. The enrichment runner is a different service with no SDK client and is not covered by this requirement.
+
+A method that takes a table, pipeline, saved-query or dashboard identifier SHALL URL-encode it before handing it to the SDK, which places a path parameter in the address as given. A caller's abort signal SHALL abort the SDK request, alongside the logout cancellation.
+
+Three result shapes other than the parsed envelope SHALL match the hand-written client:
+
+- a delete SHALL return its success body as text, unparsed;
+- a file download (a query result as CSV, a catalog export) SHALL resolve to an envelope whose value holds the body as a blob, the file name from `content-disposition` (an empty string when the header is absent) and the total from the total-count header only when the service reports one;
+- the activity list read for a page render SHALL resolve to the parsed body, to `undefined` when the service answers 403, and to `null` on any other failure or on cancellation.
 
 #### Scenario: Clients for the same host share one SDK instance
 - **WHEN** two analytics API clients are constructed for the same host
@@ -30,6 +38,38 @@ The SDK-backed calls are the read and the replace of the sessions-source setting
 #### Scenario: Cancelled call
 - **WHEN** an SDK-backed call is aborted
 - **THEN** it resolves to `{ success: false, status: 0, errorMessage: 'Request cancelled' }` instead of throwing
+
+#### Scenario: A name that is not a path segment is encoded
+- **WHEN** an SDK-backed method is called for a table or pipeline whose name contains a slash or a space
+- **THEN** the request address carries the name percent-encoded as one path segment
+
+#### Scenario: The caller's signal reaches the request
+- **WHEN** a query is run with an abort signal and the signal aborts
+- **THEN** the signal the request was sent with is aborted
+
+#### Scenario: A delete returns its body as text
+- **WHEN** the service answers a delete with a 2xx status and a body
+- **THEN** the envelope has `success: true` and the body as an unparsed string
+
+#### Scenario: A download carries the file name and the total
+- **WHEN** the service answers a CSV export with a `content-disposition` file name and a total-count header
+- **THEN** the envelope's value holds the body as a blob, that file name and that total
+
+#### Scenario: A download without a file name or a total
+- **WHEN** the service answers a CSV export with neither header
+- **THEN** the file name is an empty string and the value has no total
+
+#### Scenario: A forbidden activity list read
+- **WHEN** the service answers the activity list read for a page render with 403
+- **THEN** the method resolves to `undefined`
+
+#### Scenario: A failed activity list read
+- **WHEN** the service answers the activity list read for a page render with any other non-2xx status, or the call is aborted
+- **THEN** the method resolves to `null`
+
+#### Scenario: A revision snapshot is read by the hand-written client
+- **WHEN** a revision snapshot is read by the service-relative URL an activity record carries
+- **THEN** the request goes to that URL under the service's `v1` segment, not through the SDK
 
 #### Scenario: Settings calls are sent by the SDK
 - **WHEN** the sessions-source setting or the app-routes allowlist is read or replaced

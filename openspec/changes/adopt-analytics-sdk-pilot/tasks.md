@@ -29,3 +29,27 @@
 
 - [x] 6.1 From `apps/ai-dial-admin/`: `npx vitest run src/server src/app`, both typechecks, `eslint` on the touched sources, `eslint -c eslint.specs.config.mjs` on the touched specs, `prettier --check`
 - [x] 6.2 Run the full `npm run test` as the final gate, with `DIAL_ANALYTICS_API_URL` unset
+
+## 7. Adapters for the remaining result shapes
+
+- [x] 7.1 Add `src/server/analytics/models.ts`: the analytics call types (init with the response mode and the caller's signal, result, success) and `Wire<T>`; `analytics-service-api.ts` stops importing Core's call types (`design.md` D3)
+- [x] 7.2 `AnalyticsServiceApi`: an optional signal on `sdkAction` (D4); `sdkDelete`, `sdkDownload` and `sdkGet` over one shared settle step (D7); export `toWire` and `toUncheckedBody` (D5)
+
+## 8. The rest of the calls on the SDK
+
+- [x] 8.1 `AnalyticsDataApi extends AnalyticsServiceApi`: queries, CSV exports, translate, saved queries, tables, schema, rows, access, pipelines, catalog export and import, data sync and backfill call their SDK operations; path parameters encoded by the method (D8); delete every `v1/...` URL constant and builder
+- [x] 8.2 `DashboardsApi extends AnalyticsServiceApi`: list, read, create, replace and delete call their SDK operations; delete the two URL constants
+- [x] 8.3 `AnalyticsAuditApi extends AnalyticsServiceApi`: the activity list (value and envelope forms) and the single activity call their SDK operations; `getRevisionDetails` stays hand-written (D10)
+- [x] 8.4 Send through `toUncheckedBody` only the bodies listed in `design.md` D9; every other body is checked by the SDK type, with `toWire` where the only difference is a string enum
+
+## 9. Tests for the moved calls
+
+- [x] 9.1 `analytics-service-api.spec.ts`: the caller's signal; `sdkDelete` (text body, empty body, failure, abort); `sdkDownload` (blob with file name and total, neither header, failure, abort); `sdkGet` (parsed body, 403, other failure, abort, a non-abort error)
+- [x] 9.2 Rewrite `analytics-data-api.spec.ts`, `dashboards-api.spec.ts` and `audit-api.spec.ts` for the SDK `Request` and `ANALYTICS_TEST_URL`: address and method on the request, the body read back from it; the `getRevisionDetails` cases keep the string-URL form
+
+## 10. Bookkeeping and gates for the second part
+
+- [x] 10.1 No browser-verification task: every added scenario's THEN is a request, a resolved value or an envelope, not UI state
+- [x] 10.2 Update the roadmap's phase table: A2 and A3 done in this change
+- [x] 10.3 From `apps/ai-dial-admin/`: both typechecks, `eslint` on the touched sources, `eslint -c eslint.specs.config.mjs` on the touched specs, `prettier --check`, `npx vitest run src/server/analytics`
+- [x] 10.4 Run the full `npm run test` as the final gate

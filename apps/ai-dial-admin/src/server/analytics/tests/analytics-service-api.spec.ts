@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
+import { TOTAL_COUNT_HEADER } from '@/src/constants/api-headers';
 import { Token } from '@/src/models/auth';
 import { AnalyticsServiceApi } from '@/src/server/analytics/analytics-service-api';
 import { ANALYTICS_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
@@ -11,14 +12,31 @@ fetch.enableMocks();
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 class TestAnalyticsApi extends AnalyticsServiceApi {
-  action(token: Token | undefined) {
-    return this.sdkAction(token, (init) => this.sdk.getAppRoutes(init));
+  action(token: Token | undefined, signal?: AbortSignal) {
+    return this.sdkAction(token, (init) => this.sdk.getAppRoutes(init), signal);
+  }
+
+  remove(token: Token | undefined) {
+    return this.sdkDelete(token, (init) => this.sdk.deleteTable('events', init));
+  }
+
+  download(token: Token | undefined, signal?: AbortSignal) {
+    return this.sdkDownload(token, (init) => this.sdk.executeSqlCsv({ ...init, body: { sql: 'select 1' } }), signal);
+  }
+
+  read(token: Token | undefined) {
+    return this.sdkGet<object>(token, (init) => this.sdk.getAppRoutes(init));
   }
 }
 
 const sentHeaders = (): Headers => {
   const [, init] = fetch.mock.calls[0] as [Request, RequestInit];
   return new Headers(init.headers);
+};
+
+const sentSignal = (): AbortSignal => {
+  const [, init] = fetch.mock.calls[0] as [Request, RequestInit];
+  return init.signal as AbortSignal;
 };
 
 describe('AnalyticsServiceApi.sdkAction', () => {
@@ -113,5 +131,146 @@ describe('AnalyticsServiceApi.sdkAction', () => {
     fetch.mockRejectOnce(new Error('Network error'));
 
     await expect(api.action(TOKEN_MOCK)).rejects.toThrow('Network error');
+  });
+
+  test("puts the caller's signal on the request", async () => {
+    fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
+    const controller = new AbortController();
+
+    await api.action(TOKEN_MOCK, controller.signal);
+    controller.abort();
+
+    expect(sentSignal().aborted).toBe(true);
+  });
+});
+
+describe('AnalyticsServiceApi.sdkDelete', () => {
+  const api = new TestAnalyticsApi({ host: ANALYTICS_TEST_URL });
+
+  beforeEach(() => {
+    fetch.resetMocks();
+  });
+
+  test('returns the success body as text without parsing it', async () => {
+    fetch.mockResponseOnce('{"deleted":true}', { headers: { ...JSON_HEADERS, etag: '"v3"' } });
+
+    expect(await api.remove(TOKEN_MOCK)).toEqual({ success: true, response: '{"deleted":true}', etag: '"v3"' });
+  });
+
+  test('returns an empty string for a success with no body', async () => {
+    fetch.mockResponseOnce('', { status: 200 });
+
+    expect(await api.remove(TOKEN_MOCK)).toEqual({ success: true, response: '', etag: undefined });
+  });
+
+  test('carries the service error on a failure', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ error: 'table_in_use', message: 'A pipeline reads it' }), {
+      status: 409,
+      headers: JSON_HEADERS,
+    });
+
+    expect(await api.remove(TOKEN_MOCK)).toMatchObject({
+      success: false,
+      status: 409,
+      errorHeader: 'table_in_use',
+      errorMessage: 'A pipeline reads it',
+    });
+  });
+
+  test('resolves an aborted call to the cancelled envelope', async () => {
+    fetch.mockRejectOnce(new DOMException('Aborted', 'AbortError'));
+
+    expect(await api.remove(TOKEN_MOCK)).toEqual({ success: false, status: 0, errorMessage: 'Request cancelled' });
+  });
+});
+
+describe('AnalyticsServiceApi.sdkDownload', () => {
+  const api = new TestAnalyticsApi({ host: ANALYTICS_TEST_URL });
+
+  beforeEach(() => {
+    fetch.resetMocks();
+  });
+
+  test('returns the body as a blob with the file name and the total the service reported', async () => {
+    fetch.mockResponseOnce('a,b\n1,2', {
+      headers: {
+        'content-type': 'text/csv',
+        'content-disposition': 'attachment; filename="result.csv"',
+        [TOTAL_COUNT_HEADER]: '42',
+      },
+    });
+
+    const res = await api.download(TOKEN_MOCK);
+
+    expect(res).toMatchObject({ success: true, response: { fileName: 'result.csv', totalCount: 42 } });
+    expect(await res.response?.blob.text()).toBe('a,b\n1,2');
+  });
+
+  test('leaves the file name empty and the total out when the service sends neither', async () => {
+    fetch.mockResponseOnce('a,b', { headers: { 'content-type': 'text/csv' } });
+
+    const res = await api.download(TOKEN_MOCK);
+
+    expect(res.response?.fileName).toBe('');
+    expect(res.response).not.toHaveProperty('totalCount');
+  });
+
+  test('carries the service error on a failure', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ error: 'validation_error', message: 'Unknown table' }), {
+      status: 422,
+      headers: { ...JSON_HEADERS, traceparent: 'trace-2' },
+    });
+
+    expect(await api.download(TOKEN_MOCK)).toMatchObject({
+      success: false,
+      status: 422,
+      errorHeader: 'validation_error',
+      errorMessage: 'Unknown table',
+      requestId: 'trace-2',
+    });
+  });
+
+  test('resolves an aborted call to the cancelled envelope', async () => {
+    fetch.mockRejectOnce(new DOMException('Aborted', 'AbortError'));
+
+    expect(await api.download(TOKEN_MOCK)).toEqual({ success: false, status: 0, errorMessage: 'Request cancelled' });
+  });
+});
+
+describe('AnalyticsServiceApi.sdkGet', () => {
+  const api = new TestAnalyticsApi({ host: ANALYTICS_TEST_URL });
+
+  beforeEach(() => {
+    fetch.resetMocks();
+  });
+
+  test('returns the parsed body', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ routes: ['a'] }), { headers: JSON_HEADERS });
+
+    expect(await api.read(TOKEN_MOCK)).toEqual({ routes: ['a'] });
+  });
+
+  test('returns undefined when the caller is forbidden', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ error: 'forbidden' }), { status: 403, headers: JSON_HEADERS });
+
+    expect(await api.read(TOKEN_MOCK)).toBeUndefined();
+  });
+
+  test('returns null on any other failure', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ error: 'boom' }), { status: 500, headers: JSON_HEADERS });
+
+    expect(await api.read(TOKEN_MOCK)).toBeNull();
+  });
+
+  test('returns null for an aborted call', async () => {
+    fetch.mockRejectOnce(new DOMException('Aborted', 'AbortError'));
+
+    expect(await api.read(TOKEN_MOCK)).toBeNull();
+  });
+
+  test('rethrows a network error that is not an abort', async () => {
+    fetch.mockRejectOnce(new Error('Network error'));
+
+    await expect(api.read(TOKEN_MOCK)).rejects.toThrow('Network error');
   });
 });

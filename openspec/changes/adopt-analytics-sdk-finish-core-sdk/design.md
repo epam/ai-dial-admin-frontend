@@ -54,9 +54,9 @@ deliberately, in a PR that runs both typecheck gates.
 
 ### D2. Analytics reuses the Core transport, envelope path only
 The analytics client gets the same shape as Core: one instance per host, no stored token, the shared fetch wrapper
-(request registry, `no-store`, caller's signal), `authorization` added per call, bodies read as text. Only the
-envelope adapter is needed — the `analytics` spec requires every call, reads included, to return a
-`ServerActionResponse`. Error text goes through `BaseApi`'s own parser, not Core's normalizer. The pilot keeps its
+(request registry, `no-store`, caller's signal), `authorization` added per call, bodies read as text. The
+envelope adapter covers almost every call — the `analytics` spec requires reads to return a `ServerActionResponse`
+too — and A2 added three more for a delete, a file download and the one bare-value read. Error text goes through `BaseApi`'s own parser, not Core's normalizer. The pilot keeps its
 own copy of the adapter rather than sharing Core's, because Phase 4 is rewriting that method; the epic's follow-up
 #5641 (a shared helper for the SDK call pipelines) unifies the two once Phase 4 has landed.
 
@@ -103,8 +103,8 @@ fixed; the tracks are independent after phase 0.
 | --- | --- | --- |
 | 0 | Version move: exact pin, Core type fixes | **done** in `adopt-analytics-sdk-pilot`: zero type errors, nothing to fix |
 | A1 | Analytics client, envelope adapter, four pilot calls (the two settings) | **done** in `adopt-analytics-sdk-pilot` |
-| A2 | Move the calls, by group: queries and saved queries; tables, catalog and data sync; pipelines; dashboards, setting, routes and audit | 2–3 days, 2–3 PRs |
-| A3 | Server specs rewritten to drive the real SDK (about 2,500 lines today), landing with the A2 PRs | 2–3 days |
+| A2 | Move the calls: queries and saved queries; tables, catalog and data sync; pipelines; dashboards, setting, routes and audit | **done** in `adopt-analytics-sdk-pilot`, in one pull request; the revision snapshot read stays hand-written |
+| A3 | Server specs rewritten to drive the real SDK | **done** in `adopt-analytics-sdk-pilot` |
 | A4 | Boundary type checks and cleanup of URL builders, request and list-wrapper types | 2–3 days, 1–2 PRs |
 | S1 | SQL editor: validate without running, error at line and column | with S2: 2–3 days, about 150–250 lines |
 | S2 | SQL editor: function hints from the SQL catalog | — |
@@ -126,8 +126,8 @@ they are proposed; every other phase changes no UI.
   pin against range once, in whichever pull request merges second.
 - [Loose SDK types hide a contract change] → D3: the boundary check fails the typecheck instead.
 - [A deployed service is behind the contract] → D5, and no operation is adopted merely because the SDK has it.
-- [Two pipelines for analytics while A2 is in flight] → the pilot read in A1 pins the envelope against the
-  hand-written path, as the Core pilot did.
+- [The SDK contract disagrees with the service in places] → found in A2 and listed in the pilot's `design.md` D9;
+  those bodies bypass the SDK type until A4 puts a boundary check in its place.
 - [SDK-backed specs throw when the service URL is unset] → the epic's rule applies to analytics too: specs pass with
   `DIAL_ANALYTICS_API_URL` unset, and component specs that reach an SDK-backed action mock the action module.
 - [A validation request on every keystroke] → S1 must debounce or validate on demand; see the open question.

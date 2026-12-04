@@ -2,18 +2,11 @@ import { Token } from '@/src/models/auth';
 import { Dashboard, DashboardList, DashboardRequest } from '@/src/models/analytics/dashboard';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { unreadableBody } from '@/src/server/analytics/analytics-data-api';
-import { BaseApi } from '@/src/server/base-api';
+import { AnalyticsServiceApi, toUncheckedBody } from '@/src/server/analytics/analytics-service-api';
 
-export const DASHBOARDS_URL = 'v1/dashboards';
-export const DASHBOARD_URL = (id: string): string => `${DASHBOARDS_URL}/${encodeURIComponent(id)}`;
-
-interface DashboardReplaceRequest extends DashboardRequest {
-  generation: number;
-}
-
-export class DashboardsApi extends BaseApi {
+export class DashboardsApi extends AnalyticsServiceApi {
   async listDashboards(token: Token): Promise<ServerActionResponse<DashboardList>> {
-    const res = await this.getAction(DASHBOARDS_URL, token);
+    const res: ServerActionResponse = await this.sdkAction(token, (init) => this.sdk.listDashboards(init));
     if (!res.success) return res;
 
     const list = res.response as DashboardList | undefined;
@@ -21,12 +14,12 @@ export class DashboardsApi extends BaseApi {
   }
 
   async getDashboard(id: string, token: Token): Promise<ServerActionResponse<Dashboard>> {
-    const res = await this.getAction(DASHBOARD_URL(id), token);
+    const res = await this.sdkAction<Dashboard>(token, (init) => this.sdk.getDashboard(encodeURIComponent(id), init));
     return res.success && !res.response ? unreadableBody(res) : res;
   }
 
   createDashboard(request: DashboardRequest, token: Token): Promise<ServerActionResponse<Dashboard>> {
-    return this.postAction<DashboardRequest>(DASHBOARDS_URL, request, token);
+    return this.sdkAction(token, (init) => this.sdk.createDashboard({ ...init, body: toUncheckedBody(request) }));
   }
 
   replaceDashboard(
@@ -35,10 +28,12 @@ export class DashboardsApi extends BaseApi {
     generation: number,
     token: Token,
   ): Promise<ServerActionResponse<Dashboard>> {
-    return this.putAction<DashboardReplaceRequest>(DASHBOARD_URL(id), { ...request, generation }, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.replaceDashboard(encodeURIComponent(id), { ...init, body: toUncheckedBody({ ...request, generation }) }),
+    );
   }
 
   deleteDashboard(id: string, token: Token): Promise<ServerActionResponse> {
-    return this.deleteAction(DASHBOARD_URL(id), token);
+    return this.sdkDelete(token, (init) => this.sdk.deleteDashboard(encodeURIComponent(id), init));
   }
 }
