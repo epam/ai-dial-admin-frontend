@@ -185,18 +185,18 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
   });
 
   test.each([
-    [ResourceType.MODEL, 403, undefined],
-    [ResourceType.MODEL, 404, null],
-    [ResourceType.MODEL, 500, null],
-    [ResourceType.POLICY, 403, undefined],
-    [ResourceType.POLICY, 404, null],
-    [ResourceType.POLICY, 500, null],
-  ])('a %s content or metadata read answered with %i resolves to %s', async (type, status, expected) => {
+    [ResourceType.MODEL, 'name', 403, undefined],
+    [ResourceType.MODEL, 'name', 404, null],
+    [ResourceType.MODEL, 'name', 500, null],
+    [ResourceType.ALIAS, 'platform/name', 403, undefined],
+    [ResourceType.ALIAS, 'platform/name', 404, null],
+    [ResourceType.ALIAS, 'platform/name', 500, null],
+  ])('a %s content or metadata read of %s answered with %i resolves to %s', async (type, name, status, expected) => {
     fetch.mockResponseOnce('no', { status });
     fetch.mockResponseOnce('no', { status });
 
-    expect(await instance.getContent(TOKEN_MOCK, type, 'name')).toBe(expected);
-    expect(await instance.getMetadata(TOKEN_MOCK, type, 'name')).toBe(expected);
+    expect(await instance.getContent(TOKEN_MOCK, type, name)).toBe(expected);
+    expect(await instance.getMetadata(TOKEN_MOCK, type, name)).toBe(expected);
   });
 });
 
@@ -210,9 +210,9 @@ describe('Server :: Core :: AssetApi :: SDK dispatch', () => {
   test('a type with no SDK row yet is still read by the hand-written client at its own URL', async () => {
     fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
 
-    await instance.getContent(TOKEN_MOCK, ResourceType.POLICY, 'my-policy');
+    await instance.getContent(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
 
-    expect(fetch.mock.calls[0][0]).toBe(`${CORE_TEST_URL}v1/policies/platform/my-policy`);
+    expect(fetch.mock.calls[0][0]).toBe(`${CORE_TEST_URL}v1/aliases/platform/my-alias`);
   });
 
   test('a type with neither an SDK row nor a URL fails with an error naming it', async () => {

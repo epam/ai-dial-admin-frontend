@@ -2,6 +2,7 @@ import { CORE_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
+import { stripPrefix } from '@/src/server/publications/path';
 import { ResourceType } from '@/src/types/resource-type';
 import { AssetApi } from '../asset-api';
 
@@ -11,18 +12,25 @@ fetch.enableMocks();
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
- * `MODEL` goes through the SDK and `POLICY` still goes through the hand-written client, and both live in the
- * `platform` bucket, so for the same name their requests differ only by the `models` / `policies` prefix (a
- * policy also takes one folder level; only the URL is compared, so that does not matter here). That makes the
- * hand-written request the reference an SDK request has to equal: a change in how the SDK treats a path then fails
- * here instead of reaching Core as a different URL. Each later migration moves the reference to a type still on the
- * hand-written client.
+ * `MODEL` goes through the SDK and `ALIAS` still goes through the hand-written client. A bucketed type sends
+ * `{prefix}{bucket}/{path}`, so an alias whose path starts with `platform/` reaches the same request as a model of the
+ * same name, which differs only by the `models` / `aliases` prefix. That makes the hand-written request the reference an
+ * SDK request has to equal: a change in how the SDK treats a path then fails here instead of reaching Core as a
+ * different URL. Each later migration moves the reference to a type still on the hand-written client.
  */
+const REFERENCE_TYPE = ResourceType.ALIAS;
+const contentPath = (type: ResourceType, path: string): string => (type === REFERENCE_TYPE ? `platform/${path}` : path);
+/**
+ * Only the metadata read of a platform type strips a leading `platform/`, so the SDK type gets the path as given (and
+ * `AssetApi` must strip it) while the reference, which never strips, gets it already stripped.
+ */
+const metadataPath = (type: ResourceType, path: string): string =>
+  type === REFERENCE_TYPE ? `platform/${stripPrefix(path, 'platform/')}` : path;
 const urlOf = (index: number): string => {
   const sent = fetch.mock.calls[index][0] as unknown;
   return typeof sent === 'string' ? sent : (sent as Request).url;
 };
-const asModelUrl = (policyUrl: string): string => policyUrl.replace('/policies/', '/models/');
+const asModelUrl = (referenceUrl: string): string => referenceUrl.replace('/aliases/', '/models/');
 
 const NAMES: Array<[string, string]> = [
   ['a plain name', 'gpt-4'],
@@ -44,7 +52,7 @@ describe('Server :: Core :: AssetApi :: request paths equal the hand-written cli
     // are the pair's own requests, whatever ran before in the same test.
     fetch.resetMocks();
     fetch.mockResponse('{}', { headers: JSON_HEADERS });
-    await read(ResourceType.POLICY);
+    await read(REFERENCE_TYPE);
     await read(ResourceType.MODEL);
     return { handWritten: asModelUrl(urlOf(0)), sdk: urlOf(1) };
   };
@@ -54,25 +62,31 @@ describe('Server :: Core :: AssetApi :: request paths equal the hand-written cli
   });
 
   test.each(NAMES)('content get with %s', async (_, name) => {
-    const { handWritten, sdk } = await readPair((type) => instance.getContent(TOKEN_MOCK, type, name));
+    const { handWritten, sdk } = await readPair((type) =>
+      instance.getContent(TOKEN_MOCK, type, contentPath(type, name)),
+    );
 
     expect(sdk).toBe(handWritten);
   });
 
   test.each(NAMES)('metadata get with %s', async (_, name) => {
-    const { handWritten, sdk } = await readPair((type) => instance.getMetadata(TOKEN_MOCK, type, name));
+    const { handWritten, sdk } = await readPair((type) =>
+      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, name)),
+    );
 
     expect(sdk).toBe(handWritten);
   });
 
   test.each(NAMES)('save with %s', async (_, name) => {
-    const { handWritten, sdk } = await readPair((type) => instance.put(TOKEN_MOCK, type, name, { a: 1 }));
+    const { handWritten, sdk } = await readPair((type) =>
+      instance.put(TOKEN_MOCK, type, contentPath(type, name), { a: 1 }),
+    );
 
     expect(sdk).toBe(handWritten);
   });
 
   test.each(NAMES)('delete with %s', async (_, name) => {
-    const { handWritten, sdk } = await readPair((type) => instance.delete(TOKEN_MOCK, type, name));
+    const { handWritten, sdk } = await readPair((type) => instance.delete(TOKEN_MOCK, type, contentPath(type, name)));
 
     expect(sdk).toBe(handWritten);
   });
@@ -93,14 +107,18 @@ describe('Server :: Core :: AssetApi :: request paths equal the hand-written cli
   });
 
   test('a content, save or delete path that begins with platform/ keeps that segment', async () => {
-    const { handWritten, sdk } = await readPair((type) => instance.getContent(TOKEN_MOCK, type, 'platform/x'));
+    const { handWritten, sdk } = await readPair((type) =>
+      instance.getContent(TOKEN_MOCK, type, contentPath(type, 'platform/x')),
+    );
 
     expect(sdk).toBe(handWritten);
     expect(sdk).toBe(`${CORE_TEST_URL}v1/models/platform/platform/x`);
   });
 
   test('only the metadata read strips a leading platform/', async () => {
-    const { handWritten, sdk } = await readPair((type) => instance.getMetadata(TOKEN_MOCK, type, 'platform/x'));
+    const { handWritten, sdk } = await readPair((type) =>
+      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, 'platform/x')),
+    );
 
     expect(sdk).toBe(handWritten);
     expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x?recursive=false`);
@@ -111,14 +129,18 @@ describe('Server :: Core :: AssetApi :: request paths equal the hand-written cli
     ['platform/ (the root, as a folder tree sends it)', 'platform/'],
     ['a folder path ending in a slash', 'x/'],
   ])('metadata get with %s', async (_, path) => {
-    const { handWritten, sdk } = await readPair((type) => instance.getMetadata(TOKEN_MOCK, type, path));
+    const { handWritten, sdk } = await readPair((type) =>
+      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, path)),
+    );
 
     expect(sdk).toBe(handWritten);
   });
 
   test('the metadata query keeps its order and is byte-identical for a token of + / = and non-ASCII', async () => {
     const options = { recursive: true, nextToken: 'ab+/=é', limit: 50 };
-    const { handWritten, sdk } = await readPair((type) => instance.getMetadata(TOKEN_MOCK, type, 'x/', options));
+    const { handWritten, sdk } = await readPair((type) =>
+      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, 'x/'), options),
+    );
 
     expect(sdk).toBe(handWritten);
     expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x/?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`);
@@ -127,7 +149,7 @@ describe('Server :: Core :: AssetApi :: request paths equal the hand-written cli
   test("a token with a space or ~ ! ' ( ) is encoded differently by the SDK but decodes to the same value", async () => {
     const token = "a b~!'()*&?#";
     const { handWritten, sdk } = await readPair((type) =>
-      instance.getMetadata(TOKEN_MOCK, type, '', { nextToken: token }),
+      instance.getMetadata(TOKEN_MOCK, type, metadataPath(type, ''), { nextToken: token }),
     );
 
     expect(new URL(sdk).searchParams.get('token')).toBe(token);
@@ -146,7 +168,7 @@ describe('Server :: Core :: AssetApi :: a 304 on a conditional read', () => {
 
   test('getMergedWithEtag fails the same way through the SDK and the hand-written client', async () => {
     fetch.mockResolvedValueOnce(notModified());
-    const handWritten = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.POLICY, 'r', '"e1"');
+    const handWritten = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/r', '"e1"');
     fetch.mockResolvedValueOnce(notModified());
     const sdk = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.MODEL, 'm', '"e1"');
 
@@ -164,7 +186,7 @@ describe('Server :: Core :: AssetApi :: a 304 on a conditional read', () => {
 
   test('getContent with an etag resolves null through the SDK and the hand-written client', async () => {
     fetch.mockResolvedValueOnce(notModified());
-    const handWritten = await instance.getContent(TOKEN_MOCK, ResourceType.POLICY, 'r', '"e1"');
+    const handWritten = await instance.getContent(TOKEN_MOCK, ResourceType.ALIAS, 'platform/r', '"e1"');
     fetch.mockResolvedValueOnce(notModified());
     const sdk = await instance.getContent(TOKEN_MOCK, ResourceType.MODEL, 'm', '"e1"');
 

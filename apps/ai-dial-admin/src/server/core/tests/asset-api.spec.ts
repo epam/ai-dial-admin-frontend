@@ -14,6 +14,7 @@ const sentUrl = (index: number): string => (fetch.mock.calls[index][0] as unknow
 
 describe('Server :: Core :: AssetApi', () => {
   const instance = new AssetApi({ host: TEST_URL });
+  const sdkInstance = new AssetApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -43,15 +44,15 @@ describe('Server :: Core :: AssetApi', () => {
 
   test('getMetadata strips the redundant platform root segment for a platform-bucket type (already baked into the prefix)', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'platform', nodeType: 'FOLDER', items: [] }));
-    await instance.getMetadata(TOKEN_MOCK, ResourceType.POLICY, 'platform/');
-    expect(fetch.mock.calls[0][0]).toContain('/v1/metadata/policies/platform/?');
-    expect(fetch.mock.calls[0][0]).not.toContain('platform/platform');
+    await sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.POLICY, 'platform/');
+    expect(sentUrl(0)).toContain('/v1/metadata/policies/platform/?');
+    expect(sentUrl(0)).not.toContain('platform/platform');
   });
 
   test('getMetadata leaves a bare item path (no platform segment) unchanged for a platform-bucket type', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'my-policy', nodeType: 'ITEM' }));
-    await instance.getMetadata(TOKEN_MOCK, ResourceType.POLICY, 'my-policy');
-    expect(fetch.mock.calls[0][0]).toContain('/v1/metadata/policies/platform/my-policy');
+    await sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.POLICY, 'my-policy');
+    expect(sentUrl(0)).toContain('/v1/metadata/policies/platform/my-policy');
   });
 
   test('list maps both ITEM and FOLDER nodes into resource info rows, tagged with nodeType and bucket', async () => {
@@ -141,22 +142,22 @@ describe('Server :: Core :: AssetApi', () => {
     expect((result.response as { _metadata?: { version?: string } })._metadata?.version).toBeUndefined();
   });
 
-  test('getMergedWithEtag reads the etag from metadata for an unversioned type (Policy), not the content response', async () => {
+  test('getMergedWithEtag reads the etag from metadata for an unversioned type (Alias), not the content response', async () => {
     fetch.mockResponseOnce(JSON.stringify({ type: 'chat' }), {
       headers: { 'content-type': 'application/json' },
     });
     fetch.mockResponseOnce(
-      JSON.stringify({ name: 'my-policy', nodeType: 'ITEM', url: 'policies/platform/my-policy', etag: 'meta-etag-1' }),
+      JSON.stringify({ name: 'my-alias', nodeType: 'ITEM', url: 'aliases/platform/my-alias', etag: 'meta-etag-1' }),
       { headers: { 'content-type': 'application/json' } },
     );
 
-    const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.POLICY, 'my-policy');
+    const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
 
     expect(result.success).toBe(true);
     expect(result.etag).toBe('meta-etag-1');
     expect(result.response).toMatchObject({
       type: 'chat',
-      _metadata: { name: 'my-policy', path: 'my-policy', folderId: '' },
+      _metadata: { name: 'my-alias', path: 'platform/my-alias', folderId: 'platform/' },
     });
   });
 
@@ -173,12 +174,12 @@ describe('Server :: Core :: AssetApi', () => {
   test.each([403, 404, 500])(
     'getMergedWithEtag keeps a metadata status %i indeterminate after content succeeds',
     async (status) => {
-      fetch.mockResponseOnce(JSON.stringify({ name: 'my-policy' }), {
+      fetch.mockResponseOnce(JSON.stringify({ name: 'my-alias' }), {
         headers: { 'content-type': 'application/json' },
       });
       fetch.mockResponseOnce('metadata unavailable', { status });
 
-      const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.POLICY, 'my-policy');
+      const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
 
       expect(result).toMatchObject({ success: false, errorMessage: 'Resource metadata not found' });
       expect(result.status).toBeUndefined();
