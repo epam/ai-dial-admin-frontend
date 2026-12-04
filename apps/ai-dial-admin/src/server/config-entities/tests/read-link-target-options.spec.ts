@@ -103,9 +103,7 @@ describe('readLinkTargetOptions', () => {
       type === ResourceType.ALIAS ? Promise.reject(new Error('boom')) : rows(),
     );
     vi.mocked(configFileApi.listNames).mockImplementation(async (_token, type) =>
-      type === ConfigFileEntityType.Aliases
-        ? Promise.reject(new Error('boom'))
-        : { success: true, data: [] },
+      type === ConfigFileEntityType.Aliases ? Promise.reject(new Error('boom')) : { success: true, data: [] },
     );
     vi.mocked(assetApi.list).mockRejectedValue(new Error('boom'));
 
