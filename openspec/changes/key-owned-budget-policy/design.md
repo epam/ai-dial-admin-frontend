@@ -77,7 +77,9 @@ off is valid when not required; on needs a valid cost object, a path-valid `<nam
 
 Duplicate reads the source's policy (`getKeyPolicy`) and runs `createKeyWithPolicy` for the clone with the same
 fields; the clone always gets its own policy. Delete, single and bulk, removes the key first, then the policy `budget.policy`
-names; bulk stays fail-fast, one at a time, as `removeAssignmentPairs`.
+names; bulk stays fail-fast, one at a time, as `removeAssignmentPairs`. The key is read first to learn that path; if
+the read fails (key missing or a transient error) only the key is deleted and its policy is left behind. This is
+accepted: the same orphan already arises when a key is removed outside the console, and bulk delete has only paths.
 
 ### D8. `getKeyBudgetOptions` returns only the mode
 

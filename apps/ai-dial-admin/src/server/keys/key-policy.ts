@@ -166,7 +166,10 @@ export const updateKeyWithPolicy = async (
   return isKeyWriteNeeded ? writeKey(originalBudget) : policy;
 };
 
-/** Deletes the key, then the policy it names; the policy of a key without budget is none. */
+/**
+ * Deletes the key, then the policy it names; the policy of a key without budget is none. The key is read first to learn
+ * the policy path, so a failed pre-read deletes the key alone and leaves its policy behind — an accepted trade-off (design D7).
+ */
 export const removeKeyWithPolicy = async (
   api: AssetApi,
   token: Token,

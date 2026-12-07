@@ -351,6 +351,7 @@ describe('removeKeyWithPolicy', () => {
   });
 
   test('deletes only the key when it cannot be read first', async () => {
+    // Accepted trade-off (design D7): without the pre-read the policy path is unknown, so the policy is left behind.
     await removeKeyWithPolicy(asApi(api), TOKEN_MOCK, 'newKey');
 
     expect(api.delete).toHaveBeenCalledOnce();
