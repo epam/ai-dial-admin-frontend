@@ -315,7 +315,7 @@ The Properties tab of a Platform or Public alias SHALL render an `Analytics secu
 
 #### Scenario: Turning the switch off removes the field
 - **WHEN** a user turns the switch off on an alias that has `analyticsSecured: true` and saves
-- **THEN** the alias write carries no `analyticsSecured` field rather than `false`
+- **THEN** the write carries `analyticsSecured: false`, which Core needs to clear a stored value, and the reloaded alias has no `analyticsSecured` field
 
 #### Scenario: Read-only admin sees it disabled
 - **WHEN** a read-only admin opens the Properties tab

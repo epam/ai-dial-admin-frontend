@@ -35,12 +35,26 @@ describe('AnalyticsSecured :: AnalyticsSecuredField', () => {
     expect(screen.getByRole('switch')).toBeChecked();
   });
 
+  test('never calls onChange on render, so an untouched resource sends nothing', () => {
+    renderField({ isOn: false });
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   test('calls onChange with the new value when toggled', () => {
     renderField();
 
     fireEvent.click(screen.getByRole('switch'));
 
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  test('calls onChange with false, not nothing, when turned off', () => {
+    renderField({ isOn: true });
+
+    fireEvent.click(screen.getByRole('switch'));
+
+    expect(onChange).toHaveBeenCalledWith(false);
   });
 
   test('renders nothing when analytics is disabled', () => {

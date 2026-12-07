@@ -70,7 +70,7 @@ const AliasProperties: FC<Props> = ({ asset, healthIssue, onChange }) => {
         <AnalyticsSecuredField
           isOn={asset.analyticsSecured}
           hintKey={AnalyticsSecuredI18nKey.HintAlias}
-          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn ? true : undefined })}
+          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn })}
         />
       </div>
     </div>

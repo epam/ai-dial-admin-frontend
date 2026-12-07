@@ -391,7 +391,7 @@ The Properties tab of a Platform or Public toolset SHALL render an `Analytics se
 
 #### Scenario: Turning the switch off removes the field
 - **WHEN** a user turns the switch off on a toolset that has `analytics_secured: true` and saves
-- **THEN** the saved toolset carries no `analytics_secured` field rather than `false`
+- **THEN** the write carries `analytics_secured: false`, which Core needs to clear a stored value, and the reloaded toolset has no `analytics_secured` field
 
 #### Scenario: Read-only admin sees it disabled
 - **WHEN** a read-only admin opens the Properties tab

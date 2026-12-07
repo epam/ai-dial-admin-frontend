@@ -498,7 +498,7 @@ The model asset's Properties tab SHALL render an `Analytics secured` switch boun
 
 #### Scenario: Turning the switch off removes the field
 - **WHEN** a user turns the switch off on a model that has `analyticsSecured: true` and saves
-- **THEN** the saved model carries no `analyticsSecured` field rather than `false`
+- **THEN** the write carries `analyticsSecured: false`, which Core needs to clear a stored value, and the reloaded model has no `analyticsSecured` field
 
 #### Scenario: An unset field does not make the view dirty
 - **WHEN** a user opens the Properties tab of a model without the field and changes nothing
