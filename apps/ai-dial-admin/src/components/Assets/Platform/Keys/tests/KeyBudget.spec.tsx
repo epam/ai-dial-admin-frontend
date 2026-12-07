@@ -1,123 +1,150 @@
-import { appContextMock } from '@/test-mocks/app-context';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import { KeysI18nKey, PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
-import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
+import { KeyBudgetOptions, KeyPolicyDraft } from '@/src/models/dial/key-budget';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { SpendingLimitMode } from '@/src/models/system-properties';
+import { appContextMock } from '@/test-mocks/app-context';
 import KeyBudgetTab from '../KeyBudget';
 
-const OPTIONS: KeyBudgetOptions = {
-  mode: SpendingLimitMode.Off,
-  assignments: [
-    { name: 'apps', policy: 'IMF/apps', costObject: 'IMF' },
-    { name: 'gold', policy: 'IMF/gold', costObject: 'IMF' },
-  ],
-};
+vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-model-names', () => ({
+  useModelNames: () => ({ names: ['m1', 'm2'], isLoading: false }),
+}));
+vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-package-options', () => ({
+  usePackageOptions: () => ({ packages: [], isLoading: false }),
+}));
 
-const baseKey = { name: 'my-key', path: 'my-key', folderId: '' } as unknown as DialKeyResource;
-const boundKey = { ...baseKey, budget: { policy: 'IMF/apps', costObject: 'IMF' } };
+const OFF: KeyBudgetOptions = { mode: SpendingLimitMode.Off };
+
+const DRAFT: KeyPolicyDraft = {
+  costObject: 'IMF',
+  limits: [{ window: LimitWindow.Month, amount: 10 }],
+  deployments: { mode: DeploymentsMode.All, names: [] },
+  sharing: { isPerSubject: true, isPerObject: false },
+};
+const PER_MODEL: KeyPolicyDraft = { ...DRAFT, sharing: { isPerSubject: true, isPerObject: true } };
+
+const KEY = { name: 'my-key', path: 'my-key', folderId: '' } as unknown as DialKeyResource;
 
 const renderTab = (
-  asset: DialKeyResource = boundKey,
-  props: { budgetOptions?: KeyBudgetOptions; shouldCopyCounters?: boolean } = {},
+  props: { policy?: KeyPolicyDraft; budgetOptions?: KeyBudgetOptions; shouldCopyCounters?: boolean } = {},
 ) => {
-  const onChange = vi.fn();
+  const onChangePolicy = vi.fn();
   const onChangeShouldCopyCounters = vi.fn();
   render(
     <KeyBudgetTab
-      asset={asset}
-      budgetOptions={props.budgetOptions ?? OPTIONS}
+      asset={KEY}
+      policy={props.policy}
+      budgetOptions={props.budgetOptions ?? OFF}
       shouldCopyCounters={props.shouldCopyCounters ?? false}
-      onChange={onChange}
+      onChangePolicy={onChangePolicy}
       onChangeShouldCopyCounters={onChangeShouldCopyCounters}
     />,
   );
-  return { onChange, onChangeShouldCopyCounters };
+  return { onChangePolicy, onChangeShouldCopyCounters };
 };
 
-const getPolicy = () => screen.getByRole('combobox', { name: new RegExp(`^${KeysI18nKey.BudgetPolicyLabel}`) });
-const getCopyCounters = () => screen.queryByRole('checkbox', { name: new RegExp(KeysI18nKey.CopyCountersLabel) });
+const limitSwitch = () => screen.getByRole('switch', { name: new RegExp(KeysI18nKey.LimitSpendingLabel) });
+const costObject = () => screen.getByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) });
+const copyCounters = () => screen.queryByRole('checkbox', { name: new RegExp(KeysI18nKey.CopyCountersLabel) });
 
 describe('KeyBudgetTab', () => {
   beforeEach(() => {
     appContextMock.set({ isReadOnlyAdmin: false });
   });
 
-  test('shows the assignment and cost object of a bound key', () => {
+  test('shows the policy fields of a key that has a budget', () => {
+    renderTab({ policy: DRAFT });
+
+    expect(limitSwitch()).toBeChecked();
+    expect(costObject()).toHaveValue('IMF');
+    expect(screen.getByRole('spinbutton', { name: PolicyAssignmentsI18nKey.LimitAmount })).toHaveValue(10);
+  });
+
+  test('shows the switch off and nothing else for a key without a budget', () => {
     renderTab();
 
-    expect(getPolicy()).toHaveAccessibleName(/IMF\/apps/);
-    expect(screen.getByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) })).toHaveValue('IMF');
+    expect(limitSwitch()).not.toBeChecked();
+    expect(screen.queryByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) })).toBeNull();
+    expect(copyCounters()).toBeNull();
   });
 
-  test('shows the stored policy when no listed assignment owns it', () => {
-    renderTab({ ...baseKey, budget: { policy: 'IMF/gone', costObject: 'IMF' } } as DialKeyResource);
+  test('reports an edited policy field', () => {
+    const { onChangePolicy } = renderTab({ policy: DRAFT });
 
-    expect(getPolicy()).toHaveAccessibleName(/IMF\/gone/);
-    expect(screen.getByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) })).toHaveValue('IMF');
+    fireEvent.change(costObject(), { target: { value: 'EDU' } });
+
+    expect(onChangePolicy).toHaveBeenCalledWith({ ...DRAFT, costObject: 'EDU' });
   });
 
-  test('rebinding reports the key with the new budget', async () => {
-    const user = userEvent.setup();
-    const { onChange } = renderTab();
+  test('turning the switch off reports no policy', async () => {
+    const { onChangePolicy } = renderTab({ policy: DRAFT });
 
-    await user.click(getPolicy());
-    await user.click(screen.getByRole('option', { name: 'IMF/gold' }));
+    await userEvent.setup().click(limitSwitch());
 
-    expect(onChange).toHaveBeenCalledWith({ ...boundKey, budget: { policy: 'IMF/gold', costObject: 'IMF' } });
+    expect(onChangePolicy).toHaveBeenCalledWith(undefined);
   });
 
-  test('clearing the budget of an optional key reports the key without a budget', async () => {
-    const user = userEvent.setup();
-    const { onChange } = renderTab();
+  test('turning the switch on for a key without a budget reports an empty policy', async () => {
+    const { onChangePolicy } = renderTab();
 
-    await user.click(getPolicy());
-    await user.click(screen.getByRole('option', { name: KeysI18nKey.BudgetNone }));
+    await userEvent.setup().click(limitSwitch());
 
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ budget: undefined }));
+    expect(onChangePolicy).toHaveBeenCalledWith(expect.objectContaining({ costObject: '' }));
   });
 
-  test('does not offer clearing when the spending mode requires a budget', async () => {
-    const user = userEvent.setup();
-    renderTab(boundKey, { budgetOptions: { ...OPTIONS, mode: SpendingLimitMode.Enforce } });
+  test.each([SpendingLimitMode.Shadow, SpendingLimitMode.Enforce])(
+    'locks the switch on when the spending mode is %s',
+    (mode) => {
+      renderTab({ policy: DRAFT, budgetOptions: { mode } });
 
-    await user.click(getPolicy());
+      expect(limitSwitch()).toBeChecked();
+      expect(limitSwitch()).toBeDisabled();
+    },
+  );
 
-    expect(screen.queryByRole('option', { name: KeysI18nKey.BudgetNone })).toBeNull();
-  });
+  describe("keep this period's spend", () => {
+    test('is hidden while there is no budget', () => {
+      renderTab();
 
-  test('hides the keep-spend checkbox while no budget is chosen', () => {
-    renderTab(baseKey);
+      expect(copyCounters()).toBeNull();
+    });
 
-    expect(getCopyCounters()).toBeNull();
-  });
+    test('is off by default, and reports toggling it', async () => {
+      const { onChangeShouldCopyCounters } = renderTab({ policy: DRAFT });
 
-  test('shows the keep-spend checkbox for a bound key, off by default, and reports toggling it', async () => {
-    const user = userEvent.setup();
-    const { onChangeShouldCopyCounters } = renderTab();
+      expect(copyCounters()).not.toBeChecked();
 
-    expect(getCopyCounters()).not.toBeChecked();
+      await userEvent.setup().click(copyCounters() as HTMLElement);
 
-    await user.click(getCopyCounters() as HTMLElement);
+      expect(onChangeShouldCopyCounters).toHaveBeenCalledWith(true);
+    });
 
-    expect(onChangeShouldCopyCounters).toHaveBeenCalledWith(true);
-  });
+    test('shows as checked when asked to copy', () => {
+      renderTab({ policy: DRAFT, shouldCopyCounters: true });
 
-  test('shows the keep-spend checkbox as checked when asked to copy', () => {
-    renderTab(boundKey, { shouldCopyCounters: true });
+      expect(copyCounters()).toBeChecked();
+    });
 
-    expect(getCopyCounters()).toBeChecked();
+    test('is unchecked and disabled, with the reason, while spending is counted per model', () => {
+      renderTab({ policy: PER_MODEL, shouldCopyCounters: true });
+
+      expect(copyCounters()).not.toBeChecked();
+      expect(copyCounters()).toBeDisabled();
+      expect(screen.getByText(KeysI18nKey.CopyCountersPerModelCaption)).toBeInTheDocument();
+    });
   });
 
   test('is read-only for a read-only administrator', () => {
     appContextMock.set({ isReadOnlyAdmin: true });
 
-    renderTab();
+    renderTab({ policy: DRAFT });
 
-    expect(getPolicy()).toBeDisabled();
-    expect(getCopyCounters()).toBeDisabled();
+    expect(limitSwitch()).toBeDisabled();
+    expect(costObject()).toBeDisabled();
+    expect(copyCounters()).toBeDisabled();
   });
 });

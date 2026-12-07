@@ -1,11 +1,12 @@
 'use client';
 
-import { Input, Label, Notification, NotificationType, NotificationVariant, Select } from '@epam/ai-dial-ui-kit';
+import { Label, Notification, NotificationType, NotificationVariant, Select } from '@epam/ai-dial-ui-kit';
 import { FC } from 'react';
 
-import Deployments from '@/src/components/Assets/Platform/PolicyAssignments/Deployments';
 import { DeploymentsMode } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
-import LimitRows from '@/src/components/Assets/Platform/PolicyAssignments/LimitRows';
+import CostObjectField from '@/src/components/Assets/Platform/PolicyAssignments/CostObjectField';
+import DeploymentsField from '@/src/components/Assets/Platform/PolicyAssignments/DeploymentsField';
+import LimitsField from '@/src/components/Assets/Platform/PolicyAssignments/LimitsField';
 import { PolicyAssignmentEntity, SharingDraft } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import PolicyAssignmentProperties from '@/src/components/Assets/Platform/PolicyAssignments/Properties';
 import Sharing from '@/src/components/Assets/Platform/PolicyAssignments/Sharing';
@@ -13,9 +14,7 @@ import SubjectControl from '@/src/components/Common/SubjectControl/SubjectContro
 import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHeader';
 import { PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
 import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
-import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
-import { isPolicyPathElementValid } from '@/src/utils/policies/path';
 
 interface Props {
   entity: PolicyAssignmentEntity;
@@ -30,10 +29,7 @@ interface Props {
  */
 const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
   const t = useI18n();
-  const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const isShared = !!entity.isPolicyShared;
-  const costObject = entity.costObject;
-  const isCostObjectInvalid = !costObject || !isPolicyPathElementValid(costObject);
 
   return (
     <div className="flex flex-col gap-y-6">
@@ -45,15 +41,10 @@ const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
           message={t(PolicyAssignmentsI18nKey.PolicyShared)}
         />
       )}
-      <Input
-        id="costObject"
-        labelProps={{ label: t(PolicyAssignmentsI18nKey.CostObject), required: true }}
+      <CostObjectField
+        value={entity.costObject}
         containerClassName={STANDARD_CONTROL_WIDTH}
-        value={costObject}
-        disabled={isReadOnlyAdmin}
-        invalid={isCostObjectInvalid}
-        error={isCostObjectInvalid ? t(PolicyAssignmentsI18nKey.InvalidPathElement) : undefined}
-        onChange={(value) => onChange({ ...entity, costObject: value ?? '' })}
+        onChange={(costObject) => onChange({ ...entity, costObject })}
       />
       <Select
         id="quantity"
@@ -63,14 +54,12 @@ const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
         value={entity.quantity}
         disabled
       />
-      <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
-        <Label label={t(PolicyAssignmentsI18nKey.Limit)} required />
-        <LimitRows
-          limits={entity.limits}
-          isDisabled={isShared}
-          onChange={(limits) => onChange({ ...entity, limits })}
-        />
-      </div>
+      <LimitsField
+        limits={entity.limits}
+        isDisabled={isShared}
+        className={STANDARD_CONTROL_WIDTH}
+        onChange={(limits) => onChange({ ...entity, limits })}
+      />
       <Select
         id="kind"
         labelProps={{ label: t(PolicyAssignmentsI18nKey.Kind), required: true }}
@@ -87,14 +76,12 @@ const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
           onChange={(subject) => onChange({ ...entity, subject })}
         />
       </div>
-      <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
-        <Label label={t(PolicyAssignmentsI18nKey.Deployments)} required />
-        <Deployments
-          deployments={entity.deployments}
-          isDisabled={isShared}
-          onChange={(deployments) => onChange({ ...entity, deployments })}
-        />
-      </div>
+      <DeploymentsField
+        deployments={entity.deployments}
+        isDisabled={isShared}
+        className={STANDARD_CONTROL_WIDTH}
+        onChange={(deployments) => onChange({ ...entity, deployments })}
+      />
       <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
         <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
         <Sharing

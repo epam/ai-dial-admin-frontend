@@ -1210,15 +1210,18 @@ export default {
     BearerRolesNotAvailable: 'No bearer roles',
     BearerRolesDescription: 'Select the roles this key grants to its bearer.',
     NoRolesAvailable: 'No roles available',
-    BudgetDescription:
-      "Select the policy assignment that pays for this key's calls. The key is charged under that assignment's limits.",
-    BudgetPolicyLabel: 'Policy assignment',
-    BudgetPolicyPlaceholder: 'Select a policy assignment',
-    BudgetNone: 'No budget',
-    BudgetNoAssignments: 'No policy assignments available',
+    LimitSpendingLabel: 'Limit spending',
+    LimitSpendingCaption:
+      'Give this key its own budget. Its calls are charged to the cost object under the limits below.',
+    LimitSpendingRequiredCaption: 'A budget is required while spending limits are on.',
+    PolicyNameInvalid:
+      "The key's name cannot make the name of its policy. Use letters, digits and . _ : @ [ ] ( ) - only.",
+    PerModelLabel: 'Count spending per model',
+    PerModelCaption: 'Every model gets the full limit instead of all models sharing one.',
     CopyCountersLabel: "Keep this period's spend",
     CopyCountersCaption:
       "Copy this day's and month's spend of the key into the new budget so it still counts against the limit.",
+    CopyCountersPerModelCaption: 'Not available while spending is counted per model.',
     IpRangesMaskNotice:
       'Ranges are normalized to their network address on save — host bits outside the prefix are dropped. For example, 192.168.1.1/2 is stored and shown back as 192.0.0.0/2.',
   },

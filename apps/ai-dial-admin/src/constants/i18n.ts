@@ -685,13 +685,15 @@ export enum KeysI18nKey {
   BearerRolesDescription = 'Keys.BearerRolesDescription',
   NoRolesAvailable = 'Keys.NoRolesAvailable',
   IpRangesMaskNotice = 'Keys.IpRangesMaskNotice',
-  BudgetDescription = 'Keys.BudgetDescription',
-  BudgetPolicyLabel = 'Keys.BudgetPolicyLabel',
-  BudgetPolicyPlaceholder = 'Keys.BudgetPolicyPlaceholder',
-  BudgetNone = 'Keys.BudgetNone',
-  BudgetNoAssignments = 'Keys.BudgetNoAssignments',
+  LimitSpendingLabel = 'Keys.LimitSpendingLabel',
+  LimitSpendingCaption = 'Keys.LimitSpendingCaption',
+  LimitSpendingRequiredCaption = 'Keys.LimitSpendingRequiredCaption',
+  PolicyNameInvalid = 'Keys.PolicyNameInvalid',
+  PerModelLabel = 'Keys.PerModelLabel',
+  PerModelCaption = 'Keys.PerModelCaption',
   CopyCountersLabel = 'Keys.CopyCountersLabel',
   CopyCountersCaption = 'Keys.CopyCountersCaption',
+  CopyCountersPerModelCaption = 'Keys.CopyCountersPerModelCaption',
 }
 
 export enum ValidityStatusI18nKey {
