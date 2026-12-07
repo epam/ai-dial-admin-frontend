@@ -10,8 +10,12 @@ import { createDashboard } from '@/src/app/[lang]/dashboards/custom-actions';
 import DashboardDetailsModal from '@/src/components/Analytics/CustomDashboards/Modals/DashboardDetailsModal';
 import { DashboardDetails } from '@/src/components/Analytics/CustomDashboards/models';
 import { ComparePeriod } from '@/src/components/Analytics/Usage/models';
-import { USAGE_DASHBOARD_OPTION } from '@/src/constants/analytics/dashboards';
-import { ButtonsI18nKey, CustomDashboardsI18nKey } from '@/src/constants/i18n';
+import {
+  PACKAGES_DASHBOARD_OPTION,
+  BUILT_IN_BOARD_PARAM,
+  USAGE_DASHBOARD_OPTION,
+} from '@/src/constants/analytics/dashboards';
+import { AnalyticsPackagesI18nKey, ButtonsI18nKey, CustomDashboardsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
@@ -25,6 +29,7 @@ interface Props {
   createPermissions: DashboardCreatePermissions;
   // The open custom dashboard; absent on the built-in usage dashboard.
   currentId?: string;
+  builtInBoard?: string;
 }
 
 const SWITCHER_WIDTH = 'w-[240px]';
@@ -37,7 +42,7 @@ const PUBLIC_DETAILS: DashboardDetails = {
 };
 
 /** Moves between the built-in usage dashboard and custom ones, and offers to create one when the service allows it. */
-const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId }) => {
+const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId, builtInBoard }) => {
   const t = useI18n();
   const router = useRouter();
   const { showNotification } = useNotification();
@@ -48,6 +53,7 @@ const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId
   const options = useMemo(
     () => [
       { value: USAGE_DASHBOARD_OPTION, label: t(CustomDashboardsI18nKey.UsageDashboard) },
+      { value: PACKAGES_DASHBOARD_OPTION, label: t(AnalyticsPackagesI18nKey.BoardTitle) },
       ...dashboards.map((dashboard) => ({ value: dashboard.id, label: dashboard.name })),
     ],
     [dashboards, t],
@@ -56,7 +62,13 @@ const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId
   const onSelectDashboard = useCallback(
     (value: string | string[]) => {
       const id = value as string;
-      router.push(id === USAGE_DASHBOARD_OPTION ? ApplicationRoute.Dashboard : getDashboardHref(id));
+      if (id === USAGE_DASHBOARD_OPTION) {
+        router.push(ApplicationRoute.Dashboard);
+      } else if (id === PACKAGES_DASHBOARD_OPTION) {
+        router.push(`${ApplicationRoute.Dashboard}?${BUILT_IN_BOARD_PARAM}=${id}`);
+      } else {
+        router.push(getDashboardHref(id));
+      }
     },
     [router],
   );
@@ -83,7 +95,7 @@ const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId
         size={ElementSize.Small}
         className={`!w-auto ${SWITCHER_WIDTH}`}
         options={options}
-        value={currentId ?? USAGE_DASHBOARD_OPTION}
+        value={currentId ?? builtInBoard ?? USAGE_DASHBOARD_OPTION}
         ariaLabel={t(CustomDashboardsI18nKey.Switcher)}
         onChange={onSelectDashboard}
         // A real button, so the entry is reachable by keyboard; its click reaches `onFooterClick`, which

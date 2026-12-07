@@ -2,10 +2,15 @@ import { notFound } from 'next/navigation';
 
 import { listDashboards } from '@/src/app/[lang]/dashboards/custom-actions';
 import DashboardSwitcher from '@/src/components/Analytics/CustomDashboards/Switcher/DashboardSwitcher';
+import PackagesDashboard from '@/src/components/Analytics/Usage/Packages/PackagesDashboard';
 import UsageDashboard from '@/src/components/Analytics/Usage/UsageDashboard';
 import Page403 from '@/src/components/Page403/Page403';
 import DashboardView from '@/src/components/Telemetry/DashboardView';
-import { NO_DASHBOARD_CREATE_PERMISSIONS } from '@/src/constants/analytics/dashboards';
+import {
+  BUILT_IN_BOARD_PARAM,
+  NO_DASHBOARD_CREATE_PERMISSIONS,
+  PACKAGES_DASHBOARD_OPTION,
+} from '@/src/constants/analytics/dashboards';
 import { isAnalyticsForbidden } from '@/src/server/analytics/analytics-access';
 import { getCallerSource } from '@/src/server/analytics/usage-caller-source';
 import { getIsCustomDashboardsEnabled } from '@/src/utils/env/get-custom-dashboards-toggle';
@@ -13,7 +18,9 @@ import { isValueTruthy } from '@/src/utils/types';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: { searchParams?: Promise<Record<string, string | undefined>> } = {}) {
   // The same pair the layout builds `analyticsUsageEnabled` from, so the page and the menu agree on
   // which dashboard this route serves and in which group its item sits. The usage flag without the
   // analytics flag is a misconfiguration and serves no analytics at all.
@@ -23,6 +30,8 @@ export default async function Page() {
       return <Page403 />;
     }
 
+    const builtIn = (await searchParams)?.[BUILT_IN_BOARD_PARAM];
+    const builtInBoard = builtIn === PACKAGES_DASHBOARD_OPTION ? builtIn : undefined;
     let switcher;
     if (getIsCustomDashboardsEnabled()) {
       const list = (await listDashboards()).response;
@@ -30,8 +39,13 @@ export default async function Page() {
         <DashboardSwitcher
           dashboards={list?.dashboards ?? []}
           createPermissions={list?.permissions ?? NO_DASHBOARD_CREATE_PERMISSIONS}
+          builtInBoard={builtInBoard}
         />
       );
+    }
+
+    if (builtInBoard === PACKAGES_DASHBOARD_OPTION) {
+      return <PackagesDashboard switcher={switcher} />;
     }
 
     return <UsageDashboard callerSource={callerSource} switcher={switcher} />;

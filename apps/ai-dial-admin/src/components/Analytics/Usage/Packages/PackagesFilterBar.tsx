@@ -1,0 +1,127 @@
+'use client';
+
+import { FC, useCallback, useMemo } from 'react';
+
+import { GhostButton } from '@epam/ai-dial-ui-kit';
+import { IconPlus } from '@tabler/icons-react';
+
+import {
+  ConsumerKind,
+  FilterOption,
+  FilterOptions,
+  PackagesFilterDraft,
+  PackagesFilterField,
+  PackagesFilters,
+} from '@/src/components/Analytics/Usage/Packages/models';
+import PackagesFilterControl from '@/src/components/Analytics/Usage/Packages/PackagesFilterControl';
+import FilterChip from '@/src/components/Common/FilterEditor/FilterChip';
+import { AnalyticsPackagesI18nKey, QueryChipsI18nKey } from '@/src/constants/i18n';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
+import { useI18n } from '@/src/locales/client';
+
+const SHOWN_VALUES = 2;
+
+const FIELD_LABEL_KEY: Record<PackagesFilterField, AnalyticsPackagesI18nKey> = {
+  [PackagesFilterField.Project]: AnalyticsPackagesI18nKey.FilterProject,
+  [PackagesFilterField.Budget]: AnalyticsPackagesI18nKey.FilterBudget,
+  [PackagesFilterField.Consumer]: AnalyticsPackagesI18nKey.FilterConsumer,
+  [PackagesFilterField.Harness]: AnalyticsPackagesI18nKey.FilterHarness,
+  [PackagesFilterField.Model]: AnalyticsPackagesI18nKey.FilterModel,
+};
+
+const CONSUMER_LABEL_KEY: Record<ConsumerKind, AnalyticsPackagesI18nKey> = {
+  [ConsumerKind.People]: AnalyticsPackagesI18nKey.ConsumerPeople,
+  [ConsumerKind.Apps]: AnalyticsPackagesI18nKey.ConsumerApps,
+};
+
+const FIELDS = Object.values(PackagesFilterField);
+
+interface Props {
+  options: FilterOptions;
+  filters: PackagesFilters;
+  onChange: (filters: PackagesFilters) => void;
+}
+
+const PackagesFilterBar: FC<Props> = ({ options, filters, onChange }) => {
+  const t = useI18n();
+
+  const labeled = useMemo(
+    (): FilterOptions => ({
+      ...options,
+      [PackagesFilterField.Consumer]: Object.values(ConsumerKind).map((kind) => ({
+        value: kind,
+        label: t(CONSUMER_LABEL_KEY[kind]),
+      })),
+    }),
+    [options, t],
+  );
+
+  const fieldOption = useCallback(
+    (field: PackagesFilterField): FilterOption => ({ value: field, label: t(FIELD_LABEL_KEY[field]) }),
+    [t],
+  );
+
+  const activeFields = useMemo(() => FIELDS.filter((field) => filters[field].length > 0), [filters]);
+  const freeFields = useMemo(() => FIELDS.filter((field) => filters[field].length === 0), [filters]);
+
+  const drafts = useMemo(
+    () => activeFields.map((field): PackagesFilterDraft => ({ field, values: filters[field] })),
+    [activeFields, filters],
+  );
+  const newDraft = useMemo(
+    (): PackagesFilterDraft | null => (freeFields.length > 0 ? { field: freeFields[0], values: [] } : null),
+    [freeFields],
+  );
+
+  const onCommit = useCallback(
+    (draft: PackagesFilterDraft) => onChange({ ...filters, [draft.field]: draft.values }),
+    [filters, onChange],
+  );
+  const onRemove = useCallback(
+    (field: PackagesFilterField) => onChange({ ...filters, [field]: [] }),
+    [filters, onChange],
+  );
+
+  const chipText = (draft: PackagesFilterDraft): string => {
+    const labelOf = new Map(labeled[draft.field].map((option) => [option.value, option.label]));
+    const shown = draft.values.slice(0, SHOWN_VALUES).map((value) => labelOf.get(value) ?? value);
+    const rest = draft.values.length - shown.length;
+    const params = { field: t(FIELD_LABEL_KEY[draft.field]), values: shown.join(', '), rest };
+    return rest > 0
+      ? t(AnalyticsPackagesI18nKey.FilterChipMore, params)
+      : t(AnalyticsPackagesI18nKey.FilterChip, params);
+  };
+
+  return (
+    <>
+      {drafts.map((draft) => (
+        <PackagesFilterControl
+          key={draft.field}
+          initial={draft}
+          fieldOptions={[fieldOption(draft.field)]}
+          options={labeled}
+          onCommit={onCommit}
+        >
+          <FilterChip onRemove={() => onRemove(draft.field)}>
+            <span className="max-w-[260px] truncate">{chipText(draft)}</span>
+          </FilterChip>
+        </PackagesFilterControl>
+      ))}
+      {newDraft && (
+        <PackagesFilterControl
+          initial={newDraft}
+          fieldOptions={freeFields.map(fieldOption)}
+          options={labeled}
+          onCommit={onCommit}
+        >
+          <GhostButton
+            label={t(QueryChipsI18nKey.AddFilter)}
+            iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+          />
+        </PackagesFilterControl>
+      )}
+    </>
+  );
+};
+
+export default PackagesFilterBar;

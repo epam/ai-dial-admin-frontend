@@ -38,6 +38,8 @@ export const DASHBOARD_EDIT_PARAM = 'edit';
 
 // The switcher's option for the built-in usage dashboard; custom dashboard ids never take this form.
 export const USAGE_DASHBOARD_OPTION = '__usage__';
+export const PACKAGES_DASHBOARD_OPTION = 'packages';
+export const BUILT_IN_BOARD_PARAM = 'board';
 
 // In the order the View picker lists them.
 export const WIDGET_VIEW_LABEL_KEY: Record<WidgetView, CustomDashboardsI18nKey> = {
