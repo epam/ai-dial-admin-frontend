@@ -7,7 +7,13 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { checkIsUniqueDeploymentName } from '@/src/app/actions';
 import { ASSET_APPLICATION_CREATE_SOURCE_ITEMS } from '@/src/components/SourceField/constants';
-import { ButtonsI18nKey, EntitiesI18nKey, EntityFieldsI18nKey, TabsI18nKey } from '@/src/constants/i18n';
+import {
+  AnalyticsSecuredI18nKey,
+  ButtonsI18nKey,
+  EntitiesI18nKey,
+  EntityFieldsI18nKey,
+  TabsI18nKey,
+} from '@/src/constants/i18n';
 import { useNotification } from '@/src/context/NotificationContext';
 import { NotificationType } from '@/src/models/notification';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -140,6 +146,12 @@ describe('CreateApplication', () => {
     expect(screen.getByText(EntityFieldsI18nKey.version)).toBeInTheDocument();
     expect(screen.getByText(EntityFieldsI18nKey.description)).toBeInTheDocument();
     expect(screen.queryByText('resource-source-field')).toBeNull();
+  });
+
+  test('offers no analytics-secured switch, so a new application starts without the flag', () => {
+    renderCreateApplication();
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
   });
 
   test('shows the Details and Source steps with Details current', () => {

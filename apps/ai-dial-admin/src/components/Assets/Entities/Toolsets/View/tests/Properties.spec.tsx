@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { EntityFieldsI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
+import { AnalyticsSecuredI18nKey, EntityFieldsI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
+import { appContextMock } from '@/test-mocks/app-context';
 import { useAppContext } from '@/src/context/AppContext';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -213,5 +214,66 @@ describe('ToolsetAssetProperties', () => {
     render(<ToolsetAssetProperties selectedToolset={baseToolset} onChange={vi.fn()} />);
 
     expect(screen.queryByRole('textbox', { name: /EntityFields.version/ })).toBeNull();
+  });
+});
+
+describe('ToolsetAssetProperties :: analytics secured', () => {
+  beforeEach(() => {
+    useAppContext().isReadOnlyAdmin = false;
+    appContextMock.setFeatureFlags({ analyticsEnabled: true });
+  });
+
+  const getSwitch = () => screen.getByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) });
+
+  test.each(['platform/', 'public/'])('shows the switch off for a toolset without the field in %s', (folderId) => {
+    render(<ToolsetAssetProperties selectedToolset={{ ...baseToolset, folderId }} onChange={vi.fn()} />);
+
+    expect(getSwitch()).not.toBeChecked();
+  });
+
+  test('describes the flag through the label info button', () => {
+    render(<ToolsetAssetProperties selectedToolset={baseToolset} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: AnalyticsSecuredI18nKey.HintToolset })).toBeInTheDocument();
+  });
+
+  test('writes analytics_secured true when turned on', async () => {
+    const onChange = vi.fn();
+    render(<ToolsetAssetProperties selectedToolset={baseToolset} onChange={onChange} />);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analytics_secured: true }));
+  });
+
+  test('writes false, not drop the field, when turned off', async () => {
+    const onChange = vi.fn();
+    render(
+      <ToolsetAssetProperties selectedToolset={{ ...baseToolset, analytics_secured: true }} onChange={onChange} />,
+    );
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange.mock.calls[0][0].analytics_secured).toBe(false);
+  });
+
+  test('is hidden when analytics is disabled', () => {
+    appContextMock.setFeatureFlags({ analyticsEnabled: false });
+    render(<ToolsetAssetProperties selectedToolset={baseToolset} onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
+  });
+
+  test('is omitted from the publication form', () => {
+    render(<ToolsetAssetProperties selectedToolset={baseToolset} isPublication onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
+  });
+
+  test('is disabled for a read-only admin', () => {
+    useAppContext().isReadOnlyAdmin = true;
+    render(<ToolsetAssetProperties selectedToolset={{ ...baseToolset, analytics_secured: true }} onChange={vi.fn()} />);
+
+    expect(getSwitch()).toBeDisabled();
   });
 });

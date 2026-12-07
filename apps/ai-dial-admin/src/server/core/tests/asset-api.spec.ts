@@ -207,6 +207,19 @@ describe('Server :: Core :: AssetApi', () => {
     expect((init as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
   });
 
+  test.each([
+    [ResourceType.TOOLSET, 'analytics_secured'],
+    [ResourceType.APPLICATION, 'analytics_secured'],
+    [ResourceType.MODEL, 'analyticsSecured'],
+  ])('put sends the analytics-secured flag of a %s unchanged', async (type, field) => {
+    fetch.mockResponseOnce(JSON.stringify({}));
+
+    await instance.put(TOKEN_MOCK, type, 'platform/x', { name: 'x', [field]: true });
+
+    const [, init] = fetch.mock.calls[0];
+    expect(JSON.parse((init as RequestInit).body as string)).toMatchObject({ [field]: true });
+  });
+
   test('plugin creates use If-None-Match and updates use the supplied ETag', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
     await instance.put(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', { pluginId: 'forward', settings: {} });

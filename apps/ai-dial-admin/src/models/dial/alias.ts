@@ -35,6 +35,7 @@ export interface DialAliasResource extends CoreResource {
   presentAs?: AliasPresentAs;
   userRoles?: string[];
   defaultHeaders?: Record<string, string>;
+  analyticsSecured?: boolean;
   displayName?: string;
   displayVersion?: string;
   iconUrl?: string;
