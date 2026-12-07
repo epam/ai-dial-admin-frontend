@@ -1,17 +1,26 @@
 import { describe, expect, test } from 'vitest';
 
-import { KeyBudgetOption } from '@/src/models/dial/key-budget';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
+import { PolicyDraft } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import { SpendingLimitMode } from '@/src/models/system-properties';
 import {
-  findKeyBudgetOption,
+  createKeyPolicyDraft,
+  fromKeyPolicy,
+  getKeyPolicyName,
+  getKeyPolicyPath,
+  isKeyBudgetDraftValid,
   isKeyBudgetRequired,
-  isKeyBudgetValid,
+  isPerModel,
   toKeyBudget,
-  toKeyBudgetOption,
+  withPerModel,
 } from '@/src/utils/keys/budget';
 
-const PROJECT_OPTION: KeyBudgetOption = { name: 'apps', policy: 'IMF/apps', costObject: 'IMF' };
-const GLOBAL_OPTION: KeyBudgetOption = { name: 'apps', policy: 'apps', costObject: '' };
+const VALID_DRAFT: PolicyDraft = {
+  costObject: 'IMF',
+  limits: [{ window: LimitWindow.Month, amount: 10 }],
+  deployments: { mode: DeploymentsMode.All, names: [] },
+  sharing: { isPerSubject: true, isPerObject: false },
+};
 
 describe('isKeyBudgetRequired', () => {
   test.each([
@@ -24,60 +33,104 @@ describe('isKeyBudgetRequired', () => {
   });
 });
 
-describe('toKeyBudgetOption', () => {
-  test('maps a project assignment path, with or without the platform root', () => {
-    expect(toKeyBudgetOption('platform/IMF/apps')).toEqual(PROJECT_OPTION);
-    expect(toKeyBudgetOption('IMF/apps')).toEqual(PROJECT_OPTION);
-  });
-
-  test('maps a global assignment path to an option with no cost object', () => {
-    expect(toKeyBudgetOption('platform/apps')).toEqual(GLOBAL_OPTION);
+describe('getKeyPolicyPath', () => {
+  test('names the policy after the key, in the folder of the cost object', () => {
+    expect(getKeyPolicyName('newKey')).toBe('newKey-key');
+    expect(getKeyPolicyPath('newKey', 'IMF')).toBe('IMF/newKey-key');
   });
 
   test('keeps a nested cost object whole', () => {
-    expect(toKeyBudgetOption('platform/a/b/apps')).toEqual({ name: 'apps', policy: 'a/b/apps', costObject: 'a/b' });
+    expect(getKeyPolicyPath('k', 'a/b')).toBe('a/b/k-key');
   });
 });
 
-describe('findKeyBudgetOption', () => {
-  const options = [PROJECT_OPTION, GLOBAL_OPTION];
-
-  test('finds the option a stored budget names', () => {
-    expect(findKeyBudgetOption(options, { policy: 'IMF/apps', costObject: 'IMF' })).toBe(PROJECT_OPTION);
+describe('createKeyPolicyDraft', () => {
+  test('starts with no cost object, one empty month limit, all models and per subject', () => {
+    expect(createKeyPolicyDraft()).toEqual({
+      costObject: '',
+      limits: [{ window: LimitWindow.Month }],
+      deployments: { mode: DeploymentsMode.All, names: [] },
+      sharing: { isPerSubject: true, isPerObject: false },
+    });
   });
 
-  test('returns undefined for a stored policy no assignment owns, and for no budget', () => {
-    expect(findKeyBudgetOption(options, { policy: 'IMF/gone', costObject: 'IMF' })).toBeUndefined();
-    expect(findKeyBudgetOption(options, undefined)).toBeUndefined();
+  test('gives every call its own draft to edit', () => {
+    expect(createKeyPolicyDraft().sharing).not.toBe(createKeyPolicyDraft().sharing);
+  });
+});
+
+describe('fromKeyPolicy', () => {
+  test('reads the limits, models and sharing of a stored policy under the given cost object', () => {
+    const draft = fromKeyPolicy({ cost: { month: 5, day: 1 }, object: ['m1'], per: ['subject', 'object'] }, 'IMF');
+
+    expect(draft).toEqual({
+      costObject: 'IMF',
+      limits: [
+        { window: LimitWindow.Month, amount: 5 },
+        { window: LimitWindow.Day, amount: 1 },
+      ],
+      deployments: { mode: DeploymentsMode.Specific, names: ['m1'] },
+      sharing: { isPerSubject: true, isPerObject: true },
+    });
+  });
+
+  test.each([[null], [undefined]])('falls back to the defaults for a missing policy (%s)', (policy) => {
+    expect(fromKeyPolicy(policy, 'IMF')).toEqual({ ...createKeyPolicyDraft(), costObject: 'IMF' });
+  });
+});
+
+describe('per model', () => {
+  test('reads it from the object sharing', () => {
+    expect(isPerModel(VALID_DRAFT)).toBe(false);
+    expect(isPerModel({ ...VALID_DRAFT, sharing: { isPerSubject: true, isPerObject: true } })).toBe(true);
+  });
+
+  test('is written as per subject, plus per object when on', () => {
+    expect(withPerModel(VALID_DRAFT, true).sharing).toEqual({ isPerSubject: true, isPerObject: true });
+    expect(withPerModel(withPerModel(VALID_DRAFT, true), false).sharing).toEqual({
+      isPerSubject: true,
+      isPerObject: false,
+    });
+  });
+
+  test('replaces a sharing the checkboxes cannot express', () => {
+    const raw = { ...VALID_DRAFT, sharing: { isPerSubject: false, isPerObject: true, rawPer: ['object', 'x'] } };
+
+    expect(withPerModel(raw, false).sharing).toEqual({ isPerSubject: true, isPerObject: false });
   });
 });
 
 describe('toKeyBudget', () => {
-  test('takes the cost object from a project option and ignores a typed one', () => {
-    expect(toKeyBudget(PROJECT_OPTION, 'other')).toEqual({ policy: 'IMF/apps', costObject: 'IMF' });
-  });
-
-  test('takes the typed cost object for a global option, empty when none is typed', () => {
-    expect(toKeyBudget(GLOBAL_OPTION, 'IMF')).toEqual({ policy: 'apps', costObject: 'IMF' });
-    expect(toKeyBudget(GLOBAL_OPTION)).toEqual({ policy: 'apps', costObject: '' });
+  test('pairs the policy path with the cost object', () => {
+    expect(toKeyBudget('IMF/k-key', 'IMF')).toEqual({ policy: 'IMF/k-key', costObject: 'IMF' });
   });
 });
 
-describe('isKeyBudgetValid', () => {
-  test('no budget is valid only when it is not required', () => {
-    expect(isKeyBudgetValid(undefined, false)).toBe(true);
-    expect(isKeyBudgetValid(undefined, true)).toBe(false);
+describe('isKeyBudgetDraftValid', () => {
+  test('accepts no draft only when a budget is not required', () => {
+    expect(isKeyBudgetDraftValid(undefined, 'k', false)).toBe(true);
+    expect(isKeyBudgetDraftValid(undefined, 'k', true)).toBe(false);
   });
 
-  test('a budget with a policy and a well-formed cost object is valid', () => {
-    expect(isKeyBudgetValid({ policy: 'IMF/apps', costObject: 'IMF' }, true)).toBe(true);
+  test('accepts a complete draft', () => {
+    expect(isKeyBudgetDraftValid(VALID_DRAFT, 'k', true)).toBe(true);
   });
 
-  test.each([
-    ['blank cost object', { policy: 'apps', costObject: '' }],
-    ['malformed cost object', { policy: 'apps', costObject: 'a b' }],
-    ['blank policy', { policy: '', costObject: 'IMF' }],
-  ])('a budget with a %s is invalid even when optional', (_, budget) => {
-    expect(isKeyBudgetValid(budget, false)).toBe(false);
+  test.each([[''], ['a/b'], ['a b']])('rejects the cost object "%s"', (costObject) => {
+    expect(isKeyBudgetDraftValid({ ...VALID_DRAFT, costObject }, 'k', false)).toBe(false);
+  });
+
+  test('rejects a key name that cannot make a policy path element', () => {
+    expect(isKeyBudgetDraftValid(VALID_DRAFT, 'my key', false)).toBe(false);
+  });
+
+  test('rejects limits without an amount', () => {
+    expect(isKeyBudgetDraftValid({ ...VALID_DRAFT, limits: [{ window: LimitWindow.Month }] }, 'k', false)).toBe(false);
+  });
+
+  test('rejects deployments that name no model', () => {
+    const deployments = { mode: DeploymentsMode.Specific, names: [] };
+
+    expect(isKeyBudgetDraftValid({ ...VALID_DRAFT, deployments }, 'k', false)).toBe(false);
   });
 });

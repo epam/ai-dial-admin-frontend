@@ -31,9 +31,10 @@ const renderTabsContent = (activeTab: EntityViewTab) =>
       selectedKey={baseKey}
       originalKey={baseKey}
       roles={[]}
-      budgetOptions={{ mode: SpendingLimitMode.Off, assignments: [] }}
+      budgetOptions={{ mode: SpendingLimitMode.Off }}
       shouldCopyCounters={false}
       onChange={vi.fn()}
+      onChangePolicy={vi.fn()}
       onChangeShouldCopyCounters={vi.fn()}
     />,
   );
