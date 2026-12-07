@@ -83,7 +83,7 @@
     "remark-gfm": "^4.0.1",
     "sql-formatter": "^15.8.2",
     "tailwind-merge": "^3.5.0",
-    "undici": "^7.30.2",
+    "undici": "^7.30.4",
     "uuid": "^14.0.0"
   },
   "devDependencies": {
@@ -153,16 +153,16 @@
     },
     "nx": {
       "brace-expansion": "^5.0.12",
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "@nx/devkit": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "@nx/react": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.10"
     },
     "monaco-editor": {
       "dompurify": "$dompurify"
