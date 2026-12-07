@@ -246,7 +246,7 @@ describe('ToolsetAssetProperties :: analytics secured', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analytics_secured: true }));
   });
 
-  test('drops the field, not writes false, when turned off', async () => {
+  test('writes false, not drop the field, when turned off', async () => {
     const onChange = vi.fn();
     render(
       <ToolsetAssetProperties selectedToolset={{ ...baseToolset, analytics_secured: true }} onChange={onChange} />,
@@ -254,7 +254,7 @@ describe('ToolsetAssetProperties :: analytics secured', () => {
 
     await userEvent.click(getSwitch());
 
-    expect(onChange.mock.calls[0][0].analytics_secured).toBeUndefined();
+    expect(onChange.mock.calls[0][0].analytics_secured).toBe(false);
   });
 
   test('is hidden when analytics is disabled', () => {

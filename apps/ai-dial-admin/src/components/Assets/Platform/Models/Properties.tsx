@@ -201,7 +201,7 @@ const ModelAssetProperties: FC<Props> = ({ asset, translators, plugins, catalogS
         <AnalyticsSecuredField
           isOn={asset.analyticsSecured}
           hintKey={AnalyticsSecuredI18nKey.HintModel}
-          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn ? true : undefined })}
+          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn })}
         />
 
         <MaxRetryAttempts entity={asset} onChangeEntity={onChange} />

@@ -232,7 +232,7 @@ const ApplicationAssetProperties: FC<Props> = ({
           <AnalyticsSecuredField
             isOn={asset.analytics_secured}
             hintKey={AnalyticsSecuredI18nKey.HintApplication}
-            onChange={(isOn) => onChange({ ...asset, analytics_secured: isOn ? true : undefined })}
+            onChange={(isOn) => onChange({ ...asset, analytics_secured: isOn })}
           />
         )}
         {!isPublication && (

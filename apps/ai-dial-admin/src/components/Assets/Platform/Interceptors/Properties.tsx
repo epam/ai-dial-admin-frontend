@@ -81,7 +81,7 @@ const InterceptorAssetProperties: FC<Props> = ({ asset, catalogSchemas, onChange
         <AnalyticsSecuredField
           isOn={asset.analyticsSecured}
           hintKey={AnalyticsSecuredI18nKey.HintInterceptor}
-          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn ? true : undefined })}
+          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn })}
         />
         <CatalogSchemaField
           schemaId={asset.catalogSchemaId}

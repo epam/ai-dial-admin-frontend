@@ -336,12 +336,12 @@ describe('Model asset Properties :: analytics secured', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analyticsSecured: true }));
   });
 
-  test('Should drop the field, not write false, when turned off', async () => {
+  test('Should write false, not drop the field, when turned off', async () => {
     const onChange = renderWithSpy({ analyticsSecured: true });
 
     await userEvent.click(getSwitch());
 
-    expect(onChange.mock.calls[0][0].analyticsSecured).toBeUndefined();
+    expect(onChange.mock.calls[0][0].analyticsSecured).toBe(false);
   });
 
   test('Should disable the switch for a read-only admin', () => {
