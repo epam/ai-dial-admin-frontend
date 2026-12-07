@@ -63,7 +63,7 @@ export interface ChartLegendTheme {
   pageIconInactiveColor: string;
 }
 
-export interface ChartAxisPointer {
+export interface ChartTooltipAxisPointer {
   lineStyle: ChartLineStyle;
 }
 
@@ -73,7 +73,7 @@ export interface ChartTooltipTheme {
   padding: number[];
   textStyle: ChartTextStyle;
   extraCssText: string;
-  axisPointer: ChartAxisPointer;
+  axisPointer: ChartTooltipAxisPointer;
 }
 
 /** An ECharts theme object: the defaults every chart inherits unless its own option overrides them. */

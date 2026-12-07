@@ -17,16 +17,15 @@ const buildAxisTheme = (palette: ThemePalette, fontFamily: string): ChartAxisThe
 };
 
 export const buildChartTheme = (palette: ThemePalette, fontFamily: string): ChartTheme => {
-  const axis = buildAxisTheme(palette, fontFamily);
   const secondaryText = { color: palette['text-secondary'], fontFamily, fontSize: CHART_FONT_SIZE };
   return {
     color: [...CHART_SERIES_COLOR_CYCLE],
     backgroundColor: 'transparent',
     textStyle: secondaryText,
-    categoryAxis: axis,
-    valueAxis: axis,
-    timeAxis: axis,
-    logAxis: axis,
+    categoryAxis: buildAxisTheme(palette, fontFamily),
+    valueAxis: buildAxisTheme(palette, fontFamily),
+    timeAxis: buildAxisTheme(palette, fontFamily),
+    logAxis: buildAxisTheme(palette, fontFamily),
     legend: {
       textStyle: secondaryText,
       pageTextStyle: secondaryText,

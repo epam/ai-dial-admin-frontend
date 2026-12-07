@@ -1,4 +1,5 @@
 'use client';
+
 import { ComponentPropsWithRef, FC } from 'react';
 
 import ReactECharts from 'echarts-for-react';

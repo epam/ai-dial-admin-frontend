@@ -22,6 +22,13 @@ describe('buildChartTheme', () => {
     expect(buildChartTheme(fallbackDarkTheme, FONT).color).not.toBe(CHART_SERIES_COLOR_CYCLE);
   });
 
+  test('gives each axis type its own object, so changing one axis leaves the others alone', () => {
+    const axes = axesOf(buildChartTheme(fallbackDarkTheme, FONT));
+
+    expect(new Set(axes).size).toBe(axes.length);
+    expect(new Set(axes.map((axis) => axis.splitLine)).size).toBe(axes.length);
+  });
+
   test('applies the given font family to the global text, every axis, the legend and the tooltip', () => {
     const theme = buildChartTheme(fallbackDarkTheme, FONT);
 
