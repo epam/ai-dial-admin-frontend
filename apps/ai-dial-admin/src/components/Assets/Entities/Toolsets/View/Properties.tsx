@@ -192,7 +192,7 @@ const ToolsetAssetProperties: FC<Props> = ({
           <AnalyticsSecuredField
             isOn={selectedToolset.analytics_secured}
             hintKey={AnalyticsSecuredI18nKey.HintToolset}
-            onChange={(isOn) => onChange({ ...selectedToolset, analytics_secured: isOn ? true : undefined })}
+            onChange={(isOn) => onChange({ ...selectedToolset, analytics_secured: isOn })}
           />
         )}
         <MaxRetryAttempts entity={selectedToolset} onChangeEntity={onChange} isAsset />

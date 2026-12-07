@@ -177,12 +177,12 @@ describe('AliasProperties :: analytics secured', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analyticsSecured: true }));
   });
 
-  test('drops the field, not writes false, when turned off', async () => {
+  test('writes false, not drop the field, when turned off', async () => {
     render(<AliasProperties asset={alias({ analyticsSecured: true })} onChange={onChange} />);
 
     await userEvent.click(getSwitch());
 
-    expect(onChange.mock.calls[0][0].analyticsSecured).toBeUndefined();
+    expect(onChange.mock.calls[0][0].analyticsSecured).toBe(false);
   });
 
   test('is disabled when the entity is read-only, as for a config.json alias', () => {

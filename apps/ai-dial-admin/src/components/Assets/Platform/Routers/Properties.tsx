@@ -173,7 +173,7 @@ const RouterAssetProperties: FC<Props> = ({ asset, translators, plugins, catalog
         <AnalyticsSecuredField
           isOn={asset.analyticsSecured}
           hintKey={AnalyticsSecuredI18nKey.HintRouter}
-          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn ? true : undefined })}
+          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn })}
         />
         <MaxRetryAttempts entity={asset} onChangeEntity={onChange} />
         <CatalogSchemaField

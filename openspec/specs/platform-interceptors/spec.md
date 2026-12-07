@@ -225,7 +225,7 @@ The interceptor asset's Properties tab SHALL render an `Analytics secured` switc
 
 #### Scenario: Turning the switch off removes the field
 - **WHEN** a user turns the switch off on an interceptor that has `analyticsSecured: true` and saves
-- **THEN** the saved interceptor carries no `analyticsSecured` field rather than `false`
+- **THEN** the write carries `analyticsSecured: false`, which Core needs to clear a stored value, and the reloaded interceptor has no `analyticsSecured` field
 
 #### Scenario: Read-only admin sees it disabled
 - **WHEN** a read-only admin opens the Properties tab
