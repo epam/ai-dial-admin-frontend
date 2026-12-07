@@ -2,10 +2,11 @@
 
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import ReactECharts from 'echarts-for-react';
+import type ReactECharts from 'echarts-for-react';
 import { EChartsOption } from 'echarts-for-react/src/types';
 import classNames from 'classnames';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import ChartLegend from '@/src/components/Analytics/Usage/Charts/ChartLegend';
 import { buildSeriesLegend, fitCategoryLabels } from '@/src/components/Analytics/QueryBuilder/Result/chart-options';
 import { DEFAULT_CHART_LEGEND } from '@/src/constants/analytics/query-builder';
@@ -81,7 +82,7 @@ const SeriesChart: FC<Props> = ({ option, ariaLabel, legendConfig = DEFAULT_CHAR
         aria-label={ariaLabel}
         className="min-h-0 min-w-0 flex-1"
       >
-        <ReactECharts ref={chartRef} option={fittedOption} style={{ height: '100%', width: '100%' }} notMerge />
+        <ThemedChart ref={chartRef} option={fittedOption} style={{ height: '100%', width: '100%' }} notMerge />
       </div>
       {isLegendShown && (
         <ChartLegend

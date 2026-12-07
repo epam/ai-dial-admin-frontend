@@ -4,8 +4,8 @@ import { FC, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'rea
 
 import { NoDataContent, Spinner } from '@epam/ai-dial-ui-kit';
 import type { EChartsType } from 'echarts';
-import ReactECharts from 'echarts-for-react';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import SummarySection from '@/src/components/Runs/Summary/SummarySection';
 import TrendRunAxisLabels from '@/src/components/TestSuites/Trends/TrendRunAxisLabels';
 import TrendScoreAxis from '@/src/components/TestSuites/Trends/TrendScoreAxis';
@@ -129,7 +129,7 @@ const OverallScoreTrend: FC<Props> = ({ runOrder, isLoading }) => {
               {/* Mounted only once the width is measured: a first `setOption` without it would be re-applied
                   mid-animation when the width arrives, and the chart would visibly load twice. */}
               {plotWidth != null && (
-                <ReactECharts
+                <ThemedChart
                   ref={chartRef}
                   option={options}
                   onChartReady={onChartReady}

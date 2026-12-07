@@ -2,9 +2,9 @@
 
 import { FC, useMemo } from 'react';
 
-import ReactECharts from 'echarts-for-react';
 import { EChartsOption } from 'echarts-for-react/src/types';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import { useChartColors } from '@/src/hooks/use-chart-colors';
 
 interface Props {
@@ -40,7 +40,7 @@ const Sparkline: FC<Props> = ({ points }) => {
   }
 
   return (
-    <ReactECharts
+    <ThemedChart
       option={options}
       style={{ height: 34, width: '100%' }}
       opts={{ renderer: 'svg' }}

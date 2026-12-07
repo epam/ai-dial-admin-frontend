@@ -2,9 +2,9 @@
 
 import { FC, useCallback, useMemo } from 'react';
 
-import ReactECharts from 'echarts-for-react';
 import { ColDef } from 'ag-grid-community';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import { ROW_DELTAS_FIELD } from '@/src/components/Analytics/CustomDashboards/constants';
 import { resolveChartAxes } from '@/src/components/Analytics/CustomDashboards/utils/chart-axes';
 import { getWidgetTableColumns } from '@/src/components/Analytics/CustomDashboards/utils/widget-table';
@@ -261,7 +261,7 @@ const WidgetResult: FC<Props> = ({
   if (timeSeriesOptions) {
     return (
       <div role="img" aria-label={savedQuery.name} className="size-full min-h-0">
-        <ReactECharts
+        <ThemedChart
           option={timeSeriesOptions}
           style={{ height: '100%', width: '100%' }}
           opts={{ renderer: 'svg' }}
