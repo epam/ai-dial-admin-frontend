@@ -36,6 +36,8 @@ export const WIDGET_MENU_SIZES = [WidgetSize.Small, WidgetSize.Medium, WidgetSiz
 // The query parameter that opens a custom dashboard in edit mode, set when the dashboard was just created.
 export const DASHBOARD_EDIT_PARAM = 'edit';
 
+export const BOARD_BUILDER_SOURCE_PARAM = 'from';
+
 // The switcher's option for the built-in usage dashboard; custom dashboard ids never take this form.
 export const USAGE_DASHBOARD_OPTION = '__usage__';
 

@@ -31,6 +31,10 @@ All notable infrastructure-relevant changes to this project will be documented i
 
 #### Analytics
 
+- The AI board builder runs its phases through `POST /api/analytics/board-builder`, which calls two DIAL applications through `DIAL_CORE_API_URL` with the user's token. Nothing changes until the builder is configured
+  - `DIAL_BOARD_BUILDER_DEPLOYMENT` [Preview] — deployment id of the builder application (for example `applications/<bucket>/<app>__<version>`); unset turns the board builder off
+  - `DIAL_BOARD_CRITIC_DEPLOYMENT` [Preview] — deployment id of the critic application; unset runs the phases without its review
+  - A phase can run for several minutes: up to three builder attempts, a critic review and one query per widget. Any ingress or proxy in front of the admin panel must allow a streamed response that long
 - The Preview tab of an LLM enrichment pipeline has a `Run with model` control. It sends the newest sampled row, or the newest group, to the model through the enrichment runner's `POST /v1/pipelines/{name}/try` and shows the reply without writing anything. Requires an enrichment runner that includes epam/ai-dial-analytics-enrichment-runner#16, deployed together with an Analytics service that includes epam/ai-dial-analytics#97: the two moved to contract `7`, and a mismatched pair stalls all enrichment work. With an older runner the control disables itself. Each run calls the model and counts toward the pipeline's daily spend budget
   - A model run can take several minutes (up to 60 s twice for a chat completion, or 180 s for an application route, plus the sample read). Any ingress or proxy in front of the admin panel or the runner (`DIAL_ANALYTICS_RUNNER_API_URL`) must allow a request that long, or the run fails with a gateway timeout while the call is still made and billed
 

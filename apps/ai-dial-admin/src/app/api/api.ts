@@ -18,6 +18,7 @@ import { AdminConsentApi } from '@/src/server/core/admin-consent-api';
 import { ExternalServiceConsentApi } from '@/src/server/core/external-service-consent-api';
 import { ExternalServiceOpsApi } from '@/src/server/core/external-service-ops-api';
 import { QueryAssistantApi } from '@/src/server/core/query-assistant-api';
+import { BoardBuilderApi } from '@/src/server/core/board-builder-api';
 import { ProjectsCoreApi } from '@/src/server/core/projects-core-api';
 import { PluginProvidersApi } from '@/src/server/core/plugin-providers-api';
 import { SkillsCoreApi } from '@/src/server/core/skills-core-api';
@@ -282,6 +283,10 @@ export const adminConsentApi = new AdminConsentApi({
 });
 
 export const queryAssistantApi = new QueryAssistantApi({
+  host: process.env.DIAL_CORE_API_URL,
+});
+
+export const boardBuilderApi = new BoardBuilderApi({
   host: process.env.DIAL_CORE_API_URL,
 });
 

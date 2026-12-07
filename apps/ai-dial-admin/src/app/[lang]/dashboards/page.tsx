@@ -8,6 +8,7 @@ import DashboardView from '@/src/components/Telemetry/DashboardView';
 import { NO_DASHBOARD_CREATE_PERMISSIONS } from '@/src/constants/analytics/dashboards';
 import { isAnalyticsForbidden } from '@/src/server/analytics/analytics-access';
 import { getCallerSource } from '@/src/server/analytics/usage-caller-source';
+import { getIsBoardBuilderEnabled } from '@/src/utils/env/get-board-builder-toggle';
 import { getIsCustomDashboardsEnabled } from '@/src/utils/env/get-custom-dashboards-toggle';
 import { isValueTruthy } from '@/src/utils/types';
 
@@ -30,6 +31,7 @@ export default async function Page() {
         <DashboardSwitcher
           dashboards={list?.dashboards ?? []}
           createPermissions={list?.permissions ?? NO_DASHBOARD_CREATE_PERMISSIONS}
+          isBoardBuilderEnabled={getIsBoardBuilderEnabled()}
         />
       );
     }

@@ -7,7 +7,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { replaceDashboard } from '@/src/app/[lang]/dashboards/custom-actions';
 import { listSavedQueries } from '@/src/app/[lang]/queries/actions';
 import CustomDashboardView from '@/src/components/Analytics/CustomDashboards/CustomDashboardView';
-import { AnalyticsUsageI18nKey, ButtonsI18nKey, CustomDashboardsI18nKey, EntitiesI18nKey } from '@/src/constants/i18n';
+import {
+  AnalyticsUsageI18nKey,
+  BoardBuilderI18nKey,
+  ButtonsI18nKey,
+  CustomDashboardsI18nKey,
+  EntitiesI18nKey,
+} from '@/src/constants/i18n';
+import { getBoardBuilderHref } from '@/src/utils/analytics/dashboard-request';
 import {
   Dashboard,
   DashboardVisibility,
@@ -123,7 +130,7 @@ describe('CustomDashboardView', () => {
     await user.click(await screen.findByRole('menuitem', { name: CustomDashboardsI18nKey.EditLayout }));
   };
 
-  const renderView = (dashboard: Dashboard = DASHBOARD, isInitiallyEditing = false) =>
+  const renderView = (dashboard: Dashboard = DASHBOARD, isInitiallyEditing = false, isBoardBuilderEnabled = false) =>
     render(
       <CustomDashboardView
         resolved={resolve(dashboard)}
@@ -138,6 +145,7 @@ describe('CustomDashboardView', () => {
         ]}
         createPermissions={{ create_private: true, create_public: true }}
         isInitiallyEditing={isInitiallyEditing}
+        isBoardBuilderEnabled={isBoardBuilderEnabled}
       />,
     );
 
@@ -206,6 +214,27 @@ describe('CustomDashboardView', () => {
     expect(await screen.findByRole('menuitem', { name: CustomDashboardsI18nKey.EditDetails })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: CustomDashboardsI18nKey.EditLayout })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: CustomDashboardsI18nKey.DeleteDashboard })).toBeTruthy();
+  });
+
+  test('offers Update with AI in view mode when the builder is enabled and opens the builder on the dashboard', async () => {
+    const user = userEvent.setup();
+    renderView(DASHBOARD, false, true);
+
+    await user.click(screen.getByRole('button', { name: BoardBuilderI18nKey.UpdateWithAi }));
+
+    expect(router.push).toHaveBeenCalledWith(getBoardBuilderHref(DASHBOARD.id));
+  });
+
+  test('offers no Update with AI when the builder is not enabled', () => {
+    renderView();
+
+    expect(screen.queryByRole('button', { name: BoardBuilderI18nKey.UpdateWithAi })).toBeNull();
+  });
+
+  test('hides Update with AI in edit mode', () => {
+    renderView(DASHBOARD, true, true);
+
+    expect(screen.queryByRole('button', { name: BoardBuilderI18nKey.UpdateWithAi })).toBeNull();
   });
 
   test('offers Add widget and a plain Cancel in edit mode until something changes', async () => {
