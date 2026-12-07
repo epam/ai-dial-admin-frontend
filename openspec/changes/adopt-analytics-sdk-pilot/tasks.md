@@ -53,3 +53,10 @@
 - [x] 10.2 Update the roadmap's phase table: A2 and A3 done in this change
 - [x] 10.3 From `apps/ai-dial-admin/`: both typechecks, `eslint` on the touched sources, `eslint -c eslint.specs.config.mjs` on the touched specs, `prettier --check`, `npx vitest run src/server/analytics`
 - [x] 10.4 Run the full `npm run test` as the final gate
+
+## 11. SDK 0.3.6
+
+- [x] 11.1 Move the exact pin to `0.3.6` in `package.json` and refresh `package-lock.json`; both typechecks pass with no source change
+- [x] 11.2 Drop `toUncheckedBody` where `0.3.6` made the SDK type agree: the pipeline create and patch bodies go through `toWire`, the catalog import and its preview pass the form as the body
+- [x] 11.3 Re-check every remaining `toUncheckedBody` against `0.3.6` and rewrite `design.md` D9 to what is left
+- [x] 11.4 Gates: both typechecks, `eslint` and `prettier --check` on the touched source, `npx vitest run src/server/analytics`, the full `npm run test`

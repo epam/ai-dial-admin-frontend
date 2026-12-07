@@ -30,7 +30,7 @@ shared adapter; replacing domain models; boundary type checks.
 The Core pilot chose a caret on the assumption that a `0.x` patch is safe. Patch releases between `0.3.0` and
 `0.3.5` carried breaking type changes, so the range no longer protects anything. The version moves deliberately, in
 a change that runs both typecheck gates. Measured here: `0.2.1` → `0.3.5` produces zero errors in the app project
-and zero in the spec project.
+and zero in the spec project, and so does `0.3.5` → `0.3.6`, which the change ends on.
 
 ### D2. The adapter lives on a new `AnalyticsServiceApi`, not on `BaseApi` or `CoreApi`
 `sdkAction` needs `parseErrorBody` and the two logging helpers, all `BaseApi` members, so it is a protected method
@@ -91,17 +91,23 @@ as the URL builders did. An activity id is passed as given, as before. Query par
 Typechecking the moved calls against the SDK types found bodies the console sends today that the SDK type refuses.
 Each is sent exactly as before, through `toUncheckedBody`; none is reported upstream by this change.
 
+`0.3.5` had six such places. `0.3.6` synced a corrected service contract and closed most of them: expression kinds
+are the lower-case words the service reads, the transform preset is lower case, an unset chart axis and "all
+columns" may be `null`, a dashboard generation is a number, and the catalog import body is required. The pipeline
+bodies are now checked by the SDK type, and the catalog import passes its multipart form as the body directly.
+
+What is left on `0.3.6`:
+
 | Call | Console sends | SDK type says |
 | --- | --- | --- |
-| Run, export and translate a structured query | expression kinds as lower-case words | class-style names |
-| Create and replace a saved query | an unset chart axis as `null` | absent or a string |
-| Replace a table access entry | "all columns" as `null` | absent or a list |
-| Create and patch a pipeline | the transform preset in lower case | upper case |
-| Create and replace a dashboard | settings as an object; the generation as a number | a string for both |
-| Catalog export preview and export, catalog import preview and import, the activity list | a body | no body: an operation whose request body is optional is typed as taking none |
+| Run, export and translate a structured query; create and replace a saved query | a literal of the null kind with its value as `null` | the value absent or a string |
+| Replace a table access entry | "no row policy" as `null` | absent or an object |
+| Create and replace a dashboard | settings as an object with members | an object with no members |
+| Catalog export preview and export, the activity list | a body | no body: an operation whose request body is optional is typed as taking none |
 
-The last row is a defect of the SDK's typing, not of the contract. For the catalog import the body is a multipart
-form, which the client passes through untouched.
+The last row is a defect of the SDK's typing, not of the contract. The first row has a second cause on the console's
+side: its query type also carries the builder's own "engine default" null ordering, which the wire type does not
+have; narrowing that is part of the boundary checks in phase A4.
 
 ### D10. Two calls stay hand-written
 The read of a revision snapshot takes a service-relative URL from an activity record; turning that into an operation
@@ -118,7 +124,7 @@ with no SDK client.
   can observe it.
 - [A space in a query parameter is sent as `%20`, where the hand-written path sent `+`] → both decode to a space; the
   spec for the table access role was updated to the new form.
-- [`toUncheckedBody` hides a real drift in the six bodies of D9] → their shape is pinned by the specs, which assert
+- [`toUncheckedBody` hides a real drift in the bodies of D9] → their shape is pinned by the specs, which assert
   the body the SDK actually sends; phase A4 replaces the escape with a boundary check as the SDK types are fixed.
 - [A spec that reaches an SDK-backed method without an analytics URL throws instead of failing softly] → the full
   suite runs without `DIAL_ANALYTICS_API_URL`; any spec that throws mocks the action module, as Phase 2 did.

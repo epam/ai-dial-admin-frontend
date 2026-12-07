@@ -367,7 +367,7 @@ export class AnalyticsDataApi extends AnalyticsServiceApi {
   }
 
   createPipeline(dto: CreatePipelineDto, token: Token): Promise<ServerActionResponse> {
-    return this.sdkAction(token, (init) => this.sdk.createPipeline({ ...init, body: toUncheckedBody(dto) }));
+    return this.sdkAction(token, (init) => this.sdk.createPipeline({ ...init, body: toWire(dto) }));
   }
 
   // A body carrying any declaration member re-declares the pipeline, which a running aggregate one
@@ -378,7 +378,7 @@ export class AnalyticsDataApi extends AnalyticsServiceApi {
     token: Token,
   ): Promise<ServerActionResponse> {
     return this.sdkAction(token, (init) =>
-      this.sdk.patchPipeline(encodeURIComponent(name), { ...init, body: toUncheckedBody(dto) }),
+      this.sdk.patchPipeline(encodeURIComponent(name), { ...init, body: toWire(dto) }),
     );
   }
 
@@ -423,7 +423,7 @@ export class AnalyticsDataApi extends AnalyticsServiceApi {
       this.sdk.previewCatalogImport({
         ...init,
         params: { query: catalogImportQuery(policy, isReusedNamesAcknowledged, isAccessIncluded) },
-        body: toUncheckedBody(file),
+        body: file,
       }),
     );
   }
@@ -439,7 +439,7 @@ export class AnalyticsDataApi extends AnalyticsServiceApi {
       this.sdk.importCatalog({
         ...init,
         params: { query: catalogImportQuery(policy, isReusedNamesAcknowledged, isAccessIncluded) },
-        body: toUncheckedBody(file),
+        body: file,
       }),
     );
   }
