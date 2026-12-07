@@ -1,4 +1,4 @@
-import { Label, SegmentedControl, SegmentedControlItem } from '@epam/ai-dial-ui-kit';
+import { Label, SegmentedControl, SegmentedControlItem, Tag } from '@epam/ai-dial-ui-kit';
 import { JSONSchema7 } from 'json-schema';
 import { FC, useCallback, useMemo, useState } from 'react';
 
@@ -148,7 +148,7 @@ const MetricInput: FC<{
                 content: (
                   <AttributeSamplesPreview
                     title={item.name}
-                    type={formatDataTypeLabel(item.type)}
+                    type={item.type.toLowerCase()}
                     values={values}
                     totalCount={samples?.totalCount ?? 0}
                   />
@@ -174,12 +174,14 @@ const MetricInput: FC<{
           type: item.type,
           interactiveTooltip: {
             content: (
-              <div className="flex flex-col gap-1 min-w-[200px] dial-small-text">
-                <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-1 min-w-[200px]">
+                <div className="flex items-center gap-2 truncate py-2">
                   <span className="dial-small-semi-text text-primary truncate">{item.displayName}</span>
-                  <span className="text-secondary">{formatDataTypeLabel(item.type)}</span>
+                  <Tag label={item.type.toLowerCase()} />
                 </div>
-                {item.expression ? <p className="text-secondary break-all">{item.expression}</p> : null}
+                {item.expression ? (
+                  <p className="dial-code-text text-secondary whitespace-pre-wrap break-all">{item.expression}</p>
+                ) : null}
               </div>
             ),
           },
