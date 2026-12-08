@@ -23,6 +23,10 @@ All notable infrastructure-relevant changes to this project will be documented i
 
 - `EVAL_SCHEDULER_ENABLED` [Preview] — shows a `Schedule` tab on the test suite page to create, edit, pause, resume and delete cron-scheduled runs. Requires `DIAL_EVAL_API_URL`; the evaluation backend has no scheduler toggle of its own, so this is the only switch (default: `false`)
 
+#### Governance
+
+- `POLICY_JSON_EDITOR_ENABLED` [Preview] — a Policy Assignment gets a JSON editor, and a Platform Key's and a Policy Assignment's JSON editor shows two records side by side: the key or assignment on the left and its budget policy on the right, saved together. The policy's `priority` can be edited there. Without it, a key's JSON editor shows the key alone and a Policy Assignment has no JSON editor, as before. Read when the page is served; no rebuild is needed (default: `false`)
+
 #### AI Gateway
 
 - A router's Properties tab has an `Editor URL` field, and a router with one shows that UI in an iframe on its `Parameters` tab, as an application does. Saving a router with an editor URL requires a DIAL Core that includes epam/ai-dial-core#2303; an older Core answers `400` and the router view shows its message. Routers without an editor URL are unaffected

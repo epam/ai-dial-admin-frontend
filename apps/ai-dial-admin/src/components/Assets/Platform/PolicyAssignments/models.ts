@@ -35,6 +35,8 @@ export interface PolicyDraft {
   sharing: SharingDraft;
   kind?: PolicyKind;
   quantity?: PolicyQuantity;
+  /** The stored priority, carried untouched by the form; only the JSON editor changes it. Unset when not read. */
+  priority?: number;
 }
 
 /** What the console shows for one assignment; the Core policy and assignment behind it are not visible. */

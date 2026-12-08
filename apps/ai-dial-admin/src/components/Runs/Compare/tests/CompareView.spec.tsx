@@ -92,6 +92,7 @@ const defaultFeatureFlags: FeatureFlags = {
   queryAssistantEnabled: false,
   schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
+  policyJsonEditorEnabled: false,
 };
 
 const renderCompareView = () =>

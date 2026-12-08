@@ -252,6 +252,22 @@ describe('updateKeyWithPolicy', () => {
       );
     });
 
+    test('writes a priority edited in JSON over the stored one, as a policy-only change', async () => {
+      api.getContent.mockResolvedValue({ priority: 30 });
+
+      const result = await update({ nextDraft: { ...DRAFT, priority: 20 } });
+
+      expect(result).toBe(OK);
+      expect(api.put).toHaveBeenCalledWith(
+        TOKEN_MOCK,
+        ResourceType.POLICY,
+        'IMF/newKey-key',
+        { ...POLICY_BODY, priority: 20 },
+        { etag: 'etag-1' },
+      );
+      expect(writeKey).not.toHaveBeenCalled();
+    });
+
     test('writes the policy first, then the key with the budget it already had', async () => {
       await update({ nextDraft: EDITED, isKeyWriteNeeded: true });
 
