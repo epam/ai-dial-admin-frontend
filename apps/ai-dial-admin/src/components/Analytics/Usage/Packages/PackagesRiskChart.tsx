@@ -10,12 +10,12 @@ import PackagesChartLoading from '@/src/components/Analytics/Usage/Packages/Pack
 import ChartLegend from '@/src/components/Analytics/Usage/Charts/ChartLegend';
 import {
   buildRiskChartOptions,
-  formatMonthDay,
   getNextPoint,
   getRiskColor,
   getShortPoints,
   RISK_CHART_HEIGHT,
 } from '@/src/components/Analytics/Usage/Packages/risk-chart-options';
+import { formatMonthDay } from '@/src/components/Analytics/Usage/Packages/utils';
 import { usePackageName } from '@/src/components/Analytics/Usage/Packages/use-package-name';
 import FieldCaveat from '@/src/components/Common/FieldCaveat/FieldCaveat';
 import { AnalyticsPackagesI18nKey } from '@/src/constants/i18n';

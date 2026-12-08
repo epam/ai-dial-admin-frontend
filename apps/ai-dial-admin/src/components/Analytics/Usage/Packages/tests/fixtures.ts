@@ -6,14 +6,17 @@ import {
   PackagesRaw,
 } from '@/src/components/Analytics/Usage/Packages/models';
 import { getMonth } from '@/src/components/Analytics/Usage/Packages/utils';
+import { DEFAULT_RATE_LIMIT_SCHEDULE } from '@/src/components/SystemProperties/constants';
 import { SubjectRule, SubjectRuleFunction } from '@/src/models/dial/subject';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const NOVEMBER_START = Date.UTC(2026, 10, 1);
 export const MID_NOVEMBER = NOVEMBER_START + 10 * DAY_MS;
 
-export const currentMonth = (): BudgetMonth => getMonth(NOVEMBER_START, MID_NOVEMBER);
-export const pastMonth = (): BudgetMonth => getMonth(NOVEMBER_START, Date.UTC(2026, 11, 5));
+export const UTC_SCHEDULE = DEFAULT_RATE_LIMIT_SCHEDULE;
+
+export const currentMonth = (): BudgetMonth => getMonth(NOVEMBER_START, MID_NOVEMBER, UTC_SCHEDULE);
+export const pastMonth = (): BudgetMonth => getMonth(NOVEMBER_START, Date.UTC(2026, 11, 5), UTC_SCHEDULE);
 
 export const roleRule = (...targets: string[]): SubjectRule => ({
   source: 'roles',

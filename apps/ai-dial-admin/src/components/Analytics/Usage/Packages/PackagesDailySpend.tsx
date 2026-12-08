@@ -7,7 +7,7 @@ import ReactECharts from 'echarts-for-react';
 import { BudgetMonth } from '@/src/components/Analytics/Usage/Packages/models';
 import DashboardCard from '@/src/components/Analytics/Usage/Card/DashboardCard';
 import PackagesChartLoading from '@/src/components/Analytics/Usage/Packages/PackagesChartLoading';
-import { formatMonthDay } from '@/src/components/Analytics/Usage/Packages/risk-chart-options';
+import { formatMonthDay } from '@/src/components/Analytics/Usage/Packages/utils';
 import { buildDailySpendOptions } from '@/src/components/Analytics/Usage/Packages/spread-chart-options';
 import FieldCaveat from '@/src/components/Common/FieldCaveat/FieldCaveat';
 import { AnalyticsPackagesI18nKey } from '@/src/constants/i18n';

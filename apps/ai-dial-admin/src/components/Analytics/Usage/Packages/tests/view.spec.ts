@@ -25,7 +25,7 @@ import { buildFilterOptions, buildPackagesView, getPartsLoading } from '@/src/co
 import { SpendingLimitMode } from '@/src/models/system-properties';
 
 const NO_FILTERS: PackagesFilters = {
-  [PackagesFilterField.Project]: [],
+  [PackagesFilterField.CostObject]: [],
   [PackagesFilterField.Budget]: [],
   [PackagesFilterField.Consumer]: [],
   [PackagesFilterField.Harness]: [],
@@ -63,9 +63,10 @@ const loadedRaw = (): PackagesRaw => ({
   names: [{ who: 'user-a-0000', name: 'Alice' }],
   population: [],
   refusals: [
-    { costObject: 'alpha', isKey: false, who: 'user-a', mode: LimitMode.Enforce, count: 3 },
-    { costObject: 'alpha', isKey: false, who: 'user-b', mode: LimitMode.Shadow, count: 2 },
-    { costObject: 'beta', isKey: true, who: 'bot', mode: LimitMode.Enforce, count: 1 },
+    { costObject: 'alpha', isKey: false, who: 'user-a', keyProject: 'alpha', mode: LimitMode.Enforce, count: 3 },
+    { costObject: 'alpha', isKey: false, who: 'user-b', keyProject: 'alpha', mode: LimitMode.Shadow, count: 2 },
+    { costObject: 'beta', isKey: true, who: '', keyProject: 'bot-app', mode: LimitMode.Enforce, count: 1 },
+    { costObject: 'beta', isKey: true, who: '', keyProject: 'eval-app', mode: LimitMode.Shadow, count: 4 },
   ],
   harnesses: [{ harness: 'cli', costObject: 'alpha', instance: 'alpha/people', spend: 30 }],
   models: ['gpt'],
@@ -100,12 +101,13 @@ describe('buildPackagesView', () => {
     expect(allocation?.grants.map((row) => row.id)).toEqual(['alpha/people', 'beta/pool', 'beta/key:bot']);
   });
 
-  test('counts refusals, trial refusals and who was refused', () => {
+  test('counts refusals, trial refusals and who was refused, an app by the project of its key', () => {
     expect(buildPackagesView(loadedRaw(), NO_FILTERS, MID_NOVEMBER).refusal).toEqual({
-      refusals: 6,
-      trialRefusals: 2,
+      refusals: 10,
+      trialRefusals: 6,
       refusedPeople: 2,
-      refusedApps: 1,
+      refusedApps: 2,
+      refusedCostObjects: 2,
     });
   });
 
@@ -149,11 +151,11 @@ describe('buildPackagesView', () => {
   });
 
   test('narrows every widget to the picked project', () => {
-    const view = buildPackagesView(loadedRaw(), filtersWith(PackagesFilterField.Project, ['beta']), MID_NOVEMBER);
+    const view = buildPackagesView(loadedRaw(), filtersWith(PackagesFilterField.CostObject, ['beta']), MID_NOVEMBER);
 
     expect(view.spend?.spent).toBe(20);
     expect(view.allocation?.grants.map((row) => row.id)).toEqual(['beta/pool', 'beta/key:bot']);
-    expect(view.refusal?.refusals).toBe(1);
+    expect(view.refusal?.refusals).toBe(5);
     expect(view.risk?.points.map((point) => point.id)).toEqual(['beta/pool']);
   });
 
@@ -188,7 +190,7 @@ describe('buildFilterOptions', () => {
   test('offers the projects, grants, harnesses and models that appear in the data', () => {
     const options = buildFilterOptions(loadedRaw());
 
-    expect(options[PackagesFilterField.Project].map((option) => option.value)).toEqual(['alpha', 'beta']);
+    expect(options[PackagesFilterField.CostObject].map((option) => option.value)).toEqual(['alpha', 'beta']);
     expect(options[PackagesFilterField.Budget].map((option) => option.value)).toEqual([
       'alpha/people',
       'beta/key:bot',
@@ -201,7 +203,7 @@ describe('buildFilterOptions', () => {
   test('offers only the consumer kinds before anything loads', () => {
     const options = buildFilterOptions(emptyRaw(currentMonth()));
 
-    expect(options[PackagesFilterField.Project]).toEqual([]);
+    expect(options[PackagesFilterField.CostObject]).toEqual([]);
     expect(options[PackagesFilterField.Consumer].map((option) => option.value)).toEqual(Object.values(ConsumerKind));
   });
 });

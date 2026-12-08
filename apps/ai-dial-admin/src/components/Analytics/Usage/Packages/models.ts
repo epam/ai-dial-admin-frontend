@@ -92,6 +92,7 @@ export interface RefusalUse {
   costObject: string;
   isKey: boolean;
   who: string;
+  keyProject: string;
   mode: string;
   count: number;
 }
@@ -169,7 +170,7 @@ export interface GrantRow {
 }
 
 export enum PackagesFilterField {
-  Project = 'project',
+  CostObject = 'costObject',
   Budget = 'budget',
   Consumer = 'consumer',
   Harness = 'harness',
@@ -237,6 +238,7 @@ export interface RefusalPart {
   trialRefusals: number;
   refusedPeople: number;
   refusedApps: number;
+  refusedCostObjects: number;
 }
 
 export interface RiskPart {
@@ -276,6 +278,9 @@ export interface BudgetMonth {
   daysInMonth: number;
   elapsedDays: number;
   isCurrent: boolean;
+  dayStarts: number[];
+  timezone: string;
+  dayShiftMinutes: number;
 }
 
 export interface DailySpend {

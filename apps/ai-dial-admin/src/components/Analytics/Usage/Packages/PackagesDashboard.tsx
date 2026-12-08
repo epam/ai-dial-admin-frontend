@@ -20,11 +20,12 @@ import { useLoadFailureNotice } from '@/src/components/Analytics/Usage/use-load-
 import { AnalyticsPackagesI18nKey, AnalyticsUsageI18nKey, ButtonsI18nKey, MenuI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
+import { RateLimitSchedule } from '@/src/models/system-properties';
 
 const OFFERED_MONTHS = 6;
 
 const NO_FILTERS: PackagesFilters = {
-  [PackagesFilterField.Project]: [],
+  [PackagesFilterField.CostObject]: [],
   [PackagesFilterField.Budget]: [],
   [PackagesFilterField.Consumer]: [],
   [PackagesFilterField.Harness]: [],
@@ -32,20 +33,21 @@ const NO_FILTERS: PackagesFilters = {
 };
 
 interface Props {
+  schedule: RateLimitSchedule;
   switcher?: ReactNode;
 }
 
-const PackagesDashboard: FC<Props> = ({ switcher }) => {
+const PackagesDashboard: FC<Props> = ({ schedule, switcher }) => {
   const t = useI18n();
   const notice = useLoadFailureNotice(t(AnalyticsUsageI18nKey.LoadFailed));
 
   const monthOptions = useMemo(() => {
     const nowMs = Date.now();
     return Array.from({ length: OFFERED_MONTHS }, (_, index) => {
-      const startMs = getMonthStart(nowMs, index);
-      return { value: String(startMs), label: formatMonthLabel(startMs) };
+      const startMs = getMonthStart(nowMs, index, schedule);
+      return { value: String(startMs), label: formatMonthLabel(startMs, schedule.timezone) };
     });
-  }, []);
+  }, [schedule]);
 
   const [monthStartMs, setMonthStartMs] = useState(() => Number(monthOptions[0].value));
   const [filters, setFilters] = useState<PackagesFilters>(NO_FILTERS);
@@ -58,7 +60,13 @@ const PackagesDashboard: FC<Props> = ({ switcher }) => {
     () => ({ harness: harnessFilter, model: modelFilter, consumer: consumerFilter }),
     [consumerFilter, harnessFilter, modelFilter],
   );
-  const { raw, pending, isLoading } = usePackagesData({ monthStartMs, filters: sqlFilters, refreshToken, notice });
+  const { raw, pending, isLoading } = usePackagesData({
+    monthStartMs,
+    schedule,
+    filters: sqlFilters,
+    refreshToken,
+    notice,
+  });
 
   const view = useMemo(() => buildPackagesView(raw, filters), [filters, raw]);
   const filterOptions = useMemo(() => buildFilterOptions(raw), [raw]);

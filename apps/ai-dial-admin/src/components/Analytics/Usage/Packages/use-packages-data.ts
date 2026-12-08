@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { getPackageCatalog, getSpendingLimitMode } from '@/src/app/[lang]/dashboards/actions';
-import { SpendingLimitMode } from '@/src/models/system-properties';
+import { RateLimitSchedule, SpendingLimitMode } from '@/src/models/system-properties';
 import { useAnalyticsQuery } from '@/src/components/Analytics/Common/use-analytics-query';
-import { getMonth } from '@/src/components/Analytics/Usage/Packages/utils';
+import { getMonth, toDayStartMs } from '@/src/components/Analytics/Usage/Packages/utils';
 import {
   BudgetMonth,
   HolderSpend,
@@ -39,6 +39,7 @@ const toMs = (raw: unknown): number => new Date(String(raw)).getTime();
 
 interface Params {
   monthStartMs: number;
+  schedule: RateLimitSchedule;
   filters: SqlFilters;
   refreshToken: number;
   notice: LoadFailureNotice;
@@ -150,11 +151,13 @@ const loadPickedHolders = async (read: Read, month: BudgetMonth, filters: SqlFil
 };
 
 const loadFiltered = (read: Read, month: BudgetMonth, filters: SqlFilters, set: SetPart): Promise<unknown>[] => [
-  readPaged(read, (offset) => buildDailyInstanceSql(month.startMs, month.endMs, filters, offset)).then((rows) =>
+  readPaged(read, (offset) =>
+    buildDailyInstanceSql(month.startMs, month.endMs, month.dayShiftMinutes, filters, offset),
+  ).then((rows) =>
     set(
       'daily',
       rows.map((row) => ({
-        dayMs: toMs(row.d),
+        dayMs: toDayStartMs(month, toMs(row.d)),
         costObject: toText(row.co),
         instance: toText(row.inst),
         spend: toNumber(row.spend),
@@ -194,6 +197,7 @@ const loadFiltered = (read: Read, month: BudgetMonth, filters: SqlFilters, set: 
         costObject: toText(row.co),
         isKey: toText(row.a) === KEY_AUTH,
         who: toText(row.who),
+        keyProject: toText(row.p),
         mode: toText(row.m),
         count: toNumber(row.n),
       })),
@@ -222,7 +226,7 @@ const withPending = (pending: Set<keyof Parts>, keys: (keyof Parts)[], isPending
   return next;
 };
 
-export const usePackagesData = ({ monthStartMs, filters, refreshToken, notice }: Params): State => {
+export const usePackagesData = ({ monthStartMs, schedule, filters, refreshToken, notice }: Params): State => {
   const { runSql } = useAnalyticsQuery();
   const [parts, setParts] = useState<Parts>(NO_PARTS);
   const [pending, setPending] = useState<Set<keyof Parts>>(
@@ -233,7 +237,7 @@ export const usePackagesData = ({ monthStartMs, filters, refreshToken, notice }:
   const { harness, model, consumer } = filters;
 
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a refresh re-reads the clock, so today's day moves on
-  const month = useMemo(() => getMonth(monthStartMs, Date.now()), [monthStartMs, refreshToken]);
+  const month = useMemo(() => getMonth(monthStartMs, Date.now(), schedule), [monthStartMs, schedule, refreshToken]);
 
   if (loadedMonthStartMs !== monthStartMs) {
     setLoadedMonthStartMs(monthStartMs);

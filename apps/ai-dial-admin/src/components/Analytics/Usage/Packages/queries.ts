@@ -60,8 +60,22 @@ const filtered = (fromMs: number, toMs: number, filters: SqlFilters): string =>
 
 const page = (offset: number): string => `LIMIT ${PACKAGES_PAGE} OFFSET ${offset}`;
 
-export const buildDailyInstanceSql = (fromMs: number, toMs: number, filters: SqlFilters, offset: number): string =>
-  `SELECT date_trunc('day', request_time) AS d, budget_cost_object AS co, ${INSTANCE} AS inst, ` +
+const shiftedTime = (minutes: number): string => {
+  if (minutes === 0) {
+    return 'request_time';
+  }
+  const sign = minutes > 0 ? '+' : '-';
+  return `request_time ${sign} INTERVAL '${Math.abs(minutes)}' MINUTE`;
+};
+
+export const buildDailyInstanceSql = (
+  fromMs: number,
+  toMs: number,
+  dayShiftMinutes: number,
+  filters: SqlFilters,
+  offset: number,
+): string =>
+  `SELECT date_trunc('day', ${shiftedTime(dayShiftMinutes)}) AS d, budget_cost_object AS co, ${INSTANCE} AS inst, ` +
   `sum(deployment_price) AS spend FROM ${USAGE_ENTITY} WHERE ${filtered(fromMs, toMs, filters)} ` +
   `GROUP BY d, co, inst ORDER BY d, co, inst ${page(offset)}`;
 
@@ -92,9 +106,9 @@ export const buildHolderNamesSql = (fromMs: number, toMs: number, offset: number
   `GROUP BY who ORDER BY who ${page(offset)}`;
 
 export const buildRefusalsSql = (fromMs: number, toMs: number, filters: SqlFilters, offset: number): string =>
-  `SELECT budget_cost_object AS co, ${AUTH} AS a, user_hash AS who, ` +
+  `SELECT budget_cost_object AS co, ${AUTH} AS a, user_hash AS who, project_id AS p, ` +
   `spending_limits_mode AS m, count(*) AS n FROM ${USAGE_ENTITY} WHERE ${[between(fromMs, toMs), LIMIT_RAN_OUT, ...picked(filters)].join(' AND ')} ` +
-  `GROUP BY co, a, who, m ORDER BY co, a, who, m ${page(offset)}`;
+  `GROUP BY co, a, who, p, m ORDER BY co, a, who, p, m ${page(offset)}`;
 
 export const buildModelsSql = (fromMs: number, toMs: number): string =>
   `SELECT deployment, sum(deployment_price) AS spend FROM ${USAGE_ENTITY} WHERE ${spent(fromMs, toMs)} ` +

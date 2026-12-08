@@ -5229,7 +5229,7 @@ export enum AnalyticsPackagesI18nKey {
   Allocated = 'AnalyticsPackages.Allocated',
   AllocatedPartial = 'AnalyticsPackages.AllocatedPartial',
   ForecastShare = 'AnalyticsPackages.ForecastShare',
-  FilterProject = 'AnalyticsPackages.FilterProject',
+  FilterCostObject = 'AnalyticsPackages.FilterCostObject',
   FilterBudget = 'AnalyticsPackages.FilterBudget',
   FilterHarness = 'AnalyticsPackages.FilterHarness',
   FilterModel = 'AnalyticsPackages.FilterModel',

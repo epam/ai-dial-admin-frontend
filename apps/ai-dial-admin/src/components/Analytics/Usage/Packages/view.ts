@@ -27,7 +27,7 @@ import {
   RefusalUse,
   RiskLevel,
 } from '@/src/components/Analytics/Usage/Packages/models';
-import { buildCumulative, getForecast } from '@/src/components/Analytics/Usage/Packages/utils';
+import { buildCumulative, getDayPosition, getForecast } from '@/src/components/Analytics/Usage/Packages/utils';
 import {
   buildGrantRow,
   buildGrants,
@@ -35,7 +35,6 @@ import {
   getHolderLimit,
 } from '@/src/components/Analytics/Usage/Packages/grants';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const USED_UP_SHARE = 0.999;
 const MIN_POINT_SPEND = 0.01;
 
@@ -74,11 +73,8 @@ const toPoint = (
 ): HolderPoint => {
   const spent = sum(spends.map((row) => row.spend));
   const usedShare = spent / limit;
-  const startDay = Math.min(
-    Math.max(((grant.issuedMs ?? month.startMs) - month.startMs) / DAY_MS, 0),
-    month.daysInMonth,
-  );
-  const nowDay = month.isCurrent ? (nowMs - month.startMs) / DAY_MS : month.daysInMonth;
+  const startDay = getDayPosition(month, grant.issuedMs ?? month.startMs);
+  const nowDay = month.isCurrent ? getDayPosition(month, nowMs) : month.daysInMonth;
   const paceDays = Math.max(nowDay - startDay, MIN_PACE_DAYS);
   const forecastShare = month.isCurrent ? (usedShare / paceDays) * (month.daysInMonth - startDay) : null;
   return {
@@ -150,7 +146,7 @@ const countPeople = (refusals: RefusalUse[]): number =>
   new Set(refusals.filter((row) => !row.isKey).map((row) => row.who)).size;
 
 const countApps = (refusals: RefusalUse[]): number =>
-  new Set(refusals.filter((row) => row.isKey).map((row) => row.costObject)).size;
+  new Set(refusals.filter((row) => row.isKey).map((row) => row.keyProject || row.costObject)).size;
 
 const BAND_CEILING: Record<LimitUseBand, number> = {
   [LimitUseBand.Under25]: 0.25,
@@ -211,17 +207,18 @@ const buildRefusalPart = (refusals: RefusalUse[]): RefusalPart => ({
   trialRefusals: sum(refusals.filter((row) => row.mode !== LimitMode.Enforce).map((row) => row.count)),
   refusedPeople: countPeople(refusals),
   refusedApps: countApps(refusals),
+  refusedCostObjects: new Set(refusals.map((row) => row.costObject)).size,
 });
 
 export const buildPackagesView = (raw: PackagesRaw, filters: PackagesFilters, nowMs = Date.now()): PackagesView => {
   const { month, catalog } = raw;
   const grants = catalog ? buildGrants(catalog, month) : null;
   const isRowShown = (costObject: string, instance: string): boolean =>
-    isPicked(filters[PackagesFilterField.Project], costObject) &&
+    isPicked(filters[PackagesFilterField.CostObject], costObject) &&
     isPicked(filters[PackagesFilterField.Budget], instance);
 
   const isGrantShown = (grant: BudgetGrant): boolean =>
-    isPicked(filters[PackagesFilterField.Project], grant.costObject) &&
+    isPicked(filters[PackagesFilterField.CostObject], grant.costObject) &&
     isPicked(filters[PackagesFilterField.Budget], grant.instance) &&
     isPicked(filters[PackagesFilterField.Consumer], getConsumerKind(grant));
 
@@ -251,13 +248,15 @@ export const buildPackagesView = (raw: PackagesRaw, filters: PackagesFilters, no
 
   return {
     month,
-    todayDay: month.isCurrent ? (nowMs - month.startMs) / DAY_MS : null,
+    todayDay: month.isCurrent ? getDayPosition(month, nowMs) : null,
     limitMode: raw.limitMode,
     spend: daily ? buildSpendPart(daily, month) : null,
     allocation:
       shownGrants && uses && raw.population ? buildAllocationPart(shownGrants, uses, raw.population, month) : null,
     refusal: raw.refusals
-      ? buildRefusalPart(raw.refusals.filter((row) => isPicked(filters[PackagesFilterField.Project], row.costObject)))
+      ? buildRefusalPart(
+          raw.refusals.filter((row) => isPicked(filters[PackagesFilterField.CostObject], row.costObject)),
+        )
       : null,
     risk: points ? { points, limitUse: buildLimitUse(points) } : null,
   };
@@ -266,7 +265,7 @@ export const buildPackagesView = (raw: PackagesRaw, filters: PackagesFilters, no
 export const buildFilterOptions = (raw: PackagesRaw): FilterOptions => {
   const grants = raw.catalog ? buildGrants(raw.catalog, raw.month) : [];
   return {
-    [PackagesFilterField.Project]: toOptions(
+    [PackagesFilterField.CostObject]: toOptions(
       distinct([...grants.map((grant) => grant.costObject), ...(raw.uses ?? []).map((row) => row.costObject)]),
     ),
     [PackagesFilterField.Budget]: grants

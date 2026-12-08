@@ -14,7 +14,7 @@ const NO_FILTERS: SqlFilters = { harness: [], model: [], consumer: [] };
 
 describe('packages queries', () => {
   test('bound the month and count only priced spend', () => {
-    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, NO_FILTERS, 0);
+    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, NO_FILTERS, 0);
 
     expect(sql).toContain("request_time >= TIMESTAMP '2026-11-01 00:00:00'");
     expect(sql).toContain("request_time < TIMESTAMP '2026-12-01 00:00:00'");
@@ -26,6 +26,7 @@ describe('packages queries', () => {
     const sql = buildDailyInstanceSql(
       NOVEMBER_START,
       DECEMBER_START,
+      0,
       { harness: ['cli'], model: ["o'model"], consumer: [ConsumerKind.Apps] },
       1000,
     );
@@ -38,9 +39,15 @@ describe('packages queries', () => {
 
   test('split a long value list into several IN lists', () => {
     const models = Array.from({ length: 25 }, (_, index) => `m${index}`);
-    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, { ...NO_FILTERS, model: models }, 0);
+    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, { ...NO_FILTERS, model: models }, 0);
 
     expect(sql.match(/deployment IN \(/g)).toHaveLength(2);
+  });
+
+  test("bucket days at Core's reset time", () => {
+    expect(buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, -60, NO_FILTERS, 0)).toContain(
+      "date_trunc('day', request_time - INTERVAL '60' MINUTE)",
+    );
   });
 
   test('ignore a harness filter when listing harnesses', () => {
@@ -52,6 +59,7 @@ describe('packages queries', () => {
 
     expect(sql).toContain("budget_outcome = 'exhausted'");
     expect(sql).not.toContain('deployment_price > 0');
+    expect(sql).toContain('project_id AS p');
   });
 
   test('rank models by spend for the model filter', () => {

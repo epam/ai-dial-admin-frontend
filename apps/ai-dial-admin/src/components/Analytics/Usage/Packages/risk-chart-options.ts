@@ -2,6 +2,7 @@ import { EChartsOption } from 'echarts-for-react/src/types';
 
 import { BudgetMonth, HolderPoint, PlacedPoint, RiskLevel } from '@/src/components/Analytics/Usage/Packages/models';
 import { formatGroupedMoney, formatPercent } from '@/src/components/Analytics/Usage/utils/format';
+import { formatMonthDay } from '@/src/components/Analytics/Usage/Packages/utils';
 import { getSliceColor } from '@/src/components/Analytics/Usage/utils/chart-options';
 import { ChartColors } from '@/src/components/Common/MetricCard/models';
 import { CHART_TOOLTIP_STYLE } from '@/src/constants/chart-tooltip';
@@ -21,7 +22,6 @@ export interface RiskChartLabels {
 
 export const RISK_CHART_HEIGHT = 190;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const DAY_TICK = 5;
 const MIN_LEVELS = 10;
 const DOT_SIZE = 12;
@@ -36,13 +36,6 @@ export const getRiskColor = (colors: ChartColors, risk: RiskLevel): string => {
   };
   return byRisk[risk];
 };
-
-export const formatMonthDay = (month: BudgetMonth, day: number): string =>
-  new Date(month.startMs + Math.floor(day) * DAY_MS).toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
 
 export const getShortPoints = (points: HolderPoint[]): HolderPoint[] =>
   points

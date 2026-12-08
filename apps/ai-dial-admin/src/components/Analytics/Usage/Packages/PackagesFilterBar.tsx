@@ -22,7 +22,7 @@ import { useI18n } from '@/src/locales/client';
 const SHOWN_VALUES = 2;
 
 const FIELD_LABEL_KEY: Record<PackagesFilterField, AnalyticsPackagesI18nKey> = {
-  [PackagesFilterField.Project]: AnalyticsPackagesI18nKey.FilterProject,
+  [PackagesFilterField.CostObject]: AnalyticsPackagesI18nKey.FilterCostObject,
   [PackagesFilterField.Budget]: AnalyticsPackagesI18nKey.FilterBudget,
   [PackagesFilterField.Consumer]: AnalyticsPackagesI18nKey.FilterConsumer,
   [PackagesFilterField.Harness]: AnalyticsPackagesI18nKey.FilterHarness,

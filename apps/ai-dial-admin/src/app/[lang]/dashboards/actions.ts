@@ -12,7 +12,8 @@ import {
 import { DialFileNodeType } from '@/src/models/dial/file';
 import { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
-import { SpendingLimitMode } from '@/src/models/system-properties';
+import { DEFAULT_RATE_LIMIT_SCHEDULE } from '@/src/components/SystemProperties/constants';
+import { RateLimitSchedule, SpendingLimitMode } from '@/src/models/system-properties';
 import { Token } from '@/src/models/auth';
 import { ResourceType } from '@/src/types/resource-type';
 import { PLATFORM_ROOT_FOLDER } from '@/src/utils/files/root-folder';
@@ -103,6 +104,12 @@ export async function getPackageCatalog(): Promise<PackageCatalog> {
         : [],
     ),
   };
+}
+
+export async function getRateLimitSchedule(): Promise<RateLimitSchedule> {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  const result = await settingsApi.getSystemProperties(token, DEFAULT_ETAG);
+  return (result.success && result.response?.rateLimitSchedule) || DEFAULT_RATE_LIMIT_SCHEDULE;
 }
 
 export async function getSpendingLimitMode(): Promise<SpendingLimitMode | null> {

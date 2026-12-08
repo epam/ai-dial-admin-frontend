@@ -10,8 +10,7 @@ mode). Every usage-log row names the cost object and the package instance that p
 **Goals:** an organization-wide monthly picture built only from data that exists today; each widget useful as
 soon as its own data is in.
 
-**Non-Goals:** a per-person or per-project view; following Core's limit reset schedule; a backend endpoint of its
-own for the board.
+**Non-Goals:** a per-person or per-cost-object view; a backend endpoint of its own for the board.
 
 ## Decisions
 
@@ -42,6 +41,16 @@ A holder's run-out day and month-end share use the average pace from the later o
 was created in Core, so a package issued mid-month is not read as slow. The creation time is the catalog entry's
 creation time; if an edit resets it, pace restarts from the edit.
 
+### The month follows Core's reset schedule
+
+Core starts a limit month on the 1st at the deployment-wide reset time in its time zone. The page reads that
+schedule on the server before rendering the board, and the board derives every day boundary of the month from it,
+so a day of a clock change is 23 or 25 hours long, as in Core. The usage log can only be bucketed in UTC, so the
+daily query shifts request times by the zone offset at the month start minus the reset time before truncating to
+the day; a row is then assigned to a day by the middle of its bucket, which keeps a bucket in its day across a
+clock change within the month. *Alternative:* bucketing by hour and summing on the client — rejected: thirty
+times more rows for the same answer.
+
 ### Mispriced rows are left out of spend
 
 Rows whose price is far above what their token count could cost are dropped from every spend aggregate, so one
@@ -70,8 +79,8 @@ way; `KpiRow` keeps its behaviour. The shimmer is a theme utility, `shimmer-card
 
 ## Risks / Trade-offs
 
-- [The month is the UTC calendar month, not Core's reset schedule] → figures near the month edge can disagree
-  with Core by the offset; acceptable for an organization-wide view, noted as a non-goal.
+- [After a clock change within the month, daily buckets are off by the hour of the change] → a request in that
+  hour after the reset time can land in the neighbouring day; month totals are unaffected.
 - [Refused requests that Core never logs are not counted] → the refusal card counts only what the log marks as
   over the limit.
 - [Group sizes grow during the month] → stated on the allocation card.

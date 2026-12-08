@@ -65,6 +65,7 @@ const PackagesKpis: FC<Props> = ({ view, loading }) => {
             t(AnalyticsPackagesI18nKey.RefusalsWho, {
               people: refusal.refusedPeople,
               apps: refusal.refusedApps,
+              costObjects: refusal.refusedCostObjects,
               count: formatGroupedNumber(refusal.refusals),
             }),
             ...(refusal.trialRefusals > 0

@@ -21,9 +21,11 @@ reopens it. An address naming an unknown board SHALL open the usage dashboard.
 - **WHEN** the address names a board that does not exist
 - **THEN** the usage dashboard is shown
 
-### Requirement: The board covers one calendar month
+### Requirement: The board covers one limit month
 
-The board SHALL show one UTC calendar month, the current month by default. The user SHALL be able to pick an
+The board SHALL show one month as Core's spending limits count it: from the 1st at Core's reset time in Core's
+time zone to the same moment of the next month, the current month by default. Days on the board SHALL start at
+that reset time too. When Core's schedule cannot be read, the board SHALL count the month from midnight UTC. The user SHALL be able to pick an
 earlier month. For the current month the board SHALL forecast the month end from the average daily pace so far;
 for a past month it SHALL show no forecast.
 
@@ -31,6 +33,12 @@ for a past month it SHALL show no forecast.
 
 - **WHEN** the board opens
 - **THEN** it shows the current month and a forecast for the month end
+
+#### Scenario: Core resets limits in another time zone
+
+- **WHEN** Core resets limits at 03:00 in a time zone ahead of UTC
+- **THEN** the month and each of its days start at 03:00 in that time zone, and spend just before that moment
+  falls in the previous day
 
 #### Scenario: Past month
 
@@ -62,8 +70,15 @@ not count.
 
 The board SHALL show four cards: spent so far, forecast for the month with its share of the allocation,
 allocation, and consumers that hit their limit. The last card SHALL state how many people and apps were refused,
-how many of the refusals were let through in trial mode, and in its hint the spending-limit mode Core runs in
-now: on, trial, or off. A past month SHALL show the cards without the forecast.
+how many cost objects they fall in, how many of the refusals were let through in trial mode, and in its hint the
+spending-limit mode Core runs in now: on, trial, or off. An app SHALL be counted by the project of its API key, as a
+refusal does not name the key; keys of one project count as one app. A past month SHALL show the cards without the
+forecast.
+
+#### Scenario: Apps are counted by the project of their key
+
+- **WHEN** the limits of API keys from two projects that are paid from one cost object run out
+- **THEN** the card counts two apps in one cost object
 
 #### Scenario: Limits run in trial
 
@@ -102,7 +117,7 @@ A person SHALL be named by display name where the viewer may see it, otherwise b
 
 ### Requirement: Filters narrow the board
 
-The board SHALL offer filters by project, package, consumer type (people or apps), harness and model. Project,
+The board SHALL offer filters by cost object, package, consumer type (people or apps), harness and model. Cost object,
 package and consumer type SHALL narrow every widget. Harness and model SHALL narrow spend to what went through
 them, while allocation and limits stay whole; risk and limit use SHALL keep the consumers who used them, with
 their pace still counted from all their spend. A filter chip SHALL name the field and its first values, and the
@@ -113,10 +128,10 @@ count of the rest.
 - **WHEN** the user filters by one model
 - **THEN** the spend figures fall to the spend on that model and the allocation is unchanged
 
-#### Scenario: Filter by project
+#### Scenario: Filter by cost object
 
-- **WHEN** the user filters by one project
-- **THEN** every widget, including allocation and refusals, shows only that project
+- **WHEN** the user filters by one cost object
+- **THEN** every widget, including allocation and refusals, shows only that cost object
 
 ### Requirement: Each widget loads on its own
 

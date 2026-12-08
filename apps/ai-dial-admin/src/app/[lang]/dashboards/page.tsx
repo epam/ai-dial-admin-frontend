@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { getRateLimitSchedule } from '@/src/app/[lang]/dashboards/actions';
 import { listDashboards } from '@/src/app/[lang]/dashboards/custom-actions';
 import DashboardSwitcher from '@/src/components/Analytics/CustomDashboards/Switcher/DashboardSwitcher';
 import PackagesDashboard from '@/src/components/Analytics/Usage/Packages/PackagesDashboard';
@@ -45,7 +46,7 @@ export default async function Page({
     }
 
     if (builtInBoard === PACKAGES_DASHBOARD_OPTION) {
-      return <PackagesDashboard switcher={switcher} />;
+      return <PackagesDashboard schedule={await getRateLimitSchedule()} switcher={switcher} />;
     }
 
     return <UsageDashboard callerSource={callerSource} switcher={switcher} />;
