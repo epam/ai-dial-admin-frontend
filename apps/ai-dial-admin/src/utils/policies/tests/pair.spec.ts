@@ -201,3 +201,66 @@ describe('hasPolicyChanged and hasAssignmentChanged', () => {
     expect(hasPolicyChanged(ENTITY, reordered)).toBe(false);
   });
 });
+
+describe('caps', () => {
+  const CAP: PolicyAssignmentEntity = { ...ENTITY, name: 'opus-cap', kind: PolicyKind.CAP, attachedTo: 'grant-1' };
+
+  test('writes a cap policy without a priority, even when one is given', () => {
+    const payload = toPolicyPayload(CAP, 30);
+    expect(payload).toEqual({
+      kind: 'cap',
+      quantity: 'cost',
+      object: '*',
+      per: ['subject'],
+      cost: { month: 200, day: 10 },
+    });
+    expect(payload).not.toHaveProperty('priority');
+  });
+
+  test('keeps the priority of a budget and of a policy whose kind is not set', () => {
+    expect(toPolicyPayload(ENTITY, 30).priority).toBe(30);
+    expect(toPolicyPayload({ ...ENTITY, kind: undefined }, 30)).toMatchObject({ kind: 'budget', priority: 30 });
+  });
+
+  test('writes the host of an attached cap as an id inside the cap cost object', () => {
+    expect(toAssignmentPayload(CAP).attachedTo).toBe('team-a/grant-1');
+  });
+
+  test('writes no attachedTo for a standalone cap or a blank one', () => {
+    expect(toAssignmentPayload({ ...CAP, attachedTo: undefined }).attachedTo).toBeUndefined();
+    expect(toAssignmentPayload({ ...CAP, attachedTo: ' ' }).attachedTo).toBeUndefined();
+  });
+
+  test('never writes attachedTo for a budget, which Core refuses', () => {
+    expect(toAssignmentPayload({ ...ENTITY, attachedTo: 'grant-1' }).attachedTo).toBeUndefined();
+  });
+
+  test('reads the host name back from the stored id', () => {
+    const assignment = toAssignmentPayload(CAP);
+    const policy = toPolicyPayload(CAP);
+    expect(fromPair({ name: 'opus-cap', costObject: 'team-a', policy, assignment }).attachedTo).toBe('grant-1');
+    expect(fromPair({ name: 'opus-cap', costObject: 'team-a', policy, assignment }).kind).toBe(PolicyKind.CAP);
+  });
+
+  test('keeps an id outside the cap cost object as stored', () => {
+    const assignment = { policy: 'team-a/opus-cap', attachedTo: 'team-b/grant-1' };
+    expect(fromPair({ name: 'opus-cap', costObject: 'team-a', policy: null, assignment }).attachedTo).toBe(
+      'team-b/grant-1',
+    );
+  });
+
+  test('round-trips the attachment through a save of an unrelated edit', () => {
+    const loaded = fromPair({
+      name: 'opus-cap',
+      costObject: 'team-a',
+      policy: toPolicyPayload(CAP),
+      assignment: toAssignmentPayload(CAP),
+    });
+    const edited = { ...loaded, ticket: 'T-9' };
+
+    expect(hasAssignmentChanged(loaded, edited)).toBe(true);
+    expect(toAssignmentPayload(edited).attachedTo).toBe('team-a/grant-1');
+    expect(hasAssignmentChanged(loaded, { ...loaded })).toBe(false);
+    expect(hasPolicyChanged(loaded, edited)).toBe(false);
+  });
+});

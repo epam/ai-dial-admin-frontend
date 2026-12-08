@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import TabsContent from '@/src/components/Assets/Platform/PolicyAssignments/TabsContent';
 import { PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
+import { PolicyKind } from '@/src/models/dial/policy';
 import { appContextMock } from '@/test-mocks/app-context';
 import { ENTITY } from './entity';
 
@@ -126,5 +127,73 @@ describe('PolicyAssignments TabsContent', () => {
     render(<TabsContent entity={ENTITY} loadedSharing={ENTITY.sharing} onChange={vi.fn()} />);
 
     expect(screen.queryByText(PolicyAssignmentsI18nKey.SharingRestart)).toBeNull();
+  });
+});
+
+describe('PolicyAssignments TabsContent — caps', () => {
+  const CAP: PolicyAssignmentEntity = { ...ENTITY, name: 'opus-cap', kind: PolicyKind.CAP };
+  const ATTACHED_CAP: PolicyAssignmentEntity = { ...CAP, attachedTo: 'grant-1' };
+  const costObject = () => screen.getByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) });
+  const attachedTo = () => screen.queryByRole('textbox', { name: /^PolicyAssignments\.AttachedTo(?!\w)/ });
+
+  beforeEach(() => {
+    appContextMock.set({ isReadOnlyAdmin: false });
+  });
+
+  test('locks the kind, shows the budget it hangs on and locks the cost object for an attached cap', () => {
+    renderContent(ATTACHED_CAP);
+
+    expect(screen.getByRole('combobox', { name: /^PolicyAssignments\.Kind(?!\w)/ })).toBeDisabled();
+    expect(screen.getByText(PolicyAssignmentsI18nKey.KindCap)).toBeTruthy();
+    expect(attachedTo()).toHaveValue('grant-1');
+    expect(attachedTo()).toBeDisabled();
+    expect(costObject()).toBeDisabled();
+  });
+
+  test('places Attached to right after Kind', () => {
+    renderContent(ATTACHED_CAP);
+
+    const labels = screen
+      .getAllByText(/^PolicyAssignments\.(Kind|AttachedTo|Subject)\b/)
+      .map((node) => node.textContent);
+    expect(labels).toEqual([
+      PolicyAssignmentsI18nKey.Kind,
+      PolicyAssignmentsI18nKey.AttachedTo,
+      PolicyAssignmentsI18nKey.Subject,
+    ]);
+  });
+
+  test('keeps the cost object of a standalone cap editable and shows no Attached to', () => {
+    const onChange = renderContent(CAP);
+
+    expect(attachedTo()).toBeNull();
+    expect(costObject()).toBeEnabled();
+    fireEvent.change(costObject(), { target: { value: 'team-b' } });
+    expect(onChange).toHaveBeenCalledWith({ ...CAP, costObject: 'team-b' });
+  });
+
+  test('shows the cap hint for a cap and not for a budget', () => {
+    const { unmount } = render(<TabsContent entity={CAP} onChange={vi.fn()} />);
+    expect(screen.getByText(PolicyAssignmentsI18nKey.CapHint)).toBeTruthy();
+    unmount();
+
+    renderContent();
+
+    expect(screen.queryByText(PolicyAssignmentsI18nKey.CapHint)).toBeNull();
+  });
+
+  test('leaves a budget unchanged: kind shown as Budget, no Attached to, cost object editable', () => {
+    renderContent();
+
+    expect(screen.getByText(PolicyAssignmentsI18nKey.KindBudget)).toBeTruthy();
+    expect(attachedTo()).toBeNull();
+    expect(costObject()).toBeEnabled();
+  });
+
+  test('keeps the limit, subject and deployments of an attached cap editable', () => {
+    renderContent(ATTACHED_CAP);
+
+    expect(screen.getByRole('button', { name: PolicyAssignmentsI18nKey.AddLimit })).toBeTruthy();
+    expect(screen.getByRole('button', { name: PolicyAssignmentsI18nKey.AddModels })).toBeTruthy();
   });
 });

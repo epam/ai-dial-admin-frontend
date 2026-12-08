@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { createPolicyAssignment } from '@/src/app/[lang]/platform-policy-assignments/actions';
 import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import CreatePolicyAssignmentModal from '@/src/components/Assets/Platform/PolicyAssignments/CreatePolicyAssignmentModal';
-import { ButtonsI18nKey, PolicyAssignmentsI18nKey, SubjectControlI18nKey } from '@/src/constants/i18n';
+import { useAttachableBudgets } from '@/src/components/Assets/Platform/PolicyAssignments/use-attachable-budgets';
+import { BasicI18nKey, ButtonsI18nKey, PolicyAssignmentsI18nKey, SubjectControlI18nKey } from '@/src/constants/i18n';
 import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 import { navigationMock } from '@/test-mocks/navigation';
@@ -17,6 +18,9 @@ vi.unmock('@/src/context/SaveValidationContext');
 vi.mock('@/src/app/[lang]/platform-policy-assignments/actions');
 vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-model-names', () => ({
   useModelNames: () => ({ names: ['m1', 'm2', 'm3'], isLoading: false }),
+}));
+vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-attachable-budgets', () => ({
+  useAttachableBudgets: vi.fn(() => ({ budgets: [], isLoading: false })),
 }));
 vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-package-options', () => ({
   usePackageOptions: () => ({ packages: [{ name: 'engineering' }], isLoading: false }),
@@ -260,5 +264,164 @@ describe('CreatePolicyAssignmentModal', () => {
     await vi.waitFor(() => expect(notificationMock.showNotification).toHaveBeenCalledOnce());
     expect(onClose).not.toHaveBeenCalled();
     expect(navigationMock.router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('CreatePolicyAssignmentModal — caps', () => {
+  const kindSelect = () => screen.getByRole('combobox', { name: /^PolicyAssignments\.Kind(?!\w)/ });
+  const attachedToSelect = () => screen.getByRole('combobox', { name: /^PolicyAssignments\.AttachedTo(?!\w)/ });
+
+  const chooseKind = async (user: ReturnType<typeof userEvent.setup>, kind: PolicyAssignmentsI18nKey) => {
+    await user.click(kindSelect());
+    await user.click(await screen.findByRole('option', { name: kind }));
+  };
+
+  const chooseHost = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.click(attachedToSelect());
+    await user.click(await screen.findByRole('option', { name }));
+  };
+
+  const createCap = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(nextButton());
+    await user.click(createButton());
+    await vi.waitFor(() => expect(createPolicyAssignment).toHaveBeenCalledOnce());
+    return vi.mocked(createPolicyAssignment).mock.calls[0][0];
+  };
+
+  beforeEach(() => {
+    vi.mocked(createPolicyAssignment).mockResolvedValue({ success: true });
+    vi.mocked(useAttachableBudgets).mockReturnValue({ budgets: ['grant-1', 'grant-2'], isLoading: false });
+  });
+
+  test('offers Budget and Cap for the kind, with Budget selected', async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    expect(screen.getByText(PolicyAssignmentsI18nKey.KindBudget)).toBeTruthy();
+    await user.click(kindSelect());
+
+    expect(await screen.findByRole('option', { name: PolicyAssignmentsI18nKey.KindBudget })).toBeTruthy();
+    expect(screen.getByRole('option', { name: PolicyAssignmentsI18nKey.KindCap })).toBeTruthy();
+  });
+
+  test('shows neither Attached to nor the cap hint for a budget', () => {
+    renderModal();
+
+    expect(screen.queryByRole('combobox', { name: /PolicyAssignments\.AttachedTo/ })).toBeNull();
+    expect(screen.queryByText(PolicyAssignmentsI18nKey.CapHint)).toBeNull();
+  });
+
+  test('shows Attached to on None, the budgets of the cost object and the hint once Cap is chosen', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+
+    expect(screen.getByText(PolicyAssignmentsI18nKey.AttachedToNone)).toBeTruthy();
+    expect(screen.getByText(PolicyAssignmentsI18nKey.CapHint)).toBeTruthy();
+    await user.click(attachedToSelect());
+    expect(await screen.findByRole('option', { name: PolicyAssignmentsI18nKey.AttachedToNone })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'grant-1' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'grant-2' })).toBeTruthy();
+  });
+
+  test('reads the budgets of the typed cost object only while Cap is chosen', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    expect(useAttachableBudgets).toHaveBeenLastCalledWith('team-a', false);
+
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+
+    expect(useAttachableBudgets).toHaveBeenLastCalledWith('team-a', true);
+  });
+
+  test('says the budgets are loading in Attached to while they are being read', async () => {
+    vi.mocked(useAttachableBudgets).mockReturnValue({ budgets: [], isLoading: true });
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+
+    expect(screen.getByText(BasicI18nKey.Loading)).toBeTruthy();
+  });
+
+  test('shows no loading text once the budgets are read', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+
+    expect(screen.queryByText(BasicI18nKey.Loading)).toBeNull();
+  });
+
+  test('disables Attached to while the cost object is empty', async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+
+    expect(attachedToSelect()).toBeDisabled();
+  });
+
+  test('writes the chosen budget as the attachment of the cap', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+    await chooseHost(user, 'grant-1');
+
+    const entity = await createCap(user);
+
+    expect(entity).toMatchObject({
+      name: 'budget-one',
+      costObject: 'team-a',
+      kind: PolicyKind.CAP,
+      attachedTo: 'grant-1',
+    });
+  });
+
+  test('creates a standalone cap when Attached to stays on None', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+
+    const entity = await createCap(user);
+
+    expect(entity.kind).toBe(PolicyKind.CAP);
+    expect(entity.attachedTo).toBeUndefined();
+  });
+
+  test('puts Attached to back on None when the cost object changes', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+    await chooseHost(user, 'grant-1');
+    expect(screen.getByText('grant-1')).toBeTruthy();
+
+    fireEvent.change(costObjectInput(), { target: { value: 'team-b' } });
+
+    expect(screen.getByText(PolicyAssignmentsI18nKey.AttachedToNone)).toBeTruthy();
+  });
+
+  test('hides Attached to and drops the choice when the kind goes back to Budget', async () => {
+    const user = userEvent.setup();
+    renderModal();
+    fillProperties();
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindCap);
+    await chooseHost(user, 'grant-2');
+
+    await chooseKind(user, PolicyAssignmentsI18nKey.KindBudget);
+
+    expect(screen.queryByRole('combobox', { name: /PolicyAssignments\.AttachedTo/ })).toBeNull();
+    expect(screen.queryByText(PolicyAssignmentsI18nKey.CapHint)).toBeNull();
+    const entity = await createCap(user);
+    expect(entity.kind).toBe(PolicyKind.BUDGET);
+    expect(entity.attachedTo).toBeUndefined();
   });
 });

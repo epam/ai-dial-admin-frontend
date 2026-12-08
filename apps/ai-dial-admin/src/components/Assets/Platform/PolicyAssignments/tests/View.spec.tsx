@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { updatePolicyAssignment } from '@/src/app/[lang]/platform-policy-assignments/actions';
 import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import PolicyAssignmentAssetView from '@/src/components/Assets/Platform/PolicyAssignments/View';
+import { PolicyKind } from '@/src/models/dial/policy';
 import { navigationMock } from '@/test-mocks/navigation';
 import { notificationMock } from '@/test-mocks/notification';
 import { ENTITY } from './entity';
@@ -41,6 +42,9 @@ vi.mock('@/src/components/Assets/Platform/PolicyAssignments/TabsContent', () => 
         onClick={() => onChange({ ...entity, sharing: { isPerSubject: false, isPerObject: false } })}
       >
         make-pool
+      </button>
+      <button type="button" onClick={() => onChange({ ...entity, ticket: 'T-9' })}>
+        edit-ticket
       </button>
       <span>loaded-per-subject:{String(loadedSharing?.isPerSubject)}</span>
     </>
@@ -130,5 +134,29 @@ describe('PolicyAssignmentAssetView', () => {
     await vi.waitFor(() => expect(notificationMock.showNotification).toHaveBeenCalledOnce());
     expect(navigationMock.router.refresh).not.toHaveBeenCalled();
     expect(navigationMock.router.push).not.toHaveBeenCalled();
+  });
+
+  test('saves an unrelated edit of an attached cap with its attachment untouched', async () => {
+    const cap: PolicyAssignmentEntity = { ...ENTITY, name: 'opus-cap', kind: PolicyKind.CAP, attachedTo: 'grant-1' };
+    const user = userEvent.setup();
+    render(<PolicyAssignmentAssetView etags={ETAGS} originalEntity={cap} />);
+
+    await user.click(screen.getByRole('button', { name: 'edit-ticket' }));
+    await user.click(screen.getByRole('button', { name: 'save' }));
+
+    await vi.waitFor(() => expect(updatePolicyAssignment).toHaveBeenCalledOnce());
+    expect(updatePolicyAssignment).toHaveBeenCalledWith(cap, { ...cap, ticket: 'T-9' }, ETAGS);
+  });
+
+  test('moves a standalone cap to another cost object like a budget', async () => {
+    const cap: PolicyAssignmentEntity = { ...ENTITY, name: 'ceiling', kind: PolicyKind.CAP };
+    const user = userEvent.setup();
+    render(<PolicyAssignmentAssetView etags={ETAGS} originalEntity={cap} />);
+
+    await user.click(screen.getByRole('button', { name: 'move-to-team-b' }));
+    await user.click(screen.getByRole('button', { name: 'save' }));
+
+    await vi.waitFor(() => expect(navigationMock.router.push).toHaveBeenCalledOnce());
+    expect(updatePolicyAssignment).toHaveBeenCalledWith(cap, { ...cap, costObject: 'team-b' }, ETAGS);
   });
 });

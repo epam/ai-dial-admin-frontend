@@ -1019,6 +1019,11 @@ export default {
     QuantityCost: 'Cost',
     Kind: 'Kind',
     KindBudget: 'Budget',
+    KindCap: 'Cap',
+    AttachedTo: 'Attached to',
+    AttachedToNone: 'None',
+    CapHint:
+      'A cap only limits spending and never pays for a call, so the cost object also needs a budget. Everyone signed in also counts calls made with API keys.',
     Limit: 'Limit',
     LimitWindow: 'Limit period',
     LimitMonth: 'Per month',

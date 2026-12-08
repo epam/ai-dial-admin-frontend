@@ -1,9 +1,10 @@
 'use client';
 
-import { Label, Notification, NotificationType, NotificationVariant, Select } from '@epam/ai-dial-ui-kit';
+import { Input, Label, Notification, NotificationType, NotificationVariant, Select } from '@epam/ai-dial-ui-kit';
 import { FC } from 'react';
 
-import { DeploymentsMode } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
+import CapHint from '@/src/components/Assets/Platform/PolicyAssignments/CapHint';
+import { DeploymentsMode, KIND_LABEL_KEYS } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import CostObjectField from '@/src/components/Assets/Platform/PolicyAssignments/CostObjectField';
 import DeploymentsField from '@/src/components/Assets/Platform/PolicyAssignments/DeploymentsField';
 import LimitsField from '@/src/components/Assets/Platform/PolicyAssignments/LimitsField';
@@ -15,6 +16,7 @@ import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHe
 import { PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
 import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
+import { PolicyKind } from '@/src/models/dial/policy';
 
 interface Props {
   entity: PolicyAssignmentEntity;
@@ -25,11 +27,14 @@ interface Props {
 
 /**
  * One page, no tabs: every part of the assignment is a section, so nothing the budget depends on is hidden behind
- * another view. Quantity and kind are read-only because Core accepts one value of each.
+ * another view. Quantity is read-only because Core accepts one value, and kind because Core refuses to change the kind
+ * of a stored policy. An attached cap is fixed to its budget and so to the cost object the budget lives in.
  */
 const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
   const t = useI18n();
   const isShared = !!entity.isPolicyShared;
+  const isCap = entity.kind === PolicyKind.CAP;
+  const isAttachedCap = isCap && !!entity.attachedTo;
 
   return (
     <div className="flex flex-col gap-y-6">
@@ -43,6 +48,7 @@ const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
       )}
       <CostObjectField
         value={entity.costObject}
+        isDisabled={isAttachedCap}
         containerClassName={STANDARD_CONTROL_WIDTH}
         onChange={(costObject) => onChange({ ...entity, costObject })}
       />
@@ -64,10 +70,20 @@ const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
         id="kind"
         labelProps={{ label: t(PolicyAssignmentsI18nKey.Kind), required: true }}
         className={STANDARD_CONTROL_WIDTH}
-        options={[{ value: entity.kind, label: t(PolicyAssignmentsI18nKey.KindBudget) }]}
+        options={[{ value: entity.kind, label: t(KIND_LABEL_KEYS[entity.kind]) }]}
         value={entity.kind}
         disabled
       />
+      {isAttachedCap && (
+        <Input
+          id="attachedTo"
+          labelProps={{ label: t(PolicyAssignmentsI18nKey.AttachedTo) }}
+          containerClassName={STANDARD_CONTROL_WIDTH}
+          value={entity.attachedTo}
+          disabled
+        />
+      )}
+      {isCap && <CapHint />}
       <div className="flex flex-col gap-y-2">
         <Label label={t(PolicyAssignmentsI18nKey.Subject)} required />
         <SubjectControl
