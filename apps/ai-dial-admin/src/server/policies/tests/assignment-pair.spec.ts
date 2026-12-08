@@ -340,6 +340,73 @@ describe('updateAssignmentPair', () => {
   });
 });
 
+describe('updateAssignmentPair — priority', () => {
+  let api: ApiMock;
+  const etags = { policy: 'p', assignment: 'a' };
+  const stored = { ...ENTITY, priority: 30 };
+
+  beforeEach(() => {
+    api = createApi();
+  });
+
+  test('a priority-only edit writes the policy with the edited priority and not the assignment', async () => {
+    await updateAssignmentPair(asApi(api), TOKEN_MOCK, stored, { ...stored, priority: 20 }, etags);
+
+    expect(api.put).toHaveBeenCalledOnce();
+    expect(api.put).toHaveBeenCalledWith(
+      TOKEN_MOCK,
+      ResourceType.POLICY,
+      'team-a/grant-1',
+      { ...POLICY_BODY, priority: 20 },
+      { etag: 'p' },
+    );
+  });
+
+  test('reports a tie on the edited priority once, without a retry', async () => {
+    api.put.mockResolvedValue(CONFLICT);
+
+    const result = await updateAssignmentPair(asApi(api), TOKEN_MOCK, stored, { ...stored, priority: 20 }, etags);
+
+    expect(result).toBe(CONFLICT);
+    expect(api.put).toHaveBeenCalledOnce();
+  });
+
+  test('a move ranks the policy after the new cost object when the priority was not edited', async () => {
+    api.getContent.mockResolvedValue({ policy: 'team-a/grant-1' });
+    api.list.mockResolvedValue([]);
+
+    await updateAssignmentPair(asApi(api), TOKEN_MOCK, stored, { ...stored, costObject: 'team-b' }, etags);
+
+    expect(api.put.mock.calls[0][3]).toEqual(expect.objectContaining({ priority: 10 }));
+  });
+
+  test('a move keeps a priority the user edited', async () => {
+    api.getContent.mockResolvedValue({ policy: 'team-a/grant-1' });
+
+    await updateAssignmentPair(
+      asApi(api),
+      TOKEN_MOCK,
+      stored,
+      { ...stored, costObject: 'team-b', priority: 55 },
+      etags,
+    );
+
+    expect(api.put.mock.calls[0][3]).toEqual(expect.objectContaining({ priority: 55 }));
+  });
+});
+
+describe('createAssignmentPair — chosen priority', () => {
+  test('writes a given priority and re-ranks it on a tie', async () => {
+    const api = createApi();
+    api.put.mockResolvedValueOnce(OK).mockResolvedValueOnce(CONFLICT).mockResolvedValue(OK);
+
+    await createAssignmentPair(asApi(api), TOKEN_MOCK, { ...ENTITY, priority: 77 });
+
+    expect(api.put.mock.calls[0][3]).toEqual(expect.objectContaining({ priority: 77 }));
+    expect(api.put.mock.calls[2][3]).toEqual(expect.objectContaining({ priority: 87 }));
+  });
+});
+
 describe('removeAssignmentPair', () => {
   let api: ApiMock;
 

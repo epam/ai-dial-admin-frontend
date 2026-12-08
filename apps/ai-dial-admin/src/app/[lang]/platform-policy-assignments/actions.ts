@@ -26,7 +26,8 @@ export async function getPolicyAssignments(path: string) {
 
 export async function createPolicyAssignment(entity: PolicyAssignmentEntity) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return createAssignmentPair(assetApi, token, entity);
+  // A new or duplicated assignment ranks after the budgets of its cost object rather than inheriting a priority.
+  return createAssignmentPair(assetApi, token, { ...entity, priority: undefined });
 }
 
 export async function getPolicyAssignment(path: string, etag: string) {

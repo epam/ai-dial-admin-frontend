@@ -57,7 +57,7 @@ const writePolicy = async (
     return { result };
   }
   const priorities = await getCostObjectPriorities(api, token, entity.costObject);
-  const priority = getNextPriority([...priorities, ...extraPriorities]);
+  const priority = entity.priority ?? getNextPriority([...priorities, ...extraPriorities]);
   const result = await api.put(
     token,
     ResourceType.POLICY,
@@ -93,7 +93,8 @@ export const createAssignmentPair = async (
 
   if (!assignment.success && assignment.status === HTTP_CONFLICT && policy.priority != null) {
     await deleteOwnPolicy(api, token, path);
-    const retried = await writePolicy(api, token, entity, [policy.priority]);
+    // A tie on a priority the user chose is theirs to resolve; one the console chose is ranked again.
+    const retried = await writePolicy(api, token, { ...entity, priority: undefined }, [policy.priority]);
     if (!retried.result.success) return retried.result;
     assignment = await api.put(token, ResourceType.POLICY_ASSIGNMENT, path, toAssignmentPayload(entity));
   }
@@ -147,7 +148,9 @@ const movePair = async (
   original: PolicyAssignmentEntity,
   next: PolicyAssignmentEntity,
 ): Promise<ServerActionResponse> => {
-  const created = await createAssignmentPair(api, token, next);
+  // The loaded priority ranked in the old cost object, so only one the user changed carries over.
+  const priority = next.priority === original.priority ? undefined : next.priority;
+  const created = await createAssignmentPair(api, token, { ...next, priority });
   if (!created.success) return created;
   return removeAssignmentPair(api, token, getPairPath(original.name, original.costObject));
 };

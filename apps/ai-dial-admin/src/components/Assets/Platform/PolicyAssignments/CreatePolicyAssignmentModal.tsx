@@ -182,98 +182,110 @@ const CreatePolicyAssignmentModal: FC<Props> = ({ isOpen, names, onClose }) => {
   const title = getCreateEntityTitle(ROUTE, t);
 
   return (
-    <Popup open={isOpen} header={title} portalId="CreatePolicyAssignment" onClose={onClose}>
-      <div className="flex flex-col overflow-auto px-6 py-4 gap-y-6">
-        <Steps
-          steps={steps}
-          currentStep={step}
-          onChangeStep={onChangeStep}
-          ariaLabel={title}
-          statusLabels={getStepStatusLabels(t)}
-        />
-        <div hidden={isDeploymentsStep} className="flex flex-col gap-y-6">
-          <IdControl
-            label={t(EntityFieldsI18nKey.id)}
-            placeholder={t(EntityPlaceholdersI18nKey.Id)}
-            entity={draft}
-            names={names}
-            externalError={
-              draft.name && !isPolicyPathElementValid(draft.name)
-                ? t(PolicyAssignmentsI18nKey.InvalidPathElement)
-                : undefined
-            }
-            onChangeEntity={(entity) => onChangeDraft({ name: entity.name ?? '' })}
+    <Popup
+      open={isOpen}
+      header={title}
+      portalId="CreatePolicyAssignment"
+      bodyClassName="flex flex-col min-h-0 overflow-hidden"
+      onClose={onClose}
+    >
+      <div className="flex flex-col min-h-0 flex-1 overflow-hidden px-6 py-4 gap-y-6">
+        <div className="shrink-0">
+          <Steps
+            steps={steps}
+            currentStep={step}
+            onChangeStep={onChangeStep}
+            ariaLabel={title}
+            statusLabels={getStepStatusLabels(t)}
           />
-          <Input
-            id="costObject"
-            labelProps={{ label: t(PolicyAssignmentsI18nKey.CostObject), required: true }}
-            placeholder={t(PolicyAssignmentsI18nKey.CostObjectPlaceholder)}
-            value={draft.costObject}
-            invalid={!!draft.costObject && !isCostObjectValid}
-            error={draft.costObject && !isCostObjectValid ? t(PolicyAssignmentsI18nKey.InvalidPathElement) : undefined}
-            // A host belongs to one cost object, so the choice does not survive a change of it.
-            onChange={(value) => onChangeDraft({ costObject: value ?? '', attachedTo: undefined })}
-          />
-          <Select
-            id="quantity"
-            labelProps={{ label: t(PolicyAssignmentsI18nKey.Quantity), required: true }}
-            options={quantityOptions}
-            value={draft.quantity}
-            onChange={(quantity) => onChangeDraft({ quantity: quantity as PolicyQuantity })}
-          />
-          <div className="flex flex-col gap-y-2">
-            <Label label={t(PolicyAssignmentsI18nKey.Limit)} required />
-            <LimitRows limits={draft.limits} onChange={(limits) => onChangeDraft({ limits })} />
-          </div>
-          <Select
-            id="kind"
-            labelProps={{ label: t(PolicyAssignmentsI18nKey.Kind), required: true }}
-            options={kindOptions}
-            value={draft.kind}
-            onChange={(kind) =>
-              onChangeDraft({
-                kind: kind as PolicyKind,
-                attachedTo: kind === PolicyKind.CAP ? draft.attachedTo : undefined,
-              })
-            }
-          />
-          {isCap && (
-            <>
-              <AttachedToField
-                budgets={budgets}
-                value={draft.attachedTo}
-                isDisabled={!isCostObjectValid}
-                isLoading={isLoadingBudgets}
-                onChange={(attachedTo) => onChangeDraft({ attachedTo })}
-              />
-              <CapHint />
-            </>
-          )}
-          <div className="flex flex-col gap-y-2">
-            <Label label={t(PolicyAssignmentsI18nKey.Subject)} required />
-            <SubjectControl subject={draft.subject} isFullWidth onChange={(subject) => onChangeDraft({ subject })} />
-          </div>
         </div>
-        {isDeploymentsStep && (
-          <div className="flex flex-col gap-y-4">
-            <DeploymentsChoice
-              deployments={draft.deployments}
-              modelNames={modelNames}
-              isLoadingModels={isLoadingModels}
-              packages={packages}
-              isLoadingPackages={isLoadingPackages}
-              onChange={onChangeDeployments}
+        <div className="flex flex-col min-h-0 flex-1 overflow-auto gap-y-6">
+          <div hidden={isDeploymentsStep} className="flex flex-col gap-y-6">
+            <IdControl
+              label={t(EntityFieldsI18nKey.id)}
+              placeholder={t(EntityPlaceholdersI18nKey.Id)}
+              entity={draft}
+              names={names}
+              externalError={
+                draft.name && !isPolicyPathElementValid(draft.name)
+                  ? t(PolicyAssignmentsI18nKey.InvalidPathElement)
+                  : undefined
+              }
+              onChangeEntity={(entity) => onChangeDraft({ name: entity.name ?? '' })}
+            />
+            <Input
+              id="costObject"
+              labelProps={{ label: t(PolicyAssignmentsI18nKey.CostObject), required: true }}
+              placeholder={t(PolicyAssignmentsI18nKey.CostObjectPlaceholder)}
+              value={draft.costObject}
+              invalid={!!draft.costObject && !isCostObjectValid}
+              error={
+                draft.costObject && !isCostObjectValid ? t(PolicyAssignmentsI18nKey.InvalidPathElement) : undefined
+              }
+              // A host belongs to one cost object, so the choice does not survive a change of it.
+              onChange={(value) => onChangeDraft({ costObject: value ?? '', attachedTo: undefined })}
+            />
+            <Select
+              id="quantity"
+              labelProps={{ label: t(PolicyAssignmentsI18nKey.Quantity), required: true }}
+              options={quantityOptions}
+              value={draft.quantity}
+              onChange={(quantity) => onChangeDraft({ quantity: quantity as PolicyQuantity })}
             />
             <div className="flex flex-col gap-y-2">
-              <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
-              <Sharing
-                sharing={draft.sharing}
-                isAllModels={draft.deployments.mode === DeploymentsMode.All}
-                onChange={onChangeSharing}
-              />
+              <Label label={t(PolicyAssignmentsI18nKey.Limit)} required />
+              <LimitRows limits={draft.limits} onChange={(limits) => onChangeDraft({ limits })} />
+            </div>
+            <Select
+              id="kind"
+              labelProps={{ label: t(PolicyAssignmentsI18nKey.Kind), required: true }}
+              options={kindOptions}
+              value={draft.kind}
+              onChange={(kind) =>
+                onChangeDraft({
+                  kind: kind as PolicyKind,
+                  attachedTo: kind === PolicyKind.CAP ? draft.attachedTo : undefined,
+                })
+              }
+            />
+            {isCap && (
+              <>
+                <AttachedToField
+                  budgets={budgets}
+                  value={draft.attachedTo}
+                  isDisabled={!isCostObjectValid}
+                  isLoading={isLoadingBudgets}
+                  onChange={(attachedTo) => onChangeDraft({ attachedTo })}
+                />
+                <CapHint />
+              </>
+            )}
+            <div className="flex flex-col gap-y-2">
+              <Label label={t(PolicyAssignmentsI18nKey.Subject)} required />
+              <SubjectControl subject={draft.subject} isFullWidth onChange={(subject) => onChangeDraft({ subject })} />
             </div>
           </div>
-        )}
+          {isDeploymentsStep && (
+            <div className="flex flex-col gap-y-4">
+              <DeploymentsChoice
+                deployments={draft.deployments}
+                modelNames={modelNames}
+                isLoadingModels={isLoadingModels}
+                packages={packages}
+                isLoadingPackages={isLoadingPackages}
+                onChange={onChangeDeployments}
+              />
+              <div className="flex flex-col gap-y-2">
+                <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
+                <Sharing
+                  sharing={draft.sharing}
+                  isAllModels={draft.deployments.mode === DeploymentsMode.All}
+                  onChange={onChangeSharing}
+                />
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <StepperModalButtons

@@ -11,23 +11,27 @@ const isBlank = (value?: string): boolean => value == null || value.trim() === '
 export const getPairPath = (name: string, costObject: string): string => `${costObject}/${name}`;
 
 /**
- * `priority` is not part of the entity: it is chosen when the policy is created and kept afterwards. A cap has none:
- * Core rejects one, because a cap never pays and so nothing is ordered.
+ * `priority` is chosen when the policy is created and kept afterwards: the draft carries the stored one (or the one
+ * typed in the JSON editor), and `fallback` is used when it carries none. A cap has none: Core rejects one, because a
+ * cap never pays and so nothing is ordered.
  */
-export const toPolicyPayload = (entity: PolicyDraft, priority?: number): DialPolicy => ({
-  kind: entity.kind ?? PolicyKind.BUDGET,
-  quantity: entity.quantity ?? PolicyQuantity.COST,
-  ...(entity.kind === PolicyKind.CAP || priority == null ? {} : { priority }),
-  object: deploymentsToObject(entity.deployments),
-  per: sharingToPer(entity.sharing),
-  cost: limitsToCost(entity.limits),
-});
+export const toPolicyPayload = (entity: PolicyDraft, fallback?: number): DialPolicy => {
+  const priority = entity.priority ?? fallback;
+  return {
+    kind: entity.kind ?? PolicyKind.BUDGET,
+    quantity: entity.quantity ?? PolicyQuantity.COST,
+    ...(entity.kind === PolicyKind.CAP || priority == null ? {} : { priority }),
+    object: deploymentsToObject(entity.deployments),
+    per: sharingToPer(entity.sharing),
+    cost: limitsToCost(entity.limits),
+  };
+};
 
 /** The id of the budget a cap hangs on: the host lives in the cap's own cost object. */
 const getHostId = (costObject: string, hostName: string): string => `${costObject}/${hostName}`;
 
 /** A stored `attachedTo` back to the host's name; a value outside the cap's cost object is kept as stored. */
-const getHostName = (costObject: string, attachedTo?: string): string | undefined => {
+export const getHostName = (costObject: string, attachedTo?: string): string | undefined => {
   const prefix = `${costObject}/`;
   return attachedTo?.startsWith(prefix) ? attachedTo.slice(prefix.length) : attachedTo;
 };
@@ -63,6 +67,7 @@ export const fromPair = ({ name, costObject, policy, assignment }: PairSource): 
   costObject,
   quantity: policy?.quantity ?? PolicyQuantity.COST,
   kind: policy?.kind ?? PolicyKind.BUDGET,
+  priority: policy?.priority,
   limits: costToLimits(policy?.cost),
   subject: rulesToSubject(assignment.subject),
   deployments: objectToDeployments(policy?.object),
@@ -81,6 +86,7 @@ const getPolicyFields = (entity: PolicyDraft) => ({
   cost: limitsToCost(entity.limits),
   object: deploymentsToObject(entity.deployments),
   per: sharingToPer(entity.sharing),
+  priority: entity.priority,
 });
 
 export const hasPolicyChanged = (before: PolicyDraft, after: PolicyDraft): boolean =>

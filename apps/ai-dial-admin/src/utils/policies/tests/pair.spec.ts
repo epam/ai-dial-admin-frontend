@@ -155,6 +155,7 @@ describe('fromPair', () => {
   test('rebuilds the entity from the two records', () => {
     expect(fromPair({ name: 'grant-1', costObject: 'team-a', policy, assignment })).toEqual({
       ...ENTITY,
+      priority: 10,
       source: 'jira',
       ticket: 'T-1',
       description: undefined,
@@ -262,5 +263,17 @@ describe('caps', () => {
     expect(toAssignmentPayload(edited).attachedTo).toBe('team-a/grant-1');
     expect(hasAssignmentChanged(loaded, { ...loaded })).toBe(false);
     expect(hasPolicyChanged(loaded, edited)).toBe(false);
+  });
+});
+
+describe('fromPair — priority', () => {
+  const assignment = { policy: 'team-a/grant-1' };
+
+  test('carries the stored priority of the policy', () => {
+    expect(fromPair({ name: 'grant-1', costObject: 'team-a', policy: { priority: 30 }, assignment }).priority).toBe(30);
+  });
+
+  test('leaves it unset when the policy was not read', () => {
+    expect(fromPair({ name: 'grant-1', costObject: 'team-a', policy: null, assignment }).priority).toBeUndefined();
   });
 });

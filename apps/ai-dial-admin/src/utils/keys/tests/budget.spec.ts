@@ -74,6 +74,11 @@ describe('fromKeyPolicy', () => {
     });
   });
 
+  test('carries the stored priority and leaves it unset for a missing policy', () => {
+    expect(fromKeyPolicy({ priority: 7 }, 'IMF').priority).toBe(7);
+    expect(fromKeyPolicy(null, 'IMF').priority).toBeUndefined();
+  });
+
   test.each([[null], [undefined]])('falls back to the defaults for a missing policy (%s)', (policy) => {
     expect(fromKeyPolicy(policy, 'IMF')).toEqual({ ...createKeyPolicyDraft(), costObject: 'IMF' });
   });
