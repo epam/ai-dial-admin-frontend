@@ -10,6 +10,7 @@ import {
 import {
   createAssignmentPair,
   getAssignmentPair,
+  getAttachableBudgets,
   removeAssignmentPair,
   removeAssignmentPairs,
   updateAssignmentPair,
@@ -59,4 +60,9 @@ export async function removePolicyAssignment(path: string, etag?: string) {
 export async function bulkDeletePolicyAssignments(paths: { path: string }[]) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return removeAssignmentPairs(assetApi, token, paths);
+}
+
+export async function getPolicyAssignmentBudgets(costObject: string) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return getAttachableBudgets(assetApi, token, costObject);
 }

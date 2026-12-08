@@ -7,6 +7,7 @@ import { AssetApi } from '@/src/server/core/asset-api';
 import {
   createAssignmentPair,
   getAssignmentPair,
+  getAttachableBudgets,
   removeAssignmentPair,
   removeAssignmentPairs,
   updateAssignmentPair,
@@ -403,5 +404,186 @@ describe('removeAssignmentPairs', () => {
     api.getContent.mockResolvedValue({});
 
     expect(await removeAssignmentPairs(asApi(api), TOKEN_MOCK, [{ path: 'team-a/a' }])).toEqual(OK);
+  });
+});
+
+const CAP: PolicyAssignmentEntity = { ...ENTITY, name: 'opus-cap', kind: PolicyKind.CAP, attachedTo: 'grant-1' };
+
+describe('createAssignmentPair — caps', () => {
+  let api: ApiMock;
+
+  beforeEach(() => {
+    api = createApi();
+  });
+
+  test('writes a cap policy without a priority and without reading the cost object priorities', async () => {
+    const result = await createAssignmentPair(asApi(api), TOKEN_MOCK, CAP);
+
+    expect(result).toBe(OK);
+    expect(api.list).not.toHaveBeenCalled();
+    expect(api.put).toHaveBeenNthCalledWith(1, TOKEN_MOCK, ResourceType.POLICY, 'team-a/opus-cap', {
+      ...POLICY_BODY,
+      kind: 'cap',
+    });
+    expect(api.put).toHaveBeenNthCalledWith(
+      2,
+      TOKEN_MOCK,
+      ResourceType.POLICY_ASSIGNMENT,
+      'team-a/opus-cap',
+      expect.objectContaining({ policy: 'team-a/opus-cap', attachedTo: 'team-a/grant-1' }),
+    );
+  });
+
+  test('does not retry a conflict on the assignment of a cap: it removes the policy and reports it', async () => {
+    api.put.mockResolvedValueOnce(OK).mockResolvedValueOnce(CONFLICT);
+
+    const result = await createAssignmentPair(asApi(api), TOKEN_MOCK, CAP);
+
+    expect(result).toBe(CONFLICT);
+    expect(api.put).toHaveBeenCalledTimes(2);
+    expect(api.delete).toHaveBeenCalledOnce();
+    expect(api.delete).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY, 'team-a/opus-cap');
+  });
+
+  test('removes the policy when Core refuses the host and reports its message', async () => {
+    api.put.mockResolvedValueOnce(OK).mockResolvedValueOnce(UNPROCESSABLE);
+
+    expect(await createAssignmentPair(asApi(api), TOKEN_MOCK, CAP)).toBe(UNPROCESSABLE);
+    expect(api.delete).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY, 'team-a/opus-cap');
+  });
+});
+
+describe('updateAssignmentPair — caps', () => {
+  let api: ApiMock;
+  const etags = { policy: 'p', assignment: 'a' };
+
+  beforeEach(() => {
+    api = createApi();
+  });
+
+  test('a limit edit writes the cap policy without a priority and without reading the stored one', async () => {
+    const next = { ...CAP, limits: [{ window: LimitWindow.Month, amount: 5 }] };
+
+    await updateAssignmentPair(asApi(api), TOKEN_MOCK, CAP, next, etags);
+
+    expect(api.getContent).not.toHaveBeenCalled();
+    expect(api.put).toHaveBeenCalledOnce();
+    expect(api.put).toHaveBeenCalledWith(
+      TOKEN_MOCK,
+      ResourceType.POLICY,
+      'team-a/opus-cap',
+      { ...POLICY_BODY, kind: 'cap', cost: { month: 5 } },
+      { etag: 'p' },
+    );
+  });
+
+  test('a subject edit writes the assignment with the stored attachment', async () => {
+    await updateAssignmentPair(asApi(api), TOKEN_MOCK, CAP, { ...CAP, ticket: 'T-9' }, etags);
+
+    expect(api.put).toHaveBeenCalledOnce();
+    expect(api.put).toHaveBeenCalledWith(
+      TOKEN_MOCK,
+      ResourceType.POLICY_ASSIGNMENT,
+      'team-a/opus-cap',
+      expect.objectContaining({ ticket: 'T-9', attachedTo: 'team-a/grant-1' }),
+      { etag: 'a' },
+    );
+  });
+});
+
+describe('removeAssignmentPairs — caps before budgets', () => {
+  const stored: Record<string, object> = {
+    'team-a/grant-1': { policy: 'team-a/grant-1' },
+    'team-a/grant-2': { policy: 'team-a/grant-2' },
+    'team-a/cap-1': { policy: 'team-a/cap-1', attachedTo: 'team-a/grant-1' },
+    'team-a/cap-2': { policy: 'team-a/cap-2', attachedTo: 'team-a/grant-2' },
+  };
+  const deletedAssignments = (api: ApiMock) =>
+    api.delete.mock.calls.filter(([, type]) => type === ResourceType.POLICY_ASSIGNMENT).map(([, , path]) => path);
+
+  let api: ApiMock;
+
+  beforeEach(() => {
+    api = createApi();
+    api.getContent.mockImplementation(async (_token, _type, path: string) => stored[path] ?? null);
+  });
+
+  test('deletes the caps first and keeps the selection order inside each group', async () => {
+    await removeAssignmentPairs(asApi(api), TOKEN_MOCK, [
+      { path: 'team-a/grant-1' },
+      { path: 'team-a/cap-2' },
+      { path: 'team-a/grant-2' },
+      { path: 'team-a/cap-1' },
+    ]);
+
+    expect(deletedAssignments(api)).toEqual(['team-a/cap-2', 'team-a/cap-1', 'team-a/grant-1', 'team-a/grant-2']);
+  });
+
+  test('deletes a selection without caps in the order given', async () => {
+    await removeAssignmentPairs(asApi(api), TOKEN_MOCK, [{ path: 'team-a/grant-2' }, { path: 'team-a/grant-1' }]);
+
+    expect(deletedAssignments(api)).toEqual(['team-a/grant-2', 'team-a/grant-1']);
+  });
+
+  test('stops at the first failure, so a budget is not tried after its cap failed', async () => {
+    api.delete.mockResolvedValueOnce(CONFLICT);
+
+    const result = await removeAssignmentPairs(asApi(api), TOKEN_MOCK, [
+      { path: 'team-a/grant-1' },
+      { path: 'team-a/cap-1' },
+    ]);
+
+    expect(result).toBe(CONFLICT);
+    expect(deletedAssignments(api)).toEqual(['team-a/cap-1']);
+  });
+});
+
+describe('getAttachableBudgets', () => {
+  const policies: Record<string, object | null> = {
+    'team-a/grant-1': { kind: 'budget' },
+    'team-a/grant-2': {},
+    'team-a/opus-cap': { kind: 'cap' },
+    'team-a/gone': null,
+  };
+  const assignments: Record<string, object> = {
+    'team-a/grant-2': { policy: 'team-a/grant-2' },
+    'team-a/grant-1': { policy: 'team-a/grant-1' },
+    'team-a/opus-cap': { policy: 'team-a/opus-cap', attachedTo: 'team-a/grant-1' },
+    'team-a/shared': { policy: 'team-a/grant-1' },
+    'team-a/orphan': { policy: 'team-a/gone' },
+  };
+
+  let api: ApiMock;
+
+  beforeEach(() => {
+    api = createApi();
+    api.list.mockResolvedValue(Object.keys(assignments).map((path) => ({ path, nodeType: 'item' })));
+    api.getContent.mockImplementation(async (_token, type: ResourceType, path: string) =>
+      type === ResourceType.POLICY ? policies[path] : assignments[path],
+    );
+  });
+
+  test('lists the sorted names of the assignments whose policy is a budget', async () => {
+    expect(await getAttachableBudgets(asApi(api), TOKEN_MOCK, 'team-a')).toEqual(['grant-1', 'grant-2', 'shared']);
+    expect(api.list).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY_ASSIGNMENT, 'platform/team-a/');
+  });
+
+  test('reads a policy shared by several assignments once', async () => {
+    await getAttachableBudgets(asApi(api), TOKEN_MOCK, 'team-a');
+
+    const policyReads = api.getContent.mock.calls.filter(([, type]) => type === ResourceType.POLICY);
+    expect(policyReads.filter(([, , path]) => path === 'team-a/grant-1')).toHaveLength(1);
+  });
+
+  test('gives an empty list for a cost object with no assignments', async () => {
+    api.list.mockResolvedValue([]);
+
+    expect(await getAttachableBudgets(asApi(api), TOKEN_MOCK, 'empty')).toEqual([]);
+  });
+
+  test('gives an empty list instead of throwing when a read fails', async () => {
+    api.list.mockRejectedValue(new Error('down'));
+
+    expect(await getAttachableBudgets(asApi(api), TOKEN_MOCK, 'team-a')).toEqual([]);
   });
 });

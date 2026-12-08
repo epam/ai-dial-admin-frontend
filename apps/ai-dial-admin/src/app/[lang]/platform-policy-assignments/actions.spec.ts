@@ -5,6 +5,7 @@ import { PolicyAssignmentEntity } from '@/src/components/Assets/Platform/PolicyA
 import {
   createAssignmentPair,
   getAssignmentPair,
+  getAttachableBudgets,
   removeAssignmentPair,
   removeAssignmentPairs,
   updateAssignmentPair,
@@ -17,6 +18,7 @@ import {
   bulkDeletePolicyAssignments,
   createPolicyAssignment,
   getPolicyAssignment,
+  getPolicyAssignmentBudgets,
   getPolicyAssignmentEntity,
   getPolicyAssignments,
   removePolicyAssignment,
@@ -45,6 +47,13 @@ describe('Platform policy assignments :: server actions', () => {
 
     expect(assetApi.list).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY_ASSIGNMENT, 'team-a/');
     expect(result).toBe(RESPONSE_MOCK);
+  });
+
+  test('lists the budgets a cap can hang on through the pair module with the token', async () => {
+    vi.mocked(getAttachableBudgets).mockResolvedValue(['grant-1']);
+
+    expect(await getPolicyAssignmentBudgets('team-a')).toEqual(['grant-1']);
+    expect(getAttachableBudgets).toHaveBeenCalledWith(assetApi, TOKEN_MOCK, 'team-a');
   });
 
   test('creates the pair through the pair module with the token', async () => {

@@ -47,6 +47,8 @@ export interface PolicyAssignmentEntity extends PolicyDraft {
   ticket?: string;
   description?: string;
   expiresAt?: string;
+  /** Cap only: the name of the budget it hangs on, in the cap's own cost object. Fixed once the cap is created. */
+  attachedTo?: string;
   /** The stored policy is not this assignment's own, so budget fields are shown but not edited. */
   isPolicyShared?: boolean;
   /** Author and dates of the assignment record, for the info header; never written back. */
