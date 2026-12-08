@@ -55,38 +55,39 @@ the rules editor.
 - **THEN** a read-only note names the owning unit and offers to select it, and no rules editor is shown
 
 ### Requirement: Roles card lists roles and holders
-The roles card SHALL list the roles returned by `GET …/roles` in core's order, each with its description,
-and under each role its holders from `GET …/role-assignments` as chips. Holder chips SHALL be classified
-by the subject alone, with no configuration: person (`EQUAL` on `email`), DIAL role (`EQUAL` on `roles`),
-everyone signed in (`TRUE` on `sub` with no targets), or custom claim (`EQUAL` on any other source). A custom claim
-chip SHALL show the claim and its targets as `key=value`, with no spaces around `=`. Any other subject SHALL render
-as a raw chip `source = targets` that can still be removed. A `403` from either call SHALL hide the card.
+The roles card SHALL list the roles returned by `GET …/roles` in core's order, each with its description, and under each role the Subject control showing that role's holders from `GET …/role-assignments`. A role's holders SHALL be classified by their subjects alone, with no configuration: `TRUE` on `sub` with no targets is **Everyone signed in**; `EQUAL` on `email`, on `roles` or on any other source are the **Emails**, **Roles** and **Claims** assigned to the role, one tag per target. A role with no assignments SHALL show **Nobody**. A role that has an Everyone assignment SHALL show Everyone signed in, whatever else is stored for it. A role that has no Everyone assignment and a subject that is neither `EQUAL` with targets nor Everyone SHALL show the stored subjects read-only. A `403` from either call SHALL hide the card.
 
 #### Scenario: Configured role appears without a panel change
 - **WHEN** core returns a role named `files-reader` after the built-in four
 - **THEN** the card shows a `files-reader` section after `member`
 
 #### Scenario: Person and custom claim chips
-- **WHEN** an assignment subject is `EQUAL` on `email` with target `carol@acme.com`, and another is
-  `EQUAL` on `department` with target `risk`
-- **THEN** the first renders as a person chip showing `carol@acme.com` and the second as a custom claim chip
-  showing `department=risk`
+- **WHEN** a role has assignments `EQUAL` on `email` with target `carol@acme.com`, `EQUAL` on `roles` with target `admin` and `EQUAL` on `department` with target `risk`
+- **THEN** the role shows Specified users with `carol@acme.com` in the Emails row, `admin` in the Roles row and `department = risk` in the Claims row
 
 #### Scenario: Former group assignment
 - **WHEN** an assignment subject is `EQUAL` on `groups` with target `us-risk-analysts`
-- **THEN** it renders as a custom claim chip `groups=us-risk-analysts` and can be removed
+- **THEN** it is a Claims tag `groups = us-risk-analysts` and can be removed
 
 #### Scenario: Email-like value on another claim
 - **WHEN** an assignment subject is `EQUAL` on `upn` with target `carol@acme.com`
-- **THEN** it renders as a custom claim chip `upn=carol@acme.com`, not as a person chip
+- **THEN** it is a Claims tag `upn = carol@acme.com`, not an Emails tag
 
 #### Scenario: Multiple targets
 - **WHEN** an assignment subject is `EQUAL` on `department` with targets `risk` and `legal`
-- **THEN** the custom claim chip shows `department=risk, legal`
+- **THEN** the Claims row shows two tags, `department = risk` and `department = legal`
+
+#### Scenario: Role without assignments
+- **WHEN** a role has no assignments
+- **THEN** the role shows Nobody selected and no "Assigned to" block
+
+#### Scenario: Everyone with other assignments
+- **WHEN** a role has an Everyone assignment and an email assignment
+- **THEN** the role shows Everyone signed in selected and no "Assigned to" block
 
 #### Scenario: Unrecognised subject
-- **WHEN** an assignment subject is `TRUE` on `tenant`
-- **THEN** a raw chip is shown for it, with no custom claim styling, and can be removed
+- **WHEN** a role has only an assignment `TRUE` on `tenant`
+- **THEN** the role shows the stored subject read-only as `tenant TRUE` and offers no Subject radios
 
 #### Scenario: Card hidden on 403
 - **WHEN** the role-assignments call answers 403
@@ -94,30 +95,42 @@ as a raw chip `source = targets` that can still be removed. A `403` from either 
 
 #### Scenario: Read-only caller
 - **WHEN** the caller cannot write role assignments at the unit
-- **THEN** every chip, custom claim included, shows its icon and text without a remove button and no add form is
-  shown
+- **THEN** every radio and input of the Subject control is disabled, no tag has a remove button and Clear all is not shown
 
 ### Requirement: Role edits are a draft saved with Save and Discard
-Adding or removing a holder SHALL change a local draft only. The page SHALL show Save and Discard
-(`ChangedEntityButtons`) while the draft differs from the stored assignments. Save SHALL `POST` each added
-assignment (`roleName` and a `claimsPredicate` subject with `source`, `function`, `targets`) and `DELETE`
-each removed one, sequentially, then reload the assignments from core. Discard SHALL restore the stored
-assignments. Selecting another folder SHALL discard the draft without a prompt. Holder values, and the claim name
-of a custom claim holder, SHALL be non-blank, at most 256 characters and free of control characters before Save is
-enabled.
+Changing a role's mode, adding or removing a tag, or Clear all SHALL change a local draft only. The page SHALL show Save and Discard (`ChangedEntityButtons`) while the draft differs from the stored assignments. Save SHALL write each role as its target set of assignments: Nobody as none, Everyone as the single assignment `TRUE` on `sub`, Specified as one `EQUAL` assignment per claim source with its values as `targets`. It SHALL compare that set with the stored assignments of the role by source, function and values, `POST` (`roleName` and a `claimsPredicate` subject with `source`, `function`, `targets`) each assignment that is new or whose values changed, and `DELETE` each stored assignment that is no longer wanted or whose values changed, sequentially, then reload the assignments from core. A role set to Everyone SHALL delete all its other stored assignments. Discard SHALL restore the stored assignments. Selecting another folder SHALL discard the draft without a prompt.
 
 #### Scenario: Add a holder
 - **WHEN** the user adds custom claim `department` = `risk` to `editor`
-- **THEN** the chip `department=risk` appears, Save and Discard are shown, and nothing has been sent to core
+- **THEN** the tag `department = risk` appears, Save and Discard are shown, and nothing has been sent to core
 
 #### Scenario: Save sends only the difference
-- **WHEN** the draft has one added and one removed holder and the user clicks Save
+- **WHEN** the draft adds a new source and removes another source's assignment entirely, and the user clicks Save
 - **THEN** one POST and one DELETE are sent and the card shows the reloaded assignments
+
+#### Scenario: Changed values of one source
+- **WHEN** the stored assignment is `EQUAL` on `email` with target `a@x.com` and the user adds `b@x.com` and saves
+- **THEN** the stored assignment is deleted and one assignment `EQUAL` on `email` with targets `a@x.com` and `b@x.com` is created
+
+#### Scenario: Everyone replaces the rest
+- **WHEN** a role holds an email and a role assignment, the user selects Everyone signed in and saves
+- **THEN** the `TRUE` on `sub` assignment is created and both stored assignments are deleted
+
+#### Scenario: Nobody clears the role
+- **WHEN** a role holds assignments, the user selects Nobody and saves
+- **THEN** every stored assignment of the role is deleted and none is created
+
+#### Scenario: Clear all
+- **WHEN** the user selects Clear all in a role's "Assigned to" block and saves
+- **THEN** every stored assignment of that role is deleted, no other role changes, and the role reloads as Nobody
+
+#### Scenario: Specified with nothing added
+- **WHEN** the user selects Specified users on a role and adds nothing
+- **THEN** Specified users stays selected, no error blocks Save, and saving stores no assignments
 
 #### Scenario: Partial failure
 - **WHEN** a POST succeeds and the following DELETE fails
-- **THEN** sending stops, the assignments are reloaded from core, and core's error message is shown in a
-  notification
+- **THEN** sending stops, the assignments are reloaded from core, and core's error message is shown in a notification
 
 #### Scenario: Discard
 - **WHEN** the user clicks Discard
@@ -128,69 +141,23 @@ enabled.
 - **THEN** the draft is dropped without a prompt
 
 #### Scenario: Invalid holder blocks Save
-- **WHEN** an added holder value, or the claim name of an added custom claim, is blank or longer than 256
-  characters
-- **THEN** Save is disabled
+- **WHEN** an entered holder value, or the claim name of a custom claim, is blank, longer than 256 characters or reserved
+- **THEN** the Subject control refuses it, so it never enters the draft and Save stays disabled
 
-### Requirement: Holder form offers a custom claim
-The add-holder form SHALL offer the holder types Email, Role, Custom claim and Everyone signed in, in that order,
-each with its icon; Custom claim SHALL use a braces icon. For Email and Role the form SHALL show one value input.
-For Custom claim it SHALL show a claim name input and a value input, and Add SHALL stay disabled until both are
-valid. Adding SHALL create an `EQUAL` `claimsPredicate` on the trimmed claim name with the trimmed value as its only
-target. The claim names `email`, `roles` and `sub` SHALL be refused because they have their own holder types.
-Matching SHALL be case-sensitive after trimming. Both inputs SHALL have an accessible name. A reserved claim name
-SHALL mark the name input invalid and show the existing reserved-name message, independently of the value. Other
-invalid Custom claim input SHALL NOT show an inline validation error; other holder inputs SHALL show their error once
-they have content. A successful add SHALL clear both inputs.
+### Requirement: Role holders are edited with the Subject control
+Each role section SHALL edit its holders with the shared Subject control, offering **Nobody**, **Everyone signed in** and **Specified users** in that order, with the control's claim types, "Assigned to" block, validation and tag format. A section SHALL show no holder kind icons and SHALL keep its own state.
 
-#### Scenario: Holder types and order
-- **WHEN** the add-holder form is shown
-- **THEN** the types are Email, Role, Custom claim and Everyone signed in, in that order, and there is no Group type
+#### Scenario: Three choices
+- **WHEN** a role section is shown to a caller who can write
+- **THEN** the radios Nobody, Everyone signed in and Specified users are shown in that order
 
-#### Scenario: Custom claim shows two inputs
-- **WHEN** the user selects Custom claim
-- **THEN** a claim name input and a value input are shown, and Add is disabled until both have valid text
+#### Scenario: Roles are independent
+- **WHEN** the user adds an email to `editor`
+- **THEN** the `admin` and `viewer` sections are unchanged
 
-#### Scenario: Other types keep one input
-- **WHEN** the user selects Email or Role
-- **THEN** only the value input is shown
-
-#### Scenario: Custom claim sent to core
-- **WHEN** the user adds claim name ` realm_access.roles ` and value ` analysts ` to `editor` and saves
-- **THEN** the assignment is sent with `source` `realm_access.roles`, `function` `EQUAL` and `targets`
-  `["analysts"]`
-
-#### Scenario: Reserved claim name
-- **WHEN** the user enters `email`, `roles` or `sub` as the claim name, with or without surrounding whitespace
-- **THEN** the claim name is marked invalid, the message "Email, role and everyone have their own types. Use a different claim name." appears under it, and Add is disabled
-
-#### Scenario: Reserved name with a valid value
-- **WHEN** the user enters a reserved claim name and a valid claim value
-- **THEN** the claim value is not marked invalid and no validation error appears under it
-
-#### Scenario: Correcting a reserved name
-- **WHEN** the user changes a reserved claim name to a valid non-reserved name while the claim value is valid
-- **THEN** the reserved-name error and invalid state disappear and Add is enabled
-
-#### Scenario: Incomplete custom claim
-- **WHEN** the claim name or claim value is blank and the claim name is not reserved
-- **THEN** Add is disabled without marking either input invalid or showing an inline validation error
-
-#### Scenario: Reserved name with a blank value
-- **WHEN** the claim name is reserved and the claim value is blank
-- **THEN** the claim-name error is shown, the claim value is not marked invalid, and Add is disabled
-
-#### Scenario: Reserved name in another case
-- **WHEN** the user enters `Email` as the claim name
-- **THEN** it is accepted and the chip reads `Email=<value>`
-
-#### Scenario: Inputs cleared after add
-- **WHEN** the user adds a custom claim holder
-- **THEN** the claim name and value inputs are empty
-
-#### Scenario: Duplicate holder
-- **WHEN** the draft already holds `department=risk` for the role and the user adds the same claim and value
-- **THEN** no second chip is added
+#### Scenario: Control validation applies
+- **WHEN** the user adds the claim name `sub` to a role
+- **THEN** the reserved-name message is shown and Add is disabled
 
 ### Requirement: New unit
 The page SHALL offer **New unit** in its header (and in the unit panel header). The dialog SHALL show the

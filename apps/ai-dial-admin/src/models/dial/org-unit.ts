@@ -65,14 +65,6 @@ export interface OrgUnitAssignmentDeleteResponse {
   removed: string;
 }
 
-export enum SubjectKind {
-  PERSON = 'person',
-  CLAIM = 'claim',
-  EVERYONE = 'everyone',
-  DIAL_ROLE = 'dialRole',
-  RAW = 'raw',
-}
-
 export enum OrgUnitsStatus {
   IDLE = 'idle',
   LOADING = 'loading',
