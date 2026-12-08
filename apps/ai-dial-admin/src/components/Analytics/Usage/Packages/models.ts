@@ -1,4 +1,3 @@
-import { SpendingLimitMode } from '@/src/models/system-properties';
 import { DialPolicy, DialPolicyAssignment } from '@/src/models/dial/policy';
 import { SubjectRule } from '@/src/models/dial/subject';
 
@@ -13,12 +12,6 @@ export enum HolderCount {
   Exact = 'exact',
   Active = 'active',
   Unknown = 'unknown',
-}
-
-export enum LimitMode {
-  Off = 'off',
-  Shadow = 'shadow',
-  Enforce = 'enforce',
 }
 
 export enum RiskLevel {
@@ -83,25 +76,34 @@ export interface HolderSpend {
   firstMs: number;
 }
 
-export interface HolderName {
-  who: string;
-  name: string;
+export interface YearInstanceSpend {
+  monthIndex: number;
+  costObject: string;
+  instance: string;
+  spend: number;
+  firstMs: number;
 }
 
-export interface RefusalUse {
+export interface PeriodSpend {
   costObject: string;
-  isKey: boolean;
-  who: string;
-  keyProject: string;
-  mode: string;
-  count: number;
+  instance: string;
+  total: number;
+  toDate: number;
+}
+
+export interface Period {
+  startMs: number;
+  cutMs: number;
+  endMs: number;
+}
+
+export interface PreviousPeriods {
+  month: Period;
+  year: Period;
 }
 
 export interface HolderPoint {
   id: string;
-  name: string;
-  grantName: string;
-  packageLabel: string;
   limit: number;
   spent: number;
   forecast: number | null;
@@ -109,7 +111,6 @@ export interface HolderPoint {
   runOutDay: number | null;
   usedShare: number;
   forecastShare: number | null;
-  pickedShare: number | null;
   risk: RiskLevel;
 }
 
@@ -126,10 +127,10 @@ export interface LimitUseBucket {
   count: number;
 }
 
-export interface PlacedPoint {
-  point: HolderPoint;
-  day: number;
-  level: number;
+export interface LimitHit {
+  costObject: string;
+  who: string;
+  firstMs: number;
 }
 
 export interface InstanceUse {
@@ -143,6 +144,7 @@ export interface DailyInstanceSpend {
   dayMs: number;
   costObject: string;
   instance: string;
+  kind: ConsumerKind;
   spend: number;
 }
 
@@ -172,9 +174,19 @@ export interface GrantRow {
 export enum PackagesFilterField {
   CostObject = 'costObject',
   Budget = 'budget',
-  Consumer = 'consumer',
   Harness = 'harness',
   Model = 'model',
+}
+
+export enum Harness {
+  Chat = 'chat',
+  ClaudeCode = 'claudecode',
+  ClaudeDesktop = 'claudedesktop',
+  Codex = 'codex',
+  OpenCode = 'opencode',
+  DialCli = 'dialcli',
+  OtherApp = 'other_app',
+  OtherTool = 'other_tool',
 }
 
 export enum ConsumerKind {
@@ -185,7 +197,6 @@ export enum ConsumerKind {
 export interface SqlFilters {
   harness: string[];
   model: string[];
-  consumer: string[];
 }
 
 export type PackagesFilters = Record<PackagesFilterField, string[]>;
@@ -197,48 +208,54 @@ export interface PackagesFilterDraft {
 
 export interface PackagesRaw {
   month: BudgetMonth;
+  year: BudgetYear;
   catalog: PackageCatalog | null;
   daily: DailyInstanceSpend[] | null;
   uses: InstanceUse[] | null;
   harnesses: HarnessSpend[] | null;
   holderSpends: HolderSpend[] | null;
   pickedHolderSpends: HolderSpend[] | null;
-  names: HolderName[] | null;
   population: Population[] | null;
-  refusals: RefusalUse[] | null;
-  limitMode: SpendingLimitMode | null;
+  yearSpend: YearInstanceSpend[] | null;
+  previousMonth: PeriodSpend[] | null;
+  previousYear: PeriodSpend[] | null;
+  limitHits: LimitHit[] | null;
   models: string[] | null;
 }
 
-export type PackagesParts = Omit<PackagesRaw, 'month'>;
+export type PackagesParts = Omit<PackagesRaw, 'month' | 'year'>;
 
 export interface PartsLoading {
   isSpendLoading: boolean;
-  isAllocationLoading: boolean;
-  isRefusalLoading: boolean;
+  isYearLoading: boolean;
+  isHitsLoading: boolean;
   isRiskLoading: boolean;
 }
 
 export interface SpendPart {
   cumulative: number[];
+  cumulativeByKind: Record<ConsumerKind, number[]>;
   forecast: number | null;
   spent: number;
   dailySpend: number[];
+  dailySpendByKind: Record<ConsumerKind, number[]>;
 }
 
 export interface AllocationPart {
   grants: GrantRow[];
   allocated: number;
-  activeAllocated: number;
-  hasUnknownAllocation: boolean;
 }
 
-export interface RefusalPart {
-  refusals: number;
-  trialRefusals: number;
-  refusedPeople: number;
-  refusedApps: number;
-  refusedCostObjects: number;
+export interface YearPart {
+  spent: number;
+  forecast: number | null;
+  monthlySpend: number[];
+  cumulative: number[];
+}
+
+export interface PreviousPart {
+  toDate: number;
+  total: number;
 }
 
 export interface RiskPart {
@@ -249,10 +266,13 @@ export interface RiskPart {
 export interface PackagesView {
   month: BudgetMonth;
   todayDay: number | null;
-  limitMode: SpendingLimitMode | null;
+  year: BudgetYear;
   spend: SpendPart | null;
+  yearSpend: YearPart | null;
+  previousMonth: PreviousPart | null;
+  previousYear: PreviousPart | null;
+  hits: number[] | null;
   allocation: AllocationPart | null;
-  refusal: RefusalPart | null;
   risk: RiskPart | null;
 }
 
@@ -280,6 +300,15 @@ export interface BudgetMonth {
   isCurrent: boolean;
   dayStarts: number[];
   timezone: string;
+  dayShiftMinutes: number;
+}
+
+export interface BudgetYear {
+  label: string;
+  startMs: number;
+  endMs: number;
+  isCurrent: boolean;
+  elapsedMonths: number;
   dayShiftMinutes: number;
 }
 

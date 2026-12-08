@@ -1,5 +1,5 @@
 import { USAGE_ENTITY } from '@/src/components/Analytics/Usage/constants';
-import { ConsumerKind, SqlFilters } from '@/src/components/Analytics/Usage/Packages/models';
+import { Harness, Period, SqlFilters } from '@/src/components/Analytics/Usage/Packages/models';
 
 export const PACKAGES_PAGE = 1000;
 const PRICED_SPIKE_REQUEST_COST = 50;
@@ -20,17 +20,18 @@ const spent = (fromMs: number, toMs: number): string =>
 const literal = (value: string): string => `'${value.replace(/'/g, "''")}'`;
 const MODEL_ROWS = 200;
 
-const HARNESS = '"usage_client_identity.client_type"';
+const CLIENT_TYPE = '"usage_client_identity.client_type"';
+const UNRECOGNIZED_CLIENT = `${CLIENT_TYPE} = 'other'`;
 const INSTANCE = 'coalesce(budget_assignment, budget_policy)';
 const ROLES = 'groupUniqArrayArray("usage_client_identity.user_roles")';
 const AUTH = '"usage_client_identity.auth_type"';
+const HARNESS =
+  `(CASE WHEN ${UNRECOGNIZED_CLIENT} AND ${AUTH} = 'api_key' THEN '${Harness.OtherApp}' ` +
+  `WHEN ${UNRECOGNIZED_CLIENT} THEN '${Harness.OtherTool}' ELSE ${CLIENT_TYPE} END)`;
 const JWT = `${AUTH} = 'jwt'`;
-const AUTH_OF: Record<ConsumerKind, string> = {
-  [ConsumerKind.People]: 'jwt',
-  [ConsumerKind.Apps]: 'api_key',
-};
-const DISPLAY_NAME = '"usage_client_identity.jwt_display_name"';
+
 const LIMIT_RAN_OUT = `budget_outcome = 'exhausted'`;
+const CONSUMER = `(CASE WHEN ${AUTH} = 'api_key' THEN project_id ELSE user_hash END)`;
 
 const IN_LIST_LIMIT = 20;
 
@@ -47,12 +48,6 @@ const isAnyOf = (column: string, values: string[]): string[] => {
 const picked = (filters: SqlFilters): string[] => [
   ...isAnyOf(HARNESS, filters.harness),
   ...isAnyOf('deployment', filters.model),
-  ...isAnyOf(
-    AUTH,
-    Object.values(ConsumerKind)
-      .filter((kind) => filters.consumer.includes(kind))
-      .map((kind) => AUTH_OF[kind]),
-  ),
 ];
 
 const filtered = (fromMs: number, toMs: number, filters: SqlFilters): string =>
@@ -76,17 +71,34 @@ export const buildDailyInstanceSql = (
   offset: number,
 ): string =>
   `SELECT date_trunc('day', ${shiftedTime(dayShiftMinutes)}) AS d, budget_cost_object AS co, ${INSTANCE} AS inst, ` +
-  `sum(deployment_price) AS spend FROM ${USAGE_ENTITY} WHERE ${filtered(fromMs, toMs, filters)} ` +
-  `GROUP BY d, co, inst ORDER BY d, co, inst ${page(offset)}`;
+  `${AUTH} AS a, sum(deployment_price) AS spend FROM ${USAGE_ENTITY} WHERE ${filtered(fromMs, toMs, filters)} ` +
+  `GROUP BY d, co, inst, a ORDER BY d, co, inst, a ${page(offset)}`;
 
 export const buildInstanceUseSql = (fromMs: number, toMs: number, filters: SqlFilters, offset: number): string =>
   `SELECT budget_cost_object AS co, ${INSTANCE} AS inst, count(DISTINCT user_hash) AS users, ` +
   `sum(deployment_price) AS spend FROM ${USAGE_ENTITY} WHERE ${filtered(fromMs, toMs, filters)} ` +
   `GROUP BY co, inst ORDER BY co, inst ${page(offset)}`;
 
+export const buildYearInstanceSql = (
+  fromMs: number,
+  toMs: number,
+  dayShiftMinutes: number,
+  filters: SqlFilters,
+  offset: number,
+): string =>
+  `SELECT date_trunc('month', ${shiftedTime(dayShiftMinutes)}) AS m, budget_cost_object AS co, ${INSTANCE} AS inst, ` +
+  `sum(deployment_price) AS spend, min(request_time) AS first FROM ${USAGE_ENTITY} ` +
+  `WHERE ${filtered(fromMs, toMs, filters)} GROUP BY m, co, inst ORDER BY m, co, inst ${page(offset)}`;
+
+export const buildPeriodSql = (period: Period, filters: SqlFilters, offset: number): string =>
+  `SELECT budget_cost_object AS co, ${INSTANCE} AS inst, sum(deployment_price) AS total, ` +
+  `sum(CASE WHEN request_time < ${timestamp(period.cutMs)} THEN deployment_price ELSE 0 END) AS to_date ` +
+  `FROM ${USAGE_ENTITY} WHERE ${filtered(period.startMs, period.endMs, filters)} ` +
+  `GROUP BY co, inst ORDER BY co, inst ${page(offset)}`;
+
 export const buildHarnessSql = (fromMs: number, toMs: number, model: string[], offset: number): string =>
   `SELECT ${HARNESS} AS h, budget_cost_object AS co, ${INSTANCE} AS inst, sum(deployment_price) AS spend ` +
-  `FROM ${USAGE_ENTITY} WHERE ${filtered(fromMs, toMs, { harness: [], model, consumer: [] })} GROUP BY h, co, inst ` +
+  `FROM ${USAGE_ENTITY} WHERE ${filtered(fromMs, toMs, { harness: [], model })} GROUP BY h, co, inst ` +
   `ORDER BY h, co, inst ` +
   page(offset);
 
@@ -100,15 +112,10 @@ export const buildPopulationSql = (fromMs: number, toMs: number, offset: number)
   `WHERE ${between(fromMs, toMs)} AND budget_cost_object IS NOT NULL AND ${JWT} ` +
   `GROUP BY co, who ORDER BY co, who ${page(offset)}`;
 
-export const buildHolderNamesSql = (fromMs: number, toMs: number, offset: number): string =>
-  `SELECT user_hash AS who, max(${DISPLAY_NAME}) AS name FROM ${USAGE_ENTITY} ` +
-  `WHERE ${between(fromMs, toMs)} AND budget_cost_object IS NOT NULL AND ${JWT} ` +
-  `GROUP BY who ORDER BY who ${page(offset)}`;
-
-export const buildRefusalsSql = (fromMs: number, toMs: number, filters: SqlFilters, offset: number): string =>
-  `SELECT budget_cost_object AS co, ${AUTH} AS a, user_hash AS who, project_id AS p, ` +
-  `spending_limits_mode AS m, count(*) AS n FROM ${USAGE_ENTITY} WHERE ${[between(fromMs, toMs), LIMIT_RAN_OUT, ...picked(filters)].join(' AND ')} ` +
-  `GROUP BY co, a, who, p, m ORDER BY co, a, who, p, m ${page(offset)}`;
+export const buildLimitHitsSql = (fromMs: number, toMs: number, filters: SqlFilters, offset: number): string =>
+  `SELECT budget_cost_object AS co, ${CONSUMER} AS who, min(request_time) AS first FROM ${USAGE_ENTITY} ` +
+  `WHERE ${[between(fromMs, toMs), LIMIT_RAN_OUT, ...picked(filters)].join(' AND ')} ` +
+  `GROUP BY co, who ORDER BY co, who ${page(offset)}`;
 
 export const buildModelsSql = (fromMs: number, toMs: number): string =>
   `SELECT deployment, sum(deployment_price) AS spend FROM ${USAGE_ENTITY} WHERE ${spent(fromMs, toMs)} ` +

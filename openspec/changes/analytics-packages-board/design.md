@@ -1,9 +1,8 @@
 ## Context
 
 See proposal.md — Why. The board reads two sources: the usage log in the Analytics service (spend, users,
-refusals, display names, roles — through the same SQL path the usage dashboard uses) and Core (the package
-catalog — policies, assignments and API-key bindings — and the system properties that carry the spending-limit
-mode). Every usage-log row names the cost object and the package instance that paid for it.
+roles, limit run-outs — through the same SQL path the usage dashboard uses) and Core (the package
+catalog — policies, assignments and API-key bindings — and the system properties that carry the limit reset schedule). Every usage-log row names the cost object and the package instance that paid for it.
 
 ## Goals / Non-Goals
 
@@ -32,8 +31,7 @@ lives in Core and changes without an event the pipeline could follow.
 
 Core does not keep who belongs to a role, so a group package counts the larger of the people seen this month
 whose roles match its subject and the active users of the grant. A subject that matches on anything but roles
-cannot be counted and leaves the grant to its active users. The KPI card states how much of the allocation rests
-on such counts. *Alternative:* counting only exactly known holders — rejected: group packages would add nothing.
+cannot be counted and leaves the grant to its active users. *Alternative:* counting only exactly known holders — rejected: group packages would add nothing.
 
 ### Pace starts at the issue day
 
@@ -58,19 +56,37 @@ mispriced deployment does not swamp the month.
 
 ### Parts load independently and keep their last value
 
-The data hook splits the board into parts — catalog, names, population and models shared by every filter, and
-daily spend, uses, harnesses, holder spend and refusals that depend on the harness and model filters. Each part
+The data hook splits the board into parts — catalog, population and models shared by every filter, and
+daily spend, uses, harnesses, holder spend and year spend that depend on the harness and model filters. Each part
 is read on its own, paged, and written as soon as it arrives; a set of pending parts drives a per-widget loading
 flag. On a refresh or filter change the old part stays until its replacement arrives; a month change clears all
 parts so figures of two months never mix. Widgets render a placeholder of their own height while their part is
 still empty and are wrapped in a shimmer while it loads. *Alternative:* one loading state for the board —
 rejected: the slowest read held every widget blank for seconds and filter changes looked like they did nothing.
 
-### The limit mode is read from Core, not inferred from the log
+### The year forecast follows the daily pace of the year
 
-The refusal card's hint states the mode Core runs in now, read from system properties. *Alternative:* inferring
-it from the log's per-row mode — rejected: the log only shows the mode of past rows, and the hint answers what
-happens now.
+The year cards read spend per package from January 1 at Core's reset time, with the first spend of each package,
+and carry the average daily spend on to the year end. The pace starts at the later of the year start and the first
+spend, so a log that begins mid-year is not read as a slow year. *Alternatives:* the average month times the
+remaining months, or the current month's pace times the remaining months — rejected in review for the simpler daily
+pace.
+
+### Cards compare with the same previous period
+
+The spend so far is compared with the previous month or year cut at the same distance from its start, so ten days
+of this month meet ten days of the last one; a forecast is compared with the whole previous period. One query per
+previous period returns both sums, the cut one through a conditional sum. A previous period without spend gives no
+change rather than a "new" mark, because the usage log can simply not reach back that far.
+
+### When limits ran out counts facts, not people
+
+The widget counts, per day, the consumers whose limit ran out, from the log rows marked as over the limit, each
+consumer on their first such day. It names no one and forecasts nothing: an organization of tens of thousands of
+people makes a per-person chart unreadable, and a forecast run-out is a guess the limit-use widget already covers.
+A run-out row names neither the package nor the API key, so an app is counted by its key's project and the package
+filter does not apply. *Alternative:* one dot per consumer on its forecast run-out day — rejected in review for
+the reasons above. The KPI row holds spend and forecasts only.
 
 ### Shared code changes are additive
 
@@ -81,10 +97,8 @@ way; `KpiRow` keeps its behaviour. The shimmer is a theme utility, `shimmer-card
 
 - [After a clock change within the month, daily buckets are off by the hour of the change] → a request in that
   hour after the reset time can land in the neighbouring day; month totals are unaffected.
-- [Refused requests that Core never logs are not counted] → the refusal card counts only what the log marks as
-  over the limit.
-- [Group sizes grow during the month] → stated on the allocation card.
-- [Many grants make the risk widget dense] → only consumers who run out or can run out are placed, stacked per day.
+- [Group sizes grow during the month] → stated in the hint of the spend-against-allocation widget.
+- [Run-outs ignore the package filter] → stated in the widget's hint.
 
 ## Migration Plan
 

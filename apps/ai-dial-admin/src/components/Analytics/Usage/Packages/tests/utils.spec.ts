@@ -15,6 +15,11 @@ import {
   getForecast,
   getMonth,
   getMonthStart,
+  getChangeRatio,
+  getPreviousMonthPeriod,
+  getPreviousYearPeriod,
+  getYear,
+  getYearForecast,
 } from '@/src/components/Analytics/Usage/Packages/utils';
 import { RateLimitSchedule, WeekDay } from '@/src/models/system-properties';
 
@@ -108,5 +113,80 @@ describe('getForecast', () => {
   test('has no forecast for a past month or an empty series', () => {
     expect(getForecast([100], pastMonth(), MID_NOVEMBER)).toBeNull();
     expect(getForecast([], currentMonth(), MID_NOVEMBER)).toBeNull();
+  });
+});
+
+describe('getYear', () => {
+  test("spans the year from the reset on January 1 in Core's time zone", () => {
+    expect(getYear(Date.UTC(2026, 9, 1), Date.UTC(2026, 9, 10), BERLIN_SCHEDULE)).toEqual({
+      label: '2026',
+      startMs: Date.UTC(2026, 0, 1, 2),
+      endMs: Date.UTC(2027, 0, 1, 2),
+      isCurrent: true,
+      elapsedMonths: 10,
+      dayShiftMinutes: -120,
+    });
+  });
+
+  test('marks a year that is over as not current', () => {
+    expect(getYear(NOVEMBER_START, Date.UTC(2027, 1, 1), UTC_SCHEDULE)).toMatchObject({
+      isCurrent: false,
+      elapsedMonths: 12,
+    });
+  });
+});
+
+describe('getYearForecast', () => {
+  const year = getYear(NOVEMBER_START, MID_NOVEMBER, UTC_SCHEDULE);
+
+  test('carries the daily pace since the year start on to the year end', () => {
+    const elapsed = (MID_NOVEMBER - year.startMs) / DAY_MS;
+    const rest = (year.endMs - MID_NOVEMBER) / DAY_MS;
+
+    expect(getYearForecast(300, year.startMs, year, MID_NOVEMBER)).toBeCloseTo(300 + (300 / elapsed) * rest);
+  });
+
+  test('counts the pace from the first spend when it comes after the year start', () => {
+    expect(getYearForecast(100, MID_NOVEMBER - 10 * DAY_MS, year, MID_NOVEMBER)).toBeCloseTo(100 + 10 * 51);
+  });
+
+  test('gives no forecast for a past year or a year without spend', () => {
+    expect(getYearForecast(100, year.startMs, { ...year, isCurrent: false }, MID_NOVEMBER)).toBeNull();
+    expect(getYearForecast(0, null, year, MID_NOVEMBER)).toBeNull();
+  });
+});
+
+describe('getPreviousMonthPeriod', () => {
+  test('cuts the previous month at the same point as today in the current month', () => {
+    expect(getPreviousMonthPeriod(currentMonth(), MID_NOVEMBER, UTC_SCHEDULE)).toEqual({
+      startMs: Date.UTC(2026, 9, 1),
+      cutMs: Date.UTC(2026, 9, 11),
+      endMs: NOVEMBER_START,
+    });
+  });
+
+  test('takes the whole previous month for a past month', () => {
+    const period = getPreviousMonthPeriod(pastMonth(), Date.UTC(2026, 11, 5), UTC_SCHEDULE);
+
+    expect(period.cutMs).toBe(period.endMs);
+  });
+});
+
+describe('getPreviousYearPeriod', () => {
+  test('cuts the previous year at the same point as today in the current year', () => {
+    const year = getYear(NOVEMBER_START, MID_NOVEMBER, UTC_SCHEDULE);
+
+    expect(getPreviousYearPeriod(year, MID_NOVEMBER, UTC_SCHEDULE)).toEqual({
+      startMs: Date.UTC(2025, 0, 1),
+      cutMs: Date.UTC(2025, 0, 1) + (MID_NOVEMBER - Date.UTC(2026, 0, 1)),
+      endMs: Date.UTC(2026, 0, 1),
+    });
+  });
+});
+
+describe('getChangeRatio', () => {
+  test('gives the change against the previous value, or nothing without one', () => {
+    expect(getChangeRatio(150, 100)).toBe(0.5);
+    expect(getChangeRatio(150, 0)).toBeNull();
   });
 });

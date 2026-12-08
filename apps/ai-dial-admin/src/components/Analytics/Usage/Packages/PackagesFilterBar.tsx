@@ -6,9 +6,9 @@ import { GhostButton } from '@epam/ai-dial-ui-kit';
 import { IconPlus } from '@tabler/icons-react';
 
 import {
-  ConsumerKind,
   FilterOption,
   FilterOptions,
+  Harness,
   PackagesFilterDraft,
   PackagesFilterField,
   PackagesFilters,
@@ -24,15 +24,22 @@ const SHOWN_VALUES = 2;
 const FIELD_LABEL_KEY: Record<PackagesFilterField, AnalyticsPackagesI18nKey> = {
   [PackagesFilterField.CostObject]: AnalyticsPackagesI18nKey.FilterCostObject,
   [PackagesFilterField.Budget]: AnalyticsPackagesI18nKey.FilterBudget,
-  [PackagesFilterField.Consumer]: AnalyticsPackagesI18nKey.FilterConsumer,
   [PackagesFilterField.Harness]: AnalyticsPackagesI18nKey.FilterHarness,
   [PackagesFilterField.Model]: AnalyticsPackagesI18nKey.FilterModel,
 };
 
-const CONSUMER_LABEL_KEY: Record<ConsumerKind, AnalyticsPackagesI18nKey> = {
-  [ConsumerKind.People]: AnalyticsPackagesI18nKey.ConsumerPeople,
-  [ConsumerKind.Apps]: AnalyticsPackagesI18nKey.ConsumerApps,
+const HARNESS_LABEL_KEY: Record<Harness, AnalyticsPackagesI18nKey> = {
+  [Harness.Chat]: AnalyticsPackagesI18nKey.HarnessChat,
+  [Harness.ClaudeCode]: AnalyticsPackagesI18nKey.HarnessClaudeCode,
+  [Harness.ClaudeDesktop]: AnalyticsPackagesI18nKey.HarnessClaudeDesktop,
+  [Harness.Codex]: AnalyticsPackagesI18nKey.HarnessCodex,
+  [Harness.OpenCode]: AnalyticsPackagesI18nKey.HarnessOpenCode,
+  [Harness.DialCli]: AnalyticsPackagesI18nKey.HarnessDialCli,
+  [Harness.OtherApp]: AnalyticsPackagesI18nKey.HarnessOtherApp,
+  [Harness.OtherTool]: AnalyticsPackagesI18nKey.HarnessOtherTool,
 };
+
+const isHarness = (value: string): value is Harness => Object.values<string>(Harness).includes(value);
 
 const FIELDS = Object.values(PackagesFilterField);
 
@@ -48,9 +55,9 @@ const PackagesFilterBar: FC<Props> = ({ options, filters, onChange }) => {
   const labeled = useMemo(
     (): FilterOptions => ({
       ...options,
-      [PackagesFilterField.Consumer]: Object.values(ConsumerKind).map((kind) => ({
-        value: kind,
-        label: t(CONSUMER_LABEL_KEY[kind]),
+      [PackagesFilterField.Harness]: options[PackagesFilterField.Harness].map((option) => ({
+        ...option,
+        label: isHarness(option.value) ? t(HARNESS_LABEL_KEY[option.value]) : option.label,
       })),
     }),
     [options, t],

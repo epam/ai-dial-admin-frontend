@@ -1,9 +1,10 @@
-import { BudgetMonth, DailySpend } from '@/src/components/Analytics/Usage/Packages/models';
+import { BudgetMonth, BudgetYear, DailySpend, Period } from '@/src/components/Analytics/Usage/Packages/models';
 import { RateLimitSchedule } from '@/src/models/system-properties';
 
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 const MIN_FORECAST_DAYS = 1;
+const MONTHS_IN_YEAR = 12;
 
 interface ZonedMonth {
   year: number;
@@ -66,6 +67,50 @@ export const getMonth = (startMs: number, nowMs: number, schedule: RateLimitSche
   const dayShiftMinutes = Math.round((getZoneOffsetMs(startMs, timezone) - resetMinutes * MINUTE_MS) / MINUTE_MS);
 
   return { startMs, endMs, daysInMonth, elapsedDays, isCurrent, dayStarts, timezone, dayShiftMinutes };
+};
+
+export const getYear = (monthStartMs: number, nowMs: number, schedule: RateLimitSchedule): BudgetYear => {
+  const { timezone, resetTime } = schedule;
+  const resetMinutes = toMinutes(resetTime);
+  const { year } = getZonedMonth(monthStartMs + DAY_MS / 2, timezone);
+  const startMs = getZonedInstant(year, 0, 1, resetMinutes, timezone);
+  const endMs = getZonedInstant(year + 1, 0, 1, resetMinutes, timezone);
+  const isCurrent = nowMs >= startMs && nowMs < endMs;
+  const currentMonthStartMs = getMonthStart(nowMs, 0, schedule);
+  const elapsedMonths = isCurrent
+    ? getZonedMonth(currentMonthStartMs + DAY_MS / 2, timezone).month + 1
+    : MONTHS_IN_YEAR;
+  const dayShiftMinutes = Math.round((getZoneOffsetMs(startMs, timezone) - resetMinutes * MINUTE_MS) / MINUTE_MS);
+  return { label: String(year), startMs, endMs, isCurrent, elapsedMonths, dayShiftMinutes };
+};
+
+export const getPreviousMonthPeriod = (month: BudgetMonth, nowMs: number, schedule: RateLimitSchedule): Period => {
+  const previous = getMonth(getMonthStart(month.startMs + DAY_MS / 2, 1, schedule), nowMs, schedule);
+  const cutMs = month.isCurrent ? Math.min(previous.startMs + (nowMs - month.startMs), previous.endMs) : previous.endMs;
+  return { startMs: previous.startMs, cutMs, endMs: previous.endMs };
+};
+
+export const getPreviousYearPeriod = (year: BudgetYear, nowMs: number, schedule: RateLimitSchedule): Period => {
+  const previous = getYear(year.startMs - DAY_MS, nowMs, schedule);
+  const cutMs = year.isCurrent ? Math.min(previous.startMs + (nowMs - year.startMs), previous.endMs) : previous.endMs;
+  return { startMs: previous.startMs, cutMs, endMs: previous.endMs };
+};
+
+export const getChangeRatio = (current: number, previous: number): number | null =>
+  previous > 0 ? (current - previous) / previous : null;
+
+export const getYearForecast = (
+  spent: number,
+  firstMs: number | null,
+  year: BudgetYear,
+  nowMs = Date.now(),
+): number | null => {
+  if (!year.isCurrent || firstMs == null) {
+    return null;
+  }
+  const paceStartMs = Math.max(year.startMs, firstMs);
+  const elapsedDays = Math.max((nowMs - paceStartMs) / DAY_MS, MIN_FORECAST_DAYS);
+  return spent + (spent / elapsedDays) * ((year.endMs - nowMs) / DAY_MS);
 };
 
 export const getDayPosition = (month: BudgetMonth, ms: number): number => {

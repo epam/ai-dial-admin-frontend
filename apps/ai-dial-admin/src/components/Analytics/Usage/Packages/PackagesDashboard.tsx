@@ -13,7 +13,7 @@ import PackagesLimitUse from '@/src/components/Analytics/Usage/Packages/Packages
 import PackagesFilterBar from '@/src/components/Analytics/Usage/Packages/PackagesFilterBar';
 import PackagesKpis from '@/src/components/Analytics/Usage/Packages/PackagesKpis';
 import PackagesLoadingShimmer from '@/src/components/Analytics/Usage/Packages/PackagesLoadingShimmer';
-import PackagesRiskChart from '@/src/components/Analytics/Usage/Packages/PackagesRiskChart';
+import PackagesLimitHits from '@/src/components/Analytics/Usage/Packages/PackagesLimitHits';
 import { usePackagesData } from '@/src/components/Analytics/Usage/Packages/use-packages-data';
 import { buildFilterOptions, buildPackagesView, getPartsLoading } from '@/src/components/Analytics/Usage/Packages/view';
 import { useLoadFailureNotice } from '@/src/components/Analytics/Usage/use-load-failure-notice';
@@ -27,7 +27,6 @@ const OFFERED_MONTHS = 6;
 const NO_FILTERS: PackagesFilters = {
   [PackagesFilterField.CostObject]: [],
   [PackagesFilterField.Budget]: [],
-  [PackagesFilterField.Consumer]: [],
   [PackagesFilterField.Harness]: [],
   [PackagesFilterField.Model]: [],
 };
@@ -55,11 +54,7 @@ const PackagesDashboard: FC<Props> = ({ schedule, switcher }) => {
 
   const harnessFilter = filters[PackagesFilterField.Harness];
   const modelFilter = filters[PackagesFilterField.Model];
-  const consumerFilter = filters[PackagesFilterField.Consumer];
-  const sqlFilters = useMemo(
-    () => ({ harness: harnessFilter, model: modelFilter, consumer: consumerFilter }),
-    [consumerFilter, harnessFilter, modelFilter],
-  );
+  const sqlFilters = useMemo(() => ({ harness: harnessFilter, model: modelFilter }), [harnessFilter, modelFilter]);
   const { raw, pending, isLoading } = usePackagesData({
     monthStartMs,
     schedule,
@@ -110,13 +105,13 @@ const PackagesDashboard: FC<Props> = ({ schedule, switcher }) => {
             <PackagesLoadingShimmer isLoading={loading.isSpendLoading}>
               <PackagesBurnUp spend={view.spend} allocated={view.allocation?.allocated ?? null} month={view.month} />
             </PackagesLoadingShimmer>
-            <PackagesLoadingShimmer isLoading={loading.isRiskLoading}>
-              <PackagesRiskChart points={view.risk?.points ?? null} month={view.month} todayDay={view.todayDay} />
+            <PackagesLoadingShimmer isLoading={loading.isSpendLoading}>
+              <PackagesDailySpend dailyByKind={view.spend?.dailySpendByKind ?? null} month={view.month} />
             </PackagesLoadingShimmer>
           </div>
           <div className="flex shrink-0 flex-wrap items-stretch gap-3">
-            <PackagesLoadingShimmer isLoading={loading.isSpendLoading}>
-              <PackagesDailySpend daily={view.spend?.dailySpend ?? null} month={view.month} />
+            <PackagesLoadingShimmer isLoading={loading.isHitsLoading}>
+              <PackagesLimitHits hits={view.hits} month={view.month} />
             </PackagesLoadingShimmer>
             <PackagesLoadingShimmer isLoading={loading.isRiskLoading}>
               <PackagesLimitUse buckets={view.risk?.limitUse ?? null} />

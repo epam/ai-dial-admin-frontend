@@ -5,13 +5,21 @@ import { FC } from 'react';
 import { EllipsisTooltip } from '@epam/ai-dial-ui-kit';
 import classNames from 'classnames';
 
+import { LegendMarker } from '@/src/components/Analytics/Usage/models';
+
 export interface ChartLegendEntry {
   id: string;
   label: string;
   value?: string;
   color?: string;
+  marker?: LegendMarker;
   /** The plotted series this row stands for; absent when the row names no band. */
   seriesIndex?: number;
+}
+
+interface MarkerProps {
+  color: string;
+  marker?: LegendMarker;
 }
 
 interface Props {
@@ -23,15 +31,26 @@ interface Props {
   className?: string;
 }
 
+const LegendMarkerIcon: FC<MarkerProps> = ({ color, marker }) => {
+  if (marker === LegendMarker.Line || marker === LegendMarker.DashedLine) {
+    return (
+      <span
+        aria-hidden
+        className={classNames('w-3.5 shrink-0 border-t-2', marker === LegendMarker.DashedLine && 'border-dashed')}
+        style={{ borderColor: color }}
+      />
+    );
+  }
+  return <span aria-hidden className="size-2.5 shrink-0 rounded-xs" style={{ backgroundColor: color }} />;
+};
+
 const ChartLegend: FC<Props> = ({ entries, onPreviewSeries, onToggleSeries, pinnedSeriesIndex, className }) => (
   <ul className={classNames('flex flex-wrap items-center gap-x-5 gap-y-2 dial-small-text', className)}>
     {entries.map((entry) => {
       const isBand = entry.seriesIndex != null && (onPreviewSeries != null || onToggleSeries != null);
       const content = (
         <>
-          {entry.color && (
-            <span aria-hidden className="size-2.5 shrink-0 rounded-xs" style={{ backgroundColor: entry.color }} />
-          )}
+          {entry.color && <LegendMarkerIcon color={entry.color} marker={entry.marker} />}
           <EllipsisTooltip text={entry.label} className="text-secondary" />
           {entry.value && <span className="shrink-0 tabular-nums text-primary">{entry.value}</span>}
         </>

@@ -5,7 +5,7 @@ import {
   PackageCatalog,
   PackagesRaw,
 } from '@/src/components/Analytics/Usage/Packages/models';
-import { getMonth } from '@/src/components/Analytics/Usage/Packages/utils';
+import { getMonth, getYear } from '@/src/components/Analytics/Usage/Packages/utils';
 import { DEFAULT_RATE_LIMIT_SCHEDULE } from '@/src/components/SystemProperties/constants';
 import { SubjectRule, SubjectRuleFunction } from '@/src/models/dial/subject';
 
@@ -54,15 +54,17 @@ export const catalog = (overrides: Partial<PackageCatalog> = {}): PackageCatalog
 
 export const emptyRaw = (month: BudgetMonth): PackagesRaw => ({
   month,
+  year: getYear(month.startMs, month.isCurrent ? MID_NOVEMBER : Date.UTC(2026, 11, 5), UTC_SCHEDULE),
   catalog: null,
   daily: null,
   uses: null,
   harnesses: null,
   holderSpends: null,
   pickedHolderSpends: null,
-  names: null,
   population: null,
-  refusals: null,
-  limitMode: null,
+  yearSpend: null,
+  previousMonth: null,
+  previousYear: null,
+  limitHits: null,
   models: null,
 });

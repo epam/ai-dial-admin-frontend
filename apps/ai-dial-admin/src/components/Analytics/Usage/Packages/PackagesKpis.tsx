@@ -7,14 +7,9 @@ import { useKpiCardBasis } from '@/src/components/Analytics/Usage/Kpi/use-kpi-ca
 import { KpiCardModel } from '@/src/components/Analytics/Usage/models';
 import { PackagesView, PartsLoading } from '@/src/components/Analytics/Usage/Packages/models';
 import PackagesLoadingShimmer from '@/src/components/Analytics/Usage/Packages/PackagesLoadingShimmer';
-import { SpendingLimitMode } from '@/src/models/system-properties';
 import { AnalyticsPackagesI18nKey } from '@/src/constants/i18n';
-import {
-  formatGroupedMoney,
-  formatGroupedNumber,
-  formatMoney,
-  formatPercent,
-} from '@/src/components/Analytics/Usage/utils/format';
+import { formatMoney } from '@/src/components/Analytics/Usage/utils/format';
+import { getChangeRatio } from '@/src/components/Analytics/Usage/Packages/utils';
 import { useI18n } from '@/src/locales/client';
 
 interface Props {
@@ -30,70 +25,41 @@ interface LoadableCard {
 
 const PLACEHOLDER_VALUE = '\u00a0';
 
-const MODE_KEY: Record<SpendingLimitMode, AnalyticsPackagesI18nKey> = {
-  [SpendingLimitMode.Enforce]: AnalyticsPackagesI18nKey.ModeEnforce,
-  [SpendingLimitMode.Shadow]: AnalyticsPackagesI18nKey.ModeShadow,
-  [SpendingLimitMode.Off]: AnalyticsPackagesI18nKey.ModeOff,
-};
-
-const toCard = (titleKey: string, money: number | null, footnote?: string, sparkline: number[] = []): KpiCardModel => ({
+const toCard = (
+  titleKey: string,
+  money: number | null,
+  sparkline: number[] = [],
+  deltaRatio: number | null = null,
+  footnote?: string,
+): KpiCardModel => ({
   titleKey,
   ...(money == null ? { value: null } : formatMoney(money)),
-  footnote,
+  footnote: deltaRatio == null ? undefined : footnote,
   sparkline,
   isRiseGood: false,
-  deltaRatio: null,
+  deltaRatio,
   isNew: false,
 });
 
+const change = (current: number | null | undefined, previous: number | undefined): number | null =>
+  current == null || previous == null ? null : getChangeRatio(current, previous);
+
 const PackagesKpis: FC<Props> = ({ view, loading }) => {
   const t = useI18n();
-  const { allocation, spend, refusal, limitMode, month } = view;
+  const { spend, yearSpend, previousMonth, previousYear, month, year } = view;
 
   const cards = useMemo((): LoadableCard[] => {
-    const allocatedNote = allocation
-      ? [
-          ...(allocation.activeAllocated > 0
-            ? [t(AnalyticsPackagesI18nKey.AllocatedActive, { value: formatGroupedMoney(allocation.activeAllocated) })]
-            : []),
-          ...(allocation.hasUnknownAllocation ? [t(AnalyticsPackagesI18nKey.AllocatedPartial)] : []),
-        ].join('. ') || undefined
-      : undefined;
-    const refusalsNote =
-      refusal && refusal.refusals > 0
-        ? [
-            t(AnalyticsPackagesI18nKey.RefusalsWho, {
-              people: refusal.refusedPeople,
-              apps: refusal.refusedApps,
-              costObjects: refusal.refusedCostObjects,
-              count: formatGroupedNumber(refusal.refusals),
-            }),
-            ...(refusal.trialRefusals > 0
-              ? [t(AnalyticsPackagesI18nKey.RefusalsTrial, { count: formatGroupedNumber(refusal.trialRefusals) })]
-              : []),
-          ].join('. ')
-        : undefined;
-    const forecastNote =
-      spend?.forecast != null && allocation && allocation.allocated > 0
-        ? t(AnalyticsPackagesI18nKey.ForecastShare, { share: formatPercent(spend.forecast / allocation.allocated, 0) })
-        : undefined;
     const hasForecast = month.isCurrent && (spend == null || spend.forecast != null);
+    const hasYearForecast = year.isCurrent && (yearSpend == null || yearSpend.forecast != null);
 
     return [
-      {
-        card: {
-          ...toCard(AnalyticsPackagesI18nKey.Allocated, allocation?.allocated ?? null, allocatedNote),
-          hint: t(AnalyticsPackagesI18nKey.NoteAllocation),
-        },
-        hasValue: allocation != null,
-        isLoading: loading.isAllocationLoading,
-      },
       {
         card: toCard(
           month.isCurrent ? AnalyticsPackagesI18nKey.Spent : AnalyticsPackagesI18nKey.MonthTotal,
           spend?.spent ?? null,
-          undefined,
           spend?.dailySpend,
+          change(spend?.spent, month.isCurrent ? previousMonth?.toDate : previousMonth?.total),
+          t(month.isCurrent ? AnalyticsPackagesI18nKey.VsMonthToDate : AnalyticsPackagesI18nKey.VsMonth),
         ),
         hasValue: spend != null,
         isLoading: loading.isSpendLoading,
@@ -101,7 +67,13 @@ const PackagesKpis: FC<Props> = ({ view, loading }) => {
       ...(hasForecast
         ? [
             {
-              card: toCard(AnalyticsPackagesI18nKey.Forecast, spend?.forecast ?? null, forecastNote, spend?.cumulative),
+              card: toCard(
+                AnalyticsPackagesI18nKey.Forecast,
+                spend?.forecast ?? null,
+                spend?.cumulative,
+                change(spend?.forecast, previousMonth?.total),
+                t(AnalyticsPackagesI18nKey.VsMonth),
+              ),
               hasValue: spend != null,
               isLoading: loading.isSpendLoading,
             },
@@ -109,15 +81,39 @@ const PackagesKpis: FC<Props> = ({ view, loading }) => {
         : []),
       {
         card: {
-          ...toCard(AnalyticsPackagesI18nKey.Refusals, null, refusalsNote),
-          value: refusal ? formatGroupedNumber(refusal.refusedPeople + refusal.refusedApps) : null,
-          hint: [t(AnalyticsPackagesI18nKey.NoteRefusals), ...(limitMode ? [t(MODE_KEY[limitMode])] : [])].join(' '),
+          ...toCard(
+            AnalyticsPackagesI18nKey.YearSpent,
+            yearSpend?.spent ?? null,
+            yearSpend?.monthlySpend,
+            change(yearSpend?.spent, year.isCurrent ? previousYear?.toDate : previousYear?.total),
+            t(year.isCurrent ? AnalyticsPackagesI18nKey.VsYearToDate : AnalyticsPackagesI18nKey.VsYear),
+          ),
+          title: t(AnalyticsPackagesI18nKey.YearSpent, { year: year.label }),
         },
-        hasValue: refusal != null,
-        isLoading: loading.isRefusalLoading,
+        hasValue: yearSpend != null,
+        isLoading: loading.isYearLoading,
       },
+      ...(hasYearForecast
+        ? [
+            {
+              card: {
+                ...toCard(
+                  AnalyticsPackagesI18nKey.YearForecast,
+                  yearSpend?.forecast ?? null,
+                  yearSpend?.cumulative,
+                  change(yearSpend?.forecast, previousYear?.total),
+                  t(AnalyticsPackagesI18nKey.VsYear),
+                ),
+                title: t(AnalyticsPackagesI18nKey.YearForecast, { year: year.label }),
+                hint: t(AnalyticsPackagesI18nKey.NoteYearForecast),
+              },
+              hasValue: yearSpend != null,
+              isLoading: loading.isYearLoading,
+            },
+          ]
+        : []),
     ];
-  }, [allocation, limitMode, loading, month.isCurrent, refusal, spend, t]);
+  }, [loading, month.isCurrent, previousMonth, previousYear, spend, t, year, yearSpend]);
 
   const { rowRef, cardBasis } = useKpiCardBasis(cards.length);
 

@@ -6,8 +6,11 @@ import type { LineSeriesOption, TooltipComponentOption as TooltipOption } from '
 import ReactECharts from 'echarts-for-react';
 
 import DashboardCard from '@/src/components/Analytics/Usage/Card/DashboardCard';
-import ChartLegend from '@/src/components/Analytics/Usage/Charts/ChartLegend';
+import ChartLegend, { ChartLegendEntry } from '@/src/components/Analytics/Usage/Charts/ChartLegend';
+import { LegendMarker } from '@/src/components/Analytics/Usage/models';
 import { TIME_SERIES_MIN_HEIGHT } from '@/src/components/Analytics/Usage/constants';
+import { CONSUMER_KINDS, CONSUMER_LABEL_KEY } from '@/src/components/Analytics/Usage/Packages/constants';
+import { getKindColor } from '@/src/components/Analytics/Usage/Packages/kind-bars-options';
 import { BudgetMonth, SpendPart } from '@/src/components/Analytics/Usage/Packages/models';
 import PackagesChartLoading from '@/src/components/Analytics/Usage/Packages/PackagesChartLoading';
 import { NamedSeries, buildSplitSeriesOptions } from '@/src/components/Analytics/Usage/utils/chart-options';
@@ -30,13 +33,19 @@ interface AxisParam {
   value: number;
 }
 
-const SPENT_SERIES = 'spent';
 const PACE_SERIES = 'pace';
+const ALLOCATED_SERIES = 'allocated';
+const KIND_STACK = 'kinds';
 const SPENT_FILL_OPACITY = 0.6;
 const DAY_LABEL_SKIP = 1;
 const GUIDE_OPACITY = 0.6;
 
 const NO_SPEND: number[] = [];
+
+const LEGEND_MARKER: Record<string, LegendMarker> = {
+  [ALLOCATED_SERIES]: LegendMarker.Line,
+  [PACE_SERIES]: LegendMarker.DashedLine,
+};
 
 const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
   const t = useI18n();
@@ -44,6 +53,7 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
   const { daysInMonth } = month;
   const cumulative = spend?.cumulative ?? NO_SPEND;
   const forecast = spend?.forecast ?? null;
+  const cumulativeByKind = spend?.cumulativeByKind ?? null;
 
   const series = useMemo((): NamedSeries[] => {
     const days = Array.from({ length: daysInMonth }, (_, index) => index + 1);
@@ -61,7 +71,7 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
       ...(allocated != null
         ? [
             {
-              id: 'allocated',
+              id: ALLOCATED_SERIES,
               label: t(AnalyticsPackagesI18nKey.SeriesAllocated),
               color: colors.neutral,
               values: days.map(() => allocated),
@@ -78,14 +88,14 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
             },
           ]
         : []),
-      {
-        id: SPENT_SERIES,
-        label: t(AnalyticsPackagesI18nKey.SeriesSpent),
-        color: colors.accent,
-        values: cumulative,
-      },
+      ...CONSUMER_KINDS.map((kind) => ({
+        id: kind,
+        label: t(CONSUMER_LABEL_KEY[kind]),
+        color: getKindColor(colors, kind),
+        values: cumulativeByKind?.[kind] ?? NO_SPEND,
+      })),
     ];
-  }, [allocated, colors, cumulative, daysInMonth, forecast, t]);
+  }, [allocated, colors, cumulative, cumulativeByKind, daysInMonth, forecast, t]);
 
   const tooltip = useMemo(() => {
     const base = buildSplitSeriesOptions(colors, [], series).tooltip as TooltipOption;
@@ -112,8 +122,14 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
       },
       series: lines.map((line, index) => {
         const { id, color } = series[index];
-        if (id === SPENT_SERIES) {
-          return { ...line, z: 3, lineStyle: { width: 2, color }, areaStyle: { color, opacity: SPENT_FILL_OPACITY } };
+        if (CONSUMER_KINDS.some((kind) => kind === id)) {
+          return {
+            ...line,
+            z: 3,
+            stack: KIND_STACK,
+            lineStyle: { width: 1, color },
+            areaStyle: { color, opacity: SPENT_FILL_OPACITY },
+          };
         }
         return {
           ...line,
@@ -124,13 +140,24 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
     };
   }, [colors, daysInMonth, series, tooltip]);
 
-  const legend = series.map((entry) => ({ id: entry.id, label: entry.label, color: entry.color }));
+  const toEntry = (entry: NamedSeries): ChartLegendEntry => ({
+    id: entry.id,
+    label: entry.label,
+    color: entry.color,
+    marker: LEGEND_MARKER[entry.id] ?? LegendMarker.Swatch,
+  });
+  const isGuide = (entry: NamedSeries): boolean => entry.id in LEGEND_MARKER;
+  const legend = [...series.filter((entry) => !isGuide(entry)).map(toEntry), ...series.filter(isGuide).map(toEntry)];
 
   return (
     <DashboardCard
       title={t(AnalyticsPackagesI18nKey.BurnUpTitle)}
       subtitle={t(AnalyticsPackagesI18nKey.BurnUpSubtitle)}
-      titleActions={<FieldCaveat hint={t(AnalyticsPackagesI18nKey.NoteFilters)} />}
+      titleActions={
+        <FieldCaveat
+          hint={`${t(AnalyticsPackagesI18nKey.NoteAllocation)} ${t(AnalyticsPackagesI18nKey.NoteFilters)}`}
+        />
+      }
       className="flex-[1_1_480px]"
     >
       {spend == null ? (

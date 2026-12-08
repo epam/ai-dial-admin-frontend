@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 
 import {
   ConsumerKind,
-  LimitMode,
   LimitUseBand,
   PackagesFilterField,
   PackagesFilters,
@@ -14,6 +13,7 @@ import {
   DAY_MS,
   MID_NOVEMBER,
   NOVEMBER_START,
+  UTC_SCHEDULE,
   assignment,
   catalog,
   currentMonth,
@@ -22,12 +22,11 @@ import {
   policy,
 } from '@/src/components/Analytics/Usage/Packages/tests/fixtures';
 import { buildFilterOptions, buildPackagesView, getPartsLoading } from '@/src/components/Analytics/Usage/Packages/view';
-import { SpendingLimitMode } from '@/src/models/system-properties';
+import { getYear } from '@/src/components/Analytics/Usage/Packages/utils';
 
 const NO_FILTERS: PackagesFilters = {
   [PackagesFilterField.CostObject]: [],
   [PackagesFilterField.Budget]: [],
-  [PackagesFilterField.Consumer]: [],
   [PackagesFilterField.Harness]: [],
   [PackagesFilterField.Model]: [],
 };
@@ -48,8 +47,8 @@ const loadedRaw = (): PackagesRaw => ({
     keys: [{ name: 'bot', policy: 'policies/team', costObject: 'beta' }],
   }),
   daily: [
-    { dayMs: NOVEMBER_START, costObject: 'alpha', instance: 'alpha/people', spend: 30 },
-    { dayMs: NOVEMBER_START + DAY_MS, costObject: 'beta', instance: 'beta/pool', spend: 20 },
+    { dayMs: NOVEMBER_START, costObject: 'alpha', instance: 'alpha/people', kind: ConsumerKind.People, spend: 30 },
+    { dayMs: NOVEMBER_START + DAY_MS, costObject: 'beta', instance: 'beta/pool', kind: ConsumerKind.Apps, spend: 20 },
   ],
   uses: [
     { costObject: 'alpha', instance: 'alpha/people', users: 2, spend: 30 },
@@ -60,17 +59,22 @@ const loadedRaw = (): PackagesRaw => ({
     { costObject: 'alpha', instance: 'alpha/people', who: 'user-b-0000', spend: 5, firstMs: NOVEMBER_START },
     { costObject: 'beta', instance: 'beta/pool', who: 'user-c', spend: 50, firstMs: NOVEMBER_START },
   ],
-  names: [{ who: 'user-a-0000', name: 'Alice' }],
+  limitHits: [
+    { costObject: 'alpha', who: 'user-a', firstMs: NOVEMBER_START + 2 * DAY_MS + 3600000 },
+    { costObject: 'beta', who: 'user-a', firstMs: NOVEMBER_START + 5 * DAY_MS },
+    { costObject: 'beta', who: 'bot-app', firstMs: NOVEMBER_START + 5 * DAY_MS },
+  ],
   population: [],
-  refusals: [
-    { costObject: 'alpha', isKey: false, who: 'user-a', keyProject: 'alpha', mode: LimitMode.Enforce, count: 3 },
-    { costObject: 'alpha', isKey: false, who: 'user-b', keyProject: 'alpha', mode: LimitMode.Shadow, count: 2 },
-    { costObject: 'beta', isKey: true, who: '', keyProject: 'bot-app', mode: LimitMode.Enforce, count: 1 },
-    { costObject: 'beta', isKey: true, who: '', keyProject: 'eval-app', mode: LimitMode.Shadow, count: 4 },
+  yearSpend: [
+    { monthIndex: 6, costObject: 'alpha', instance: 'alpha/people', spend: 300, firstMs: Date.UTC(2026, 6, 1) },
+    { monthIndex: 8, costObject: 'beta', instance: 'beta/pool', spend: 200, firstMs: Date.UTC(2026, 8, 1) },
+  ],
+  previousMonth: [
+    { costObject: 'alpha', instance: 'alpha/people', total: 90, toDate: 40 },
+    { costObject: 'beta', instance: 'beta/pool', total: 60, toDate: 10 },
   ],
   harnesses: [{ harness: 'cli', costObject: 'alpha', instance: 'alpha/people', spend: 30 }],
   models: ['gpt'],
-  limitMode: SpendingLimitMode.Shadow,
 });
 
 describe('buildPackagesView', () => {
@@ -78,10 +82,13 @@ describe('buildPackagesView', () => {
     expect(buildPackagesView(emptyRaw(currentMonth()), NO_FILTERS, MID_NOVEMBER)).toEqual({
       month: currentMonth(),
       todayDay: 10,
-      limitMode: null,
+      year: getYear(NOVEMBER_START, MID_NOVEMBER, UTC_SCHEDULE),
       spend: null,
+      yearSpend: null,
+      previousMonth: null,
+      previousYear: null,
+      hits: null,
       allocation: null,
-      refusal: null,
       risk: null,
     });
   });
@@ -92,33 +99,59 @@ describe('buildPackagesView', () => {
     expect(spend?.spent).toBe(50);
     expect(spend?.cumulative.slice(0, 3)).toEqual([30, 50, 50]);
     expect(spend?.dailySpend.slice(0, 3)).toEqual([30, 20, 0]);
+    expect(spend?.cumulativeByKind[ConsumerKind.People].slice(0, 3)).toEqual([30, 30, 30]);
+    expect(spend?.cumulativeByKind[ConsumerKind.Apps].slice(0, 3)).toEqual([0, 20, 20]);
+    expect(spend?.dailySpendByKind[ConsumerKind.People].slice(0, 3)).toEqual([30, 0, 0]);
+    expect(spend?.dailySpendByKind[ConsumerKind.Apps].slice(0, 3)).toEqual([0, 20, 0]);
   });
 
   test('sums the allocation of every shown grant', () => {
     const { allocation } = buildPackagesView(loadedRaw(), NO_FILTERS, MID_NOVEMBER);
 
-    expect(allocation).toMatchObject({ allocated: 400, activeAllocated: 0, hasUnknownAllocation: false });
+    expect(allocation?.allocated).toBe(400);
     expect(allocation?.grants.map((row) => row.id)).toEqual(['alpha/people', 'beta/pool', 'beta/key:bot']);
   });
 
-  test('counts refusals, trial refusals and who was refused, an app by the project of its key', () => {
-    expect(buildPackagesView(loadedRaw(), NO_FILTERS, MID_NOVEMBER).refusal).toEqual({
-      refusals: 10,
-      trialRefusals: 6,
-      refusedPeople: 2,
-      refusedApps: 2,
-      refusedCostObjects: 2,
-    });
+  test('sums the year spend and carries its daily pace on to the year end', () => {
+    const { yearSpend } = buildPackagesView(loadedRaw(), NO_FILTERS, MID_NOVEMBER);
+    const paceDays = (MID_NOVEMBER - Date.UTC(2026, 6, 1)) / DAY_MS;
+    const restDays = (Date.UTC(2027, 0, 1) - MID_NOVEMBER) / DAY_MS;
+
+    expect(yearSpend?.spent).toBe(500);
+    expect(yearSpend?.forecast).toBeCloseTo(500 + (500 / paceDays) * restDays);
+    expect(yearSpend?.monthlySpend).toEqual([0, 0, 0, 0, 0, 0, 300, 0, 200, 0, 0]);
+    expect(yearSpend?.cumulative.slice(-3)).toEqual([500, 500, 500]);
+  });
+
+  test('sums the previous period so far and in full for the comparison', () => {
+    const view = buildPackagesView(loadedRaw(), filtersWith(PackagesFilterField.CostObject, ['alpha']), MID_NOVEMBER);
+
+    expect(view.previousMonth).toEqual({ toDate: 40, total: 90 });
+    expect(view.previousYear).toBeNull();
   });
 
   test('places one point per person on a personal grant and one per shared grant', () => {
     const points = buildPackagesView(loadedRaw(), NO_FILTERS, MID_NOVEMBER).risk?.points ?? [];
 
-    expect(points.map(({ id, name, risk }) => ({ id, name, risk }))).toEqual([
-      { id: 'alpha/people|user-a-0000', name: 'Alice', risk: RiskLevel.Out },
-      { id: 'alpha/people|user-b-0000', name: 'user-b-0', risk: RiskLevel.Room },
-      { id: 'beta/pool', name: 'beta/pool', risk: RiskLevel.Ahead },
+    expect(points.map(({ id, risk }) => ({ id, risk }))).toEqual([
+      { id: 'alpha/people|user-a-0000', risk: RiskLevel.Out },
+      { id: 'alpha/people|user-b-0000', risk: RiskLevel.Room },
+      { id: 'beta/pool', risk: RiskLevel.Ahead },
     ]);
+  });
+
+  test('counts each consumer once, on the first day their limit ran out', () => {
+    const hits = buildPackagesView(loadedRaw(), NO_FILTERS, MID_NOVEMBER).hits ?? [];
+
+    expect(hits.slice(0, 7)).toEqual([0, 0, 1, 0, 0, 1, 0]);
+    expect(hits).toHaveLength(30);
+  });
+
+  test('narrows the limit hits to the picked cost object', () => {
+    const hits =
+      buildPackagesView(loadedRaw(), filtersWith(PackagesFilterField.CostObject, ['beta']), MID_NOVEMBER).hits ?? [];
+
+    expect(hits[5]).toBe(2);
   });
 
   test('sorts the risk points into limit-use bands by forecast', () => {
@@ -155,18 +188,8 @@ describe('buildPackagesView', () => {
 
     expect(view.spend?.spent).toBe(20);
     expect(view.allocation?.grants.map((row) => row.id)).toEqual(['beta/pool', 'beta/key:bot']);
-    expect(view.refusal?.refusals).toBe(5);
+    expect(view.yearSpend?.spent).toBe(200);
     expect(view.risk?.points.map((point) => point.id)).toEqual(['beta/pool']);
-  });
-
-  test('keeps only app keys when apps are the picked consumer', () => {
-    const view = buildPackagesView(
-      loadedRaw(),
-      filtersWith(PackagesFilterField.Consumer, [ConsumerKind.Apps]),
-      MID_NOVEMBER,
-    );
-
-    expect(view.allocation?.grants.map((row) => row.id)).toEqual(['beta/key:bot']);
   });
 
   test('waits for the narrowed spend before placing risk points under a model filter', () => {
@@ -182,7 +205,7 @@ describe('buildPackagesView', () => {
     };
     const points = buildPackagesView(narrowed, filters, MID_NOVEMBER).risk?.points ?? [];
 
-    expect(points.map(({ id, pickedShare }) => ({ id, pickedShare }))).toEqual([{ id: 'beta/pool', pickedShare: 0.2 }]);
+    expect(points.map(({ id }) => id)).toEqual(['beta/pool']);
   });
 });
 
@@ -200,11 +223,11 @@ describe('buildFilterOptions', () => {
     expect(options[PackagesFilterField.Model]).toEqual([{ value: 'gpt', label: 'gpt' }]);
   });
 
-  test('offers only the consumer kinds before anything loads', () => {
+  test('offers nothing before anything loads', () => {
     const options = buildFilterOptions(emptyRaw(currentMonth()));
 
     expect(options[PackagesFilterField.CostObject]).toEqual([]);
-    expect(options[PackagesFilterField.Consumer].map((option) => option.value)).toEqual(Object.values(ConsumerKind));
+    expect(options[PackagesFilterField.Harness]).toEqual([]);
   });
 });
 
@@ -214,15 +237,16 @@ describe('getPartsLoading', () => {
   test('marks each widget busy only while its own data loads', () => {
     expect(loading('daily')).toEqual({
       isSpendLoading: true,
-      isAllocationLoading: false,
-      isRefusalLoading: false,
+      isYearLoading: false,
+      isHitsLoading: false,
       isRiskLoading: false,
     });
-    expect(loading('refusals')).toMatchObject({ isRefusalLoading: true, isSpendLoading: false });
-    expect(loading('pickedHolderSpends')).toMatchObject({ isRiskLoading: true, isAllocationLoading: false });
+    expect(loading('yearSpend')).toMatchObject({ isYearLoading: true, isSpendLoading: false });
+    expect(loading('limitHits')).toMatchObject({ isHitsLoading: true, isRiskLoading: false });
+    expect(loading('pickedHolderSpends')).toMatchObject({ isRiskLoading: true, isYearLoading: false });
   });
 
-  test('marks allocation and risk busy while the catalog loads', () => {
-    expect(loading('catalog')).toMatchObject({ isAllocationLoading: true, isRiskLoading: true, isSpendLoading: false });
+  test('marks risk busy while the catalog loads', () => {
+    expect(loading('catalog')).toMatchObject({ isRiskLoading: true, isSpendLoading: false });
   });
 });

@@ -169,6 +169,12 @@ export interface ComparedSeries {
   values: (number | null)[];
 }
 
+export enum LegendMarker {
+  Swatch = 'swatch',
+  Line = 'line',
+  DashedLine = 'dashed-line',
+}
+
 export enum TimeSeriesView {
   Requests = 'requests',
   ByDimension = 'by-dimension',

@@ -50,88 +50,108 @@ for a past month it SHALL show no forecast.
 Allocation SHALL be the monthly amount of a package times its holders. A package given to named people SHALL
 count each named person; a package bound to an API key SHALL count one holder per key; a shared package SHALL
 count one holder. A package given to a group SHALL count the larger of its known members and the people seen
-using it this month, and the board SHALL say that this part grows during the month. A daily amount SHALL count as
-that amount times the days of the month. A package without a monthly limit SHALL be left out of the total, and
-the allocation card SHALL say that the total is without unlimited packages. Caps and expired assignments SHALL
-not count.
+using it this month, and the hint of the spend-against-allocation widget SHALL say that this part grows during the
+month. A daily amount SHALL count as that amount times the days of the month. A package without a monthly limit
+SHALL be left out of the total. Caps and expired assignments SHALL not count.
 
 #### Scenario: Group package
 
 - **WHEN** a package is given to a role
-- **THEN** its allocation is the monthly amount times the people with that role seen this month, and the
-  allocation card states how much of the total rests on such counts
+- **THEN** its allocation is the monthly amount times the people with that role seen this month
 
 #### Scenario: Unlimited package
 
 - **WHEN** a package has no monthly limit
-- **THEN** it adds nothing to the allocation and the card says the total is without unlimited packages
+- **THEN** it adds nothing to the allocation
 
 ### Requirement: KPI cards head the board
 
-The board SHALL show four cards: spent so far, forecast for the month with its share of the allocation,
-allocation, and consumers that hit their limit. The last card SHALL state how many people and apps were refused,
-how many cost objects they fall in, how many of the refusals were let through in trial mode, and in its hint the
-spending-limit mode Core runs in now: on, trial, or off. An app SHALL be counted by the project of its API key, as a
-refusal does not name the key; keys of one project count as one app. A past month SHALL show the cards without the
-forecast.
+The board SHALL show four cards in this order: spent in the month, forecast for the month, spent in the year, and
+forecast for the year. The month cards SHALL draw the month by day, the year cards the year by month. The year SHALL be the calendar year of the shown month,
+starting on January 1 at Core's reset time in Core's time zone. The year forecast SHALL carry the average spend per
+day since the year start, or since the first spend that year if it came later, on to the year end. A past month
+SHALL show the cards without the month forecast; a past year SHALL show them without the year forecast. Every
+filter SHALL narrow the year cards as it narrows the month spend.
 
-#### Scenario: Apps are counted by the project of their key
+Each card SHALL show its change against the same previous period: the spend so far against the same days of the
+previous month or year, a past month or year against the whole previous one, and a forecast against the whole
+previous month or year. A card SHALL show no change when the previous period has no spend.
 
-- **WHEN** the limits of API keys from two projects that are paid from one cost object run out
-- **THEN** the card counts two apps in one cost object
+#### Scenario: Current month
 
-#### Scenario: Limits run in trial
+- **WHEN** the board shows the current month
+- **THEN** the cards show the month spend, the month forecast, the year spend and the year forecast
 
-- **WHEN** Core runs spending limits in trial mode
-- **THEN** the hint of the limit card says requests over the limit are let through and only marked
+#### Scenario: Compared with the same days of last month
 
-#### Scenario: Limit mode unreadable
+- **WHEN** the board shows the current month on its tenth day
+- **THEN** the month spend card shows its change against the first ten days of the previous month
 
-- **WHEN** the board cannot read the spending-limit mode
-- **THEN** the limit card shows its figures without a mode in the hint
+#### Scenario: No spend in the previous period
+
+- **WHEN** the previous year has no spend
+- **THEN** the year cards show no change
+
+#### Scenario: Spend starts mid-year
+
+- **WHEN** the first spend of the year came in July
+- **THEN** the year forecast uses the daily pace since that first spend
 
 ### Requirement: The board shows spend, pace and limit use
 
 The board SHALL show:
 
-- spend against allocation: the money spent day by day, the line the current pace leads to by the month end, and
-  the allocation;
-- spend by day against an even pace;
-- who runs out of the limit: one dot per consumer — a person on a personal or group package, or the package
-  itself when it is shared or bound to an API key — placed on the day their limit runs out at their pace, counted
-  from the day the package was issued or the 1st, whichever is later; only consumers who run out or can run out
-  this month are placed;
-- how much of the limit consumers use: consumers grouped by the share of their own limit spent by the month end.
+- spend against allocation: the money spent day by day, as two filled areas, people from zero and apps stacked on
+  top of them, so the top edge is the total, the line the current pace leads to by the month end, and the allocation;
+- spend by day against an even pace, each day's bar split into people and apps stacked on one another;
+- when limits ran out: for each day of the month, how many consumers ran out of their limit that day, with the
+  month total above the bars; a consumer is a person, or an app counted by the project of its API key, and is
+  counted once, on the first day their limit ran out, whether the request was refused or only marked in trial
+  mode; the widget names no one and shows no forecast;
+- how much of the limit consumers use: consumers grouped by the share of their own limit spent by the month end,
+  with the pace counted from the day the package was issued or the 1st, whichever is later.
 
-A person SHALL be named by display name where the viewer may see it, otherwise by a short code.
+#### Scenario: Nobody ran out
 
-#### Scenario: Nobody runs out
+- **WHEN** no consumer has run out of their limit this month
+- **THEN** the widget says so instead of drawing bars
 
-- **WHEN** every consumer lasts the month at the current pace
-- **THEN** the risk widget says so instead of placing dots
+#### Scenario: A consumer runs out twice
+
+- **WHEN** a person ran out of their limit on the 3rd and again on the 6th
+- **THEN** they are counted once, on the 3rd
 
 #### Scenario: A package issued mid-month
 
 - **WHEN** a package was issued after the 1st of the month
-- **THEN** its consumers' pace is counted from the issue day
+- **THEN** its consumers' limit use is counted from the issue day
 
 ### Requirement: Filters narrow the board
 
-The board SHALL offer filters by cost object, package, consumer type (people or apps), harness and model. Cost object,
-package and consumer type SHALL narrow every widget. Harness and model SHALL narrow spend to what went through
-them, while allocation and limits stay whole; risk and limit use SHALL keep the consumers who used them, with
-their pace still counted from all their spend. A filter chip SHALL name the field and its first values, and the
+The board SHALL offer filters by cost object, package, harness and model. It SHALL offer no filter by people or
+apps, as the spend charts already split the two. Cost object and package SHALL narrow every widget, except that the package filter SHALL not narrow when limits
+ran out, as the log does not name the package of a run-out. Harness and model SHALL narrow spend to what went
+through them, while allocation and limits stay whole; limit use SHALL keep the consumers who used them, with their
+pace still counted from all their spend. A filter chip SHALL name the field and its first values, and the
 count of the rest.
+
+The harness filter SHALL name known clients readably. Traffic from a client that cannot be recognized SHALL be
+offered as two values: an app on an API key, and another tool used by a signed-in person.
 
 #### Scenario: Filter by model
 
 - **WHEN** the user filters by one model
 - **THEN** the spend figures fall to the spend on that model and the allocation is unchanged
 
+#### Scenario: Unrecognized client on an API key
+
+- **WHEN** the user filters by the harness for other apps on an API key
+- **THEN** the board shows only spend from unrecognized clients that called through an API key
+
 #### Scenario: Filter by cost object
 
 - **WHEN** the user filters by one cost object
-- **THEN** every widget, including allocation and refusals, shows only that cost object
+- **THEN** every widget, including allocation and the year cards, shows only that cost object
 
 ### Requirement: Each widget loads on its own
 
