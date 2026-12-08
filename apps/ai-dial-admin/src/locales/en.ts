@@ -995,7 +995,15 @@ export default {
     ClaimValues: 'Values',
     ClaimValuesPlaceholder: 'Enter values, separated by commas',
     AddClaim: 'Add',
-    AddedClaims: 'Added:',
+    AssignedTo: 'Assigned to',
+    ClearAll: 'Clear all',
+    GroupEmails: 'Emails',
+    GroupRoles: 'Roles',
+    GroupClaims: 'Claims',
+    InvalidEmail: 'Enter valid email addresses.',
+    InvalidValue: 'Enter values of up to 256 characters.',
+    InvalidName: 'Enter a claim name of up to 256 characters.',
+    ReservedName: 'Email, role and everyone have their own types. Use a different claim name.',
     RemoveClaim: 'Remove {value}',
     Required: 'Add at least one user, role or claim',
     Foreign: 'This subject uses rules the console cannot edit. It is shown as stored.',
@@ -1210,15 +1218,18 @@ export default {
     BearerRolesNotAvailable: 'No bearer roles',
     BearerRolesDescription: 'Select the roles this key grants to its bearer.',
     NoRolesAvailable: 'No roles available',
-    BudgetDescription:
-      "Select the policy assignment that pays for this key's calls. The key is charged under that assignment's limits.",
-    BudgetPolicyLabel: 'Policy assignment',
-    BudgetPolicyPlaceholder: 'Select a policy assignment',
-    BudgetNone: 'No budget',
-    BudgetNoAssignments: 'No policy assignments available',
+    LimitSpendingLabel: 'Limit spending',
+    LimitSpendingCaption:
+      'Give this key its own budget. Its calls are charged to the cost object under the limits below.',
+    LimitSpendingRequiredCaption: 'A budget is required while spending limits are on.',
+    PolicyNameInvalid:
+      "The key's name cannot make the name of its policy. Use letters, digits and . _ : @ [ ] ( ) - only.",
+    PerModelLabel: 'Count spending per model',
+    PerModelCaption: 'Every model gets the full limit instead of all models sharing one.',
     CopyCountersLabel: "Keep this period's spend",
     CopyCountersCaption:
       "Copy this day's and month's spend of the key into the new budget so it still counts against the limit.",
+    CopyCountersPerModelCaption: 'Not available while spending is counted per model.',
     IpRangesMaskNotice:
       'Ranges are normalized to their network address on save — host bits outside the prefix are dropped. For example, 192.168.1.1/2 is stored and shown back as 192.0.0.0/2.',
   },
@@ -1502,21 +1513,6 @@ export default {
       RemoveUnitDeleteOrMove: 'Delete or move it first.',
       UnitRoles: 'Roles',
       UnitRolesLoadError: "Roles can't be loaded right now.",
-      NoHolders: 'Nobody holds this role',
-      AddHolder: 'Add holder',
-      HolderKind: 'Holder type',
-      HolderPerson: 'Email',
-      HolderClaim: 'Custom claim',
-      HolderClaimKey: 'Claim name',
-      HolderClaimValue: 'Claim value',
-      HolderClaimKeyReserved: 'Email, role and everyone have their own types. Use a different claim name.',
-      HolderRole: 'Role',
-      HolderEveryone: 'Everyone signed in',
-      HolderPersonPlaceholder: 'Enter email',
-      HolderRolePlaceholder: 'Enter role name',
-      HolderInvalid: 'Enter a value of up to 256 characters.',
-      HolderEmailInvalid: 'Enter a valid email address.',
-      RemoveHolder: 'Remove {holder}',
       RolesSaved: 'Roles saved',
       RolesSaveFailed: 'Some role changes could not be saved. The list shows what is stored now.',
       UnitCreated: 'Unit created',
@@ -5470,5 +5466,20 @@ export default {
     FireStatusError: 'Failed to start',
     FireStatusInProgress: 'In progress',
     FireStatusMissed: 'Missed',
+  },
+  AnalyticsSecured: {
+    Label: 'Analytics secured',
+    HintModel:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies. This also covers the calls its interceptors make and the callers above it in the same trace.',
+    HintApplication:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies. This also covers the calls the application makes and the callers above it in the same trace.',
+    HintToolset:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies. This also covers the callers above the toolset in the same trace.',
+    HintInterceptor:
+      'Every deployment this interceptor is in front of is treated as secured: the analytics log keeps the call, user, tokens and cost, but not the request and response bodies.',
+    HintRouter:
+      'The analytics log keeps the call, user, tokens and cost, but not the request and response bodies, for the deployment the router picks and for every call made with the per-request key of the router.',
+    HintAlias:
+      'Calls made through the alias are logged without request and response bodies, while the call, user, tokens and cost are kept. A direct call to the target keeps its bodies.',
   },
 } as const;

@@ -129,6 +129,7 @@ export interface CoreDeploymentResource extends NamedCoreResource, EntityAttachm
   baseUrl?: string;
   defaultHeaders?: Record<string, string>;
   forwardAuthToken?: boolean;
+  analyticsSecured?: boolean;
   maxRetryAttempts?: number;
   features?: DialModelResourceFeatures;
   descriptionKeywords?: string[];
@@ -208,6 +209,7 @@ export interface DialApplicationResource
   // Root url every `interfaces` entry with no `base_url` of its own falls back to (Deployment.baseUrl).
   base_url?: string;
   default_headers?: Record<string, string>;
+  analytics_secured?: boolean;
 }
 
 export interface DialExternalService {
@@ -229,6 +231,7 @@ export interface DialToolsetResource
   defaults?: Record<string, unknown>;
   responses_defaults?: Record<string, unknown>;
   forward_per_request_key: boolean;
+  analytics_secured?: boolean;
   auth_settings?: DialToolsetResourceAuthSettings;
   transport?: ToolsetTransport;
   allowed_tools: string[];
@@ -295,6 +298,7 @@ export interface DialInterceptorResource extends NamedCoreResource {
   interfaces?: Record<string, DialResourceInterface>;
   overrideName?: string;
   forwardAuthToken?: boolean;
+  analyticsSecured?: boolean;
   descriptionKeywords?: string[];
   features?: DialResourceFeatures;
   defaults?: Record<string, unknown>;

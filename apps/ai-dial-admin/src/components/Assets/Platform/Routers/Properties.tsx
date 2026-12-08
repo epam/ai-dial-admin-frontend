@@ -19,11 +19,12 @@ import KeyValueGrid from '@/src/components/Common/KeyValueGrid/KeyValueGrid';
 import CatalogSchemaField from '@/src/components/CatalogProperties/CatalogSchemaField';
 import Defaults from '@/src/components/Defaults/Defaults';
 import EntityAttachments from '@/src/components/EntityMainProperties/EntityAttachments/EntityAttachments';
+import AnalyticsSecuredField from '@/src/components/EntityMainProperties/AnalyticsSecured/AnalyticsSecuredField';
 import ForwardAuthTokenField from '@/src/components/EntityMainProperties/ForwardAuthToken/ForwardAuthTokenField';
 import AppRunnersResource from '@/src/components/SourceField/Application/AppRunnersResource';
 import { CATALOG_SCHEMA_PICKER_ENTITY_TYPE } from '@/src/constants/catalog-schemas';
 import { ROUTER_INTERFACE_TYPES } from '@/src/constants/deployment-interfaces';
-import { EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
+import { AnalyticsSecuredI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
 import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
@@ -169,6 +170,11 @@ const RouterAssetProperties: FC<Props> = ({ asset, translators, plugins, catalog
         />
 
         <ForwardAuthTokenField view={ApplicationRoute.PlatformRouters} entity={asset} onChangeEntity={onChange} />
+        <AnalyticsSecuredField
+          isOn={asset.analyticsSecured}
+          hintKey={AnalyticsSecuredI18nKey.HintRouter}
+          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn })}
+        />
         <MaxRetryAttempts entity={asset} onChangeEntity={onChange} />
         <CatalogSchemaField
           schemaId={asset.catalogSchemaId}

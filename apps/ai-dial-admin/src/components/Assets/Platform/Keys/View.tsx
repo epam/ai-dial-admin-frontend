@@ -21,11 +21,17 @@ import { useSaveValidationContext, ValidationActionType } from '@/src/context/Sa
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
 import { useI18n } from '@/src/locales/client';
-import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
+import { KeyBudgetOptions, KeyBudgetUpdate, KeyPolicy, KeyPolicyDraft } from '@/src/models/dial/key-budget';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { DialRole } from '@/src/models/dial/role';
 import { ApplicationRoute } from '@/src/types/routes';
-import { isKeyBudgetRequired, isKeyBudgetValid } from '@/src/utils/keys/budget';
+import {
+  hasKeyPolicyChanged,
+  isKeyBudgetDraftValid,
+  isKeyBudgetRequired,
+  isPerModel,
+  toOriginalKeyPolicy,
+} from '@/src/utils/keys/budget';
 import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/src/utils/entities/update-entity';
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
@@ -38,9 +44,11 @@ interface Props {
   originalKey: DialKeyResource;
   roles: DialRole[];
   budgetOptions: KeyBudgetOptions;
+  /** The policy the key's budget names, as read with it; null when it could not be read. */
+  originalPolicy?: KeyPolicy | null;
 }
 
-const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) => {
+const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, originalPolicy }) => {
   const t = useI18n();
   const tabs = getTabsForAsset(t, ApplicationRoute.PlatformKeys);
   const router = useRouter();
@@ -57,6 +65,11 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) =>
   const [discardKey, setDiscardKey] = useState(0);
   const [isRotateModalOpen, setIsRotateModalOpen] = useState(false);
   const [shouldCopyCounters, setShouldCopyCounters] = useState(false);
+  const storedPolicy = useMemo(
+    () => toOriginalKeyPolicy(originalKey.budget, originalPolicy),
+    [originalKey.budget, originalPolicy],
+  );
+  const [policy, setPolicy] = useState<KeyPolicyDraft | undefined>(() => structuredClone(storedPolicy?.draft));
 
   const jsonConfiguration = useMemo<JsonConfiguration>(
     () => ({
@@ -68,17 +81,21 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) =>
 
   useEffect(() => {
     setSelectedKey(structuredClone(originalKey));
-  }, [originalKey]);
+    setPolicy(structuredClone(storedPolicy?.draft));
+  }, [originalKey, storedPolicy]);
 
   // Kept here, not in the tab, so a key that needs a budget cannot be saved from another tab either.
   const isBudgetRequired = isKeyBudgetRequired(budgetOptions.mode);
+  const keyName = selectedKey.name ?? selectedKey._metadata?.name ?? '';
   useEffect(() => {
     dispatch({
       type: ValidationActionType.SetField,
       field: 'budget',
-      isValid: isKeyBudgetValid(selectedKey.budget, isBudgetRequired),
+      isValid: isKeyBudgetDraftValid(policy, keyName, isBudgetRequired),
     });
-  }, [dispatch, selectedKey.budget, isBudgetRequired]);
+  }, [dispatch, policy, keyName, isBudgetRequired]);
+
+  const isPolicyChanged = hasKeyPolicyChanged(storedPolicy?.draft, policy);
 
   useEffect(() => {
     if (Object.keys(selectedKey).length && originalKey) {
@@ -88,12 +105,26 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) =>
 
   const onDiscard = useCallback(() => {
     setSelectedKey(structuredClone(originalKey));
+    setPolicy(structuredClone(storedPolicy?.draft));
     setShouldCopyCounters(false);
     setDiscardKey((prev) => prev + 1);
-  }, [originalKey]);
+  }, [originalKey, storedPolicy]);
 
   const onSave = useCallback(() => {
-    getReqRef.current(updateKey, selectedKey, etag, { shouldCopyCounters }).then((res) => {
+    // A budget typed into the JSON editor is the user's own word: the key is then written as it stands.
+    const isBudgetEditedAsJson = !isEqualSkippingUndefined(originalKey.budget ?? {}, selectedKey.budget ?? {});
+    const budget: KeyBudgetUpdate | undefined = isBudgetEditedAsJson
+      ? undefined
+      : {
+          originalBudget: originalKey.budget,
+          originalPolicy: storedPolicy,
+          draft: policy,
+          isKeyChanged: !isEqualSkippingUndefined(originalKey, selectedKey),
+        };
+    // Core refuses the copy for a budget kept per model, and the tab shows the box off then.
+    const isCopyAsked = shouldCopyCounters && !!policy && !isPerModel(policy);
+
+    getReqRef.current(updateKey, selectedKey, etag, { shouldCopyCounters: isCopyAsked, budget }).then((res) => {
       if (res.success) {
         setShouldCopyCounters(false);
         showNotification(
@@ -112,7 +143,18 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) =>
         showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
       }
     });
-  }, [selectedKey, etag, shouldCopyCounters, showNotification, t, router, fetchFiles]);
+  }, [
+    originalKey,
+    selectedKey,
+    storedPolicy,
+    policy,
+    etag,
+    shouldCopyCounters,
+    showNotification,
+    t,
+    router,
+    fetchFiles,
+  ]);
 
   const onRotate = useCallback(
     async (keyWithSecret: DialKeyResource, currentEtag: string) => {
@@ -142,7 +184,7 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) =>
         view={ApplicationRoute.PlatformKeys}
         entity={selectedKey}
         etag={etag}
-        isChanged={isChanged}
+        isChanged={isChanged || isPolicyChanged}
         onDiscard={onDiscard}
         onSave={onSave}
         tabs={tabs}
@@ -170,8 +212,10 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions }) =>
             originalKey={originalKey}
             roles={roles}
             budgetOptions={budgetOptions}
+            policy={policy}
             shouldCopyCounters={shouldCopyCounters}
             onChange={setSelectedKey}
+            onChangePolicy={setPolicy}
             onChangeShouldCopyCounters={setShouldCopyCounters}
           />
         )}

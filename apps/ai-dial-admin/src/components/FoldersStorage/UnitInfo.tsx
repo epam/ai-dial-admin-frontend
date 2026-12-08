@@ -121,10 +121,9 @@ const UnitInfo: FC<Props> = ({ unit, isReadonly }) => {
       {draft.status === RolesCardStatus.READY && (
         <UnitRolesCard
           roles={draft.roles}
-          holders={draft.draft}
+          subjects={draft.subjects}
           isReadonly={isRolesReadonly}
-          onAdd={draft.addHolder}
-          onRemove={draft.removeHolder}
+          onChange={draft.changeSubject}
         />
       )}
       {isRenaming && <RenameUnitModal unit={unit} onClose={() => setIsRenaming(false)} onRenamed={onRenamed} />}

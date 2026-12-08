@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
-import { containersApi, huggingFaceApi, imagesApi, mcpRegistryApi, topicApi, whitelistApi } from '@/src/app/api/api';
+import { containersApi, huggingFaceApi, imagesApi, mcpRegistryApi, whitelistApi } from '@/src/app/api/api';
 import { RESPONSE_MOCK, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import {
   createContainer,
@@ -26,7 +26,6 @@ import {
   getToolsetContainers,
   getImages,
   getModelContainers,
-  getTopics,
   installImage,
   stopBuild,
   runContainer,
@@ -390,19 +389,6 @@ describe('Deployments actions', () => {
 
       expect(getUserToken).toHaveBeenCalled();
       expect(containersApi.getContainerPods).toHaveBeenCalledWith('container-1', TOKEN_MOCK);
-      expect(result).toBe(mockResponse);
-    });
-  });
-
-  describe('Topic actions', () => {
-    test('getTopics calls topicApi.getTopics with token', async () => {
-      const mockResponse = [{ name: 'topic1' }];
-      (topicApi.getTopics as any).mockResolvedValue(mockResponse);
-
-      const result = await getTopics();
-
-      expect(getUserToken).toHaveBeenCalled();
-      expect(topicApi.getTopics).toHaveBeenCalledWith(TOKEN_MOCK);
       expect(result).toBe(mockResponse);
     });
   });

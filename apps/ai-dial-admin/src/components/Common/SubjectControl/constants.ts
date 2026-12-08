@@ -20,3 +20,19 @@ export const SUBJECT_SOURCE_EMAIL = 'email';
 export const SUBJECT_SOURCE_ROLES = 'roles';
 
 export const CLAIM_TYPES: ClaimType[] = [ClaimType.Email, ClaimType.Role, ClaimType.Custom];
+
+/** Claim names that have a type of their own, so a custom claim cannot reuse them. */
+export const RESERVED_CLAIM_NAMES: readonly string[] = [
+  SUBJECT_SOURCE_EMAIL,
+  SUBJECT_SOURCE_ROLES,
+  SUBJECT_SOURCE_EVERYONE,
+];
+
+export const MAX_SUBJECT_VALUE_LENGTH = 256;
+
+export enum EntryError {
+  InvalidEmail = 'invalidEmail',
+  InvalidValue = 'invalidValue',
+  InvalidName = 'invalidName',
+  ReservedName = 'reservedName',
+}

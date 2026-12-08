@@ -11,7 +11,7 @@ import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
-import { getKey, getKeyBudgetOptions } from '../actions';
+import { getKey, getKeyBudgetOptions, getKeyPolicy } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,9 +42,18 @@ export default async function Page(params: { params: Promise<{ id: string }> }) 
     notFound();
   }
 
+  // Null for a key without budget or a policy that cannot be read: the view then starts from the defaults.
+  const originalPolicy = await getKeyPolicy(key.budget).catch(() => null);
+
   return (
     <SaveValidationContextProvider>
-      <KeyAssetView etag={etag} originalKey={key} roles={roles} budgetOptions={budgetOptions} />
+      <KeyAssetView
+        etag={etag}
+        originalKey={key}
+        roles={roles}
+        budgetOptions={budgetOptions}
+        originalPolicy={originalPolicy}
+      />
     </SaveValidationContextProvider>
   );
 }
