@@ -233,7 +233,7 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
 
   return (
     <Popup open={isOpen} header={title} portalId="CreateKey" size={PopupSize.Md} onClose={onCloseAndReset}>
-      <div className="flex flex-col py-4 px-6 overflow-auto gap-y-6 h-[460px]">
+      <div className="flex flex-col py-4 px-6 overflow-auto gap-y-6 h-[540px] relative">
         <Steps
           steps={steps}
           currentStep={step}
