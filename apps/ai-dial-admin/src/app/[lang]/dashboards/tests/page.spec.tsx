@@ -25,7 +25,8 @@ vi.mock('@/src/server/analytics/usage-caller-source');
 
 const forbidden = () => isAnalyticsForbidden as unknown as ReturnType<typeof vi.fn>;
 
-const renderPage = async () => (await Page()) as { type: unknown; props: Record<string, unknown> };
+const renderPage = async () =>
+  (await Page({ searchParams: Promise.resolve({}) })) as { type: unknown; props: Record<string, unknown> };
 
 const ENV_KEYS = [
   'ANALYTICS_ENABLED',
