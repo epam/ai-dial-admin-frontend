@@ -228,7 +228,7 @@ describe('validateEntry', () => {
   test('flags values that are too long or hold control characters, for roles and custom claims', () => {
     const tooLong = 'a'.repeat(MAX_SUBJECT_VALUE_LENGTH + 1);
     expect(validateEntry(ClaimType.Role, '', [tooLong])).toEqual({ valuesError: EntryError.InvalidValue });
-    expect(validateEntry(ClaimType.Custom, 'dept', ['ab'])).toEqual({ valuesError: EntryError.InvalidValue });
+    expect(validateEntry(ClaimType.Custom, 'dept', ['a\u0007b'])).toEqual({ valuesError: EntryError.InvalidValue });
     expect(validateEntry(ClaimType.Email, '', [`${tooLong}@x.com`])).toEqual({ valuesError: EntryError.InvalidEmail });
   });
 

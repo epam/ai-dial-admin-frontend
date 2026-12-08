@@ -15,6 +15,7 @@ const RULE_FUNCTIONS: Partial<Record<SubjectRuleFunction, OrgUnitSubjectFunction
   [SubjectRuleFunction.EQUAL]: OrgUnitSubjectFunction.EQUAL,
 };
 
+// Safe: OrgUnitSubjectFunction and SubjectRuleFunction are distinct enums with identical string values.
 const toRule = ({ source, function: fn, targets }: OrgUnitSubject): SubjectRule => ({
   source,
   function: fn as unknown as SubjectRuleFunction,

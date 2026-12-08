@@ -6,7 +6,7 @@ import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
 import { SubjectDraft } from '@/src/components/Common/SubjectControl/models';
 import { RoleSubjects } from '@/src/components/FoldersStorage/models';
 import { SubjectControlI18nKey } from '@/src/constants/i18n';
-import UnitRolesCard from '../UnitRolesCard';
+import UnitRolesCard from '@/src/components/FoldersStorage/UnitRolesCard';
 
 const ROLES = [{ name: 'editor', description: 'Edits content' }, { name: 'viewer' }];
 

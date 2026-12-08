@@ -10,7 +10,7 @@ import {
 import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
 import { RolesCardStatus } from '@/src/components/FoldersStorage/models';
 import { OrgUnitSubject, OrgUnitSubjectFunction } from '@/src/models/dial/org-unit';
-import { useUnitRolesDraft } from '../use-unit-roles-draft';
+import { useUnitRolesDraft } from '@/src/components/FoldersStorage/use-unit-roles-draft';
 
 vi.mock('@/src/app/[lang]/folders-storage/actions', () => ({
   getOrgUnitRoles: vi.fn(),
