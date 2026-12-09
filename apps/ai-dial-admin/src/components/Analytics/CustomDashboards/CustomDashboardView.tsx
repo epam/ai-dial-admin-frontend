@@ -9,6 +9,7 @@ import {
   IconPencilMinus,
   IconPlus,
   IconRefresh,
+  IconSparkles,
   IconTrashX,
 } from '@tabler/icons-react';
 import { GhostButton } from '@epam/ai-dial-ui-kit';
@@ -45,7 +46,7 @@ import ActionsDropdown from '@/src/components/Common/ActionsDropdown/ActionsDrop
 import TimeFilter from '@/src/components/Common/TimeFilter/TimeFilter';
 import ChangedEntityButtons from '@/src/components/EntityHeaderControls/Buttons/ChangedEntityButtons';
 import { DEFAULT_CURRENCY, DEFAULT_WIDGET_ROWS } from '@/src/constants/analytics/dashboards';
-import { ButtonsI18nKey, CustomDashboardsI18nKey, MenuI18nKey } from '@/src/constants/i18n';
+import { BoardBuilderI18nKey, ButtonsI18nKey, CustomDashboardsI18nKey, MenuI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
@@ -63,7 +64,7 @@ import {
 } from '@/src/models/analytics/dashboard';
 import { SavedQuery, SavedQueryScope } from '@/src/models/analytics/saved-query';
 import { ApplicationRoute } from '@/src/types/routes';
-import { getDashboardHref, toDashboardRequest } from '@/src/utils/analytics/dashboard-request';
+import { getBoardBuilderHref, getDashboardHref, toDashboardRequest } from '@/src/utils/analytics/dashboard-request';
 import {
   CopiedPersonalQueries,
   copyPersonalQueries,
@@ -80,6 +81,7 @@ interface Props {
   dashboards: DashboardListItem[];
   createPermissions: DashboardCreatePermissions;
   isInitiallyEditing: boolean;
+  isBoardBuilderEnabled?: boolean;
 }
 
 const NEW_WIDGET_SETTINGS: WidgetSettings = {
@@ -96,7 +98,13 @@ const NEW_WIDGET_SETTINGS: WidgetSettings = {
   currency: DEFAULT_CURRENCY,
 };
 
-const CustomDashboardView: FC<Props> = ({ resolved, dashboards, createPermissions, isInitiallyEditing }) => {
+const CustomDashboardView: FC<Props> = ({
+  resolved,
+  dashboards,
+  createPermissions,
+  isInitiallyEditing,
+  isBoardBuilderEnabled,
+}) => {
   const t = useI18n();
   const router = useRouter();
   const { showNotification } = useNotification();
@@ -316,7 +324,12 @@ const CustomDashboardView: FC<Props> = ({ resolved, dashboards, createPermission
       <h1 className="dial-h1-text">{t(MenuI18nKey.Dashboard)}</h1>
 
       <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-2">
-        <DashboardSwitcher dashboards={dashboards} createPermissions={createPermissions} currentId={stored.id} />
+        <DashboardSwitcher
+          dashboards={dashboards}
+          createPermissions={createPermissions}
+          currentId={stored.id}
+          isBoardBuilderEnabled={isBoardBuilderEnabled}
+        />
         <TimeFilter
           timePeriod={timeFilter.timePeriod}
           onTimePeriodChange={dashboard.onTimePeriodChange}
@@ -350,13 +363,22 @@ const CustomDashboardView: FC<Props> = ({ resolved, dashboards, createPermission
             )}
           </>
         ) : (
-          headerActions.length > 0 && (
-            <ActionsDropdown
-              items={headerActions}
-              icon={<IconDotsVertical {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
-              actionTriggerClassName="flex size-8 items-center justify-center rounded text-secondary hover:bg-control-accent-alpha focus-visible:bg-control-accent-alpha"
-            />
-          )
+          <>
+            {isBoardBuilderEnabled && canWrite && (
+              <GhostButton
+                iconBefore={<IconSparkles {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+                label={t(BoardBuilderI18nKey.UpdateWithAi)}
+                onClick={() => router.push(getBoardBuilderHref(stored.id))}
+              />
+            )}
+            {headerActions.length > 0 && (
+              <ActionsDropdown
+                items={headerActions}
+                icon={<IconDotsVertical {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+                actionTriggerClassName="flex size-8 items-center justify-center rounded text-secondary hover:bg-control-accent-alpha focus-visible:bg-control-accent-alpha"
+              />
+            )}
+          </>
         )}
       </div>
 

@@ -5,6 +5,7 @@
 export enum ApiRoute {
   AnalyticsQuery = '/api/analytics/query',
   AnalyticsQueryCsv = '/api/analytics/query/export-csv',
+  AnalyticsBoardBuilder = '/api/analytics/board-builder',
   AuthMePicture = '/api/auth/me/picture',
   AuthSignin = '/api/auth/signin',
   DeploymentTryOut = '/api/deployments/try-out',

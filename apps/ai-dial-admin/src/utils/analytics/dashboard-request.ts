@@ -1,7 +1,7 @@
 import { isEqual } from 'lodash';
 
 import { ComparePeriod } from '@/src/components/Analytics/Usage/models';
-import { DASHBOARD_EDIT_PARAM } from '@/src/constants/analytics/dashboards';
+import { BOARD_BUILDER_SOURCE_PARAM, DASHBOARD_EDIT_PARAM } from '@/src/constants/analytics/dashboards';
 import { DEFAULT_TIME_PERIOD } from '@/src/constants/global-time-filter';
 import { Dashboard, DashboardRequest, DashboardVisibility } from '@/src/models/analytics/dashboard';
 import { SavedQueryTime, SavedQueryTimeMode } from '@/src/models/analytics/saved-query';
@@ -65,3 +65,6 @@ export const toDashboardTime = (period: string, range: TimeRange, isCustom: bool
 /** A custom dashboard's address, optionally opened straight in edit mode. */
 export const getDashboardHref = (id: string, isEditing = false): string =>
   `${ApplicationRoute.Dashboard}/${encodeURIComponent(id)}${isEditing ? `?${DASHBOARD_EDIT_PARAM}=1` : ''}`;
+
+export const getBoardBuilderHref = (sourceId?: string): string =>
+  `${ApplicationRoute.Dashboard}/build${sourceId ? `?${BOARD_BUILDER_SOURCE_PARAM}=${encodeURIComponent(sourceId)}` : ''}`;

@@ -4,11 +4,16 @@ import { useRouter } from 'next/navigation';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import DashboardSwitcher from '@/src/components/Analytics/CustomDashboards/Switcher/DashboardSwitcher';
-import { ButtonsI18nKey, CustomDashboardsI18nKey, EntityFieldsI18nKey } from '@/src/constants/i18n';
+import {
+  BoardBuilderI18nKey,
+  ButtonsI18nKey,
+  CustomDashboardsI18nKey,
+  EntityFieldsI18nKey,
+} from '@/src/constants/i18n';
 import { createDashboard } from '@/src/app/[lang]/dashboards/custom-actions';
 import { DashboardCreatePermissions, DashboardListItem, DashboardVisibility } from '@/src/models/analytics/dashboard';
 import { ApplicationRoute } from '@/src/types/routes';
-import { getDashboardHref } from '@/src/utils/analytics/dashboard-request';
+import { getBoardBuilderHref, getDashboardHref } from '@/src/utils/analytics/dashboard-request';
 
 vi.mock('@/src/app/[lang]/dashboards/custom-actions', () => ({ createDashboard: vi.fn() }));
 
@@ -43,6 +48,7 @@ describe('DashboardSwitcher', () => {
     dashboards?: DashboardListItem[];
     currentId?: string;
     createPermissions?: DashboardCreatePermissions;
+    isBoardBuilderEnabled?: boolean;
   }) => render(<DashboardSwitcher dashboards={DASHBOARDS} createPermissions={ALL_CREATE} {...props} />);
 
   const openCreateModal = async (createPermissions: DashboardCreatePermissions) => {
@@ -100,6 +106,24 @@ describe('DashboardSwitcher', () => {
 
     expect(await screen.findByRole('button', { name: CustomDashboardsI18nKey.CreateDashboard })).toBeTruthy();
     expect(screen.getByRole('separator')).toBeTruthy();
+  });
+
+  test('offers Build with AI that opens the board builder when the builder is enabled', async () => {
+    renderSwitcher({ isBoardBuilderEnabled: true });
+    const user = await openSwitcher();
+
+    await user.click(await screen.findByRole('button', { name: BoardBuilderI18nKey.BuildWithAi }));
+
+    expect(push).toHaveBeenCalledWith(getBoardBuilderHref());
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Create })).toBeNull();
+  });
+
+  test('offers no Build with AI when the builder is not enabled', async () => {
+    renderSwitcher();
+    await openSwitcher();
+
+    expect(await screen.findByRole('button', { name: CustomDashboardsI18nKey.CreateDashboard })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: BoardBuilderI18nKey.BuildWithAi })).toBeNull();
   });
 
   test('opens the create modal from the footer without navigating', async () => {

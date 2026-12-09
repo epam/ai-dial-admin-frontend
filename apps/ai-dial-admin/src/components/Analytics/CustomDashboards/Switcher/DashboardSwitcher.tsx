@@ -1,23 +1,23 @@
 'use client';
 
-import { FC, useCallback, useMemo, useState } from 'react';
+import { FC, MouseEvent, useCallback, useMemo, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus, IconSparkles } from '@tabler/icons-react';
 import { ElementSize, Select } from '@epam/ai-dial-ui-kit';
 
 import { createDashboard } from '@/src/app/[lang]/dashboards/custom-actions';
 import DashboardDetailsModal from '@/src/components/Analytics/CustomDashboards/Modals/DashboardDetailsModal';
-import { DashboardDetails } from '@/src/components/Analytics/CustomDashboards/models';
+import { DashboardDetails, DashboardSwitcherAction } from '@/src/components/Analytics/CustomDashboards/models';
 import { ComparePeriod } from '@/src/components/Analytics/Usage/models';
 import { USAGE_DASHBOARD_OPTION } from '@/src/constants/analytics/dashboards';
-import { ButtonsI18nKey, CustomDashboardsI18nKey } from '@/src/constants/i18n';
+import { BoardBuilderI18nKey, ButtonsI18nKey, CustomDashboardsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
 import { DashboardCreatePermissions, DashboardListItem, DashboardVisibility } from '@/src/models/analytics/dashboard';
 import { ApplicationRoute } from '@/src/types/routes';
-import { getDashboardHref, newDashboardRequest } from '@/src/utils/analytics/dashboard-request';
+import { getBoardBuilderHref, getDashboardHref, newDashboardRequest } from '@/src/utils/analytics/dashboard-request';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 
 interface Props {
@@ -25,6 +25,7 @@ interface Props {
   createPermissions: DashboardCreatePermissions;
   // The open custom dashboard; absent on the built-in usage dashboard.
   currentId?: string;
+  isBoardBuilderEnabled?: boolean;
 }
 
 const SWITCHER_WIDTH = 'w-[240px]';
@@ -37,7 +38,7 @@ const PUBLIC_DETAILS: DashboardDetails = {
 };
 
 /** Moves between the built-in usage dashboard and custom ones, and offers to create one when the service allows it. */
-const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId }) => {
+const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId, isBoardBuilderEnabled }) => {
   const t = useI18n();
   const router = useRouter();
   const { showNotification } = useNotification();
@@ -77,6 +78,18 @@ const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId
     [router, showNotification, t],
   );
 
+  const onFooterClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      const action = (event.target as HTMLElement).closest('button')?.value;
+      if (action === DashboardSwitcherAction.BuildWithAi) router.push(getBoardBuilderHref());
+      if (action === DashboardSwitcherAction.Create) setIsCreateOpen(true);
+    },
+    [router],
+  );
+
+  const footerButtonClassName =
+    'flex w-full items-center gap-2 px-3 py-2 text-accent hover:bg-control-accent-alpha focus-visible:bg-control-accent-alpha';
+
   return (
     <>
       <Select
@@ -92,17 +105,20 @@ const DashboardSwitcher: FC<Props> = ({ dashboards, createPermissions, currentId
           canCreate && (
             <>
               <hr className="border-primary" />
-              <button
-                type="button"
-                className="flex w-full items-center gap-2 px-3 py-2 text-accent hover:bg-control-accent-alpha focus-visible:bg-control-accent-alpha"
-              >
+              <button type="button" value={DashboardSwitcherAction.Create} className={footerButtonClassName}>
                 <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />
                 <span className="dial-small-text">{t(CustomDashboardsI18nKey.CreateDashboard)}</span>
               </button>
+              {isBoardBuilderEnabled && (
+                <button type="button" value={DashboardSwitcherAction.BuildWithAi} className={footerButtonClassName}>
+                  <IconSparkles {...BASE_BUTTON_ICON_PROPS} aria-hidden />
+                  <span className="dial-small-text">{t(BoardBuilderI18nKey.BuildWithAi)}</span>
+                </button>
+              )}
             </>
           )
         }
-        onFooterClick={() => setIsCreateOpen(true)}
+        onFooterClick={onFooterClick}
       />
       {isCreateOpen && (
         <DashboardDetailsModal

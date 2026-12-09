@@ -6,6 +6,7 @@ import Page403 from '@/src/components/Page403/Page403';
 import { DASHBOARD_EDIT_PARAM, NO_DASHBOARD_CREATE_PERMISSIONS } from '@/src/constants/analytics/dashboards';
 import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { isAnalyticsForbidden } from '@/src/server/analytics/analytics-access';
+import { getIsBoardBuilderEnabled } from '@/src/utils/env/get-board-builder-toggle';
 import { getIsCustomDashboardsEnabled } from '@/src/utils/env/get-custom-dashboards-toggle';
 
 export const dynamic = 'force-dynamic';
@@ -40,6 +41,7 @@ export default async function Page({ params, searchParams }: PageProps) {
         dashboards={list.response?.dashboards ?? []}
         createPermissions={list.response?.permissions ?? NO_DASHBOARD_CREATE_PERMISSIONS}
         isInitiallyEditing={query[DASHBOARD_EDIT_PARAM] != null}
+        isBoardBuilderEnabled={getIsBoardBuilderEnabled()}
       />
     </SaveValidationContextProvider>
   );

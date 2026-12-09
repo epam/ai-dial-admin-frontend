@@ -75,3 +75,8 @@ export interface WidgetPieLayout {
   legendRowsPerColumn: number;
   donutSize: number;
 }
+
+export enum DashboardSwitcherAction {
+  Create = 'create',
+  BuildWithAi = 'build-with-ai',
+}
