@@ -1,12 +1,12 @@
 import { appContextMock } from '@/test-mocks/app-context';
 import { notificationMock } from '@/test-mocks/notification';
 import { saveValidationMock } from '@/test-mocks/save-validation';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
-import { ButtonsI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, PolicyJsonI18nKey } from '@/src/constants/i18n';
 import { SpendingLimitMode } from '@/src/models/system-properties';
 import { ValidationActionType } from '@/src/context/SaveValidationContext';
 import { KeyBudgetOptions, KeyPolicy, KeyPolicyDraft } from '@/src/models/dial/key-budget';
@@ -31,14 +31,17 @@ vi.mock('@/src/components/EntityHeaderControls/SimpleHeader', () => ({
     isChanged,
     onSave,
     onDiscard,
+    jsonConfiguration,
   }: {
     children?: React.ReactNode;
     isChanged: boolean;
     onSave: () => void;
     onDiscard: () => void;
+    jsonConfiguration?: { onToggleEditor?: () => void };
   }) => (
     <div>
       {children}
+      <button onClick={jsonConfiguration?.onToggleEditor}>Toggle JSON</button>
       <span>{isChanged ? 'changed' : 'unchanged'}</span>
       <button onClick={onSave}>Save</button>
       <button onClick={onDiscard}>Discard</button>
@@ -95,7 +98,9 @@ vi.mock('../KeyRotateModal', () => ({
 }));
 
 vi.mock('@/src/components/EntityTabs/JsonEditor/JsonEditor', () => ({
-  default: () => <div>JsonEditor</div>,
+  default: ({ text, onChangeText }: { text?: string; onChangeText?: (text: string) => void }) => (
+    <textarea aria-label="JsonEditor" value={text} onChange={(event) => onChangeText?.(event.target.value)} />
+  ),
 }));
 
 const baseKey: DialKeyResource = {
@@ -132,6 +137,17 @@ const budgetValidity = (isValid: boolean) => ({
   field: 'budget',
   isValid,
 });
+
+const getJsonEditor = (title: PolicyJsonI18nKey) =>
+  within(screen.getByRole('region', { name: title })).getByRole('textbox') as HTMLTextAreaElement;
+
+const readJson = (title: PolicyJsonI18nKey) => JSON.parse(getJsonEditor(title).value);
+
+const editJson = (title: PolicyJsonI18nKey, change: (record: Record<string, any>) => void) => {
+  const record = readJson(title);
+  change(record);
+  fireEvent.change(getJsonEditor(title), { target: { value: JSON.stringify(record) } });
+};
 
 const loadUpdateKey = async () => vi.mocked(await import('@/src/app/[lang]/platform-keys/actions')).updateKey;
 
@@ -253,21 +269,6 @@ describe('KeyAssetView', () => {
       const [, , options] = updateKey.mock.calls[0];
       expect(options?.budget?.draft).toEqual(options?.budget?.originalPolicy?.draft);
       expect(options?.budget?.draft?.costObject).toBe('IMF');
-    });
-
-    test('Writes the key as it stands when the budget was typed into the JSON editor', async () => {
-      const user = userEvent.setup();
-      const updateKey = await loadUpdateKey();
-      renderBound();
-
-      await user.click(screen.getByText('Type budget'));
-      await user.click(screen.getByText('Save'));
-
-      expect(updateKey).toHaveBeenCalledWith(
-        expect.objectContaining({ budget: { policy: 'IMF/typed', costObject: 'IMF' } }),
-        '"etag"',
-        { shouldCopyCounters: false, budget: undefined },
-      );
     });
 
     test('Saves with the keep-spend flag, then clears the flag', async () => {
@@ -433,5 +434,206 @@ describe('KeyAssetView', () => {
 
       expect(saveValidationMock.dispatch).toHaveBeenCalledWith(budgetValidity(true));
     });
+  });
+});
+
+describe('KeyAssetView — JSON editor with the policy editor on', () => {
+  const KEY = PolicyJsonI18nKey.KeyTitle;
+  const POLICY = PolicyJsonI18nKey.PolicyTitle;
+
+  beforeEach(() => {
+    appContextMock.set({ isReadOnlyAdmin: false });
+    appContextMock.setFeatureFlags({ policyJsonEditorEnabled: true });
+    navigationMock.setPathname('/assets-keys');
+  });
+
+  const openJson = async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByText('Toggle JSON'));
+    return user;
+  };
+
+  test('shows the key with its budget binding beside its policy', async () => {
+    renderBound();
+    await openJson();
+
+    expect(readJson(KEY)).toEqual(expect.objectContaining({ name: 'my-key', budget: BUDGET }));
+    expect(readJson(KEY)).not.toHaveProperty('policy');
+    expect(readJson(POLICY)).toEqual(expect.objectContaining({ kind: 'budget', cost: { month: 10 } }));
+  });
+
+  test('shows only the key for a key without a budget', async () => {
+    renderView();
+    await openJson();
+
+    expect(readJson(KEY)).not.toHaveProperty('budget');
+    expect(screen.queryByRole('region', { name: POLICY })).toBeNull();
+  });
+
+  test('shows a budget edit made in the form', async () => {
+    const user = userEvent.setup();
+    renderBound();
+    await user.click(screen.getByText('Edit limit'));
+    await user.click(screen.getByText('Toggle JSON'));
+
+    expect(readJson(POLICY).cost).toEqual({ month: 20 });
+  });
+
+  test('saves an edited policy as a policy-only change', async () => {
+    const updateKey = await loadUpdateKey();
+    renderBound();
+    const user = await openJson();
+
+    editJson(POLICY, (record) => (record.cost.month = 99));
+    await user.click(screen.getByText('Save'));
+
+    const options = vi.mocked(updateKey).mock.calls[0][2];
+    expect(options?.budget?.draft?.limits).toEqual([{ window: LimitWindow.Month, amount: 99 }]);
+    expect(options?.budget?.isKeyChanged).toBe(false);
+  });
+
+  test('saves an edited priority', async () => {
+    const updateKey = await loadUpdateKey();
+    renderBound();
+    const user = await openJson();
+
+    editJson(POLICY, (record) => (record.priority = 20));
+    await user.click(screen.getByText('Save'));
+
+    expect(vi.mocked(updateKey).mock.calls[0][2]?.budget?.draft?.priority).toBe(20);
+  });
+
+  test('saves an edited key field as a key change that leaves the policy alone', async () => {
+    const updateKey = await loadUpdateKey();
+    renderBound();
+    const user = await openJson();
+
+    editJson(KEY, (record) => (record.project = 'edited'));
+    await user.click(screen.getByText('Save'));
+
+    const [key, , options] = vi.mocked(updateKey).mock.calls[0];
+    expect(key).toEqual(expect.objectContaining({ project: 'edited' }));
+    expect(options?.budget?.isKeyChanged).toBe(true);
+    expect(options?.budget?.draft).toEqual(DRAFT);
+  });
+
+  test('keeps a JSON edit when returning to the form', async () => {
+    renderBound();
+    const user = await openJson();
+
+    editJson(POLICY, (record) => (record.cost.month = 99));
+    await user.click(screen.getByText('Toggle JSON'));
+
+    expect(screen.getByText('policy-99')).toBeTruthy();
+  });
+
+  test('moves the policy when the cost object is edited, leaving the other editor alone', async () => {
+    const updateKey = await loadUpdateKey();
+    renderBound();
+    const user = await openJson();
+    const policyText = getJsonEditor(POLICY).value;
+
+    editJson(KEY, (record) => (record.budget.costObject = 'OTHER'));
+    await user.click(screen.getByText('Save'));
+
+    expect(getJsonEditor(POLICY).value).toBe(policyText);
+    const [key, , options] = vi.mocked(updateKey).mock.calls[0];
+    expect(key.budget).toEqual(BUDGET);
+    expect(options?.budget).toEqual(
+      expect.objectContaining({ originalBudget: BUDGET, draft: expect.objectContaining({ costObject: 'OTHER' }) }),
+    );
+  });
+
+  test('sends a key value typed in the key editor', async () => {
+    const updateKey = await loadUpdateKey();
+    renderBound();
+    const user = await openJson();
+
+    editJson(KEY, (record) => (record.key = 'secret'));
+    await user.click(screen.getByText('Save'));
+
+    expect(vi.mocked(updateKey).mock.calls[0][0]).toEqual(expect.objectContaining({ key: 'secret' }));
+  });
+
+  test('blocks saving and says why when the policy is emptied', async () => {
+    renderBound();
+    await openJson();
+
+    fireEvent.change(getJsonEditor(POLICY), { target: { value: 'null' } });
+
+    expect(await screen.findByText(PolicyJsonI18nKey.MissingPolicy)).toBeTruthy();
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith({
+      type: ValidationActionType.SetField,
+      field: 'policyJson',
+      isValid: false,
+    });
+  });
+
+  test('blocks saving and says why when the budget is dropped from the key', async () => {
+    renderBound();
+    await openJson();
+
+    editJson(KEY, (record) => delete record.budget);
+
+    expect(await screen.findByText(PolicyJsonI18nKey.MissingBudget)).toBeTruthy();
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith({
+      type: ValidationActionType.SetField,
+      field: 'keyJson',
+      isValid: false,
+    });
+  });
+
+  test('does not add a budget to a key without one', async () => {
+    renderView();
+    await openJson();
+
+    editJson(KEY, (record) => (record.budget = { costObject: 'IMF' }));
+
+    expect(await screen.findByText(PolicyJsonI18nKey.BudgetNotAddable)).toBeTruthy();
+  });
+
+  test('restores both editors on discard', async () => {
+    renderBound();
+    const user = await openJson();
+
+    editJson(POLICY, (record) => (record.cost.month = 99));
+    editJson(KEY, (record) => (record.roles = ['x']));
+    await user.click(screen.getByText('Discard'));
+
+    expect(readJson(POLICY).cost).toEqual({ month: 10 });
+    expect(readJson(KEY)).not.toHaveProperty('roles');
+  });
+});
+
+describe('KeyAssetView — JSON editor with the policy editor off', () => {
+  beforeEach(() => {
+    appContextMock.set({ isReadOnlyAdmin: false });
+    appContextMock.setFeatureFlags({ policyJsonEditorEnabled: false });
+    navigationMock.setPathname('/assets-keys');
+  });
+
+  test('shows the key alone in one editor', async () => {
+    const user = userEvent.setup();
+    renderBound();
+
+    await user.click(screen.getByText('Toggle JSON'));
+
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: PolicyJsonI18nKey.PolicyTitle })).toBeNull();
+  });
+
+  test('writes the key as it stands when the budget was typed into the JSON editor', async () => {
+    const user = userEvent.setup();
+    const updateKey = await loadUpdateKey();
+    renderBound();
+
+    await user.click(screen.getByText('Type budget'));
+    await user.click(screen.getByText('Save'));
+
+    expect(updateKey).toHaveBeenCalledWith(
+      expect.objectContaining({ budget: { policy: 'IMF/typed', costObject: 'IMF' } }),
+      '"etag"',
+      { shouldCopyCounters: false, budget: undefined },
+    );
   });
 });

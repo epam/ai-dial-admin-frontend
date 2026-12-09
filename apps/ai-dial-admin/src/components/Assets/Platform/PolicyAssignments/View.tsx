@@ -7,12 +7,19 @@ import { removePolicyAssignment, updatePolicyAssignment } from '@/src/app/[lang]
 import {
   PolicyAssignmentEntity,
   PolicyAssignmentEtags,
+  PolicyDraft,
 } from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import JsonPanes from '@/src/components/Assets/Platform/PolicyJson/JsonPanes';
+import JsonRecordPane from '@/src/components/Assets/Platform/PolicyJson/JsonRecordPane';
+import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { PolicyJsonI18nKey } from '@/src/constants/i18n';
+import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { usePolicyAssignmentsFolder } from '@/src/context/assets/PolicyAssignmentsFolderContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
+import { usePolicyJsonEditor } from '@/src/hooks/use-policy-json-editor';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
 import { useI18n } from '@/src/locales/client';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -21,6 +28,8 @@ import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 import { isDeploymentsValid } from '@/src/utils/policies/deployments';
+import { fromAssignmentText, toAssignmentRecord } from '@/src/utils/policies/pair-json';
+import { fromPolicyText, policyToWire } from '@/src/utils/policies/policy-json';
 import { areLimitsValid } from '@/src/utils/policies/limits';
 import { isPolicyPathElementValid } from '@/src/utils/policies/path';
 import { isSubjectValid } from '@/src/components/Common/SubjectControl/utils';
@@ -38,6 +47,8 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
   const t = useI18n();
   const router = useRouter();
   const { fetchFiles, filePath } = usePolicyAssignmentsFolder();
+  const { featureFlags } = useAppContext();
+  const isPolicyJsonEnabled = featureFlags.policyJsonEditorEnabled;
   const { showNotification } = useNotification();
   const { dispatch } = useSaveValidationContext();
   const getReqRef = useRef(useProtectedRequest());
@@ -45,6 +56,32 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
   const [selectedEntity, setSelectedEntity] = useState(() => structuredClone(originalEntity));
   const [isChanged, setIsChanged] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isEditorEnabled, setIsEditorEnabled] = useState(false);
+  const [discardKey, setDiscardKey] = useState(0);
+
+  const jsonConfiguration = useMemo<JsonConfiguration>(
+    () => ({
+      isEditorEnabled,
+      onToggleEditor: () => setIsEditorEnabled((prev) => !prev),
+    }),
+    [isEditorEnabled],
+  );
+  const assignmentJson = usePolicyJsonEditor<PolicyAssignmentEntity>({
+    field: 'assignmentJson',
+    isEnabled: isEditorEnabled,
+    resetKey: discardKey,
+    getText: () => JSON.stringify(toAssignmentRecord(selectedEntity), null, 4),
+    parse: (text) => fromAssignmentText(text, selectedEntity),
+    onApply: setSelectedEntity,
+  });
+  const policyJson = usePolicyJsonEditor<PolicyDraft>({
+    field: 'policyJson',
+    isEnabled: isEditorEnabled,
+    resetKey: discardKey,
+    getText: () => JSON.stringify(policyToWire(selectedEntity), null, 4),
+    parse: (text) => fromPolicyText(text, selectedEntity),
+    onApply: (draft) => setSelectedEntity((prev) => ({ ...prev, ...draft })),
+  });
 
   // The header derives the record path from the folder, which for this entity is the cost object it was loaded under.
   const headerEntity = useMemo(
@@ -74,7 +111,10 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
     });
   }, [dispatch, selectedEntity]);
 
-  const onDiscard = useCallback(() => setSelectedEntity(structuredClone(originalEntity)), [originalEntity]);
+  const onDiscard = useCallback(() => {
+    setSelectedEntity(structuredClone(originalEntity));
+    setDiscardKey((prev) => prev + 1);
+  }, [originalEntity]);
 
   const onSave = useCallback(async () => {
     setIsSaving(true);
@@ -112,13 +152,30 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
         isSaving={isSaving}
         onDiscard={onDiscard}
         onSave={onSave}
+        jsonConfiguration={isPolicyJsonEnabled ? jsonConfiguration : undefined}
         onRemove={removePolicyAssignment}
         getAssetContext={usePolicyAssignmentsFolder}
         hasValidityBadge={false}
       />
 
       <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
-        <TabsContent entity={selectedEntity} loadedSharing={originalEntity.sharing} onChange={setSelectedEntity} />
+        {isEditorEnabled ? (
+          <JsonPanes
+            startTitle={t(PolicyJsonI18nKey.AssignmentTitle)}
+            start={<JsonRecordPane json={assignmentJson} entity={selectedEntity} />}
+            endTitle={t(PolicyJsonI18nKey.PolicyTitle)}
+            end={
+              <JsonRecordPane
+                json={policyJson}
+                entity={selectedEntity}
+                isReadonly={selectedEntity.isPolicyShared}
+                isValuesCheckShown={false}
+              />
+            }
+          />
+        ) : (
+          <TabsContent entity={selectedEntity} loadedSharing={originalEntity.sharing} onChange={setSelectedEntity} />
+        )}
       </div>
     </div>
   );

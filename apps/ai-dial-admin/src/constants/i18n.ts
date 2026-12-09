@@ -992,6 +992,24 @@ export enum SubjectControlI18nKey {
   Foreign = 'SubjectControl.Foreign',
 }
 
+export enum PolicyJsonI18nKey {
+  NotObject = 'PolicyJson.NotObject',
+  MissingPolicy = 'PolicyJson.MissingPolicy',
+  MissingBudget = 'PolicyJson.MissingBudget',
+  BudgetNotAddable = 'PolicyJson.BudgetNotAddable',
+  KeyTitle = 'PolicyJson.KeyTitle',
+  AssignmentTitle = 'PolicyJson.AssignmentTitle',
+  PolicyTitle = 'PolicyJson.PolicyTitle',
+  InvalidAssignment = 'PolicyJson.InvalidAssignment',
+  InvalidBudget = 'PolicyJson.InvalidBudget',
+  InvalidSubject = 'PolicyJson.InvalidSubject',
+  InvalidPriority = 'PolicyJson.InvalidPriority',
+  InvalidCost = 'PolicyJson.InvalidCost',
+  InvalidObject = 'PolicyJson.InvalidObject',
+  InvalidPer = 'PolicyJson.InvalidPer',
+  ValuesInvalid = 'PolicyJson.ValuesInvalid',
+}
+
 export enum PolicyAssignmentsI18nKey {
   CostObject = 'PolicyAssignments.CostObject',
   InvalidPathElement = 'PolicyAssignments.InvalidPathElement',
@@ -1003,6 +1021,10 @@ export enum PolicyAssignmentsI18nKey {
   QuantityCost = 'PolicyAssignments.QuantityCost',
   Kind = 'PolicyAssignments.Kind',
   KindBudget = 'PolicyAssignments.KindBudget',
+  KindCap = 'PolicyAssignments.KindCap',
+  AttachedTo = 'PolicyAssignments.AttachedTo',
+  AttachedToNone = 'PolicyAssignments.AttachedToNone',
+  CapHint = 'PolicyAssignments.CapHint',
   Limit = 'PolicyAssignments.Limit',
   LimitWindow = 'PolicyAssignments.LimitWindow',
   LimitMonth = 'PolicyAssignments.LimitMonth',

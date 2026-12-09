@@ -3,7 +3,7 @@ import {
   PolicyAssignmentWithEtags,
 } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import { DEFAULT_PRIORITY } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
-import { DialPolicy, DialPolicyAssignment } from '@/src/models/dial/policy';
+import { DialPolicy, DialPolicyAssignment, PolicyKind } from '@/src/models/dial/policy';
 import { DialPolicyAssignmentResource, DialPolicyResource } from '@/src/models/dial/resource';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { Token } from '@/src/models/auth';
@@ -45,9 +45,19 @@ const writePolicy = async (
   token: Token,
   entity: PolicyAssignmentEntity,
   extraPriorities: number[] = [],
-): Promise<{ result: ServerActionResponse; priority: number }> => {
+): Promise<{ result: ServerActionResponse; priority?: number }> => {
+  if (entity.kind === PolicyKind.CAP) {
+    // A cap never pays, so nothing is ordered: it has no priority to rank, and no tie to retry.
+    const result = await api.put(
+      token,
+      ResourceType.POLICY,
+      getPairPath(entity.name, entity.costObject),
+      toPolicyPayload(entity),
+    );
+    return { result };
+  }
   const priorities = await getCostObjectPriorities(api, token, entity.costObject);
-  const priority = getNextPriority([...priorities, ...extraPriorities]);
+  const priority = entity.priority ?? getNextPriority([...priorities, ...extraPriorities]);
   const result = await api.put(
     token,
     ResourceType.POLICY,
@@ -81,9 +91,10 @@ export const createAssignmentPair = async (
 
   let assignment = await api.put(token, ResourceType.POLICY_ASSIGNMENT, path, toAssignmentPayload(entity));
 
-  if (!assignment.success && assignment.status === HTTP_CONFLICT) {
+  if (!assignment.success && assignment.status === HTTP_CONFLICT && policy.priority != null) {
     await deleteOwnPolicy(api, token, path);
-    const retried = await writePolicy(api, token, entity, [policy.priority]);
+    // A tie on a priority the user chose is theirs to resolve; one the console chose is ranked again.
+    const retried = await writePolicy(api, token, { ...entity, priority: undefined }, [policy.priority]);
     if (!retried.result.success) return retried.result;
     assignment = await api.put(token, ResourceType.POLICY_ASSIGNMENT, path, toAssignmentPayload(entity));
   }
@@ -137,7 +148,9 @@ const movePair = async (
   original: PolicyAssignmentEntity,
   next: PolicyAssignmentEntity,
 ): Promise<ServerActionResponse> => {
-  const created = await createAssignmentPair(api, token, next);
+  // The loaded priority ranked in the old cost object, so only one the user changed carries over.
+  const priority = next.priority === original.priority ? undefined : next.priority;
+  const created = await createAssignmentPair(api, token, { ...next, priority });
   if (!created.success) return created;
   return removeAssignmentPair(api, token, getPairPath(original.name, original.costObject));
 };
@@ -155,7 +168,8 @@ export const updateAssignmentPair = async (
   let result: ServerActionResponse = { success: true };
 
   if (!next.isPolicyShared && hasPolicyChanged(original, next)) {
-    const stored = await api.getContent<DialPolicy>(token, ResourceType.POLICY, path);
+    const stored =
+      next.kind === PolicyKind.CAP ? null : await api.getContent<DialPolicy>(token, ResourceType.POLICY, path);
     result = await api.put(
       token,
       ResourceType.POLICY,
@@ -186,20 +200,78 @@ export const removeAssignmentPair = async (
   etag?: string,
 ): Promise<ServerActionResponse> => {
   const stored = await api.getContent<DialPolicyAssignment>(token, ResourceType.POLICY_ASSIGNMENT, path);
+  return removeStoredPair(api, token, path, stored, etag);
+};
+
+const removeStoredPair = async (
+  api: AssetApi,
+  token: Token,
+  path: string,
+  stored: DialPolicyAssignment | null,
+  etag?: string,
+): Promise<ServerActionResponse> => {
   const assignment = await api.delete(token, ResourceType.POLICY_ASSIGNMENT, path, etag);
   if (!assignment.success || stored?.policy !== path) return assignment;
   return api.delete(token, ResourceType.POLICY, path);
 };
 
-/** Fail-fast, one pair at a time: Core has no bulk delete. */
+/**
+ * Fail-fast, one pair at a time: Core has no bulk delete. Attached caps go before the budgets they hang on, because
+ * Core refuses to delete a budget that still has caps; the selection order is kept inside each group.
+ */
 export const removeAssignmentPairs = async (
   api: AssetApi,
   token: Token,
   paths: { path: string }[],
 ): Promise<ServerActionResponse> => {
-  for (const { path } of paths) {
-    const result = await removeAssignmentPair(api, token, path);
+  const stored = await Promise.all(
+    paths.map(async ({ path }) => ({
+      path,
+      assignment: await api.getContent<DialPolicyAssignment>(token, ResourceType.POLICY_ASSIGNMENT, path),
+    })),
+  );
+  const isAttached = ({ assignment }: (typeof stored)[number]) => assignment?.attachedTo != null;
+  for (const { path, assignment } of [...stored.filter(isAttached), ...stored.filter((row) => !isAttached(row))]) {
+    const result = await removeStoredPair(api, token, path, assignment);
     if (!result.success) return result;
   }
   return { success: true };
+};
+
+const getNameOfRecord = (path: string): string => path.split('/').filter(Boolean).pop() ?? path;
+
+/**
+ * The names of the budgets in a cost object that a cap can hang on: its assignments whose policy is a budget (a
+ * missing kind counts as one). Policies without an assignment, such as a key's own, are not hosts. A failed read gives
+ * an empty list, because the select then offers only None and Core still checks the host on create.
+ */
+export const getAttachableBudgets = async (api: AssetApi, token: Token, costObject: string): Promise<string[]> => {
+  try {
+    const rows = await api.list(token, ResourceType.POLICY_ASSIGNMENT, `${PLATFORM_ROOT_FOLDER}/${costObject}/`);
+    const paths = getItemPaths(rows);
+    const assignments = await Promise.all(
+      paths.map((path) => api.getContent<DialPolicyAssignment>(token, ResourceType.POLICY_ASSIGNMENT, path)),
+    );
+    const policyPaths = [
+      ...new Set(assignments.flatMap((assignment) => (assignment?.policy ? [assignment.policy] : []))),
+    ];
+    const policies = new Map(
+      await Promise.all(
+        policyPaths.map(
+          async (policyPath) =>
+            [policyPath, await api.getContent<DialPolicy>(token, ResourceType.POLICY, policyPath)] as const,
+        ),
+      ),
+    );
+    return paths
+      .filter((_, index) => {
+        const policy = policies.get(assignments[index]?.policy ?? '');
+        return policy != null && (policy.kind ?? PolicyKind.BUDGET) === PolicyKind.BUDGET;
+      })
+      .map(getNameOfRecord)
+      .sort();
+  } catch (error) {
+    errorObjLog(error, 'Failed to read the budgets of a cost object');
+    return [];
+  }
 };

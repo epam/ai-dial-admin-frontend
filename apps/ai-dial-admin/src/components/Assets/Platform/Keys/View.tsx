@@ -6,25 +6,31 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeKey, rotateKey, updateKey } from '@/src/app/[lang]/platform-keys/actions';
+import JsonPanes from '@/src/components/Assets/Platform/PolicyJson/JsonPanes';
+import JsonRecordPane from '@/src/components/Assets/Platform/PolicyJson/JsonRecordPane';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ButtonsI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, PolicyJsonI18nKey } from '@/src/constants/i18n';
 import {
   BASE_BUTTON_ICON_PROPS,
   ENTITY_VIEW_CLASS_NAME,
   ENTITY_VIEW_SCROLL_CLASS_NAME,
 } from '@/src/constants/main-layout';
+import { useAppContext } from '@/src/context/AppContext';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
+import { usePolicyJsonEditor } from '@/src/hooks/use-policy-json-editor';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
 import { useI18n } from '@/src/locales/client';
 import { KeyBudgetOptions, KeyBudgetUpdate, KeyPolicy, KeyPolicyDraft } from '@/src/models/dial/key-budget';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { DialRole } from '@/src/models/dial/role';
 import { ApplicationRoute } from '@/src/types/routes';
+import { fromKeyText, KeyJsonState, toKeyRecord } from '@/src/utils/keys/budget-json';
+import { fromPolicyText, policyToWire } from '@/src/utils/policies/policy-json';
 import {
   hasKeyPolicyChanged,
   isKeyBudgetDraftValid,
@@ -53,6 +59,8 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
   const tabs = getTabsForAsset(t, ApplicationRoute.PlatformKeys);
   const router = useRouter();
   const { fetchFiles } = useKeysFolder();
+  const { featureFlags } = useAppContext();
+  const isPolicyJsonEnabled = featureFlags.policyJsonEditorEnabled;
   const { showNotification } = useNotification();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const { dispatch } = useSaveValidationContext();
@@ -70,6 +78,32 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
     [originalKey.budget, originalPolicy],
   );
   const [policy, setPolicy] = useState<KeyPolicyDraft | undefined>(() => structuredClone(storedPolicy?.draft));
+  // Whether the document the editor opened with showed a budget: dropping a shown one is an error, not a switch-off.
+  const wasBudgetShownRef = useRef(false);
+
+  const onApplyKeyJson = useCallback(({ key, policy: nextPolicy }: KeyJsonState) => {
+    setSelectedKey(key);
+    setPolicy(nextPolicy);
+  }, []);
+  const keyJson = usePolicyJsonEditor<KeyJsonState>({
+    field: 'keyJson',
+    isEnabled: isEditorEnabled && isPolicyJsonEnabled,
+    resetKey: discardKey,
+    getText: () => {
+      wasBudgetShownRef.current = !!policy;
+      return JSON.stringify(toKeyRecord({ key: selectedKey, policy }), null, 4);
+    },
+    parse: (text) => fromKeyText(text, { key: selectedKey, policy }, wasBudgetShownRef.current),
+    onApply: onApplyKeyJson,
+  });
+  const policyJson = usePolicyJsonEditor<KeyPolicyDraft>({
+    field: 'policyJson',
+    isEnabled: isEditorEnabled && isPolicyJsonEnabled && !!policy,
+    resetKey: discardKey,
+    getText: () => JSON.stringify(policy && policyToWire(policy), null, 4),
+    parse: (text) => (policy ? fromPolicyText(text, policy) : { errors: [] }),
+    onApply: setPolicy,
+  });
 
   const jsonConfiguration = useMemo<JsonConfiguration>(
     () => ({
@@ -111,7 +145,8 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
   }, [originalKey, storedPolicy]);
 
   const onSave = useCallback(() => {
-    // A budget typed into the JSON editor is the user's own word: the key is then written as it stands.
+    // A budget typed into the key's JSON is the user's own word: the key is then written as it stands. The policy
+    // editor never edits `budget` of the key, so this holds only while that editor is off.
     const isBudgetEditedAsJson = !isEqualSkippingUndefined(originalKey.budget ?? {}, selectedKey.budget ?? {});
     const budget: KeyBudgetUpdate | undefined = isBudgetEditedAsJson
       ? undefined
@@ -170,6 +205,22 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
     [fetchFiles, router, showNotification],
   );
 
+  const jsonView = isPolicyJsonEnabled ? (
+    <JsonPanes
+      startTitle={t(PolicyJsonI18nKey.KeyTitle)}
+      start={<JsonRecordPane json={keyJson} entity={selectedKey} />}
+      endTitle={t(PolicyJsonI18nKey.PolicyTitle)}
+      end={policy && <JsonRecordPane json={policyJson} entity={policy} isValuesCheckShown={false} />}
+    />
+  ) : (
+    <EntityJsonEditor
+      key={discardKey}
+      entity={selectedKey}
+      setSelectedEntity={setSelectedKey}
+      setIsChanged={setIsChanged}
+    />
+  );
+
   const rotateButton = !isReadOnlyAdmin && (
     <PrimaryButton
       label={t(ButtonsI18nKey.Rotate)}
@@ -199,12 +250,7 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
 
       <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedKey}
-            setSelectedEntity={setSelectedKey}
-            setIsChanged={setIsChanged}
-          />
+          jsonView
         ) : (
           <TabsContent
             activeTab={activeTab}

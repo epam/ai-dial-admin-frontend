@@ -32,6 +32,7 @@ export const createKeyPolicyDraft = (): PolicyDraft => ({
 /** The draft of a stored policy, which lives in the folder of `costObject`. */
 export const fromKeyPolicy = (policy: DialPolicy | null | undefined, costObject: string): PolicyDraft => ({
   costObject,
+  priority: policy?.priority,
   limits: costToLimits(policy?.cost),
   deployments: objectToDeployments(policy?.object),
   sharing: perToSharing(policy?.per),
