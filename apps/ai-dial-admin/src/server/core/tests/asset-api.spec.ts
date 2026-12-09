@@ -375,6 +375,7 @@ describe('Server :: Core :: AssetApi', () => {
   });
 
   test('delete sends If-Match when an etag is supplied, no header otherwise', async () => {
+    // bucket='folder', path='c' - both arbitrary; only the If-Match behavior is under test.
     fetch.mockResponseOnce('');
     await sdkInstance.delete(TOKEN_MOCK, ResourceType.CONVERSATION, 'folder/c', 'etag-2');
     expect(sentRequest(0).headers.get(IF_MATCH)).toBe('etag-2');
