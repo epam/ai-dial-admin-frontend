@@ -5,7 +5,6 @@ import { FC } from 'react';
 
 import { diffEditorOptions, getDiffEditorTheme } from '@/src/constants/editor';
 import { useTheme } from '@/src/context/ThemeContext';
-import { EDITOR_THEMES } from '@/src/types/editor';
 import { Label } from '@epam/ai-dial-ui-kit';
 
 interface Props {
@@ -20,7 +19,7 @@ const DiffField: FC<Props> = ({ original, modified, label, className, language }
   const { currentTheme } = useTheme();
 
   function handleBeforeMount(monaco: Monaco) {
-    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme as EDITOR_THEMES));
+    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme));
   }
 
   return (

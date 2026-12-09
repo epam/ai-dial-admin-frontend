@@ -1,5 +1,11 @@
 import { describe, test, expect } from 'vitest';
-import { editorOptions, getDiffEditorTheme, getReadOnlyEditorTheme, EDITOR_THEMES_CONFIG } from '../editor';
+import {
+  editorOptions,
+  getDiffEditorTheme,
+  getEditorTheme,
+  getReadOnlyEditorTheme,
+  EDITOR_THEMES_CONFIG,
+} from '../editor';
 import { EDITOR_THEMES } from '@/src/types/editor';
 import { fallbackDarkTheme, fallbackLightTheme } from '@/src/utils/themes/constant';
 import { JSONATA_MONARCH_TOKENS } from '@/src/components/Common/JsonataEditor/constants';
@@ -29,6 +35,16 @@ describe('editorOptions', () => {
   });
 });
 
+describe('getEditorTheme', () => {
+  test.each([EDITOR_THEMES.dark, EDITOR_THEMES.light])('returns the %s theme config', (theme) => {
+    expect(getEditorTheme(theme)).toBe(EDITOR_THEMES_CONFIG[theme]);
+  });
+
+  test.each(['custom-theme', '', undefined])('falls back to the light theme config for %j', (theme) => {
+    expect(getEditorTheme(theme)).toBe(EDITOR_THEMES_CONFIG[EDITOR_THEMES.light]);
+  });
+});
+
 describe('getDiffEditorTheme', () => {
   test('returns dark theme config with overridden background', () => {
     const theme = getDiffEditorTheme(EDITOR_THEMES.dark);
@@ -40,6 +56,10 @@ describe('getDiffEditorTheme', () => {
     const theme = getDiffEditorTheme(EDITOR_THEMES.light);
     expect(theme.base).toBe('vs');
     expect(theme.colors['editor.background']).toBe(fallbackLightTheme['bg-layer-2']);
+  });
+
+  test('falls back to the light theme config for an unknown theme', () => {
+    expect(getDiffEditorTheme('custom-theme')).toEqual(getDiffEditorTheme(EDITOR_THEMES.light));
   });
 });
 
@@ -54,6 +74,10 @@ describe('getReadOnlyEditorTheme', () => {
     const theme = getReadOnlyEditorTheme(EDITOR_THEMES.light);
     expect(theme.base).toBe('vs');
     expect(theme.colors['editor.background']).toBe(fallbackLightTheme['bg-layer-4']);
+  });
+
+  test('falls back to the light theme config for an unknown theme', () => {
+    expect(getReadOnlyEditorTheme('custom-theme')).toEqual(getReadOnlyEditorTheme(EDITOR_THEMES.light));
   });
 });
 
