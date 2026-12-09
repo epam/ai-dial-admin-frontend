@@ -20,13 +20,17 @@ import {
 } from '@/src/models/analytics/table';
 import { IngestFailureKind, IngestFailureState } from '@/src/models/analytics/ingest-failure';
 import { TableBackfillState } from '@/src/models/analytics/table-backfill';
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { ANALYTICS_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 import { AnalyticsDataApi } from '../analytics-data-api';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
+
+const sentRequest = () => fetch.mock.lastCall as [Request, RequestInit];
+const sentUrl = (index = 0): string => (fetch.mock.calls[index][0] as Request).url;
+const sentBody = async (): Promise<unknown> => JSON.parse(await sentRequest()[0].clone().text());
 
 const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
 
@@ -38,7 +42,7 @@ const ACCESS_ENTRY: TableAccessEntryDto = {
 };
 
 describe('Server :: AnalyticsDataApi', () => {
-  const instance = new AnalyticsDataApi({ host: TEST_URL });
+  const instance = new AnalyticsDataApi({ host: ANALYTICS_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -52,8 +56,8 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: entities }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/queries/entities'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/queries/entities'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -65,8 +69,11 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: schema }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/queries/entities/schema/my%20entity'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({
+        url: expect.stringContaining('/v1/queries/entities/schema/my%20entity'),
+        method: 'GET',
+      }),
+      expect.anything(),
     );
   });
 
@@ -88,8 +95,8 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: functions }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/queries/functions'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/queries/functions'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -101,9 +108,10 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res.success).toBe(true);
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/queries/execute'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(query) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/queries/execute'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(query);
   });
 
   test('executeSqlAction POSTs { sql } to /v1/queries/execute-sql', async () => {
@@ -114,9 +122,10 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res.success).toBe(true);
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/queries/execute-sql'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ sql }) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/queries/execute-sql'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual({ sql });
   });
 
   test('executeCsvAction POSTs the structured query to /v1/queries/execute-csv and returns the file', async () => {
@@ -136,9 +145,10 @@ describe('Server :: AnalyticsDataApi', () => {
     expect(res.response?.totalCount).toBe(12);
     expect(await res.response?.blob.text()).toBe('id\r\n1\r\n');
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/queries\/execute-csv$/),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(query) }),
+      expect.objectContaining({ url: expect.stringMatching(/\/v1\/queries\/execute-csv$/), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(query);
   });
 
   test('executeSqlCsvAction POSTs { sql } to /v1/queries/execute-sql-csv', async () => {
@@ -149,9 +159,10 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res.success).toBe(true);
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/queries\/execute-sql-csv$/),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ sql }) }),
+      expect.objectContaining({ url: expect.stringMatching(/\/v1\/queries\/execute-sql-csv$/), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual({ sql });
   });
 
   test.each([400, 422])('executeCsvAction maps a %s ErrorView to the failure envelope', async (status) => {
@@ -174,9 +185,10 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res.success).toBe(true);
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/queries/translate'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(query) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/queries/translate'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(query);
   });
 
   test('translateSqlAction POSTs { sql } to /v1/queries/translate-sql', async () => {
@@ -187,9 +199,10 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res.success).toBe(true);
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/queries/translate-sql'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ sql }) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/queries/translate-sql'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual({ sql });
   });
 
   test('translateAction surfaces a backend 400 as a failed response', async () => {
@@ -217,8 +230,8 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: tables }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -228,8 +241,8 @@ describe('Server :: AnalyticsDataApi', () => {
     await instance.getTable('a/b', TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables/a%2Fb'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/a%2Fb'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -246,9 +259,10 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res).toEqual({ response: JSON.stringify({ success: true }), success: true });
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(dto) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(dto);
   });
 
   test('updateTable PUTs the metadata payload to /v1/tables/{name}', async () => {
@@ -258,9 +272,10 @@ describe('Server :: AnalyticsDataApi', () => {
     await instance.updateTable('events', dto, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables/events'),
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify(dto) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/events'), method: 'PUT' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(dto);
   });
 
   test('deleteTable issues DELETE on the encoded table URL', async () => {
@@ -269,8 +284,8 @@ describe('Server :: AnalyticsDataApi', () => {
     await instance.deleteTable('events', TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables/events'),
-      expect.objectContaining({ method: 'DELETE' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/events'), method: 'DELETE' }),
+      expect.anything(),
     );
   });
 
@@ -284,9 +299,10 @@ describe('Server :: AnalyticsDataApi', () => {
     await instance.defineTableSchema('events', schema, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables/events/schema'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(schema) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/events/schema'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(schema);
   });
 
   test('getTable returns the scan-metadata pair as sent by the service', async () => {
@@ -314,17 +330,18 @@ describe('Server :: AnalyticsDataApi', () => {
     fetch.mockResponseOnce(JSON.stringify({ success: true }));
     await instance.defineTableSchema('events', withPair, TOKEN_MOCK);
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables/events/schema'),
-      expect.objectContaining({ body: JSON.stringify(withPair) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/events/schema') }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(withPair);
 
     // An omitted member leaves any stored value untouched, so the absent keys must not be sent as null.
     const withoutPair = { columns: withPair.columns, ordering_key: withPair.ordering_key };
     fetch.mockResponseOnce(JSON.stringify({ success: true }));
     await instance.defineTableSchema('events', withoutPair, TOKEN_MOCK);
-    const body = (fetch as unknown as { mock: { calls: [string, { body: string }][] } }).mock.calls.at(-1)![1].body;
-    expect(JSON.parse(body)).not.toHaveProperty('identity_column');
-    expect(JSON.parse(body)).not.toHaveProperty('version_column');
+    const body = await sentBody();
+    expect(body).not.toHaveProperty('identity_column');
+    expect(body).not.toHaveProperty('version_column');
   });
 
   test('updateTableSchema PATCHes /v1/tables/{name}/schema with the patch body', async () => {
@@ -334,9 +351,10 @@ describe('Server :: AnalyticsDataApi', () => {
     await instance.updateTableSchema('events', patch, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables/events/schema'),
-      expect.objectContaining({ method: 'PATCH', body: JSON.stringify(patch) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/events/schema'), method: 'PATCH' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(patch);
   });
 
   test('addRows POSTs to /v1/tables/{name}/rows', async () => {
@@ -346,9 +364,10 @@ describe('Server :: AnalyticsDataApi', () => {
     await instance.addRows('events', dto, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/tables/events/rows'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(dto) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/events/rows'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(dto);
   });
 
   test('getTableAccess issues GET /v1/tables/{name}/access and returns the role-keyed configuration', async () => {
@@ -363,8 +382,8 @@ describe('Server :: AnalyticsDataApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: access }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/tables\/events\/access$/),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringMatching(/\/v1\/tables\/events\/access$/), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -375,9 +394,13 @@ describe('Server :: AnalyticsDataApi', () => {
     const res = await instance.putTableAccessEntry('events', 'team x/1', ACCESS_ENTRY, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/tables\/events\/access\?role=team\+x%2F1$/),
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify(ACCESS_ENTRY) }),
+      expect.objectContaining({
+        url: expect.stringMatching(/\/v1\/tables\/events\/access\?role=team%20x%2F1$/),
+        method: 'PUT',
+      }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(ACCESS_ENTRY);
     expect(res.response).toEqual(stored);
   });
 
@@ -387,8 +410,11 @@ describe('Server :: AnalyticsDataApi', () => {
     await instance.putTableAccessEntry('events', '*', ACCESS_ENTRY, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/tables\/events\/access\?role=(\*|%2A)$/),
-      expect.objectContaining({ method: 'PUT' }),
+      expect.objectContaining({
+        url: expect.stringMatching(/\/v1\/tables\/events\/access\?role=(\*|%2A)$/),
+        method: 'PUT',
+      }),
+      expect.anything(),
     );
   });
 
@@ -407,8 +433,11 @@ describe('Server :: AnalyticsDataApi', () => {
     const res = await instance.deleteTableAccessEntry('events', 'team/x', 7, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/tables\/events\/access\?role=team%2Fx&generation=7$/),
-      expect.objectContaining({ method: 'DELETE' }),
+      expect.objectContaining({
+        url: expect.stringMatching(/\/v1\/tables\/events\/access\?role=team%2Fx&generation=7$/),
+        method: 'DELETE',
+      }),
+      expect.anything(),
     );
     expect(res.success).toBe(true);
   });
@@ -429,7 +458,7 @@ describe('Server :: AnalyticsDataApi', () => {
 });
 
 describe('Server :: AnalyticsDataApi — saved queries', () => {
-  const instance = new AnalyticsDataApi({ host: TEST_URL });
+  const instance = new AnalyticsDataApi({ host: ANALYTICS_TEST_URL });
 
   const savedQuery: SavedQuery = {
     id: 'sq_1',
@@ -458,8 +487,8 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
     await instance.listSavedQueries(SavedQueryScope.Common, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/saved-queries?scope=common'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/saved-queries?scope=common'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -487,8 +516,8 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: savedQuery }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/saved-queries/sq%20%2F1'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/saved-queries/sq%20%2F1'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -499,9 +528,10 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
     expect(res.success).toBeTruthy();
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/saved-queries'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(request) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/saved-queries'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(request);
   });
 
   test('createSavedQuery surfaces the machine error code on the failure envelope', async () => {
@@ -523,9 +553,10 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
     await instance.updateSavedQuery('sq_1', request, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/saved-queries/sq_1'),
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify(request) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/saved-queries/sq_1'), method: 'PUT' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(request);
   });
 
   test('updateSavedQuery sends no If-Match header — the service takes no precondition', async () => {
@@ -543,8 +574,8 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
     await instance.deleteSavedQuery('sq_1', TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/saved-queries/sq_1'),
-      expect.objectContaining({ method: 'DELETE' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/saved-queries/sq_1'), method: 'DELETE' }),
+      expect.anything(),
     );
   });
   describe('pipelines', () => {
@@ -633,7 +664,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       await instance.getPipelines({ enabled: PipelineEnabledFilter.All }, TOKEN_MOCK);
 
-      const url = fetch.mock.calls[0][0] as string;
+      const url = sentUrl(0);
       expect(url).not.toContain('enabled');
     });
 
@@ -644,7 +675,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       await instance.getPipelines(undefined, TOKEN_MOCK);
 
-      expect(fetch.mock.calls[0][0] as string).not.toContain('view=');
+      expect(sentUrl(0)).not.toContain('view=');
     });
 
     test('getPipelines leaves no dangling query separator when no filter is set', async () => {
@@ -652,7 +683,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       await instance.getPipelines(undefined, TOKEN_MOCK);
 
-      expect(fetch.mock.calls[0][0] as string).toMatch(/\/v1\/pipelines$/);
+      expect(sentUrl(0)).toMatch(/\/v1\/pipelines$/);
     });
 
     test('getPipelines sends enabled=true for the enabled-only filter', async () => {
@@ -660,7 +691,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       await instance.getPipelines({ enabled: PipelineEnabledFilter.Enabled }, TOKEN_MOCK);
 
-      expect(fetch.mock.calls[0][0] as string).toContain('enabled=true');
+      expect(sentUrl(0)).toContain('enabled=true');
     });
 
     test('getPipelines sends enabled=false for the disabled-only filter', async () => {
@@ -668,7 +699,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       await instance.getPipelines({ enabled: PipelineEnabledFilter.Disabled }, TOKEN_MOCK);
 
-      expect(fetch.mock.calls[0][0] as string).toContain('enabled=false');
+      expect(sentUrl(0)).toContain('enabled=false');
     });
 
     test('getPipelines scopes the listing to one kind', async () => {
@@ -676,7 +707,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       await instance.getPipelines({ kind: PipelineKind.Aggregate }, TOKEN_MOCK);
 
-      expect(fetch.mock.calls[0][0] as string).toContain('kind=aggregate');
+      expect(sentUrl(0)).toContain('kind=aggregate');
     });
 
     test('getPipelines combines every filter rather than one replacing the other', async () => {
@@ -691,7 +722,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
         TOKEN_MOCK,
       );
 
-      const url = fetch.mock.calls[0][0] as string;
+      const url = sentUrl(0);
       expect(url).toContain('kind=enrich');
       expect(url).toContain('enabled=true');
       expect(url).toContain('updated_since=2026-08-01T00%3A00%3A00Z');
@@ -705,7 +736,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
         TOKEN_MOCK,
       );
 
-      const url = fetch.mock.calls[0][0] as string;
+      const url = sentUrl(0);
       expect(url).toContain('updated_since=');
       expect(url).not.toContain('enabled');
     });
@@ -719,9 +750,9 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       // The compiled answer is what the caller gets: it is the one carrying the resolved members.
       expect(res).toEqual(expect.objectContaining({ success: true, response: pipeline }));
-      expect(fetch.mock.calls[0][0] as string).toContain('/v1/pipelines/turn%20feedback?view=source');
-      expect(fetch.mock.calls[1][0] as string).toContain('/v1/pipelines/turn%20feedback?view=compiled');
-      expect(fetch).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({ method: 'GET' }));
+      expect(sentUrl(0)).toContain('/v1/pipelines/turn%20feedback?view=source');
+      expect(sentUrl(1)).toContain('/v1/pipelines/turn%20feedback?view=compiled');
+      expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({ method: 'GET' }), expect.anything());
     });
 
     // `view=compiled` is refused with 422 for every kind but `enrich`, so asking for it here would turn a
@@ -744,7 +775,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
       expect(res).toEqual(expect.objectContaining({ success: true, response: aggregate }));
       expect(fetch).toHaveBeenCalledTimes(1);
-      expect(fetch.mock.calls[0][0] as string).toContain('view=source');
+      expect(sentUrl(0)).toContain('view=source');
     });
 
     // Downgrading to the declaration would leave the detail view printing `grain_key` and
@@ -812,9 +843,10 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
       await instance.createPipeline(createDto, TOKEN_MOCK);
 
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining('/v1/pipelines'),
-        expect.objectContaining({ method: 'POST', body: JSON.stringify(createDto) }),
+        expect.objectContaining({ url: expect.stringContaining('/v1/pipelines'), method: 'POST' }),
+        expect.anything(),
       );
+      expect(await sentBody()).toEqual(createDto);
     });
 
     test('updatePipeline PATCHes the name-addressed pipeline', async () => {
@@ -823,9 +855,10 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
       await instance.updatePipeline('turn_feedback_live', createDto, TOKEN_MOCK);
 
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining('/v1/pipelines/turn_feedback_live'),
-        expect.objectContaining({ method: 'PATCH', body: JSON.stringify(createDto) }),
+        expect.objectContaining({ url: expect.stringContaining('/v1/pipelines/turn_feedback_live'), method: 'PATCH' }),
+        expect.anything(),
       );
+      expect(await sentBody()).toEqual(createDto);
     });
 
     test('deletePipeline issues DELETE on the encoded name URL', async () => {
@@ -834,8 +867,8 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
       await instance.deletePipeline('turn_feedback_live', TOKEN_MOCK);
 
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining('/v1/pipelines/turn_feedback_live'),
-        expect.objectContaining({ method: 'DELETE' }),
+        expect.objectContaining({ url: expect.stringContaining('/v1/pipelines/turn_feedback_live'), method: 'DELETE' }),
+        expect.anything(),
       );
     });
 
@@ -848,8 +881,11 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
         const res = await instance.previewPipeline('turn_feedback_live', TOKEN_MOCK);
 
         expect(fetch).toHaveBeenCalledWith(
-          expect.stringContaining('/v1/pipelines/turn_feedback_live/preview'),
-          expect.objectContaining({ method: 'POST' }),
+          expect.objectContaining({
+            url: expect.stringContaining('/v1/pipelines/turn_feedback_live/preview'),
+            method: 'POST',
+          }),
+          expect.anything(),
         );
         expect(res).toEqual(expect.objectContaining({ success: true, response: preview }));
       });
@@ -860,10 +896,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 
         await instance.previewPipeline('turn_feedback_live', TOKEN_MOCK);
 
-        expect(fetch).toHaveBeenCalledWith(
-          expect.any(String),
-          expect.not.objectContaining({ body: expect.anything() }),
-        );
+        expect(await sentRequest()[0].clone().text()).toBe('');
       });
 
       test('encodes a name that is not a path segment', async () => {
@@ -872,7 +905,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
         await instance.previewPipeline('retrieval/quality', TOKEN_MOCK);
 
         expect(fetch).toHaveBeenCalledWith(
-          expect.stringContaining('/v1/pipelines/retrieval%2Fquality/preview'),
+          expect.objectContaining({ url: expect.stringContaining('/v1/pipelines/retrieval%2Fquality/preview') }),
           expect.anything(),
         );
       });
@@ -917,7 +950,7 @@ describe('Server :: AnalyticsDataApi — saved queries', () => {
 });
 
 describe('Server :: AnalyticsDataApi — catalog export', () => {
-  const instance = new AnalyticsDataApi({ host: TEST_URL });
+  const instance = new AnalyticsDataApi({ host: ANALYTICS_TEST_URL });
   const request = { components: [{ type: CatalogComponentType.TABLE, name: 'usage_sentiment' }] };
 
   beforeEach(() => {
@@ -932,9 +965,10 @@ describe('Server :: AnalyticsDataApi — catalog export', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: preview }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/catalog/export/preview'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(request) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/catalog/export/preview'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(request);
   });
 
   test('exportCatalog returns the JSON bundle as a blob under the Content-Disposition name', async () => {
@@ -952,8 +986,8 @@ describe('Server :: AnalyticsDataApi — catalog export', () => {
     expect(res.response?.fileName).toBe('adas-catalog-20261007T120000Z.json');
     expect(await res.response?.blob.text()).toBe(bundle);
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/catalog\/export$/),
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({ url: expect.stringMatching(/\/v1\/catalog\/export$/), method: 'POST' }),
+      expect.anything(),
     );
   });
 
@@ -971,7 +1005,7 @@ describe('Server :: AnalyticsDataApi — catalog export', () => {
 });
 
 describe('Server :: AnalyticsDataApi — catalog import', () => {
-  const instance = new AnalyticsDataApi({ host: TEST_URL });
+  const instance = new AnalyticsDataApi({ host: ANALYTICS_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -992,11 +1026,15 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: preview }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(
-        '/v1/catalog/import/preview?resolution_policy=SKIP_IF_EXISTS&acknowledge_reused_names=false',
-      ),
-      expect.objectContaining({ method: 'POST', body }),
+      expect.objectContaining({
+        url: expect.stringContaining(
+          '/v1/catalog/import/preview?resolution_policy=SKIP_IF_EXISTS&acknowledge_reused_names=false',
+        ),
+        method: 'POST',
+      }),
+      expect.anything(),
     );
+    expect(sentRequest()[0].headers.get('content-type')).toContain('multipart/form-data');
   });
 
   test('importCatalog sends the confirmation and returns the error envelope on a conflict', async () => {
@@ -1015,7 +1053,11 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: false, status: 409 }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(/\/v1\/catalog\/import\?resolution_policy=FAIL_IF_EXISTS&acknowledge_reused_names=true$/),
+      expect.objectContaining({
+        url: expect.stringMatching(
+          /\/v1\/catalog\/import\?resolution_policy=FAIL_IF_EXISTS&acknowledge_reused_names=true$/,
+        ),
+      }),
       expect.anything(),
     );
   });
@@ -1031,11 +1073,8 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
       TOKEN_MOCK,
     );
 
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringMatching(
-        /\/v1\/catalog\/import\/preview\?resolution_policy=SKIP_IF_EXISTS&acknowledge_reused_names=false&include_access=true$/,
-      ),
-      expect.anything(),
+    expect(sentUrl()).toMatch(
+      /\/v1\/catalog\/import\/preview\?resolution_policy=SKIP_IF_EXISTS&acknowledge_reused_names=false&include_access=true$/,
     );
   });
 
@@ -1044,7 +1083,10 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
 
     await instance.importCatalog(new FormData(), CatalogResolutionPolicy.FAIL_IF_EXISTS, false, true, TOKEN_MOCK);
 
-    expect(fetch).toHaveBeenCalledWith(expect.stringContaining('&include_access=true'), expect.anything());
+    expect(fetch).toHaveBeenCalledWith(
+      expect.objectContaining({ url: expect.stringContaining('&include_access=true') }),
+      expect.anything(),
+    );
   });
 
   describe('table backfill', () => {
@@ -1074,13 +1116,9 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
       expect(res).toEqual(
         expect.objectContaining({ success: true, response: expect.objectContaining({ runId: 'run-1' }) }),
       );
-      expect(fetch).toHaveBeenCalledWith(
-        expect.stringMatching(/\/v1\/data-sync\/backfill$/),
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({ from: '2026-09-01', to: '2026-09-30', includeIngested: false }),
-        }),
-      );
+      expect(sentUrl()).toMatch(/\/v1\/data-sync\/backfill$/);
+      expect(sentRequest()[0].method).toBe('POST');
+      expect(await sentBody()).toEqual({ from: '2026-09-01', to: '2026-09-30', includeIngested: false });
     });
 
     test('startTableBackfill posts re-ingest on when asked for', async () => {
@@ -1094,13 +1132,9 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
       expect(res).toEqual(
         expect.objectContaining({ success: true, response: expect.objectContaining({ runId: 'run-1' }) }),
       );
-      expect(fetch).toHaveBeenCalledWith(
-        expect.stringMatching(/\/v1\/data-sync\/backfill$/),
-        expect.objectContaining({
-          method: 'POST',
-          body: JSON.stringify({ from: '2026-09-01', to: '2026-09-30', includeIngested: true }),
-        }),
-      );
+      expect(sentUrl()).toMatch(/\/v1\/data-sync\/backfill$/);
+      expect(sentRequest()[0].method).toBe('POST');
+      expect(await sentBody()).toEqual({ from: '2026-09-01', to: '2026-09-30', includeIngested: true });
     });
 
     test('startTableBackfill carries the service refusal through', async () => {
@@ -1143,7 +1177,10 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
       const res = await instance.listTableBackfillRuns(TOKEN_MOCK);
 
       expect(res).toEqual(expect.objectContaining({ success: true, response: [run] }));
-      expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/data-sync\/backfill$/), expect.anything());
+      expect(fetch).toHaveBeenCalledWith(
+        expect.objectContaining({ url: expect.stringMatching(/\/v1\/data-sync\/backfill$/) }),
+        expect.anything(),
+      );
     });
 
     test('listTableBackfillRuns filters by state', async () => {
@@ -1152,7 +1189,7 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
       await instance.listTableBackfillRuns(TOKEN_MOCK, TableBackfillState.Running);
 
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining('/v1/data-sync/backfill?state=running'),
+        expect.objectContaining({ url: expect.stringContaining('/v1/data-sync/backfill?state=running') }),
         expect.anything(),
       );
     });
@@ -1192,7 +1229,9 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
 
       expect(res).toEqual(expect.objectContaining({ success: true, response: list }));
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringContaining('/v1/data-sync/failures?state=parked&backfill_run_id=run-1&limit=1000'),
+        expect.objectContaining({
+          url: expect.stringContaining('/v1/data-sync/failures?state=parked&backfill_run_id=run-1&limit=1000'),
+        }),
         expect.anything(),
       );
     });
@@ -1228,9 +1267,10 @@ describe('Server :: AnalyticsDataApi — catalog import', () => {
         expect.objectContaining({ success: true, response: expect.objectContaining({ requeued: 2 }) }),
       );
       expect(fetch).toHaveBeenCalledWith(
-        expect.stringMatching(/\/v1\/data-sync\/failures\/retry$/),
-        expect.objectContaining({ method: 'POST', body: JSON.stringify(body) }),
+        expect.objectContaining({ url: expect.stringMatching(/\/v1\/data-sync\/failures\/retry$/), method: 'POST' }),
+        expect.anything(),
       );
+      expect(await sentBody()).toEqual(body);
     });
 
     test('retryIngestFailures carries the service refusal through', async () => {
