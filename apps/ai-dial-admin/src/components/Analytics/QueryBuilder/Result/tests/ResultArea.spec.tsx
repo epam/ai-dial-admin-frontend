@@ -425,6 +425,18 @@ describe('QueryBuilder :: ResultArea — Export CSV', () => {
 
     expect((await screen.findByRole('tooltip')).textContent).toBe('QueryBuilder.ExportCsvSqlHint');
   });
+
+  test('states no ceiling when the export has none', async () => {
+    const user = userEvent.setup();
+    renderArea({ result: AGG_RESULT, meta: AGG_META, onExportCsv: vi.fn(), hasExportCeiling: false });
+
+    const button = screen.getByRole('button', { name: EXPORT_NAME });
+    await user.hover(button);
+
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('QueryBuilder.ExportCsvHint')).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
 });
 
 describe('QueryBuilder :: ResultArea :: access hint', () => {

@@ -1,6 +1,6 @@
 import type { AnalyticsOperations, SDKRequestInit } from '@epam/ai-dial-typescript-sdk';
 
-export type AnalyticsSdkParseAs = 'text' | 'blob';
+export type AnalyticsSdkParseAs = 'text' | 'blob' | 'stream';
 
 export type AnalyticsSdkCallInit = Omit<SDKRequestInit, 'body' | 'params'> & {
   headers: Record<string, string>;
