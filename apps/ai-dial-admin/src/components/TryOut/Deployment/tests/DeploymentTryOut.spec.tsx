@@ -469,7 +469,8 @@ describe('DeploymentTryOut', () => {
 
     test('sends no budget header while an optional budget is left on "No budget"', async () => {
       const user = await renderWithBudgets(budgetsOf({ defaultId: ALICE.id }));
-      await findBudgetSelect();
+
+      expect(await findBudgetSelect()).toHaveAccessibleName(new RegExp(DeploymentTryOutI18nKey.NoBudget));
 
       await typeAndSend(user);
 
@@ -484,6 +485,22 @@ describe('DeploymentTryOut', () => {
       await typeAndSend(user);
 
       expect(sentHeaders()).toEqual({ 'X-DIAL-BUDGET': BOB.id });
+    });
+
+    test('sends no budget header after the admin goes back to "No budget"', async () => {
+      const user = await renderWithBudgets(budgetsOf());
+
+      await user.click(await findBudgetSelect());
+      await user.click(screen.getByRole('option', { name: BOB_LABEL }));
+      await user.click(screen.getByRole('combobox', { name: budgetSelectName }));
+      await user.click(screen.getByRole('option', { name: DeploymentTryOutI18nKey.NoBudget }));
+
+      expect(screen.getByRole('combobox', { name: budgetSelectName })).toHaveAccessibleName(
+        new RegExp(DeploymentTryOutI18nKey.NoBudget),
+      );
+      await typeAndSend(user);
+
+      expect(sentHeaders()).toEqual({});
     });
 
     test('offers no "No budget" and sends the default when a budget is mandatory', async () => {
