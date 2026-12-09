@@ -1,11 +1,15 @@
 import {
+  CLAIM_TYPES,
   ClaimType,
+  EntryError,
+  MAX_SUBJECT_VALUE_LENGTH,
+  RESERVED_CLAIM_NAMES,
   SUBJECT_SOURCE_EMAIL,
   SUBJECT_SOURCE_EVERYONE,
   SUBJECT_SOURCE_ROLES,
   SubjectMode,
 } from '@/src/components/Common/SubjectControl/constants';
-import { SubjectDraft, SubjectTag } from '@/src/components/Common/SubjectControl/models';
+import { EntryErrors, SubjectDraft, SubjectTag, TagGroup } from '@/src/components/Common/SubjectControl/models';
 import { SubjectRule, SubjectRuleFunction } from '@/src/models/dial/subject';
 
 export const EMPTY_SUBJECT: SubjectDraft = { mode: SubjectMode.Everyone, tags: [] };
@@ -29,6 +33,44 @@ export const getClaimType = (source: string): ClaimType => {
 /** Email and role values show as they are; a custom claim shows as `name = value`. */
 export const getTagLabel = (tag: SubjectTag): string =>
   getClaimType(tag.source) === ClaimType.Custom ? `${tag.source} = ${tag.value}` : tag.value;
+
+/** Tags grouped by claim type in the fixed order of `CLAIM_TYPES`; a type without tags is left out. */
+export const groupTagsByType = (tags: SubjectTag[]): TagGroup[] =>
+  CLAIM_TYPES.map((type) => ({ type, tags: tags.filter((tag) => getClaimType(tag.source) === type) })).filter(
+    (group) => group.tags.length > 0,
+  );
+
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export const isValidValue = (value: string): boolean => {
+  const trimmed = value.trim();
+  return trimmed.length > 0 && trimmed.length <= MAX_SUBJECT_VALUE_LENGTH && !CONTROL_CHARS.test(trimmed);
+};
+
+export const isValidEmail = (value: string): boolean => {
+  const trimmed = value.trim();
+  return trimmed.length <= MAX_SUBJECT_VALUE_LENGTH && EMAIL_PATTERN.test(trimmed) && !CONTROL_CHARS.test(trimmed);
+};
+
+/** Matching is case-sensitive after trimming: `Email` is a valid custom claim name, `email` is not. */
+export const isReservedClaimName = (name: string): boolean => RESERVED_CLAIM_NAMES.includes(name.trim());
+
+/**
+ * What stops the entered values and, for a custom claim, its name from being added. An untouched input has no error,
+ * so the caller decides when to show one; `values` are already split by `parseValues`.
+ */
+export const validateEntry = (type: ClaimType, claimName: string, values: string[]): EntryErrors => {
+  const errors: EntryErrors = {};
+  if (type === ClaimType.Email && !values.every(isValidEmail)) errors.valuesError = EntryError.InvalidEmail;
+  else if (type !== ClaimType.Email && !values.every(isValidValue)) errors.valuesError = EntryError.InvalidValue;
+  if (type === ClaimType.Custom && claimName.length > 0) {
+    if (isReservedClaimName(claimName)) errors.nameError = EntryError.ReservedName;
+    else if (!isValidValue(claimName)) errors.nameError = EntryError.InvalidName;
+  }
+  return errors;
+};
 
 export const addTags = (tags: SubjectTag[], source: string, values: string[]): SubjectTag[] => {
   const added = values

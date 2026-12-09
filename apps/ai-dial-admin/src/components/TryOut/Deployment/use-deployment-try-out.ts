@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { getTryOutInterfaces } from '@/src/app/actions/try-out';
+import { getTryOutBudgets, getTryOutInterfaces } from '@/src/app/actions/try-out';
 import { sendDeploymentTryOut } from '@/src/components/TryOut/Deployment/send-try-out-request';
 import {
+  TryOutBudgets,
   TryOutFailure,
   TryOutFailureKind,
   TryOutInterfacesResult,
@@ -11,9 +12,11 @@ import {
   TryOutMode,
   TryOutStatus,
 } from '@/src/components/TryOut/Deployment/models';
+import { resolveSelectedBudget } from '@/src/components/TryOut/Deployment/utils/budget-selection';
 import { buildTryOutBody } from '@/src/components/TryOut/Deployment/utils/build-request-body';
 import { classifyTryOutFailure } from '@/src/components/TryOut/Deployment/utils/classify-failure';
 import { extractStreamText } from '@/src/components/TryOut/Deployment/utils/extract-stream-text';
+import { hasBudgetHeader, resolveBudgetHeaders } from '@/src/components/TryOut/Deployment/utils/resolve-budget-header';
 import { LOADING_LOOKUP, resolveTryOutLookup } from '@/src/components/TryOut/Deployment/utils/resolve-lookup';
 import { parseBodyText, toTryOutRequest } from '@/src/components/TryOut/Deployment/utils/to-try-out-request';
 import { TryOutResponseData } from '@/src/components/TryOut/models';
@@ -45,7 +48,9 @@ export const useDeploymentTryOut = (deployment: string) => {
   const [message, setMessage] = useState('');
   const [template, setTemplate] = useState<TestSuiteRequestTemplate>({ headers: [], queryParams: [] });
   const [editedBody, setEditedBody] = useState<string | null>(null);
-
+  const [budgets, setBudgets] = useState<TryOutBudgets | null>(null);
+  const [isBudgetsSettled, setIsBudgetsSettled] = useState(false);
+  const [budgetPick, setBudgetPick] = useState<string | undefined>();
   const [status, setStatus] = useState(TryOutStatus.Idle);
   const [failure, setFailure] = useState<TryOutFailure | null>(null);
   const [response, setResponse] = useState<TryOutResponseData | null>(null);
@@ -74,11 +79,40 @@ export const useDeploymentTryOut = (deployment: string) => {
     };
   }, [deployment, lookupAttempt]);
 
+  // A failed read is no budgets: it must not block Try out, so Core's own answer stays the authority.
+  useEffect(() => {
+    let isCurrent = true;
+    const loadBudgets = async () => {
+      setIsBudgetsSettled(false);
+      setBudgetPick(undefined);
+      let result: TryOutBudgets | null;
+      try {
+        result = (await getTryOutBudgets()) ?? null;
+      } catch {
+        result = null;
+      }
+      if (isCurrent) {
+        setBudgets(result);
+        setIsBudgetsSettled(true);
+      }
+    };
+    void loadBudgets();
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [deployment]);
+
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const { supportedTypes } = lookup;
   const type =
     selectedType != null && supportedTypes.includes(selectedType) ? selectedType : (supportedTypes[0] ?? null);
+
+  const selectedBudget = useMemo(() => resolveSelectedBudget(budgets, budgetPick), [budgets, budgetPick]);
+  // A mandatory budget the admin holds none of: Simple mode has nothing to send, unless Advanced mode names one.
+  const isBudgetUnavailable =
+    budgets?.isMandatory === true && budgets.budgets.length === 0 && !hasBudgetHeader(template.headers);
 
   const builtBody = useMemo(
     () => (type ? JSON.stringify(buildTryOutBody(type, deployment, message), null, 2) : ''),
@@ -88,7 +122,15 @@ export const useDeploymentTryOut = (deployment: string) => {
   const isBodyValid = parseBodyText(bodyText).isValid;
   const isSending = status === TryOutStatus.Sending;
   const hasInput = mode === TryOutMode.Simple ? message.trim() !== '' : bodyText.trim() !== '';
-  const canSend = type != null && lookup.status === TryOutLookupStatus.Ready && !isSending && hasInput && isBodyValid;
+  const isBudgetOk = !(mode === TryOutMode.Simple && isBudgetUnavailable);
+  const canSend =
+    type != null &&
+    lookup.status === TryOutLookupStatus.Ready &&
+    isBudgetsSettled &&
+    isBudgetOk &&
+    !isSending &&
+    hasInput &&
+    isBodyValid;
 
   const onChangeType = useCallback((next: DeploymentInterfaceType) => {
     setSelectedType(next);
@@ -103,6 +145,8 @@ export const useDeploymentTryOut = (deployment: string) => {
   const onReset = useCallback(() => setEditedBody(null), []);
 
   const onRetryLookup = useCallback(() => setLookupAttempt((attempt) => attempt + 1), []);
+
+  const onChangeBudget = useCallback((id: string) => setBudgetPick(id), []);
 
   const readStream = useCallback(async (streamResponse: Response) => {
     const reader = streamResponse.body?.getReader();
@@ -131,7 +175,13 @@ export const useDeploymentTryOut = (deployment: string) => {
   const onSend = useCallback(async () => {
     const request =
       type &&
-      toTryOutRequest({ type, deployment, headers: template.headers, queryParams: template.queryParams, bodyText });
+      toTryOutRequest({
+        type,
+        deployment,
+        headers: resolveBudgetHeaders(template.headers, selectedBudget),
+        queryParams: template.queryParams,
+        bodyText,
+      });
     if (!request || !type) {
       return;
     }
@@ -170,7 +220,7 @@ export const useDeploymentTryOut = (deployment: string) => {
       setFailure({ kind: TryOutFailureKind.Network });
       setStatus(TryOutStatus.Failed);
     }
-  }, [bodyText, deployment, readStream, template.headers, template.queryParams, type]);
+  }, [bodyText, deployment, readStream, selectedBudget, template.headers, template.queryParams, type]);
 
   const onStop = useCallback(() => abortRef.current?.abort(), []);
 
@@ -191,6 +241,10 @@ export const useDeploymentTryOut = (deployment: string) => {
     response,
     responseStatus,
     traceUrl,
+    budgets,
+    selectedBudget,
+    isBudgetUnavailable,
+    onChangeBudget,
     onChangeType,
     onChangeMessage,
     onChangeBody: setEditedBody,

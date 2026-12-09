@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { createKey, getKeyBudgetOptions, getKeyRolesOptions } from '@/src/app/[lang]/platform-keys/actions';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import {
   ButtonsI18nKey,
   EntityFieldsI18nKey,
@@ -30,6 +31,13 @@ vi.mock('@/src/utils/keys/generate-key', () => ({
 
 vi.mock('@/src/utils/open-in-new-tab', () => ({
   getUrnForEntity: vi.fn(() => '/en/platform-keys/new-key'),
+}));
+
+vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-model-names', () => ({
+  useModelNames: () => ({ names: ['m1', 'm2'], isLoading: false }),
+}));
+vi.mock('@/src/components/Assets/Platform/PolicyAssignments/use-package-options', () => ({
+  usePackageOptions: () => ({ packages: [], isLoading: false }),
 }));
 
 vi.mock('@/src/components/Grid/GridView/GridView', () => ({
@@ -72,7 +80,9 @@ const fillDetails = () => {
   });
 };
 
-const ASSIGNMENT = { name: 'apps', policy: 'IMF/apps', costObject: 'IMF' };
+const limitSpendingSwitch = () => screen.getByRole('switch', { name: new RegExp(KeysI18nKey.LimitSpendingLabel) });
+const costObjectField = () => screen.getByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) });
+const amountField = () => screen.getByRole('spinbutton', { name: PolicyAssignmentsI18nKey.LimitAmount });
 
 const goToRoles = async (user: ReturnType<typeof userEvent.setup>) => {
   fillDetails();
@@ -84,19 +94,23 @@ const goToBudget = async (user: ReturnType<typeof userEvent.setup>) => {
   await goToRoles(user);
   await user.click(screen.getByRole('button', { name: 'select admin' }));
   await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Next }));
-  await screen.findByRole('combobox', { name: new RegExp(`^${KeysI18nKey.BudgetPolicyLabel}`) });
+  await screen.findByRole('switch', { name: new RegExp(KeysI18nKey.LimitSpendingLabel) });
 };
 
-const pickAssignment = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('combobox', { name: new RegExp(`^${KeysI18nKey.BudgetPolicyLabel}`) }));
-  await user.click(screen.getByRole('option', { name: ASSIGNMENT.policy }));
+/** The fields are on screen: in `off` the switch is turned on first, in `shadow`/`enforce` it already is. */
+const fillBudget = async (user: ReturnType<typeof userEvent.setup>, costObject = 'IMF') => {
+  if (!screen.queryByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) })) {
+    await user.click(limitSpendingSwitch());
+  }
+  fireEvent.change(costObjectField(), { target: { value: costObject } });
+  await user.type(amountField(), '10');
 };
 
 describe('CreateKeyModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getKeyRolesOptions).mockResolvedValue([{ name: 'admin' }] as never);
-    vi.mocked(getKeyBudgetOptions).mockResolvedValue({ mode: SpendingLimitMode.Off, assignments: [ASSIGNMENT] });
+    vi.mocked(getKeyBudgetOptions).mockResolvedValue({ mode: SpendingLimitMode.Off });
     vi.mocked(createKey).mockResolvedValue({ success: true });
   });
 
@@ -170,69 +184,123 @@ describe('CreateKeyModal', () => {
       renderModal();
       await goToBudget(user);
 
+      expect(limitSpendingSwitch()).not.toBeChecked();
+      expect(screen.queryByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) })).toBeNull();
       expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeEnabled();
 
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
-      expect(createKey).toHaveBeenCalledWith(expect.not.objectContaining({ budget: expect.anything() }));
+      expect(createKey).toHaveBeenCalledWith(expect.objectContaining({ name: 'new-key' }), undefined);
+    });
+
+    test('Offers only the policy fields of a key once spending is limited', async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await goToBudget(user);
+
+      await user.click(limitSpendingSwitch());
+
+      expect(costObjectField()).toBeInTheDocument();
+      expect(amountField()).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: new RegExp(KeysI18nKey.PerModelLabel) })).toBeInTheDocument();
+      [
+        PolicyAssignmentsI18nKey.Subject,
+        PolicyAssignmentsI18nKey.Source,
+        PolicyAssignmentsI18nKey.Ticket,
+        PolicyAssignmentsI18nKey.ExpiresAt,
+        EntityFieldsI18nKey.description,
+      ].forEach((key) => expect(screen.queryByText(key)).toBeNull());
+      expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
     });
 
     test.each([SpendingLimitMode.Shadow, SpendingLimitMode.Enforce])(
-      'Create is unavailable until a budget is picked when the spending mode is %s',
+      'Locks the switch on and holds Create back until the policy is filled when the spending mode is %s',
       async (mode) => {
-        vi.mocked(getKeyBudgetOptions).mockResolvedValue({ mode, assignments: [ASSIGNMENT] });
+        vi.mocked(getKeyBudgetOptions).mockResolvedValue({ mode });
         const user = userEvent.setup();
         renderModal();
         await goToBudget(user);
 
+        expect(limitSpendingSwitch()).toBeChecked();
+        expect(limitSpendingSwitch()).toBeDisabled();
         expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
 
-        await pickAssignment(user);
+        await fillBudget(user);
 
         expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeEnabled();
       },
     );
 
-    test('Create calls createKey with the details, roles, budget and generated key', async () => {
+    test('Holds Create back for a cost object that is not one path element', async () => {
       const user = userEvent.setup();
       renderModal();
       await goToBudget(user);
-      await pickAssignment(user);
+
+      await fillBudget(user, 'a/b');
+
+      expect(screen.getByText(PolicyAssignmentsI18nKey.InvalidPathElement)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
+    });
+
+    test('Create calls createKey with the details, roles, generated key and the policy to create', async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await goToBudget(user);
+      await fillBudget(user);
 
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
       expect(createKey).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'new-key', project: 'my-project', roles: ['admin'], key: GENERATED_KEY }),
         expect.objectContaining({
-          name: 'new-key',
-          project: 'my-project',
-          roles: ['admin'],
-          budget: { policy: 'IMF/apps', costObject: 'IMF' },
-          key: GENERATED_KEY,
+          costObject: 'IMF',
+          limits: [{ window: LimitWindow.Month, amount: 10 }],
+          deployments: { mode: DeploymentsMode.All, names: [] },
+          sharing: { isPerSubject: true, isPerObject: false },
         }),
+      );
+    });
+
+    test('Writes per model into the policy when it is ticked', async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await goToBudget(user);
+      await fillBudget(user);
+
+      await user.click(screen.getByRole('checkbox', { name: new RegExp(KeysI18nKey.PerModelLabel) }));
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
+
+      expect(createKey).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ sharing: { isPerSubject: true, isPerObject: true } }),
       );
     });
 
     test('Stays on the Budget step with the values kept and shows the error when createKey fails', async () => {
       vi.mocked(createKey).mockResolvedValue({
         success: false,
-        errorHeader: 'Unprocessable',
-        errorMessage: 'policy IMF/apps cannot be bound',
+        errorHeader: 'Policy already exists',
+        errorMessage: 'A policy IMF/new-key-key already exists',
       });
       const user = userEvent.setup();
       renderModal();
       await goToBudget(user);
-      await pickAssignment(user);
+      await fillBudget(user);
 
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
       await vi.waitFor(() =>
         expect(notificationMock.showNotification).toHaveBeenCalledWith(
-          expect.objectContaining({ title: 'Unprocessable', description: 'policy IMF/apps cannot be bound' }),
+          expect.objectContaining({
+            title: 'Policy already exists',
+            description: 'A policy IMF/new-key-key already exists',
+          }),
         ),
       );
       expect(screen.queryByText(GENERATED_KEY)).toBeNull();
       expect(stepButton(TabsI18nKey.Budget)).toHaveAttribute('aria-current', 'step');
-      expect(screen.getByRole('textbox', { name: new RegExp(PolicyAssignmentsI18nKey.CostObject) })).toHaveValue('IMF');
+      expect(costObjectField()).toHaveValue('IMF');
+      expect(amountField()).toHaveValue(10);
     });
 
     test('Holds Create and the control back until the budget options have loaded', async () => {
@@ -245,27 +313,23 @@ describe('CreateKeyModal', () => {
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Next }));
 
       expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
-      expect(screen.queryByRole('combobox', { name: new RegExp(`^${KeysI18nKey.BudgetPolicyLabel}`) })).toBeNull();
+      expect(screen.queryByRole('switch', { name: new RegExp(KeysI18nKey.LimitSpendingLabel) })).toBeNull();
 
-      resolveOptions({ mode: SpendingLimitMode.Enforce, assignments: [ASSIGNMENT] });
+      resolveOptions({ mode: SpendingLimitMode.Enforce });
 
-      expect(
-        await screen.findByRole('combobox', { name: new RegExp(`^${KeysI18nKey.BudgetPolicyLabel}`) }),
-      ).toBeTruthy();
+      expect(await screen.findByRole('switch', { name: new RegExp(KeysI18nKey.LimitSpendingLabel) })).toBeTruthy();
       expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
-      await pickAssignment(user);
+      await fillBudget(user);
       expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeEnabled();
     });
 
-    test('Offers an empty state when the options cannot be read', async () => {
+    test('Treats the budget as optional when the options cannot be read', async () => {
       vi.mocked(getKeyBudgetOptions).mockRejectedValue(new Error('down'));
       const user = userEvent.setup();
       renderModal();
       await goToBudget(user);
 
-      await user.click(screen.getByRole('combobox', { name: new RegExp(`^${KeysI18nKey.BudgetPolicyLabel}`) }));
-
-      expect(screen.getByText(KeysI18nKey.BudgetNoAssignments)).toBeInTheDocument();
+      expect(limitSpendingSwitch()).toBeEnabled();
       expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeEnabled();
     });
   });

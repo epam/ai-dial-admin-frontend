@@ -6,6 +6,8 @@ export interface RemoveIconButtonProps extends Omit<IconButtonProps, 'icon' | 'v
 
 export interface RemoveLabelledButtonProps extends Omit<ButtonProps, 'label' | 'variant' | 'iconBefore' | 'iconAfter'> {
   label: string;
+  /** Size of the trash icon in px; the standard button icon size when absent. */
+  iconSize?: number;
 }
 
 export type RemoveButtonProps = RemoveIconButtonProps | RemoveLabelledButtonProps;

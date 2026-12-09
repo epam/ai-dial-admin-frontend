@@ -2,7 +2,7 @@
 
 import { FC } from 'react';
 
-import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
+import { KeyBudgetOptions, KeyPolicyDraft } from '@/src/models/dial/key-budget';
 import { DialRole } from '@/src/models/dial/role';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
@@ -16,8 +16,10 @@ interface Props {
   originalKey: DialKeyResource;
   roles: DialRole[];
   budgetOptions: KeyBudgetOptions;
+  policy?: KeyPolicyDraft;
   shouldCopyCounters: boolean;
   onChange: (key: DialKeyResource) => void;
+  onChangePolicy: (policy?: KeyPolicyDraft) => void;
   onChangeShouldCopyCounters: (shouldCopyCounters: boolean) => void;
 }
 
@@ -27,8 +29,10 @@ const TabsContent: FC<Props> = ({
   originalKey,
   roles,
   budgetOptions,
+  policy,
   shouldCopyCounters,
   onChange,
+  onChangePolicy,
   onChangeShouldCopyCounters,
 }) => {
   return (
@@ -43,8 +47,9 @@ const TabsContent: FC<Props> = ({
         <KeyBudgetTab
           asset={selectedKey}
           budgetOptions={budgetOptions}
+          policy={policy}
           shouldCopyCounters={shouldCopyCounters}
-          onChange={onChange}
+          onChangePolicy={onChangePolicy}
           onChangeShouldCopyCounters={onChangeShouldCopyCounters}
         />
       )}

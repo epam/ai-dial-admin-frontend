@@ -62,3 +62,19 @@ export interface TryOutFailure {
   /** Core's status, absent for a failure that never reached a response. */
   status?: number;
 }
+
+export interface TryOutBudget {
+  /** The exact `X-DIAL-BUDGET` value. */
+  id: string;
+  /** Not unique, so shown beside the id rather than instead of it. */
+  displayName?: string;
+}
+
+/** The budgets the signed-in admin holds, as Try out offers them. */
+export interface TryOutBudgets {
+  /** Core refuses a call that names no budget. */
+  isMandatory: boolean;
+  /** The admin's default budget id, absent when none is set. */
+  defaultId?: string;
+  budgets: TryOutBudget[];
+}

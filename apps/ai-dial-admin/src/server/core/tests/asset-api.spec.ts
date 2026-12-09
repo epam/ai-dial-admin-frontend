@@ -211,6 +211,31 @@ describe('Server :: Core :: AssetApi', () => {
     expect((init as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
   });
 
+  test.each([
+    [ResourceType.TOOLSET, 'analytics_secured'],
+    [ResourceType.APPLICATION, 'analytics_secured'],
+  ])('put sends the analytics-secured flag of a %s unchanged', async (type, field) => {
+    fetch.mockResponseOnce(JSON.stringify({}));
+
+    await instance.put(TOKEN_MOCK, type, 'platform/x', { name: 'x', [field]: true });
+
+    const [, init] = fetch.mock.calls[0];
+    expect(JSON.parse((init as RequestInit).body as string)).toMatchObject({ [field]: true });
+  });
+
+  test('put sends the analytics-secured flag of a MODEL unchanged through the SDK', async () => {
+    // A model goes through the SDK, which needs an absolute host and hands `fetch` a `Request`.
+    fetch.mockResponseOnce(JSON.stringify({}));
+
+    await new AssetApi({ host: CORE_TEST_URL }).put(TOKEN_MOCK, ResourceType.MODEL, 'platform/x', {
+      name: 'x',
+      analyticsSecured: true,
+    });
+
+    const request = fetch.mock.calls[0][0] as unknown as Request;
+    expect(JSON.parse(await request.text())).toMatchObject({ analyticsSecured: true });
+  });
+
   test('plugin creates use If-None-Match and updates use the supplied ETag', async () => {
     // A plugin goes through the SDK, which needs an absolute host and hands `fetch` a `Request`.
     const sdkInstance = new AssetApi({ host: CORE_TEST_URL });

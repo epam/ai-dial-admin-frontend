@@ -9,7 +9,7 @@ import { AssetSdkOps, SdkApplicationTypeSchema, SdkCatalogSchema, SdkTranslator 
  * Every closure receives a path that is already encoded with `encodeCorePath` and sends it as given. The bucket of
  * a platform type is `PLATFORM_ROOT_FOLDER`; the prefix in `RESOURCE_TYPE_PREFIX` already names it for the URL.
  * A policy's cost-object folder is part of the path, not a second bucket.
- * Two casts remain. The request body, which `AssetApi.put` holds as a generic object (to the SDK's own type for the
+ * Some casts remain. The request body, which `AssetApi.put` holds as a generic object (to the SDK's own type for the
  * schema and translator saves, whose operations require a field: `$id`, `out`). And the key save's query
  * (`query as never`): Core accepts `copyCounters` there, but the generated `saveKey` type declares no query. Only
  * the key row reads `query`; the other save rows ignore it.
