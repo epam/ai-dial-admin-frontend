@@ -39,8 +39,11 @@ export const MESSAGES_DEFAULT_MAX_TOKENS = 1024;
 
 /** The header that names the budget paying for a call. */
 export const BUDGET_HEADER = 'X-DIAL-BUDGET';
-/** The Budget select's value for "no budget"; never a budget id, which always has a cost object and a `/`. */
-export const NO_BUDGET_OPTION_VALUE = '';
+/**
+ * The Budget select's value for "no budget". Not empty, because the kit's `Select` treats an empty value as nothing
+ * selected and shows its placeholder; and never a budget id, which always has a cost object and a `/`.
+ */
+export const NO_BUDGET_OPTION_VALUE = '__no-budget__';
 
 /** Set on a route response that carries Core's answer and a Grafana link to its trace. */
 export const TRY_OUT_TRACE_URL_HEADER = 'x-try-out-trace-url';
