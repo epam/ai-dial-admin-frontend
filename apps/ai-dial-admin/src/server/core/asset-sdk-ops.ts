@@ -7,7 +7,8 @@ import { AssetSdkOps, SdkApplicationTypeSchema, SdkCatalogSchema, SdkTranslator 
  * in `assets-core.ts`; each migration adds its row and deletes that type's URL entries.
  *
  * Every closure receives a path that is already encoded with `encodeCorePath` and sends it as given. The bucket of
- * a flat platform type is `PLATFORM_ROOT_FOLDER`; the prefix in `RESOURCE_TYPE_PREFIX` already names it for the URL.
+ * a platform type is `PLATFORM_ROOT_FOLDER`; the prefix in `RESOURCE_TYPE_PREFIX` already names it for the URL.
+ * A policy's cost-object folder is part of the path, not a second bucket.
  * Some casts remain. The request body, which `AssetApi.put` holds as a generic object (to the SDK's own type for the
  * schema and translator saves, whose operations require a field: `$id`, `out`). And the key save's query
  * (`query as never`): Core accepts `copyCounters` there, but the generated `saveKey` type declares no query. Only
@@ -101,5 +102,21 @@ export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
     save: (sdk, path, body, init) =>
       sdk.saveCatalogSchemaResource(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as SdkCatalogSchema }),
     delete: (sdk, path, init) => sdk.deleteCatalogSchemaResource(PLATFORM_ROOT_FOLDER, path, init),
+  },
+  [ResourceType.POLICY]: {
+    getContent: (sdk, path, init) => sdk.getPolicy(PLATFORM_ROOT_FOLDER, path, init),
+    getMetadata: (sdk, path, query, init) =>
+      sdk.getPolicyMetadata(PLATFORM_ROOT_FOLDER, path, { ...init, params: { query } }),
+    save: (sdk, path, body, init) =>
+      sdk.savePolicy(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
+    delete: (sdk, path, init) => sdk.deletePolicy(PLATFORM_ROOT_FOLDER, path, init),
+  },
+  [ResourceType.POLICY_ASSIGNMENT]: {
+    getContent: (sdk, path, init) => sdk.getPolicyAssignment(PLATFORM_ROOT_FOLDER, path, init),
+    getMetadata: (sdk, path, query, init) =>
+      sdk.getPolicyAssignmentMetadata(PLATFORM_ROOT_FOLDER, path, { ...init, params: { query } }),
+    save: (sdk, path, body, init) =>
+      sdk.savePolicyAssignment(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
+    delete: (sdk, path, init) => sdk.deletePolicyAssignment(PLATFORM_ROOT_FOLDER, path, init),
   },
 };
