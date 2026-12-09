@@ -71,9 +71,9 @@ describe('Server :: api :: publications enrichment re-pointed to AssetApi', () =
       expect(requestUrl(call[0])).not.toContain('DIAL_ADMIN_API_URL');
     }
     // Requests 1-3 hit the prompt content/metadata endpoints, not any /api/v1/... BE path.
-    expect(fetch.mock.calls[1][0]).toContain('v1/prompts/');
-    expect(fetch.mock.calls[2][0]).toContain('v1/prompts/');
-    expect(fetch.mock.calls[3][0]).toContain('v1/metadata/prompts/');
+    expect(requestUrl(fetch.mock.calls[1][0])).toContain('v1/prompts/');
+    expect(requestUrl(fetch.mock.calls[2][0])).toContain('v1/prompts/');
+    expect(requestUrl(fetch.mock.calls[3][0])).toContain('v1/metadata/prompts/');
 
     expect(result.resourceIssues).toEqual([]);
     const prompts = result.prompts as { prompt: Record<string, unknown> }[];
@@ -128,9 +128,9 @@ describe('Server :: api :: publications enrichment re-pointed to AssetApi', () =
 
     const result = (await publicationsApi.getPublication(TOKEN_MOCK, 'public/req2')) as ConversationPublication;
 
-    expect(fetch.mock.calls[1][0]).toContain('v1/conversations/');
-    expect(fetch.mock.calls[2][0]).toContain('v1/conversations/');
-    expect(fetch.mock.calls[3][0]).toContain('v1/metadata/conversations/');
+    expect(requestUrl(fetch.mock.calls[1][0])).toContain('v1/conversations/');
+    expect(requestUrl(fetch.mock.calls[2][0])).toContain('v1/conversations/');
+    expect(requestUrl(fetch.mock.calls[3][0])).toContain('v1/metadata/conversations/');
 
     expect(result.resourceIssues).toEqual([]);
     const conversations = result.conversations ?? [];
@@ -184,18 +184,19 @@ describe('Server :: api :: publications enrichment re-pointed to AssetApi', () =
     expect(result.success).toBe(true);
     // Last call is the per-resource PUT to Core; DEFAULT_ETAG ('*') means no real precondition.
     const putCall = fetch.mock.calls[fetch.mock.calls.length - 1];
-    expect(putCall[0]).toContain('v1/prompts/');
-    expect((putCall[1] as RequestInit).method).toBe('PUT');
-    const headers = (putCall[1] as RequestInit).headers as Record<string, string>;
-    expect(headers[IF_MATCH]).toBeUndefined();
-    expect(headers[IF_NONE_MATCH]).toBeUndefined();
+    expect(requestUrl(putCall[0])).toContain('v1/prompts/');
+    const putRequest = putCall[0] as unknown as Request;
+    expect(putRequest.method).toBe('PUT');
+    const headers = putRequest.headers;
+    expect(headers.has(IF_MATCH)).toBe(false);
+    expect(headers.has(IF_NONE_MATCH)).toBe(false);
 
     // Core's prompt (and conversation) content DTO requires `path`/`folderId` back on the body —
     // stripping them (as `stripAssetIdentityFields` does for application/toolset) 400s against a
     // real Core instance, so prompts stay out of `RESOURCE_TYPES_STRIPPED_BEFORE_PUT`. The
     // no-`version` guarantee is met by the model no longer carrying the field. `id` is separately
     // recomputed by `AssetApi.put`'s `withContentId`.
-    const body = JSON.parse((putCall[1] as RequestInit).body as string);
+    const body = JSON.parse(await putRequest.clone().text());
     expect(body).toMatchObject({ name: 'P__1', content: 'body', path: 'old/P__1' });
     expect(body).not.toHaveProperty('version');
     expect(body).not.toHaveProperty('_metadata');

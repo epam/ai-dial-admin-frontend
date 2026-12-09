@@ -121,10 +121,12 @@ put or delete path that happens to start with `platform/`.
 
 **Bucketed types** (`PROMPT`, `CONVERSATION`, `ALIAS`, custom `APPLICATION` / `TOOLSET`: PRs 4-5). Today the whole
 `bucket/folder/name` path follows the prefix; the SDK takes `(bucket, path)`. The op row splits on the first `/`: the first
-segment is the bucket, the rest the path, encoded with `encodeCorePath` after the split, so the joined URL is unchanged.
+segment is the bucket, the rest the path, encoded with `encodeCorePath` after the split, so the joined URL is unchanged for any path that contains a `/`.
 The `public/` default for an omitted conversation or prompt list path becomes bucket `public` with an empty path. A path
-with no `/` (a bare bucket, e.g. the `public` fallback `parsePathFields` already guards) is bucket-only with an empty path,
-the root listing of that bucket. PR 4 pins each of these with an old-vs-new URL assertion.
+with no `/` (a bare bucket, e.g. the `public` fallback `parsePathFields` already guards) is bucket-only with an empty path;
+the SDK sends it with a trailing `/` (`.../public/`), an accepted URL change that applies to every verb and is not
+reachable from the UI (`core-sdk-assets-folder-nested` D3). PR 4 pins an omitted path and a nested folder with an old-vs-new
+URL assertion and a bare bucket with an explicit new-URL assertion.
 
 ### D5. The DELETE adapter fix (#5642) and the 304 pin land in PR 1
 
@@ -190,7 +192,7 @@ Proposed: one follow-up issue for the four, filed by the user after PR 1 merges.
 - [Fallback branch lingers after the groups are done] -> D6 deletes URL entries per PR and PR 5 deletes the maps and the
   fallback; the guarded lookup makes a forgotten type fail loudly in a test, not silently on the old URL.
 - [The bucket split for bucketed types changes a URL] -> D4's split rule, with old-vs-new URL assertions in PR 4 for an
-  omitted path, a bare bucket and a nested folder.
+  omitted path and a nested folder, and an explicit new-URL assertion for a bare bucket (trailing `/`).
 - [`ROLE` was assumed read-only] -> its write and delete rows are in PR 2, and the stale comment is corrected there.
 - [PR 5 is the largest group] -> it adds `moveResource`, the D7 platform/custom dispatch and the D6 map removal; versioned
   content, metadata merge and etag handling keep their code, only the transport changes.

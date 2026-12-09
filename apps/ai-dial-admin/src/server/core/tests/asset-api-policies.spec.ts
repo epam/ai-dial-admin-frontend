@@ -15,12 +15,12 @@ const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
  * The two policy records are platform-bucket types with one folder level (the cost object). A bucketed type sends
- * `{prefix}{bucket}/{path}`, so the still-hand-written `ALIAS` reaches the same request when its path starts with
+ * `{prefix}{bucket}/{path}`, so the still-hand-written `APPLICATION` reaches the same request when its path starts with
  * `platform/`, and a policy request equals it once the type segment is mapped. A change in how the SDK treats a path
  * then fails here instead of reaching Core as a different URL.
  */
-const REFERENCE_TYPE = ResourceType.ALIAS;
-const REFERENCE_SEGMENT = 'aliases';
+const REFERENCE_TYPE = ResourceType.APPLICATION;
+const REFERENCE_SEGMENT = 'applications';
 
 /** [label, type, the URL segment of its `RESOURCE_TYPE_PREFIX`] */
 const TYPES: Array<[string, ResourceType, string]> = [
@@ -202,7 +202,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     expect(sdk).toBe(reference);
     expect(sdk).toBe(
-      `${CORE_TEST_URL}v1/metadata/aliases/platform/cost-a/?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`,
+      `${CORE_TEST_URL}v1/metadata/applications/platform/cost-a/?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`,
     );
   });
 
@@ -311,7 +311,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s path encoding', (_label, 
     );
 
     expect(sdk).toBe(reference);
-    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/aliases/platform/cost-a/x?recursive=false`);
+    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/applications/platform/cost-a/x?recursive=false`);
   });
 
   test.each([
