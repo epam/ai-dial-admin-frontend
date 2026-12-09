@@ -2,8 +2,9 @@
 import { FC, useEffect, useState } from 'react';
 
 import { Spinner, NoDataContent } from '@epam/ai-dial-ui-kit';
-import ReactECharts, { EChartsOption } from 'echarts-for-react';
+import { EChartsOption } from 'echarts-for-react';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import { QueryInput } from '@/src/components/Telemetry/Dashboard';
 import { BasicI18nKey } from '@/src/constants/i18n';
 import { refreshOptionsConfig } from '@/src/constants/telemetry/filters';
@@ -66,7 +67,7 @@ const LineChart: FC<Props> = ({ getData, prepareData, query, title, refreshTime 
       ) : !data?.length ? (
         <NoDataContent title={t(BasicI18nKey.NoData)} />
       ) : (
-        options && <ReactECharts option={options} className="flex size-full min-h-[280px] m-0 p-0" />
+        options && <ThemedChart option={options} className="flex size-full min-h-[280px] m-0 p-0" />
       )}
     </div>
   );

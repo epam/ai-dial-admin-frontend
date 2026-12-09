@@ -2,10 +2,10 @@
 
 import { FC, useMemo } from 'react';
 
-import ReactECharts from 'echarts-for-react';
 import classNames from 'classnames';
 import { EllipsisTooltip } from '@epam/ai-dial-ui-kit';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import { DonutSliceView } from '@/src/components/Analytics/Usage/models';
 import { buildDonutOptions } from '@/src/components/Analytics/Usage/utils/chart-options';
 import { AnalyticsUsageI18nKey } from '@/src/constants/i18n';
@@ -83,7 +83,7 @@ const DonutFigure: FC<Props> = ({
      */
     <div className="flex min-h-0 min-w-0 flex-wrap items-center justify-center gap-6">
       <div className="relative shrink-0" style={{ height: size, width: size }}>
-        <ReactECharts option={options} style={{ height: size, width: size }} opts={{ renderer: 'svg' }} notMerge />
+        <ThemedChart option={options} style={{ height: size, width: size }} opts={{ renderer: 'svg' }} notMerge />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
           <span className="dial-display2-text text-primary">{centerValue ?? '—'}</span>
           <span className="dial-small-text text-secondary">{centerCaption}</span>
