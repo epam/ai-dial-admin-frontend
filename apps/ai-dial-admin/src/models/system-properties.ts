@@ -23,10 +23,18 @@ export enum SpendingLimitMode {
   Enforce = 'enforce',
 }
 
-/** Deployment-wide switch for spending-limit enforcement and the cost object used when a request names none. */
+/**
+ * Deployment-wide switch for spending-limit enforcement, the cost object used when a request names none, and how a
+ * call that names no budget is paid. The two flags are optional because Core omits them from a blob written
+ * before they existed; an absent flag means Core's default (see `DEFAULT_SPENDING_LIMITS`).
+ */
 export interface SpendingLimits {
   mode: SpendingLimitMode;
   defaultCostObject: string;
+  /** Lets Core pick the payer by priority for a call that names no budget and has no default budget. */
+  autoBudgetSelection?: boolean;
+  /** Makes Core refuse a call that names no budget with `budget_indication_required`. */
+  budgetMandatory?: boolean;
 }
 
 /** Core's `analytics` dynamic setting. The SDK does not model it yet, so it is declared here. */

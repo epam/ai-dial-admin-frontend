@@ -890,6 +890,11 @@ export default {
     InterfaceEmbeddings: 'Embeddings',
     Message: 'Message',
     MessagePlaceholder: 'Type a message to send to the deployment',
+    Budget: 'Budget',
+    BudgetCaption: 'The budget that pays for this request, sent as the X-DIAL-BUDGET header.',
+    NoBudget: 'No budget',
+    BudgetRequiredNoneHeld:
+      'A budget is required to send a request, and you hold none. Ask an administrator to assign you one, or set the X-DIAL-BUDGET header in Advanced mode.',
     RealRequestNote: 'This sends a real request. It counts against the deployment limits and appears in usage data.',
     UnavailableMcpOnly:
       'Try out is not available: this deployment serves only MCP. Try out its tools on the Tools tab.',
@@ -4718,6 +4723,12 @@ export default {
     SpendingLimitEnforceWarning: 'Requests will be blocked once a spending limit is exceeded.',
     DefaultCostObjectLabel: 'Default cost object',
     DefaultCostObjectInvalid: 'Enter a default cost object',
+    AutoBudgetSelectionLabel: 'Auto budget selection',
+    AutoBudgetSelectionCaption:
+      'When a request names no budget and the user has no default budget, pick the first budget of the cost object, by priority, that covers the request and has room. When off, such a request is refused.',
+    BudgetMandatoryLabel: 'Budget mandatory',
+    BudgetMandatoryCaption:
+      'Refuse a request that names no budget with the X-DIAL-BUDGET header, in every mode, including requests made from Try out.',
     SessionsSourceTitle: 'Sessions source',
     SessionsSourceDescription:
       'Chooses the table the Sessions pages read and the field that plays each role in it. The analytics service stores one value for the whole instance.',
