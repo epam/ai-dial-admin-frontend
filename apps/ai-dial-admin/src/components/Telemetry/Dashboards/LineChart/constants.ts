@@ -3,9 +3,6 @@ import { TelemetryI18nKey } from '@/src/constants/i18n';
 import { CHART_TOOLTIP_STYLE } from '@/src/constants/chart-tooltip';
 import { formatDateTimeToLocalString } from '@/src/utils/formatting/date';
 
-export const MULTI_SERIES_COLORS = ['#5C8DEA', '#4ECDC4', '#FFB347', '#FF6B6B', '#A78BFA', '#34D399'];
-
-// TODO: color variables from tailwind config
 export const lineChartDefaultOptions = (t: (key: string) => string): EChartsOption => {
   return {
     title: {
@@ -17,7 +14,6 @@ export const lineChartDefaultOptions = (t: (key: string) => string): EChartsOpti
       axisPointer: {
         type: 'line',
         lineStyle: {
-          color: '#3B82F6',
           width: 1,
         },
       },
@@ -63,7 +59,6 @@ export const lineChartDefaultOptions = (t: (key: string) => string): EChartsOpti
       splitLine: {
         show: true,
         lineStyle: {
-          color: '#1D2439',
           width: 1,
         },
       },
@@ -74,25 +69,19 @@ export const lineChartDefaultOptions = (t: (key: string) => string): EChartsOpti
         show: false,
       },
       axisLabel: {
-        color: '#7F8792',
         formatter: (value: string | number) => formatDateTimeToLocalString(value),
       },
     },
     yAxis: {
       type: 'value',
       nameTextStyle: {
-        color: '#7F8792',
         fontSize: 12,
         fontWeight: 500,
       },
       name: t(TelemetryI18nKey.Requests),
-      axisLabel: {
-        color: '#7F8792',
-      },
       splitLine: {
         show: true,
         lineStyle: {
-          color: '#1D2439',
           width: 1,
         },
       },
@@ -103,7 +92,7 @@ export const lineChartDefaultOptions = (t: (key: string) => string): EChartsOpti
         data: [],
         smooth: true,
         areaStyle: {
-          color: '#5C8DEA2B',
+          opacity: 0.17,
         },
       },
     ],
@@ -114,7 +103,6 @@ export const lineChartDefaultOptions = (t: (key: string) => string): EChartsOpti
       top: 10,
       borderColor: '',
     },
-    color: '#7DA4FF',
   };
 };
 
@@ -129,7 +117,6 @@ export const multiSeriesLineChartOptions = (t: (key: string) => string): ECharts
       axisPointer: {
         type: 'line',
         lineStyle: {
-          color: '#3B82F6',
           width: 1,
         },
       },
@@ -155,13 +142,6 @@ export const multiSeriesLineChartOptions = (t: (key: string) => string): ECharts
     legend: {
       type: 'scroll',
       bottom: 0,
-      textStyle: {
-        color: '#7F8792',
-        fontSize: 12,
-      },
-      pageIconColor: '#7F8792',
-      pageIconInactiveColor: '#3B4256',
-      pageTextStyle: { color: '#7F8792', fontSize: 12 },
       pageIcons: {
         horizontal: [
           'path://M15.7,6.7 L9.7,12 L15.7,17.3 L14.3,18.7 L7,12 L14.3,5.3 Z',
@@ -176,7 +156,6 @@ export const multiSeriesLineChartOptions = (t: (key: string) => string): ECharts
       splitLine: {
         show: true,
         lineStyle: {
-          color: '#1D2439',
           width: 1,
         },
       },
@@ -187,25 +166,19 @@ export const multiSeriesLineChartOptions = (t: (key: string) => string): ECharts
         show: false,
       },
       axisLabel: {
-        color: '#7F8792',
         formatter: (value: string | number) => formatDateTimeToLocalString(value),
       },
     },
     yAxis: {
       type: 'value',
       nameTextStyle: {
-        color: '#7F8792',
         fontSize: 12,
         fontWeight: 500,
       },
       name: t(TelemetryI18nKey.RequestsNumber),
-      axisLabel: {
-        color: '#7F8792',
-      },
       splitLine: {
         show: true,
         lineStyle: {
-          color: '#1D2439',
           width: 1,
         },
       },
@@ -218,6 +191,5 @@ export const multiSeriesLineChartOptions = (t: (key: string) => string): ECharts
       top: 10,
       borderColor: '',
     },
-    color: MULTI_SERIES_COLORS,
   };
 };

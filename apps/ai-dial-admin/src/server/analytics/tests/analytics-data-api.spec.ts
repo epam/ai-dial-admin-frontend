@@ -177,6 +177,52 @@ describe('Server :: AnalyticsDataApi', () => {
     expect(res.response).toBeUndefined();
   });
 
+  test('executeCsvStreamAction POSTs the query to /v1/queries/execute-csv and leaves the body unread', async () => {
+    const query: StructuredQuery = { entity: 'conversation', mode: QueryMode.Row };
+    fetch.mockResponseOnce('id\r\n1\r\n', { headers: { 'content-type': 'text/csv; charset=UTF-8' } });
+
+    const res = await instance.executeCsvStreamAction(query, TOKEN_MOCK);
+
+    expect(res.response?.bodyUsed).toBe(false);
+    expect(await res.response?.text()).toBe('id\r\n1\r\n');
+    expect(fetch).toHaveBeenCalledWith(
+      expect.objectContaining({ url: expect.stringMatching(/\/v1\/queries\/execute-csv$/), method: 'POST' }),
+      expect.anything(),
+    );
+    expect(await sentBody()).toEqual(query);
+  });
+
+  test('executeSqlCsvStreamAction POSTs { sql } to /v1/queries/execute-sql-csv', async () => {
+    const sql = 'SELECT id FROM conversation';
+    fetch.mockResponseOnce('id\r\n', { headers: { 'content-type': 'text/csv' } });
+
+    const res = await instance.executeSqlCsvStreamAction(sql, TOKEN_MOCK);
+
+    expect(res.success).toBe(true);
+    expect(fetch).toHaveBeenCalledWith(
+      expect.objectContaining({ url: expect.stringMatching(/\/v1\/queries\/execute-sql-csv$/), method: 'POST' }),
+      expect.anything(),
+    );
+    expect(await sentBody()).toEqual({ sql });
+  });
+
+  test('validateSqlAction POSTs { sql } to /v1/queries/validate-sql and returns the verdict', async () => {
+    const sql = 'SELECT id FROM conversation LIMIT 500';
+    fetch.mockResponseOnce(
+      JSON.stringify({ valid: true, effective_limit: 500, issues: [], warnings: [] }),
+      JSON_HEADERS,
+    );
+
+    const res = await instance.validateSqlAction(sql, TOKEN_MOCK);
+
+    expect(res.response).toEqual(expect.objectContaining({ valid: true, effective_limit: 500 }));
+    expect(fetch).toHaveBeenCalledWith(
+      expect.objectContaining({ url: expect.stringMatching(/\/v1\/queries\/validate-sql$/), method: 'POST' }),
+      expect.anything(),
+    );
+    expect(await sentBody()).toEqual({ sql });
+  });
+
   test('translateAction POSTs the structured query to /v1/queries/translate', async () => {
     const query: StructuredQuery = { entity: 'conversation', mode: QueryMode.Row };
     fetch.mockResponseOnce(JSON.stringify({ sql: 'SELECT *\nFROM conversation' }));

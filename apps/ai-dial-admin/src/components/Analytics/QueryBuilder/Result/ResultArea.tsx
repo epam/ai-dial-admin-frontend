@@ -41,6 +41,7 @@ interface Props {
   chartConfig: ChartConfig;
   onChangeChartConfig: (config: ChartConfig) => void;
   isExporting?: boolean;
+  hasExportCeiling?: boolean;
   onExportCsv?: () => void;
   actions?: ReactNode;
   trendSource?: ScorecardTrendSource;
@@ -58,6 +59,7 @@ const ResultArea: FC<Props> = ({
   chartConfig,
   onChangeChartConfig,
   isExporting = false,
+  hasExportCeiling = true,
   onExportCsv,
   actions,
   trendSource,
@@ -149,15 +151,17 @@ const ResultArea: FC<Props> = ({
                   )
                 }
                 aria-busy={isExporting}
-                tooltipProps={{ tooltip: exportHint }}
-                aria-describedby={exportHintId}
+                tooltipProps={hasExportCeiling ? { tooltip: exportHint } : void 0}
+                aria-describedby={hasExportCeiling ? exportHintId : void 0}
                 disabled={isRunning || isExporting}
                 onClick={onExportCsv}
               />
               {/* The kit's tooltip names the button only while it is open; this keeps the ceiling announced. */}
-              <span id={exportHintId} className="sr-only">
-                {exportHint}
-              </span>
+              {hasExportCeiling && (
+                <span id={exportHintId} className="sr-only">
+                  {exportHint}
+                </span>
+              )}
             </>
           )}
         </div>

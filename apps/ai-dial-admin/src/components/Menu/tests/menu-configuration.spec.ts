@@ -22,6 +22,7 @@ const baseFlags: FeatureFlags = {
   queryAssistantEnabled: false,
   schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
+  analyticsCsvStreamingEnabled: false,
   policyJsonEditorEnabled: false,
 };
 

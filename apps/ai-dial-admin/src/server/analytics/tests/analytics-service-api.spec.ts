@@ -24,6 +24,10 @@ class TestAnalyticsApi extends AnalyticsServiceApi {
     return this.sdkDownload(token, (init) => this.sdk.executeSqlCsv({ ...init, body: { sql: 'select 1' } }), signal);
   }
 
+  stream(token: Token | undefined, signal?: AbortSignal) {
+    return this.sdkStream(token, (init) => this.sdk.executeSqlCsv({ ...init, body: { sql: 'select 1' } }), signal);
+  }
+
   read(token: Token | undefined) {
     return this.sdkGet<object>(token, (init) => this.sdk.getAppRoutes(init));
   }
@@ -272,5 +276,47 @@ describe('AnalyticsServiceApi.sdkGet', () => {
     fetch.mockRejectOnce(new Error('Network error'));
 
     await expect(api.read(TOKEN_MOCK)).rejects.toThrow('Network error');
+  });
+});
+
+describe('AnalyticsServiceApi.sdkStream', () => {
+  const api = new TestAnalyticsApi({ host: ANALYTICS_TEST_URL });
+
+  beforeEach(() => {
+    fetch.resetMocks();
+  });
+
+  test('returns the service response with its body unread', async () => {
+    fetch.mockResponseOnce('a,b\n1,2', { headers: { 'content-type': 'text/csv' } });
+
+    const res = await api.stream(TOKEN_MOCK);
+
+    expect(res.success).toBe(true);
+    expect(res.response?.bodyUsed).toBe(false);
+    expect(await res.response?.text()).toBe('a,b\n1,2');
+  });
+
+  test("passes the caller's signal on", async () => {
+    fetch.mockResponseOnce('a', { headers: { 'content-type': 'text/csv' } });
+    const caller = new AbortController();
+
+    await api.stream(TOKEN_MOCK, caller.signal);
+    caller.abort();
+
+    expect(sentSignal().aborted).toBe(true);
+  });
+
+  test('carries the service error on a failure', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ error: 'csv_stream_limit_reached', message: 'No slot' }), {
+      status: 429,
+      headers: JSON_HEADERS,
+    });
+
+    expect(await api.stream(TOKEN_MOCK)).toMatchObject({
+      success: false,
+      status: 429,
+      errorHeader: 'csv_stream_limit_reached',
+      errorMessage: 'No slot',
+    });
   });
 });

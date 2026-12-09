@@ -20,6 +20,7 @@ const flags = (overrides: Partial<FeatureFlags> = {}): FeatureFlags => ({
   queryAssistantEnabled: false,
   schedulerEnabled: false,
   analyticsCustomDashboardsEnabled: false,
+  analyticsCsvStreamingEnabled: false,
   policyJsonEditorEnabled: false,
   ...overrides,
 });
