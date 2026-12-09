@@ -9,7 +9,7 @@ the same way.
 
 ## What Changes
 
-- Pin `@epam/ai-dial-typescript-sdk` at exactly `0.3.6` (was `^0.2.1`). Both typecheck gates pass with no source
+- Pin `@epam/ai-dial-typescript-sdk` at exactly `0.3.7` (was `^0.2.1`). Both typecheck gates pass with no source
   change: none of the Core types that changed upstream is read by the console in a way that breaks.
 - Add one shared analytics SDK client per service host (`src/server/analytics/sdk-client.ts`). It reuses the fetch
   wrapper the Core client already uses, so a request is registered for logout cancellation, never cached, and asks

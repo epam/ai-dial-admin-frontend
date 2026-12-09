@@ -101,7 +101,7 @@ fixed; the tracks are independent after phase 0.
 
 | # | Phase | Size (estimate) |
 | --- | --- | --- |
-| 0 | Version move: exact pin, Core type fixes | **done** in `adopt-analytics-sdk-pilot`: pinned at `0.3.6`, zero type errors, nothing to fix |
+| 0 | Version move: exact pin, Core type fixes | **done** in `adopt-analytics-sdk-pilot`: pinned at `0.3.7`, zero type errors, nothing to fix |
 | A1 | Analytics client, envelope adapter, four pilot calls (the two settings) | **done** in `adopt-analytics-sdk-pilot` |
 | A2 | Move the calls: queries and saved queries; tables, catalog and data sync; pipelines; dashboards, setting, routes and audit | **done** in `adopt-analytics-sdk-pilot`, in one pull request; the revision snapshot read stays hand-written |
 | A3 | Server specs rewritten to drive the real SDK | **done** in `adopt-analytics-sdk-pilot` |

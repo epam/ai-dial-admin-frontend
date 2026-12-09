@@ -23,7 +23,7 @@ Three gaps follow from that:
 
 ## What Changes
 
-- **SDK version.** Move from `^0.2.1` to the latest release, pinned exactly (`0.3.5` at the time of writing, `0.3.6` when the pilot landed), and fix
+- **SDK version.** Move from `^0.2.1` to the latest release, pinned exactly (`0.3.5` at the time of writing, `0.3.7` when the pilot landed), and fix
   the Core type changes that came with it.
 - **Analytics on the SDK.** Add a shared analytics client per host and the adapter that returns the existing
   `ServerActionResponse` envelope, following the Core pattern (`getCoreSdk`, `sdkAction`). Move every call to the

@@ -60,3 +60,9 @@
 - [x] 11.2 Drop `toUncheckedBody` where `0.3.6` made the SDK type agree: the pipeline create and patch bodies go through `toWire`, the catalog import and its preview pass the form as the body
 - [x] 11.3 Re-check every remaining `toUncheckedBody` against `0.3.6` and rewrite `design.md` D9 to what is left
 - [x] 11.4 Gates: both typechecks, `eslint` and `prettier --check` on the touched source, `npx vitest run src/server/analytics`, the full `npm run test`
+
+## 12. SDK 0.3.7
+
+- [x] 12.1 Move the exact pin to `0.3.7`, the version the base branch resolves to, in `package.json` and `package-lock.json`; both typechecks pass with no source change
+- [x] 12.2 Fold the `analytics` delta into `openspec/specs/analytics/spec.md`
+- [x] 12.3 Gates: both typechecks, `npx vitest run src/server`, the full `npm run test`

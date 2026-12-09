@@ -30,7 +30,9 @@ shared adapter; replacing domain models; boundary type checks.
 The Core pilot chose a caret on the assumption that a `0.x` patch is safe. Patch releases between `0.3.0` and
 `0.3.5` carried breaking type changes, so the range no longer protects anything. The version moves deliberately, in
 a change that runs both typecheck gates. Measured here: `0.2.1` → `0.3.5` produces zero errors in the app project
-and zero in the spec project, and so does `0.3.5` → `0.3.6`, which the change ends on.
+and zero in the spec project, and so do `0.3.5` → `0.3.6` and `0.3.6` → `0.3.7`. The change ends on `0.3.7`, the version the base branch
+resolved to once the Core asset calls landed; it adds Core operations only and leaves the analytics types as they
+were in `0.3.6`.
 
 ### D2. The adapter lives on a new `AnalyticsServiceApi`, not on `BaseApi` or `CoreApi`
 `sdkAction` needs `parseErrorBody` and the two logging helpers, all `BaseApi` members, so it is a protected method
@@ -96,7 +98,7 @@ are the lower-case words the service reads, the transform preset is lower case, 
 columns" may be `null`, a dashboard generation is a number, and the catalog import body is required. The pipeline
 bodies are now checked by the SDK type, and the catalog import passes its multipart form as the body directly.
 
-What is left on `0.3.6`:
+What is left on `0.3.6`, and unchanged on `0.3.7`:
 
 | Call | Console sends | SDK type says |
 | --- | --- | --- |
