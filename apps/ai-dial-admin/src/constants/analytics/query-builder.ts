@@ -148,6 +148,10 @@ export const DEFAULT_CURSOR_LIMIT = 100;
 // The CSV endpoints' per-request maximum: a higher limit is rejected, never clamped.
 export const EXPORT_ROW_LIMIT = 1000;
 export const DEFAULT_CSV_EXPORT_FILE_NAME = 'result.csv';
+export const CSV_STREAM_PAYLOAD_FIELD = 'payload';
+export const CSV_STREAM_EXPORT_ID_FIELD = 'exportId';
+export const CSV_STREAM_STARTED_COOKIE = 'dial-admin-csv-export-started';
+export const CSV_STREAM_FAILURE_MESSAGE_TYPE = 'dial-admin-csv-export-failed';
 
 export const UNTAGGED_KEY = 'untagged';
 

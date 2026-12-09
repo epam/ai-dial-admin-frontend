@@ -78,6 +78,19 @@ export class AnalyticsServiceApi extends BaseApi {
     };
   }
 
+  protected async sdkStream(
+    token: Token | undefined,
+    call: AnalyticsSdkCall,
+    signal?: AbortSignal,
+  ): Promise<ServerActionResponse<Response>> {
+    const settled = await this.settle<Response>(token, call, 'stream', signal);
+    if (isEnvelope(settled)) {
+      return settled;
+    }
+
+    return { success: true, response: settled.response };
+  }
+
   protected sdkGet<R extends object>(token: Token | undefined, call: AnalyticsSdkCall): Promise<R | null> {
     return this.sdkValue<R>(token, call) as Promise<R | null>;
   }

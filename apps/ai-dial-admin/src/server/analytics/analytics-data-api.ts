@@ -4,6 +4,7 @@ import { CatalogImportPreview, CatalogImportResult } from '@/src/models/analytic
 import { AnalyticsEntity, AnalyticsEntitySchema } from '@/src/models/analytics/entity';
 import { QueryFunction } from '@/src/models/analytics/query-function';
 import {
+  SqlValidationResponse,
   StructuredQuery,
   StructuredQueryResult,
   TranslateResponse,
@@ -174,6 +175,22 @@ export class AnalyticsDataApi extends AnalyticsServiceApi {
 
   executeSqlCsvAction(sql: string, token: Token, signal?: AbortSignal): Promise<ServerActionResponse<DownloadedFile>> {
     return this.sdkDownload(token, (init) => this.sdk.executeSqlCsv({ ...init, body: { sql } }), signal);
+  }
+
+  executeCsvStreamAction(
+    query: StructuredQuery,
+    token: Token,
+    signal?: AbortSignal,
+  ): Promise<ServerActionResponse<Response>> {
+    return this.sdkStream(token, (init) => this.sdk.executeQueryCsv({ ...init, body: toUncheckedBody(query) }), signal);
+  }
+
+  executeSqlCsvStreamAction(sql: string, token: Token, signal?: AbortSignal): Promise<ServerActionResponse<Response>> {
+    return this.sdkStream(token, (init) => this.sdk.executeSqlCsv({ ...init, body: { sql } }), signal);
+  }
+
+  validateSqlAction(sql: string, token: Token): Promise<ServerActionResponse<SqlValidationResponse>> {
+    return this.sdkAction(token, (init) => this.sdk.validateSql({ ...init, body: { sql } }));
   }
 
   // Validation-only translation (never contacts ClickHouse): renders a structured query as the

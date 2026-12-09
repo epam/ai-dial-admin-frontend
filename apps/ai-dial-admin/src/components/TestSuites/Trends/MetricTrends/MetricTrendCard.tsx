@@ -2,8 +2,7 @@
 
 import { FC, useMemo, useState } from 'react';
 
-import ReactECharts from 'echarts-for-react';
-
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import { METRIC_TREND_TOOLTIP_CLASS } from '@/src/components/TestSuites/Trends/constants';
 import MetricTrendTags from '@/src/components/TestSuites/Trends/MetricTrends/MetricTrendTags';
 import {
@@ -79,7 +78,7 @@ const MetricTrendCard: FC<Props> = ({ group, runOrder }) => {
             className="w-full overflow-hidden rounded border border-secondary bg-layer-raised"
             style={{ height: METRIC_TREND_PLOT_HEIGHT_PX }}
           >
-            <ReactECharts
+            <ThemedChart
               ref={chartRef}
               option={options}
               onChartReady={onChartReady}

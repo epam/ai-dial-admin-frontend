@@ -1,7 +1,13 @@
-import { EXPORT_ROW_LIMIT } from '@/src/constants/analytics/query-builder';
+import { DEFAULT_PAGE_LIMIT, EXPORT_ROW_LIMIT } from '@/src/constants/analytics/query-builder';
 import { QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { QueryPage, QueryPageType, StructuredQuery } from '@/src/models/analytics/query';
-import { PartialExportNotice } from '@/src/models/analytics/query-builder';
+import {
+  CsvExportChoice,
+  CsvExportRowScope,
+  PartialExportNotice,
+  QueryRequestKind,
+  QueryRunRequest,
+} from '@/src/models/analytics/query-builder';
 
 const toExportPage = (page?: QueryPage): QueryPage => {
   if (page?.type === QueryPageType.Cursor) {
@@ -70,4 +76,38 @@ export const getPartialExportNotice = (count: number, totalCount?: number): Part
   }
 
   return null;
+};
+
+const WHOLE_NUMBER = /^\d+$/;
+
+export const parseExportRowCount = (value: string): number | null => {
+  const trimmed = value.trim();
+
+  if (!WHOLE_NUMBER.test(trimmed)) {
+    return null;
+  }
+
+  const count = Number(trimmed);
+  return Number.isSafeInteger(count) && count >= 1 ? count : null;
+};
+
+export const getQueryExportRowCount = (query: StructuredQuery): number => query.page?.limit ?? DEFAULT_PAGE_LIMIT;
+
+export const wrapSqlWithRowLimit = (sql: string, rowCount: number): string =>
+  `SELECT * FROM (\n${sql.replace(/[\s;]+$/, '')}\n) AS export_rows LIMIT ${rowCount}`;
+
+export const toStreamedExportRequest = (request: QueryRunRequest, choice: CsvExportChoice): QueryRunRequest => {
+  if (request.kind === QueryRequestKind.Sql) {
+    return {
+      ...request,
+      sql: choice.scope === CsvExportRowScope.First ? wrapSqlWithRowLimit(request.sql, choice.rowCount) : request.sql,
+    };
+  }
+
+  const page: QueryPage | undefined =
+    choice.scope === CsvExportRowScope.First
+      ? { type: QueryPageType.Offset, offset: 0, limit: choice.rowCount, include_total: false }
+      : undefined;
+
+  return { ...request, query: { ...request.query, page } };
 };

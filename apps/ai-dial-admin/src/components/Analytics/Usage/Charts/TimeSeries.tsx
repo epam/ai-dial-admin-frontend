@@ -2,9 +2,10 @@
 
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import ReactECharts from 'echarts-for-react';
+import type ReactECharts from 'echarts-for-react';
 import { Spinner } from '@epam/ai-dial-ui-kit';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import DashboardCard from '@/src/components/Analytics/Usage/Card/DashboardCard';
 import ChartLegend, { ChartLegendEntry } from '@/src/components/Analytics/Usage/Charts/ChartLegend';
 import UsageEmptyState from '@/src/components/Analytics/Usage/Empty/UsageEmptyState';
@@ -312,7 +313,7 @@ const TimeSeries: FC<Props> = ({
     if (isEmptyWindow) {
       return (
         <div className="relative flex-1" style={{ minHeight: TIME_SERIES_MIN_HEIGHT }}>
-          <ReactECharts
+          <ThemedChart
             option={buildTimeSeriesOptions(colors, [], formatBucketLabel)}
             style={{ height: '100%', minHeight: TIME_SERIES_MIN_HEIGHT, width: '100%' }}
             opts={{ renderer: 'svg' }}
@@ -333,7 +334,7 @@ const TimeSeries: FC<Props> = ({
     return (
       <>
         <div ref={plotRef} className="shrink-0 flex-1" style={{ height: TIME_SERIES_MIN_HEIGHT }}>
-          <ReactECharts
+          <ThemedChart
             ref={chartRef}
             option={options}
             style={{ height: '100%', minHeight: TIME_SERIES_MIN_HEIGHT, width: '100%' }}

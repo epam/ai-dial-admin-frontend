@@ -2,8 +2,7 @@
 
 import { FC, useMemo } from 'react';
 
-import ReactECharts from 'echarts-for-react';
-
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import { HealthDistributionBar } from '@/src/components/EvalSystemHealth/models';
 import { buildHealthDistributionOption } from '@/src/components/EvalSystemHealth/utils/build-health-distribution-option';
 import { useChartColors } from '@/src/hooks/use-chart-colors';
@@ -27,7 +26,7 @@ const HealthDistributionChart: FC<Props> = ({ bars }) => {
 
   return (
     <div aria-hidden>
-      <ReactECharts option={option} style={{ height: HEALTH_DISTRIBUTION_CHART_HEIGHT, width: '100%' }} notMerge />
+      <ThemedChart option={option} style={{ height: HEALTH_DISTRIBUTION_CHART_HEIGHT, width: '100%' }} notMerge />
     </div>
   );
 };

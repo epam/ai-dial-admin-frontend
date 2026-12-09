@@ -1,6 +1,6 @@
-import ReactECharts from 'echarts-for-react';
 import { FC, useMemo } from 'react';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import MetricCardShell from '@/src/components/Common/MetricCard/MetricCardShell';
 import { MetricStatus } from '@/src/components/Common/MetricCard/models';
 import { getStatusColor } from '@/src/components/Common/MetricCard/utils';
@@ -70,7 +70,7 @@ const DistributionCard: FC<Props> = ({
 
   return (
     <MetricCardShell title={title} loading={loading} isEmpty={isEmpty} emptyReason={emptyReason} status={status}>
-      <ReactECharts option={option} style={{ height: 110, width: '100%' }} notMerge lazyUpdate />
+      <ThemedChart option={option} style={{ height: 110, width: '100%' }} notMerge lazyUpdate />
     </MetricCardShell>
   );
 };
