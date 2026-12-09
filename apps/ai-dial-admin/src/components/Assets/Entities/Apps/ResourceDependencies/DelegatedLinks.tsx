@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useMemo, useState } from 'react';
+import { FC, useCallback, useMemo, useRef, useState } from 'react';
 
 import { LinkTargetOptions, ResourceDependency } from '@/src/models/dial/resource-dependency';
 import DelegatedLinkModal from './DelegatedLinkModal';
@@ -26,53 +26,60 @@ interface ModalState {
   index?: number;
 }
 
+// Match by link ID (unique across the declaration): a row's data object may predate the last change.
+const indexOfLink = (links: ResourceDependency[], link?: ResourceDependency) =>
+  link ? links.findIndex((current) => current.link_id === link.link_id) : -1;
+
 const DelegatedLinks: FC<Props> = ({ dependencies, targetOptions, isReadOnly, getHint, onChange }) => {
   const [modal, setModal] = useState<ModalState | null>(null);
 
   const links = useMemo(() => getLinks(dependencies), [dependencies]);
   const isLimitReached = isDeclarationFull(dependencies);
 
-  const onChangeLinks = useCallback(
-    (next: ResourceDependency[] = []) => onChange(mergeLinks(dependencies, next)),
-    [dependencies, onChange],
-  );
+  // Grid cell renderers keep the callbacks they were created with, so the row handlers must stay
+  // referentially stable and read the latest state through a ref instead of a stale closure.
+  const latest = useRef({ links, dependencies, isLimitReached, onChange });
+  latest.current = { links, dependencies, isLimitReached, onChange };
+
+  const onChangeLinks = useCallback((next: ResourceDependency[] = []) => {
+    const { dependencies: current, onChange: emit } = latest.current;
+    emit(mergeLinks(current, next));
+  }, []);
 
   const onOpenAdd = useCallback(() => setModal({}), []);
   const onCloseModal = useCallback(() => setModal(null), []);
 
-  const onOpenEdit = useCallback(
-    (link?: ResourceDependency) => {
-      const index = link ? links.indexOf(link) : -1;
-      if (index >= 0) {
-        setModal({ index });
-      }
-    },
-    [links],
-  );
+  const onOpenEdit = useCallback((link?: ResourceDependency) => {
+    const index = indexOfLink(latest.current.links, link);
+    if (index >= 0) {
+      setModal({ index });
+    }
+  }, []);
 
   const onDuplicate = useCallback(
     (link?: ResourceDependency) => {
-      const index = link ? links.indexOf(link) : -1;
-      if (!link || index < 0 || isLimitReached) {
+      const { links: current, dependencies: all, isLimitReached: isFull } = latest.current;
+      const index = indexOfLink(latest.current.links, link);
+      if (!link || index < 0 || isFull) {
         return;
       }
       const linkId = getCopyLinkId(
         link.link_id,
-        (dependencies ?? []).map((current) => current.link_id),
+        (all ?? []).map((item) => item.link_id),
       );
-      onChangeLinks(insertDependencyAfter(links, index, { ...link, link_id: linkId }));
+      onChangeLinks(insertDependencyAfter(current, index, { ...current[index], link_id: linkId }));
     },
-    [links, dependencies, isLimitReached, onChangeLinks],
+    [onChangeLinks],
   );
 
   const onRemove = useCallback(
     (link?: ResourceDependency) => {
-      const index = link ? links.indexOf(link) : -1;
+      const index = indexOfLink(latest.current.links, link);
       if (index >= 0) {
-        onChangeLinks(removeDependency(links, index));
+        onChangeLinks(removeDependency(latest.current.links, index));
       }
     },
-    [links, onChangeLinks],
+    [onChangeLinks],
   );
 
   const onConfirmModal = useCallback(
