@@ -6,13 +6,12 @@ import { ButtonVariant, Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
 import { IconCopy } from '@tabler/icons-react';
 
-import { EDITOR_THEMES_CONFIG } from '@/src/constants/editor';
+import { getEditorTheme } from '@/src/constants/editor';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { BasicI18nKey, ButtonsI18nKey, QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useI18n } from '@/src/locales/client';
-import { EDITOR_THEMES } from '@/src/types/editor';
 import { beautifyValue } from '@/src/utils/evaluation/detail-panel';
 import { getSuccessNotification } from '@/src/utils/notification';
 
@@ -88,9 +87,7 @@ const ResultValueDialog: FC<Props> = ({ column, value, onClose }) => {
             language={language}
             value={text}
             theme={currentTheme}
-            beforeMount={(monaco) =>
-              monaco?.editor?.defineTheme(currentTheme, EDITOR_THEMES_CONFIG[currentTheme as EDITOR_THEMES])
-            }
+            beforeMount={(monaco) => monaco?.editor?.defineTheme(currentTheme, getEditorTheme(currentTheme))}
             options={EDITOR_OPTIONS}
           />
         </div>
