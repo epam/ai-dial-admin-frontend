@@ -99,8 +99,14 @@ export const EDITOR_THEMES_CONFIG: Record<EDITOR_THEMES, JSONEditorThemeConfig> 
   ),
 };
 
-export const getDiffEditorTheme = (theme: EDITOR_THEMES): JSONEditorThemeConfig => {
-  const themeId = theme || EDITOR_THEMES.dark;
+const resolveEditorThemeId = (theme?: string): EDITOR_THEMES =>
+  theme === EDITOR_THEMES.dark ? EDITOR_THEMES.dark : EDITOR_THEMES.light;
+
+export const getEditorTheme = (theme?: string): JSONEditorThemeConfig =>
+  EDITOR_THEMES_CONFIG[resolveEditorThemeId(theme)];
+
+export const getDiffEditorTheme = (theme?: string): JSONEditorThemeConfig => {
+  const themeId = resolveEditorThemeId(theme);
   const template = EDITOR_THEMES_CONFIG[themeId];
   const background = getThemePalette(themeId)[EDITOR_THEME_SPECS[themeId].diffBackground];
 
@@ -108,8 +114,8 @@ export const getDiffEditorTheme = (theme: EDITOR_THEMES): JSONEditorThemeConfig 
 };
 
 /** Read-only schema / JSON viewers (Figma layer-4 surface, distinct from editable editors). */
-export const getReadOnlyEditorTheme = (theme: EDITOR_THEMES): JSONEditorThemeConfig => {
-  const themeId = theme || EDITOR_THEMES.dark;
+export const getReadOnlyEditorTheme = (theme?: string): JSONEditorThemeConfig => {
+  const themeId = resolveEditorThemeId(theme);
   const template = EDITOR_THEMES_CONFIG[themeId];
   const background = getThemePalette(themeId)['bg-layer-4'];
 
