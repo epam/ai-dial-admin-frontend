@@ -8,12 +8,17 @@ import { useExportRowCount } from '@/src/components/Analytics/QueryBuilder/Modal
 import { parseExportRowCount } from '@/src/components/Analytics/QueryBuilder/utils/csv-export';
 import { ButtonsI18nKey, QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
-import { CsvExportRowScope, QueryRequestKind, QueryRunRequest } from '@/src/models/analytics/query-builder';
+import {
+  CsvExportChoice,
+  CsvExportRowScope,
+  QueryRequestKind,
+  QueryRunRequest,
+} from '@/src/models/analytics/query-builder';
 
 interface Props {
   request: QueryRunRequest;
   shownRowCount: number;
-  onExport: (scope: CsvExportRowScope, rowCount: number) => void;
+  onExport: (choice: CsvExportChoice) => void;
   onClose: () => void;
 }
 
@@ -29,8 +34,10 @@ const ExportCsvPopup: FC<Props> = ({ request, shownRowCount, onExport, onClose }
   const onChangeScope = (value: string) => setScope(value as CsvExportRowScope);
 
   const onConfirm = () => {
-    if (!isInvalid) {
-      onExport(scope, parsedRowCount ?? 0);
+    if (!isFirstRows) {
+      onExport({ scope: CsvExportRowScope.All });
+    } else if (parsedRowCount != null) {
+      onExport({ scope: CsvExportRowScope.First, rowCount: parsedRowCount });
     }
   };
 

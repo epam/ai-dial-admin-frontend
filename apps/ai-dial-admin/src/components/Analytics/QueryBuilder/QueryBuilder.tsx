@@ -81,7 +81,7 @@ import { SavedQuery } from '@/src/models/analytics/saved-query';
 import { StructuredQuery, StructuredQueryResult } from '@/src/models/analytics/query';
 import {
   ChartConfig,
-  CsvExportRowScope,
+  CsvExportChoice,
   ExecutedQueryMeta,
   QueryBuilderState,
   QueryBuilderView,
@@ -502,10 +502,10 @@ const QueryBuilder: FC<Props> = ({
 
   const isCsvStreaming = featureFlags.analyticsCsvStreamingEnabled;
 
-  const onStreamedExport = (scope: CsvExportRowScope, rowCount: number) => {
+  const onStreamedExport = (choice: CsvExportChoice) => {
     setIsExportPopupOpen(false);
     if (lastRequest) {
-      streamedExport.startExport(toStreamedExportRequest(lastRequest, scope, rowCount));
+      streamedExport.startExport(toStreamedExportRequest(lastRequest, choice));
     }
   };
 

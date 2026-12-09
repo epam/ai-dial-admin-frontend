@@ -260,6 +260,8 @@ export enum CsvExportRowScope {
   First = 'first',
 }
 
+export type CsvExportChoice = { scope: CsvExportRowScope.All } | { scope: CsvExportRowScope.First; rowCount: number };
+
 export interface CsvExportFailureMessage {
   type: string;
   exportId: string;

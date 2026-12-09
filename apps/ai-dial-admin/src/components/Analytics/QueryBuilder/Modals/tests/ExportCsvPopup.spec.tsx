@@ -41,7 +41,7 @@ describe('ExportCsvPopup', () => {
     expect(screen.getByLabelText(QueryBuilderI18nKey.ExportCsvRowCount)).toHaveValue(25);
     await user.click(exportButton());
 
-    expect(onExport).toHaveBeenCalledWith(CsvExportRowScope.First, 25);
+    expect(onExport).toHaveBeenCalledWith({ scope: CsvExportRowScope.First, rowCount: 25 });
   });
 
   test('exports all matching rows when chosen', async () => {
@@ -51,7 +51,7 @@ describe('ExportCsvPopup', () => {
     await user.click(allRowsRadio());
     await user.click(exportButton());
 
-    expect(onExport).toHaveBeenCalledWith(CsvExportRowScope.All, expect.any(Number));
+    expect(onExport).toHaveBeenCalledWith({ scope: CsvExportRowScope.All });
   });
 
   test('says all matching rows ignore the limit of a Builder query', () => {
@@ -111,7 +111,7 @@ describe('ExportCsvPopup', () => {
     await user.type(field, '20000');
     await user.click(exportButton());
 
-    expect(onExport).toHaveBeenCalledWith(CsvExportRowScope.First, 20000);
+    expect(onExport).toHaveBeenCalledWith({ scope: CsvExportRowScope.First, rowCount: 20000 });
   });
 
   test('closes without exporting on cancel', async () => {

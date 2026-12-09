@@ -158,25 +158,25 @@ describe('toStreamedExportRequest', () => {
   const sql = { kind: QueryRequestKind.Sql as const, sql: 'SELECT trace_id FROM dial_usage_log LIMIT 500' };
 
   test('removes the page of a structured query for all rows', () => {
-    expect(toStreamedExportRequest(structured, CsvExportRowScope.All, 25)).toEqual({
+    expect(toStreamedExportRequest(structured, { scope: CsvExportRowScope.All })).toEqual({
       kind: QueryRequestKind.Structured,
       query: { ...QUERY, page: undefined },
     });
   });
 
   test('gives a structured query a first offset page of the chosen size', () => {
-    expect(toStreamedExportRequest(structured, CsvExportRowScope.First, 20000)).toEqual({
+    expect(toStreamedExportRequest(structured, { scope: CsvExportRowScope.First, rowCount: 20000 })).toEqual({
       kind: QueryRequestKind.Structured,
       query: { ...QUERY, page: { type: QueryPageType.Offset, offset: 0, limit: 20000, include_total: false } },
     });
   });
 
   test('sends a statement unchanged for all rows', () => {
-    expect(toStreamedExportRequest(sql, CsvExportRowScope.All, 10)).toEqual(sql);
+    expect(toStreamedExportRequest(sql, { scope: CsvExportRowScope.All })).toEqual(sql);
   });
 
   test('wraps a statement for the first rows', () => {
-    expect(toStreamedExportRequest(sql, CsvExportRowScope.First, 10)).toEqual({
+    expect(toStreamedExportRequest(sql, { scope: CsvExportRowScope.First, rowCount: 10 })).toEqual({
       kind: QueryRequestKind.Sql,
       sql: wrapSqlWithRowLimit(sql.sql, 10),
     });

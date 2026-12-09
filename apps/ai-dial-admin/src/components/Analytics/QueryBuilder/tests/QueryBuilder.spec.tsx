@@ -1207,6 +1207,19 @@ describe('QueryBuilder — Export CSV with streaming', () => {
     expect(exportCsvMock).not.toHaveBeenCalled();
   });
 
+  test('states no export ceiling while streaming', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+
+    await user.click(screen.getByRole('button', { name: /QueryBuilder.Run/ }));
+    const button = await screen.findByRole('button', EXPORT);
+    await user.hover(button);
+
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('QueryBuilder.ExportCsvHint')).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   test('starts the streamed download from the dialog and marks the action busy', async () => {
     const user = userEvent.setup();
     renderBuilder();

@@ -2,6 +2,7 @@ import { DEFAULT_PAGE_LIMIT, EXPORT_ROW_LIMIT } from '@/src/constants/analytics/
 import { QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { QueryPage, QueryPageType, StructuredQuery } from '@/src/models/analytics/query';
 import {
+  CsvExportChoice,
   CsvExportRowScope,
   PartialExportNotice,
   QueryRequestKind,
@@ -95,20 +96,18 @@ export const getQueryExportRowCount = (query: StructuredQuery): number => query.
 export const wrapSqlWithRowLimit = (sql: string, rowCount: number): string =>
   `SELECT * FROM (\n${sql.replace(/[\s;]+$/, '')}\n) AS export_rows LIMIT ${rowCount}`;
 
-export const toStreamedExportRequest = (
-  request: QueryRunRequest,
-  scope: CsvExportRowScope,
-  rowCount: number,
-): QueryRunRequest => {
-  const isFirstRows = scope === CsvExportRowScope.First;
-
+export const toStreamedExportRequest = (request: QueryRunRequest, choice: CsvExportChoice): QueryRunRequest => {
   if (request.kind === QueryRequestKind.Sql) {
-    return { ...request, sql: isFirstRows ? wrapSqlWithRowLimit(request.sql, rowCount) : request.sql };
+    return {
+      ...request,
+      sql: choice.scope === CsvExportRowScope.First ? wrapSqlWithRowLimit(request.sql, choice.rowCount) : request.sql,
+    };
   }
 
-  const page: QueryPage | undefined = isFirstRows
-    ? { type: QueryPageType.Offset, offset: 0, limit: rowCount, include_total: false }
-    : undefined;
+  const page: QueryPage | undefined =
+    choice.scope === CsvExportRowScope.First
+      ? { type: QueryPageType.Offset, offset: 0, limit: choice.rowCount, include_total: false }
+      : undefined;
 
   return { ...request, query: { ...request.query, page } };
 };
