@@ -111,6 +111,10 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: '/api/analytics/query/export-csv/stream',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
     ];
   },
   webpack(config) {

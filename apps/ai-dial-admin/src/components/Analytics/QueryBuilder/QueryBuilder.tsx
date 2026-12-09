@@ -36,6 +36,7 @@ import QueryHeader from '@/src/components/Analytics/QueryBuilder/Layout/QueryHea
 import ScopeBadge from '@/src/components/Analytics/QueryBuilder/Common/ScopeBadge';
 import SourceProblemIcon from '@/src/components/Analytics/QueryBuilder/Layout/SourceProblemIcon';
 import DeleteQueryPopup from '@/src/components/Analytics/QueryBuilder/Modals/DeleteQueryPopup';
+import ExportCsvPopup from '@/src/components/Analytics/QueryBuilder/Modals/ExportCsvPopup';
 import SwitchToBuilderPopup from '@/src/components/Analytics/QueryBuilder/Modals/SwitchToBuilderPopup';
 import ResetQueryPopup from '@/src/components/Analytics/QueryBuilder/Modals/ResetQueryPopup';
 import {
@@ -47,6 +48,7 @@ import ResultArea from '@/src/components/Analytics/QueryBuilder/Result/ResultAre
 import SqlEditor from '@/src/components/Analytics/QueryBuilder/Sql/SqlEditor';
 import { QueryBuilderContext } from '@/src/components/Analytics/QueryBuilder/context';
 import { useSavedQueryPage } from '@/src/components/Analytics/QueryBuilder/use-saved-query-page';
+import { useStreamedCsvExport } from '@/src/components/Analytics/QueryBuilder/use-streamed-csv-export';
 import DuplicateQuery from '@/src/components/Analytics/Queries/Modals/DuplicateQuery';
 import EditQuery from '@/src/components/Analytics/Queries/Modals/EditQuery';
 import DiscardModal from '@/src/components/EntityView/Modals/Discard/Discard';
@@ -57,6 +59,7 @@ import {
   countCsvRecords,
   getPartialExportNotice,
   toExportQuery,
+  toStreamedExportRequest,
 } from '@/src/components/Analytics/QueryBuilder/utils/csv-export';
 import { buildExecutedMeta } from '@/src/components/Analytics/QueryBuilder/utils/executed-meta';
 import { formatSql } from '@/src/components/Analytics/QueryBuilder/utils/sql-format';
@@ -78,6 +81,7 @@ import { SavedQuery } from '@/src/models/analytics/saved-query';
 import { StructuredQuery, StructuredQueryResult } from '@/src/models/analytics/query';
 import {
   ChartConfig,
+  CsvExportRowScope,
   ExecutedQueryMeta,
   QueryBuilderState,
   QueryBuilderView,
@@ -167,6 +171,8 @@ const QueryBuilder: FC<Props> = ({
   // the file matches the grid even after an edit. A failed run leaves it, as it leaves the result.
   const [lastRequest, setLastRequest] = useState<QueryRunRequest | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportPopupOpen, setIsExportPopupOpen] = useState(false);
+  const streamedExport = useStreamedCsvExport();
   // Owned here rather than in ResultArea because both are members of a saved query's payload: they
   // have to be readable when a save captures the page, and settable when a stored query opens.
   const [resultView, setResultView] = useState<QueryResultView>(QueryResultView.Table);
@@ -494,8 +500,24 @@ const QueryBuilder: FC<Props> = ({
     setIsRunning(false);
   };
 
+  const isCsvStreaming = featureFlags.analyticsCsvStreamingEnabled;
+
+  const onStreamedExport = (scope: CsvExportRowScope, rowCount: number) => {
+    setIsExportPopupOpen(false);
+    if (lastRequest) {
+      streamedExport.startExport(toStreamedExportRequest(lastRequest, scope, rowCount));
+    }
+  };
+
+  const onCloseExportPopup = () => setIsExportPopupOpen(false);
+
   const onExportCsv = async () => {
-    if (!lastRequest || isExporting) return;
+    if (!lastRequest || isExporting || streamedExport.isExporting) return;
+
+    if (isCsvStreaming) {
+      setIsExportPopupOpen(true);
+      return;
+    }
 
     setIsExporting(true);
     const res = await exportCsv(
@@ -743,7 +765,8 @@ const QueryBuilder: FC<Props> = ({
                 onChangeView={setResultView}
                 chartConfig={chartConfig}
                 onChangeChartConfig={setChartConfig}
-                isExporting={isExporting}
+                isExporting={isExporting || streamedExport.isExporting}
+                hasExportCeiling={!isCsvStreaming}
                 onExportCsv={onExportCsv}
                 trendSource={scorecardTrend}
                 actions={
@@ -803,6 +826,14 @@ const QueryBuilder: FC<Props> = ({
         />
       )}
 
+      {isExportPopupOpen && lastRequest && (
+        <ExportCsvPopup
+          request={lastRequest}
+          shownRowCount={result?.rows.length ?? 0}
+          onExport={onStreamedExport}
+          onClose={onCloseExportPopup}
+        />
+      )}
       {isResetOpen && <ResetQueryPopup onConfirm={onConfirmReset} onCancel={() => setIsResetOpen(false)} />}
 
       {pendingView !== null && (

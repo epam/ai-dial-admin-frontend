@@ -3,11 +3,16 @@ import { describe, expect, test } from 'vitest';
 import {
   countCsvRecords,
   getPartialExportNotice,
+  getQueryExportRowCount,
+  parseExportRowCount,
   toExportQuery,
+  toStreamedExportRequest,
+  wrapSqlWithRowLimit,
 } from '@/src/components/Analytics/QueryBuilder/utils/csv-export';
-import { EXPORT_ROW_LIMIT } from '@/src/constants/analytics/query-builder';
+import { DEFAULT_PAGE_LIMIT, EXPORT_ROW_LIMIT } from '@/src/constants/analytics/query-builder';
 import { QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { QueryMode, QueryPageType, QuerySortDirection, StructuredQuery } from '@/src/models/analytics/query';
+import { CsvExportRowScope, QueryRequestKind } from '@/src/models/analytics/query-builder';
 
 const QUERY: StructuredQuery = {
   entity: 'dial_usage_log',
@@ -97,5 +102,83 @@ describe('getPartialExportNotice', () => {
 
   test('says nothing when the total matches the file', () => {
     expect(getPartialExportNotice(1000, 1000)).toBeNull();
+  });
+});
+
+describe('parseExportRowCount', () => {
+  test('reads a whole number of at least 1, ignoring surrounding spaces', () => {
+    expect(parseExportRowCount('1')).toBe(1);
+    expect(parseExportRowCount(' 20000 ')).toBe(20000);
+  });
+
+  test('rejects an empty value, zero, a negative, a fraction and text', () => {
+    ['', '0', '-5', '2.5', '1e3', 'ten'].forEach((value) => expect(parseExportRowCount(value)).toBeNull());
+  });
+
+  test('rejects a number beyond the safe integer range', () => {
+    expect(parseExportRowCount('9007199254740993')).toBeNull();
+  });
+});
+
+describe('getQueryExportRowCount', () => {
+  test('takes the limit of the run page', () => {
+    expect(getQueryExportRowCount({ ...QUERY, page: { type: QueryPageType.Cursor, cursor: 'abc', limit: 250 } })).toBe(
+      250,
+    );
+  });
+
+  test('falls back to the default page size for a query with no page', () => {
+    expect(getQueryExportRowCount(QUERY)).toBe(DEFAULT_PAGE_LIMIT);
+  });
+});
+
+describe('wrapSqlWithRowLimit', () => {
+  test('wraps the statement so only its first rows are returned', () => {
+    expect(wrapSqlWithRowLimit('SELECT trace_id FROM dial_usage_log ORDER BY trace_id', 10)).toBe(
+      'SELECT * FROM (\nSELECT trace_id FROM dial_usage_log ORDER BY trace_id\n) AS export_rows LIMIT 10',
+    );
+  });
+
+  test('drops trailing semicolons and whitespace', () => {
+    expect(wrapSqlWithRowLimit('SELECT 1 ;\n ; \n', 5)).toBe('SELECT * FROM (\nSELECT 1\n) AS export_rows LIMIT 5');
+  });
+
+  test('keeps a trailing line comment from swallowing the closing bracket', () => {
+    expect(wrapSqlWithRowLimit('SELECT 1 -- note', 5)).toBe(
+      'SELECT * FROM (\nSELECT 1 -- note\n) AS export_rows LIMIT 5',
+    );
+  });
+});
+
+describe('toStreamedExportRequest', () => {
+  const structured = {
+    kind: QueryRequestKind.Structured as const,
+    query: { ...QUERY, page: { type: QueryPageType.Offset as const, offset: 50, limit: 25, include_total: true } },
+  };
+  const sql = { kind: QueryRequestKind.Sql as const, sql: 'SELECT trace_id FROM dial_usage_log LIMIT 500' };
+
+  test('removes the page of a structured query for all rows', () => {
+    expect(toStreamedExportRequest(structured, CsvExportRowScope.All, 25)).toEqual({
+      kind: QueryRequestKind.Structured,
+      query: { ...QUERY, page: undefined },
+    });
+  });
+
+  test('gives a structured query a first offset page of the chosen size', () => {
+    expect(toStreamedExportRequest(structured, CsvExportRowScope.First, 20000)).toEqual({
+      kind: QueryRequestKind.Structured,
+      query: { ...QUERY, page: { type: QueryPageType.Offset, offset: 0, limit: 20000, include_total: false } },
+    });
+  });
+
+  test('sends a statement unchanged for all rows', () => {
+    expect(toStreamedExportRequest(sql, CsvExportRowScope.All, 10)).toEqual(sql);
+  });
+
+  test('wraps a statement for the first rows', () => {
+    expect(toStreamedExportRequest(sql, CsvExportRowScope.First, 10)).toEqual({
+      kind: QueryRequestKind.Sql,
+      sql: wrapSqlWithRowLimit(sql.sql, 10),
+    });
   });
 });
