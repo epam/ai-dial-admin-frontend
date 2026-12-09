@@ -57,7 +57,7 @@ const AggregateSection: FC<Props> = ({ form, functions }) => {
           offer, which is worth saying: a short list that looks complete is how a valid key reads as one
           nobody chose. */}
           {hasSourceEntityError && (
-            <span className="text-error dial-small">{t(AnalyticsPipelinesI18nKey.SourceFieldsLoadFailed)}</span>
+            <span className="text-error dial-small-text">{t(AnalyticsPipelinesI18nKey.SourceFieldsLoadFailed)}</span>
           )}
 
           <PipelineSection

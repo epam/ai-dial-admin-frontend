@@ -20,7 +20,7 @@ const assets = (rows: AssetListItem[]): FlatAssets => ({
   refetch: vi.fn(),
 });
 
-const view = ApplicationRoute.PlatformPolicies;
+const view = ApplicationRoute.PlatformPolicyAssignments;
 const storageKey = `${GRID_COLUMNS_KEY}${view}:${AssetSource.Platform}`;
 
 describe('FlatAssetGrid — real grid selection', () => {

@@ -1,8 +1,9 @@
+import { appContextMock } from '@/test-mocks/app-context';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { BasicI18nKey, EntitiesI18nKey, EntityFieldsI18nKey } from '@/src/constants/i18n';
+import { AnalyticsSecuredI18nKey, BasicI18nKey, EntitiesI18nKey, EntityFieldsI18nKey } from '@/src/constants/i18n';
 import { DeploymentInterfaceType } from '@/src/models/dial/interfaces';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { DialRouterResource } from '@/src/models/dial/resource';
@@ -101,12 +102,17 @@ describe('Router asset Properties', () => {
       <RouterAssetProperties
         asset={asset}
         onChange={onChange}
-        plugins={{ options: ['first', 'other'], error: EntitiesI18nKey.OptionListPartial }}
+        plugins={{
+          options: ['first', 'other', 'model-only'],
+          targetsByName: { first: ['router'], other: ['router'], 'model-only': ['model'] },
+          error: EntitiesI18nKey.OptionListPartial,
+        }}
       />,
     );
 
     const selects = screen.getAllByRole('combobox', { name: BasicI18nKey.Plugin });
     expect(selects).toHaveLength(2);
+    expect(screen.queryByRole('option', { name: 'dial-plugin://model-only' })).toBeNull();
     expect(
       screen
         .getAllByRole('status', { name: '' })
@@ -160,5 +166,64 @@ describe('Router asset Properties', () => {
 
       expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.editorUrl })).toHaveValue('http://router-ui.test');
     });
+  });
+});
+
+describe('Router asset Properties :: analytics secured', () => {
+  const getSwitch = () => screen.getByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) });
+
+  beforeEach(() => {
+    appContextMock.setFeatureFlags({ analyticsEnabled: true });
+  });
+
+  test('Should be hidden when analytics is disabled', () => {
+    appContextMock.setFeatureFlags({ analyticsEnabled: false });
+    renderProperties();
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
+  });
+
+  test('Should show the switch off in proxy mode', () => {
+    renderProperties();
+
+    expect(getSwitch()).not.toBeChecked();
+  });
+
+  test('Should keep showing the switch in decision mode', () => {
+    renderProperties({ mode: RouterMode.Decision });
+
+    expect(getSwitch()).toBeInTheDocument();
+  });
+
+  test('Should describe the router reach through the label info button', () => {
+    renderProperties();
+
+    expect(screen.getByRole('button', { name: AnalyticsSecuredI18nKey.HintRouter })).toBeInTheDocument();
+  });
+
+  test('Should write analyticsSecured true when turned on', async () => {
+    const onChange = vi.fn();
+    renderProperties({}, onChange);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analyticsSecured: true }));
+  });
+
+  test('Should write false, not drop the field, when turned off', async () => {
+    const onChange = vi.fn();
+    renderProperties({ analyticsSecured: true }, onChange);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange.mock.calls[0][0].analyticsSecured).toBe(false);
+  });
+
+  test('Should disable the switch for a read-only admin', () => {
+    appContextMock.set({ isReadOnlyAdmin: true });
+    renderProperties({ analyticsSecured: true });
+
+    expect(getSwitch()).toBeDisabled();
+    appContextMock.set({ isReadOnlyAdmin: false });
   });
 });

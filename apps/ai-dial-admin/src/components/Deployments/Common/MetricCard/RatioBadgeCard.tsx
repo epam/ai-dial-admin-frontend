@@ -27,13 +27,11 @@ const RatioBadgeCard: FC<Props> = ({
 
   return (
     <MetricCardShell title={title} loading={loading} isEmpty={isEmpty} emptyReason={emptyReason} status={status}>
-      <span
-        className={`flex items-center justify-center font-semibold md:text-6xl text-3xl ${STATUS_TEXT_CLASS[status]}`}
-      >
+      <span className={`flex items-center justify-center dial-display1-text ${STATUS_TEXT_CLASS[status]}`}>
         {numerator}
-        <span className="text-secondary font-extralight mx-1 md:text-3xl text-xl">/</span>
-        <span className="text-secondary font-extralight md:text-3xl text-xl">{denominator}</span>
-        {unit && <span className="text-secondary font-extralight ml-1 md:text-3xl text-xl">{unit}</span>}
+        <span className="text-secondary font-extralight mx-1 dial-h1-text">/</span>
+        <span className="text-secondary font-extralight dial-h1-text">{denominator}</span>
+        {unit && <span className="text-secondary font-extralight ml-1 dial-h1-text">{unit}</span>}
       </span>
     </MetricCardShell>
   );

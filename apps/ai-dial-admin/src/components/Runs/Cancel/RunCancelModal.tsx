@@ -52,7 +52,7 @@ const RunCancelModal: FC<Props> = ({ run, onClose, onCancelRun, onSuccess }) => 
       onConfirm={onConfirm}
     >
       <div className="flex flex-col h-full overflow-auto px-6 py-4 gap-2">
-        <span className="text-secondary dial-small">{t(RunsI18nKey.CancelRunModalDescription)}</span>
+        <span className="text-secondary dial-small-text">{t(RunsI18nKey.CancelRunModalDescription)}</span>
       </div>
     </ConfirmationPopup>
   );

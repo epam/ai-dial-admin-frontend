@@ -19,17 +19,19 @@ import KeyValueGrid from '@/src/components/Common/KeyValueGrid/KeyValueGrid';
 import CatalogSchemaField from '@/src/components/CatalogProperties/CatalogSchemaField';
 import Defaults from '@/src/components/Defaults/Defaults';
 import EntityAttachments from '@/src/components/EntityMainProperties/EntityAttachments/EntityAttachments';
+import AnalyticsSecuredField from '@/src/components/EntityMainProperties/AnalyticsSecured/AnalyticsSecuredField';
 import ForwardAuthTokenField from '@/src/components/EntityMainProperties/ForwardAuthToken/ForwardAuthTokenField';
 import AppRunnersResource from '@/src/components/SourceField/Application/AppRunnersResource';
 import { CATALOG_SCHEMA_PICKER_ENTITY_TYPE } from '@/src/constants/catalog-schemas';
 import { ROUTER_INTERFACE_TYPES } from '@/src/constants/deployment-interfaces';
-import { EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
+import { AnalyticsSecuredI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
 import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { DialApplicationScheme } from '@/src/models/dial/application';
 import { DialRouterResource } from '@/src/models/dial/resource';
 import { RouterMode } from '@/src/models/dial/router';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
@@ -116,7 +118,8 @@ const RouterAssetProperties: FC<Props> = ({ asset, translators, plugins, catalog
           placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
           value={asset.baseUrl}
           onChange={(baseUrl) => onChange({ ...asset, baseUrl })}
-          plugins={plugins?.options}
+          pluginOptions={plugins}
+          pluginTarget={PluginTarget.Router}
           optionsError={plugins?.error}
         />
         <EditorUrlControl
@@ -129,6 +132,7 @@ const RouterAssetProperties: FC<Props> = ({ asset, translators, plugins, catalog
           allowedTypes={ROUTER_INTERFACE_TYPES}
           translators={translators}
           plugins={plugins}
+          pluginTarget={PluginTarget.Router}
           isPluginEnabled
           entityBaseUrl={asset.baseUrl}
           isTranslatorDisabled={isDecision}
@@ -166,6 +170,11 @@ const RouterAssetProperties: FC<Props> = ({ asset, translators, plugins, catalog
         />
 
         <ForwardAuthTokenField view={ApplicationRoute.PlatformRouters} entity={asset} onChangeEntity={onChange} />
+        <AnalyticsSecuredField
+          isOn={asset.analyticsSecured}
+          hintKey={AnalyticsSecuredI18nKey.HintRouter}
+          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn })}
+        />
         <MaxRetryAttempts entity={asset} onChangeEntity={onChange} />
         <CatalogSchemaField
           schemaId={asset.catalogSchemaId}

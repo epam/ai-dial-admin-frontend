@@ -35,7 +35,7 @@ const BulkActionsPanel: FC<Props> = ({ selectedCount, isCompact, onClearSelectio
         >
           <div className="flex shrink-0 items-center gap-1 dial-small-semi-text text-primary">
             <span role="status" aria-live="polite" className="flex items-center gap-1">
-              <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-control-neutral-active px-1 dial-small-text font-semibold text-primary">
+              <span className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-control-neutral-active px-1 dial-small-semi-text text-primary">
                 {selectedCount}
               </span>
               <span className={classNames('whitespace-nowrap', { 'sr-only': isCompact })}>

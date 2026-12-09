@@ -11,10 +11,11 @@ import TopicsControl from '@/src/components/BaseControls/Topics';
 import CatalogSchemaField from '@/src/components/CatalogProperties/CatalogSchemaField';
 import KeyValueGrid from '@/src/components/Common/KeyValueGrid/KeyValueGrid';
 import Defaults from '@/src/components/Defaults/Defaults';
+import AnalyticsSecuredField from '@/src/components/EntityMainProperties/AnalyticsSecured/AnalyticsSecuredField';
 import ForwardAuthTokenField from '@/src/components/EntityMainProperties/ForwardAuthToken/ForwardAuthTokenField';
 import { CATALOG_SCHEMA_PICKER_ENTITY_TYPE } from '@/src/constants/catalog-schemas';
 import { INTERCEPTOR_INTERFACE_TYPES } from '@/src/constants/deployment-interfaces';
-import { EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
+import { AnalyticsSecuredI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { DialInterceptorResource, DialResourceFeatures } from '@/src/models/dial/resource';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
@@ -77,6 +78,11 @@ const InterceptorAssetProperties: FC<Props> = ({ asset, catalogSchemas, onChange
         />
         <TopicsControl entity={asset} onChange={onChange} view={ApplicationRoute.PlatformInterceptors} />
         <ForwardAuthTokenField view={ApplicationRoute.PlatformInterceptors} entity={asset} onChangeEntity={onChange} />
+        <AnalyticsSecuredField
+          isOn={asset.analyticsSecured}
+          hintKey={AnalyticsSecuredI18nKey.HintInterceptor}
+          onChange={(isOn) => onChange({ ...asset, analyticsSecured: isOn })}
+        />
         <CatalogSchemaField
           schemaId={asset.catalogSchemaId}
           options={catalogSchemas?.options}

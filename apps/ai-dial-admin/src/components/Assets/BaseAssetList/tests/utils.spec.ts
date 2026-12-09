@@ -106,7 +106,7 @@ describe('BaseAssetList', () => {
         folderId: 'team-a/',
       } as unknown as PlatformAsset;
 
-      const duplicate = getPlatformAssetDuplicate(ApplicationRoute.PlatformPolicies, source);
+      const duplicate = getPlatformAssetDuplicate(ApplicationRoute.PlatformPolicyAssignments, source);
 
       expect(duplicate).not.toHaveProperty('costObject');
       expect(duplicate).not.toHaveProperty('folderId');
@@ -156,21 +156,30 @@ describe('BaseAssetList', () => {
     );
   });
 
-  describe('policy records - nested platform views', () => {
+  describe('policy assignments - nested platform view', () => {
     test('labels the file manager and its empty state', () => {
       const t = (key: string) => key;
 
-      expect(getFileManagerLabel(ApplicationRoute.PlatformPolicies)).toBe(FileManagerI18nKey.Policies);
       expect(getFileManagerLabel(ApplicationRoute.PlatformPolicyAssignments)).toBe(
         FileManagerI18nKey.PolicyAssignments,
       );
-      expect(getEmptyStateContent(ApplicationRoute.PlatformPolicies, t)).toEqual({
-        title: FileManagerI18nKey.PoliciesEmptyStateTitle,
-        description: FileManagerI18nKey.PoliciesEmptyStateDescription,
-      });
       expect(getEmptyStateContent(ApplicationRoute.PlatformPolicyAssignments, t)).toEqual({
         title: FileManagerI18nKey.PolicyAssignmentsEmptyStateTitle,
         description: FileManagerI18nKey.PolicyAssignmentsEmptyStateDescription,
+      });
+    });
+  });
+
+  describe('inference packages - flat platform view', () => {
+    test('labels the file manager and its empty state', () => {
+      const t = (key: string) => key;
+
+      expect(getFileManagerLabel(ApplicationRoute.PlatformInferencePackages)).toBe(
+        FileManagerI18nKey.InferencePackages,
+      );
+      expect(getEmptyStateContent(ApplicationRoute.PlatformInferencePackages, t)).toEqual({
+        title: FileManagerI18nKey.InferencePackagesEmptyStateTitle,
+        description: FileManagerI18nKey.InferencePackagesEmptyStateDescription,
       });
     });
   });
@@ -179,13 +188,13 @@ describe('BaseAssetList', () => {
     const row = (folderId?: string) => ({ name: 'cap', _metadata: { folderId } }) as unknown as PlatformAsset;
 
     test('keeps a project policy in the cost object folder it came from', () => {
-      expect(getFlatDuplicateDestination(ApplicationRoute.PlatformPolicies, row('team-a/'), false)).toBe(
+      expect(getFlatDuplicateDestination(ApplicationRoute.PlatformPolicyAssignments, row('team-a/'), false)).toBe(
         'platform/team-a/',
       );
     });
 
     test('keeps a global policy at the platform root', () => {
-      expect(getFlatDuplicateDestination(ApplicationRoute.PlatformPolicies, row(''), false)).toBe('platform/');
+      expect(getFlatDuplicateDestination(ApplicationRoute.PlatformPolicyAssignments, row(''), false)).toBe('platform/');
     });
 
     test('reads the folder off the row when it carries no merged metadata', () => {

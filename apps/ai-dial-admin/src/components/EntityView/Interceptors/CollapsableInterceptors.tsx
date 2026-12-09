@@ -38,7 +38,7 @@ const CollapsableInterceptors = <T extends { interceptors?: string[]; 'dial:appl
 }: Props<T>) => {
   const t = useI18n();
   return (
-    <div className="h-full flex flex-col gap-5">
+    <div className="h-full flex flex-col gap-4">
       <CollapsableSection title={`${t(InterceptorsI18nKey.Global)}: ${globalInterceptors?.length || 0}`}>
         <GridView
           emptyDataProps={{ title: t(EntitiesI18nKey.NoGlobalInterceptors) }}

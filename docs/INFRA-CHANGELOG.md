@@ -19,6 +19,14 @@ All notable infrastructure-relevant changes to this project will be documented i
   - `GRAFANA_TEMPO_DATASOURCE_UID` — UID of the Tempo datasource in Grafana. Set it when it is not `tempo`, or the dropdown opens an empty Explore (default: `tempo`)
   - `GRAFANA_ORG_ID` — Grafana organization id. An empty, non-numeric or non-positive value uses the default (default: `1`)
 
+#### Evaluation
+
+- `EVAL_SCHEDULER_ENABLED` [Preview] — shows a `Schedule` tab on the test suite page to create, edit, pause, resume and delete cron-scheduled runs. Requires `DIAL_EVAL_API_URL`; the evaluation backend has no scheduler toggle of its own, so this is the only switch (default: `false`)
+
+#### Governance
+
+- `POLICY_JSON_EDITOR_ENABLED` [Preview] — a Policy Assignment gets a JSON editor, and a Platform Key's and a Policy Assignment's JSON editor shows two records side by side: the key or assignment on the left and its budget policy on the right, saved together. The policy's `priority` can be edited there. Without it, a key's JSON editor shows the key alone and a Policy Assignment has no JSON editor, as before. Read when the page is served; no rebuild is needed (default: `false`)
+
 #### AI Gateway
 
 - A router's Properties tab has an `Editor URL` field, and a router with one shows that UI in an iframe on its `Parameters` tab, as an application does. Saving a router with an editor URL requires a DIAL Core that includes epam/ai-dial-core#2303; an older Core answers `400` and the router view shows its message. Routers without an editor URL are unaffected
@@ -31,6 +39,10 @@ All notable infrastructure-relevant changes to this project will be documented i
   - A model run can take several minutes (up to 60 s twice for a chat completion, or 180 s for an application route, plus the sample read). Any ingress or proxy in front of the admin panel or the runner (`DIAL_ANALYTICS_RUNNER_API_URL`) must allow a request that long, or the run fails with a gateway timeout while the call is still made and billed
 
 ### Changed
+
+#### Infrastructure
+
+- Next.js proxy buffers request bodies up to 67 MiB per request so supported asset imports reach server actions and the 66 MiB action limit can reject oversized requests. Allow for the memory cost of concurrent large imports when sizing the admin service
 
 #### Analytics
 
@@ -50,10 +62,6 @@ All notable infrastructure-relevant changes to this project will be documented i
 ## 0.23.0
 
 ### Added
-
-#### Governance
-
-- `POLICIES_ENABLED` [Preview] — shows the `Policies` and `Policy Assignments` pages in the Governance menu group, at `/platform-policies` and `/platform-policy-assignments`, over DIAL Core's `policies` and `policy_assignments` resources. Requires a DIAL Core that includes epam/ai-dial-core#2152. Core stores these records but does not enforce them yet (default: `false`)
 
 #### Analytics
 

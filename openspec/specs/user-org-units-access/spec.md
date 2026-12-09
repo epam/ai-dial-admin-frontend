@@ -26,10 +26,9 @@ request.
 ### Requirement: Start mode follows the access read
 The system SHALL resolve one of three modes. Authentication disabled SHALL resolve to full without calling
 Core. A `404` answer (org units off) SHALL resolve to full. `adminAccess` `FULL` SHALL resolve to full.
-`adminAccess` `NONE` with at least one unit that grants `read` on a namespace the panel shows a section for SHALL
-resolve to unit mode. `NONE` with no units, with units that grant `read` on no such namespace (a caller whose only
-role is `member` holds `org-units: read` alone), or any other failure, SHALL resolve to denied, which renders the 403
-page with no menu.
+`adminAccess` `NONE` with a unit that grants `read` on a namespace the panel shows a section for SHALL resolve to
+unit mode. `NONE` with no units, with units that grant `read` on no such namespace (ancestor units carry empty
+permissions), or any other failure, SHALL resolve to denied, which renders the 403 page with no menu.
 
 #### Scenario: Full admin
 - **WHEN** Core answers `adminAccess: FULL`
@@ -52,9 +51,14 @@ page with no menu.
 - **THEN** the 403 page renders, with no menu and no panel
 - **AND** `isUnitMode` is `false`
 
+#### Scenario: Caller with only ancestor units
+- **WHEN** Core answers `adminAccess: NONE` with units whose `roles` are `[]` and `permissions` are `{}`
+- **THEN** the 403 page renders, with no menu and no panel
+- **AND** `isUnitMode` is `false`
+
 #### Scenario: Member above a unit with content
-- **WHEN** Core answers `adminAccess: NONE` with `public/Acme/` granting `org-units: [read]` and `public/Acme/Risk/`
-  granting `applications: [read]`
+- **WHEN** Core answers `adminAccess: NONE` with `public/Acme/` granting no permissions (or `org-units: [read]` only)
+  and `public/Acme/Risk/` granting `applications: [read]`
 - **THEN** the panel renders in unit mode
 - **AND** both units remain in the caller's units
 
@@ -117,8 +121,11 @@ load the `platform` bucket root.
 - **AND** a dual-bucket file-manager view loads no `platform/` root
 
 ### Requirement: Unit-mode create, edit and delete follow write at the owning unit
-In unit mode, create, edit and delete actions for a folder SHALL be offered only when `canWriteAt` holds for the
-view's namespace and the folder path; otherwise the same action lists SHALL be the read-only ones.
+In unit mode, every create, edit and delete control SHALL be offered only when `canWriteAt` holds for the view's
+namespace and the folder or entity path: the file manager's Create/Add menu, row and bulk actions, folder actions and
+drag-and-drop upload, and the Save, Discard and Delete controls and editable fields of a detail view. Otherwise the
+same views SHALL show their read-only form. This applies to Applications, Toolsets, Prompts, Files, Skills, Projects
+and Conversations alike.
 
 #### Scenario: Writable folder
 - **WHEN** the caller holds `write` on the namespace at the owning unit
@@ -128,9 +135,39 @@ view's namespace and the folder path; otherwise the same action lists SHALL be t
 - **WHEN** the owning unit grants only `read`, or no unit owns the folder
 - **THEN** those actions are not offered
 
+#### Scenario: Create menu in a read-only folder
+- **WHEN** a unit user opens a listing at a folder whose owning unit grants only `read` on the view's namespace
+- **THEN** the file manager shows no Create or Add menu and no import or upload entry
+- **AND** the Create menu returns when the user opens a folder whose owning unit grants `write`
+
 #### Scenario: Detail view follows the owning unit
-- **WHEN** a unit user opens a prompt, skill, application or toolset
+- **WHEN** a unit user opens a prompt, skill, application, toolset, project or conversation
 - **THEN** its edit controls are enabled only if the unit owning its folder grants `write` on that namespace
+
+#### Scenario: Viewer opens a public application or toolset
+- **WHEN** a unit user whose owning unit grants only `read` on `applications` or `toolsets` opens one from the Public tree
+- **THEN** its fields are disabled and the header shows no Save, Discard or Delete control
+
+#### Scenario: Folder known only from metadata
+- **WHEN** a unit user opens an application, toolset, prompt or conversation that carries its folder only in its
+  metadata, in a unit where they hold `write`
+- **THEN** the view is editable, because the owning unit is resolved from that folder
+
+#### Scenario: Viewer opens a project
+- **WHEN** a unit user whose owning unit grants only `read` on `projects` opens a project
+- **THEN** its fields are disabled and the header shows no Save, Discard or Delete control
+
+#### Scenario: Viewer opens a conversation
+- **WHEN** a unit user whose owning unit grants only `read` on `conversations` opens a conversation
+- **THEN** the header shows no Delete control
+
+#### Scenario: Editor opens a conversation
+- **WHEN** a unit user whose owning unit grants `write` on `conversations` opens a conversation
+- **THEN** the header shows the Delete control
+
+#### Scenario: Read-only state ends with the view
+- **WHEN** a unit user leaves a read-only detail view for a folder where they hold `write`
+- **THEN** the controls of the next view are not read-only
 
 ### Requirement: Approve and reject need publications access in every touched unit
 In unit mode, Approve and Reject SHALL be enabled only when the caller holds `read` and `write` on
@@ -205,4 +242,3 @@ For a caller in unit mode, the listing, the folder breadcrumbs, the create dialo
 #### Scenario: Listing has no tab row
 - **WHEN** a unit user opens `/assets-applications`
 - **THEN** the Public file manager is shown with no tab row and no Platform or config.json request is made
-

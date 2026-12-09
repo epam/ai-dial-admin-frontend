@@ -1,113 +1,126 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi } from 'vitest';
 
-import Properties from '@/src/components/EntityMainProperties/Properties/Properties';
-import { EntityPlaceholdersI18nKey, PluginI18nKey } from '@/src/constants/i18n';
-import { DialPluginResource } from '@/src/models/dial/resource';
-import { ApplicationRoute } from '@/src/types/routes';
+import PluginCreateProperties from '@/src/components/Assets/Platform/Plugins/CreateProperties';
+import { PluginProvidersState } from '@/src/components/Assets/Platform/Plugins/models';
+import { BasicI18nKey, EntityFieldsI18nKey, PluginI18nKey } from '@/src/constants/i18n';
 import { saveValidationMock } from '@/test-mocks/save-validation';
 
-vi.mock('@/src/components/Common/JsonEditorInput/JsonEditorInput', () => ({
-  default: ({ value, onChangeValue }: any) => (
-    <button type="button" onClick={() => onChangeValue({ greeting: 'hello' })}>
-      settings:{JSON.stringify(value)}
-    </button>
-  ),
-}));
+const providerState: PluginProvidersState = {
+  providers: [
+    { id: 'alpha', targets: ['model'], description: 'Alpha provider' },
+    { id: 'beta', targets: ['router'] },
+  ],
+  isLoading: false,
+  hasError: false,
+};
 
-const { dispatch } = saveValidationMock;
-
-const renderCreateForm = (
-  onChangeEntity: (entity: object) => void,
-  entity = {} as DialPluginResource,
-  names: string[] = [],
-) =>
+const renderProperties = (state = providerState, pluginId = '', onChangeEntity = vi.fn()) =>
   render(
-    <Properties
-      view={ApplicationRoute.PlatformPlugins}
-      entity={entity}
-      names={names}
-      isModal
+    <PluginCreateProperties
+      entity={{ name: 'instance', pluginId, settings: { retained: true } }}
+      names={[]}
+      providerState={state}
       onChangeEntity={onChangeEntity}
+      isModal
     />,
   );
 
-/**
- * The create modal reaches this form through the shared `Properties` dispatcher. Falling through to the
- * generic entity form always seeds `displayName`/`description`, which Core's `Plugin` does not have.
- */
-describe('Plugin asset :: create form', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+describe('PluginCreateProperties', () => {
+  test('shows PluginId and Targets before the provided read-only description', () => {
+    renderProperties(providerState, 'alpha');
+    const pluginId = screen.getByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) });
+    const targets = screen.getByRole('textbox', { name: PluginI18nKey.Targets });
+    const description = screen.getByRole('textbox', { name: EntityFieldsI18nKey.description });
+    expect(targets).toHaveValue('model');
+    expect(description).toHaveValue('Alpha provider');
+    expect(description).toBeDisabled();
+    expect(pluginId.compareDocumentPosition(targets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(targets.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test('writes the name the user types to name', () => {
+  test('omits description when the selected provider has none', () => {
+    renderProperties(providerState, 'beta');
+    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
+    expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue('router');
+  });
+
+  test('omits blank descriptions and retains the targets fallback', () => {
+    renderProperties(
+      { providers: [{ id: 'empty', targets: [], description: '  ' }], isLoading: false, hasError: false },
+      'empty',
+    );
+    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
+    expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue(PluginI18nKey.NoMetadata);
+  });
+
+  test('shows a loader instead of the selector while providers load', () => {
+    renderProperties({ providers: [], isLoading: true, hasError: false });
+
+    expect(screen.getByRole('status', { name: BasicI18nKey.Loading })).toBeInTheDocument();
+    expect(screen.getByText(PluginI18nKey.PluginId)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue(PluginI18nKey.NoMetadata);
+    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
+    expect(screen.queryByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) })).toBeNull();
+  });
+
+  test('shows only the selector when provider discovery is empty or fails', () => {
+    const { rerender } = renderProperties({ providers: [], isLoading: false, hasError: false });
+    expect(screen.getByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) })).toBeDisabled();
+    expect(screen.queryByRole('status')).toBeNull();
+
+    rerender(
+      <PluginCreateProperties
+        entity={{}}
+        names={[]}
+        providerState={{ providers: [], isLoading: false, hasError: true }}
+        onChangeEntity={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) })).toBeDisabled();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  test('retains a stale provider ID without changing it', () => {
     const onChangeEntity = vi.fn();
-    renderCreateForm(onChangeEntity);
-
-    fireEvent.change(screen.getByRole('textbox', { name: /id/i }), { target: { value: 'my-plugin' } });
-
-    expect(onChangeEntity).toHaveBeenCalledWith(expect.objectContaining({ name: 'my-plugin' }));
+    renderProperties(providerState, 'retired', onChangeEntity);
+    expect(screen.getByText('retired')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(onChangeEntity).not.toHaveBeenCalled();
   });
 
-  test('renders only the name and type inputs, with no display name or description', () => {
-    renderCreateForm(vi.fn());
-
-    expect(screen.getAllByRole('textbox')).toHaveLength(2);
-    expect(screen.getByRole('textbox', { name: `${PluginI18nKey.Type}(required)` })).toHaveAttribute(
-      'placeholder',
-      EntityPlaceholdersI18nKey.Type,
+  test('marks the ID invalid for a duplicate or a slash', async () => {
+    const user = userEvent.setup();
+    render(
+      <PluginCreateProperties
+        entity={{ name: '' }}
+        names={['taken']}
+        providerState={providerState}
+        onChangeEntity={vi.fn()}
+        isModal
+      />,
+    );
+    const id = screen.getByRole('textbox', { name: new RegExp(EntityFieldsI18nKey.id, 'i') });
+    await user.type(id, 'taken');
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ field: 'name', isValid: false }),
+    );
+    await user.clear(id);
+    await user.type(id, 'a/b');
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({ field: 'name', isValid: false }),
     );
   });
 
-  test('writes the entered type and marks it valid', () => {
+  test('selects a provider without changing settings', async () => {
     const onChangeEntity = vi.fn();
-    renderCreateForm(onChangeEntity);
-
-    fireEvent.change(screen.getByRole('textbox', { name: `${PluginI18nKey.Type}(required)` }), {
-      target: { value: 'forward' },
-    });
-
-    expect(onChangeEntity).toHaveBeenCalledWith(expect.objectContaining({ type: 'forward' }));
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ field: 'type', isValid: true }));
-  });
-
-  test('reports a blank type as invalid and shows the required message', () => {
-    renderCreateForm(vi.fn(), { name: 'my-plugin', type: '   ' } as DialPluginResource);
-
-    expect(screen.getByText(PluginI18nKey.TypeRequired)).toBeInTheDocument();
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ field: 'type', isValid: false }));
-  });
-
-  test('starts with the type invalid when none is given, without showing an error yet', () => {
-    renderCreateForm(vi.fn());
-
-    expect(screen.queryByText(PluginI18nKey.TypeRequired)).not.toBeInTheDocument();
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ field: 'type', isValid: false }));
-  });
-
-  test('marks the name invalid when it is already taken', () => {
-    renderCreateForm(vi.fn(), { name: 'my-plugin', type: 'forward' } as DialPluginResource, ['my-plugin']);
-
-    fireEvent.change(screen.getByRole('textbox', { name: /id/i }), { target: { value: 'my-plugin' } });
-
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ field: 'name', isValid: false }));
-  });
-
-  test('marks a name containing a slash invalid', () => {
-    renderCreateForm(vi.fn(), { type: 'forward' } as DialPluginResource);
-
-    fireEvent.change(screen.getByRole('textbox', { name: /id/i }), { target: { value: 'a/b' } });
-
-    expect(dispatch).toHaveBeenCalledWith(expect.objectContaining({ field: 'name', isValid: false }));
-  });
-
-  test('shows empty settings by default and writes edited settings', () => {
-    const onChangeEntity = vi.fn();
-    renderCreateForm(onChangeEntity);
-
-    fireEvent.click(screen.getByRole('button', { name: 'settings:{}' }));
-
-    expect(onChangeEntity).toHaveBeenCalledWith(expect.objectContaining({ settings: { greeting: 'hello' } }));
+    const user = userEvent.setup();
+    renderProperties(providerState, 'alpha', onChangeEntity);
+    await user.click(screen.getByText('alpha'));
+    await user.click(within(screen.getByRole('listbox')).getByText('beta'));
+    expect(onChangeEntity).toHaveBeenCalledWith(
+      expect.objectContaining({ pluginId: 'beta', settings: { retained: true } }),
+    );
   });
 });

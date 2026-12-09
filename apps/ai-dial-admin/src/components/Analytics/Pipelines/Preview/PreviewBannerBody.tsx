@@ -14,7 +14,7 @@ interface Props {
  */
 const PreviewBannerBody: FC<Props> = ({ title, children }) => (
   <div className="flex min-w-0 flex-col gap-1.5">
-    <div className="dial-small-semi text-primary">{title}</div>
+    <div className="dial-small-semi-text text-primary">{title}</div>
     {children}
   </div>
 );

@@ -7,6 +7,7 @@ import PropertiesTabContent from '@/src/components/EntityTabs/PropertiesTabConte
 import Metrics from '@/src/components/TestSuites/Metrics/Metrics';
 import TestSuiteProperties from '@/src/components/TestSuites/Properties/Properties';
 import Runs from '@/src/components/TestSuites/Runs/Runs';
+import Schedules from '@/src/components/TestSuites/Schedules/Schedules';
 import TestCases from '@/src/components/TestSuites/TestCases/TestCases';
 import { TestCasesActions } from '@/src/components/TestSuites/TestCases/TestCasesList';
 import Trends from '@/src/components/TestSuites/Trends/Trends';
@@ -85,6 +86,7 @@ const TabsContent: FC<Props> = ({
           onTrendsRunCountChange={onTrendsRunCountChange}
         />
       )}
+      {activeTab === EntityViewTab.Schedule && <Schedules selectedTestSuite={selectedTestSuite} />}
       {activeTab === EntityViewTab.Metrics && (
         <Metrics selectedTestSuite={selectedTestSuite} dataset={dataset} onChange={onChange} />
       )}

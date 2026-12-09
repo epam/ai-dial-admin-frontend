@@ -63,24 +63,24 @@ validation the Models create form uses, and SHALL NOT apply URI-encoding or `$id
   by that plain name
 
 ### Requirement: Router detail view tab set
-The system SHALL render a router's detail view with the tabs `Properties`, `Features`, `Catalog`, and
-`Roles`, in that order, and SHALL insert `Parameters` after `Features` only while the router has an app-type
-schema selected, or while it has a non-empty `editorUrl` and the `UI` view is offered (see "Embedded router
+The system SHALL render a router's detail view with the tabs `Properties`, `Features`, `Resource Dependencies`,
+`Catalog`, and `Roles`, in that order, and SHALL insert `Parameters` after `Features` only while the router has an
+app-type schema selected, or while it has a non-empty `editorUrl` and the `UI` view is offered (see "Embedded router
 UI"). The view SHALL NOT render an `Interceptors` or `Audit` tab. A
 router opened from the `file` root SHALL be read from DIAL Core's config-file endpoint and rendered read-only,
 with the ADMIN|CORE JSON format selector hidden.
 
 #### Scenario: Detail view without a schema
 - **WHEN** a user opens a router that has no `applicationTypeSchemaId` and no `editorUrl`
-- **THEN** the tab list reads `Properties`, `Features`, `Catalog`, `Roles`
+- **THEN** the tab list reads `Properties`, `Features`, `Resource Dependencies`, `Catalog`, `Roles`
 
 #### Scenario: Detail view with a schema
 - **WHEN** a user opens a router that has an `applicationTypeSchemaId`
-- **THEN** the tab list reads `Properties`, `Features`, `Parameters`, `Catalog`, `Roles`
+- **THEN** the tab list reads `Properties`, `Features`, `Parameters`, `Resource Dependencies`, `Catalog`, `Roles`
 
 #### Scenario: Detail view with an editor URL and no schema
 - **WHEN** a user opens a router that has an `editorUrl` and no `applicationTypeSchemaId`
-- **THEN** the tab list reads `Properties`, `Features`, `Parameters`, `Catalog`, `Roles`
+- **THEN** the tab list reads `Properties`, `Features`, `Parameters`, `Resource Dependencies`, `Catalog`, `Roles`
 
 #### Scenario: Clearing the editor URL removes the tab
 - **WHEN** a user clears the `Editor URL` field of a router that has no schema
@@ -219,6 +219,36 @@ The system SHALL render the router's `Features`, `Catalog`, and `Roles` tabs wit
 - **WHEN** a user opens the Features popup of a router interface row
 - **THEN** the popup lists the same feature controls it lists for a Platform Model interface row
 
+### Requirement: Router Resource Dependencies tab holds delegated links
+The router's `Resource Dependencies` tab SHALL edit the router's `resourceDependencies` array with the delegated
+links grid, modal, target options, validation and persistence shape of `application-resource-dependencies`. It SHALL
+show no switcher and no Admin consent block. An empty array SHALL be omitted on save, and the tab SHALL be read-only
+for a router opened from the `file` root and for a read-only user.
+
+#### Scenario: Links only
+- **WHEN** a user opens the `Resource Dependencies` tab of a router
+- **THEN** the delegated links grid and `Add link` are shown, and no switcher and no Admin consent block
+
+#### Scenario: Adding a link to a router
+- **WHEN** a user adds a link to model `m` and saves the router
+- **THEN** the saved router's `resourceDependencies` contains a link to `models/platform/m` with `delegate` `true`
+
+#### Scenario: Removing the last link
+- **WHEN** a user removes the only link and saves
+- **THEN** the saved router has no `resourceDependencies` property
+
+#### Scenario: Entries other than links are preserved
+- **WHEN** a router read from Core holds an entry without `delegate` (written outside the UI)
+- **THEN** the grid does not list it, and saving other changes sends it back unchanged
+
+#### Scenario: Decision-mode hint
+- **WHEN** the router is in decision mode and a link targets a router
+- **THEN** the row shows a note that Core ignores a link to a router in decision mode, and the link is still saved
+
+#### Scenario: File-defined router
+- **WHEN** a user opens a router from the `file` root
+- **THEN** the tab shows its links without Add, Edit, Duplicate or Remove controls
+
 ### Requirement: Core validation is surfaced, not duplicated
 The system SHALL NOT re-implement Core's cross-entity router validation. A rejected write SHALL surface
 Core's message through the existing error-notification path and leave the edited router unchanged.
@@ -318,3 +348,29 @@ the `UI` view only. The `UI` view SHALL NOT be offered to a read-only admin or f
   schema
 - **THEN** the tab list reads `Properties`, `Features`, `Catalog`, `Roles`
 
+### Requirement: Properties exposes the Analytics secured switch
+The router's Properties tab SHALL render an `Analytics secured` switch bound to the resource's `analyticsSecured`, with an info icon beside its label whose tooltip says that the deployment the router picks, and every call made with the router's per-request key, are logged without request and response bodies while the call, user, tokens and cost are kept. The switch SHALL be shown in both `proxy` and `decision` modes, only when analytics is enabled.
+
+#### Scenario: Switch is shown in both modes
+- **WHEN** a user opens the Properties tab of a router in `proxy` mode, then switches the router to `decision` mode
+- **THEN** the `Analytics secured` switch is shown in both modes
+
+#### Scenario: Switch is shown when analytics is enabled
+- **WHEN** a user opens the Properties tab while `isAnalyticsEnabled` is true
+- **THEN** the switch is shown, off for a router without the field
+
+#### Scenario: Switch is hidden when analytics is disabled
+- **WHEN** a user opens the Properties tab while `isAnalyticsEnabled` is false
+- **THEN** no `Analytics secured` switch is rendered, and the stored value is kept untouched on save
+
+#### Scenario: Turning the switch on is saved
+- **WHEN** a user turns the switch on and saves
+- **THEN** the saved router has `analyticsSecured: true`
+
+#### Scenario: Turning the switch off removes the field
+- **WHEN** a user turns the switch off on a router that has `analyticsSecured: true` and saves
+- **THEN** the write carries `analyticsSecured: false`, which Core needs to clear a stored value, and the reloaded router has no `analyticsSecured` field
+
+#### Scenario: Read-only admin sees it disabled
+- **WHEN** a read-only admin opens the Properties tab
+- **THEN** the switch is shown with its current value and is disabled

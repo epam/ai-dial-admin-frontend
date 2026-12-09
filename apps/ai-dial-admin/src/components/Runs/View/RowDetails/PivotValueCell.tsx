@@ -6,10 +6,12 @@ import OpenPopup from '@/public/images/icons/open-pop-up.svg';
 
 import CellCopyButton from '@/src/components/Runs/Details/RowDetails/CellCopyButton';
 import FieldValue from '@/src/components/Runs/Details/RowDetails/FieldValue';
+import FileRefsCellContent from '@/src/components/Runs/Details/RowDetails/FileRefsCellContent';
 import ScoreThresholdTooltip from '@/src/components/Runs/Details/RowDetails/ScoreThresholdTooltip';
 import StatusValue from '@/src/components/Runs/Details/RowDetails/StatusValue';
 import { RowDetailField } from '@/src/components/Runs/Details/RowDetails/models';
 import { canCopyFieldValue } from '@/src/components/Runs/Details/RowDetails/utils/can-copy-field-value';
+import { parseFileRefs } from '@/src/components/Runs/Details/RowDetails/utils/parse-file-refs';
 import { getScoreFieldValue } from '@/src/components/Runs/Details/RowDetails/utils/score-field-value';
 import { isRightAlignedRowDetailField } from '@/src/components/Runs/Details/RowDetails/utils/row-detail-alignment';
 import { EXECUTION_STATUS_FIELD_KEY } from '@/src/components/Runs/Details/BottomDrawer/constants';
@@ -54,6 +56,10 @@ const PivotValueCell: FC<Props> = ({
   const isRightAligned = isRightAlignedRowDetailField(field);
   const hasScore = !isStatusRow && getScoreFieldValue(raw, field.isScoreIndicator, isFailed) != null;
   const canCopy = canCopyFieldValue(field, raw, isFailed) && raw != null;
+  const fileRefs = useMemo(
+    () => (isStatusRow || field.isMetric ? null : parseFileRefs(raw)),
+    [field.isMetric, isStatusRow, raw],
+  );
 
   const onOpen = useCallback(() => {
     if (onOpenFullscreen) {
@@ -89,6 +95,8 @@ const PivotValueCell: FC<Props> = ({
           >
             {isStatusRow ? (
               <StatusValue raw={raw} />
+            ) : fileRefs ? (
+              <FileRefsCellContent files={fileRefs} />
             ) : (
               <FieldValue
                 raw={raw}

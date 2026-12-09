@@ -52,6 +52,9 @@ export const appContextMock = {
   set(overrides: AppContextOverrides) {
     value = { ...value, ...overrides } as AppContextType;
   },
+  setFeatureFlags(flags: Partial<FeatureFlags>) {
+    value = { ...value, featureFlags: { ...value.featureFlags, ...flags } };
+  },
   use(overrides: () => AppContextOverrides) {
     resolveOverrides = overrides;
   },

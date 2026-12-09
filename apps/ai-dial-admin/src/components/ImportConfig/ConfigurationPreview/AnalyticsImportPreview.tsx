@@ -1,4 +1,5 @@
 'use client';
+/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- the notices scroll when they outgrow the step and must be keyboard accessible. */
 import { Spinner } from '@epam/ai-dial-ui-kit';
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -87,14 +88,26 @@ const AnalyticsImportPreview: FC<Props> = ({
 
   return (
     <div className="flex flex-col h-full gap-3">
-      <AnalyticsImportNotices
-        preview={preview}
-        result={result}
-        isAccessIncluded={isAccessIncluded}
-        isReusedNamesAcknowledged={isReusedNamesAcknowledged}
-        onChangeReusedNamesAcknowledged={onChangeReusedNamesAcknowledged}
-      />
-      {rows && <AnalyticsImportGrid rows={rows} hasResult={!!result} />}
+      <div
+        role="region"
+        aria-label={t(ImportI18nKey.AnalyticsNotices)}
+        tabIndex={0}
+        className="flex flex-col gap-3 min-h-0 shrink overflow-y-auto empty:hidden"
+      >
+        <AnalyticsImportNotices
+          policy={policy}
+          preview={preview}
+          result={result}
+          isAccessIncluded={isAccessIncluded}
+          isReusedNamesAcknowledged={isReusedNamesAcknowledged}
+          onChangeReusedNamesAcknowledged={onChangeReusedNamesAcknowledged}
+        />
+      </div>
+      {rows && (
+        <div className="flex flex-col flex-1 min-h-72 shrink-0">
+          <AnalyticsImportGrid rows={rows} hasResult={!!result} />
+        </div>
+      )}
     </div>
   );
 };

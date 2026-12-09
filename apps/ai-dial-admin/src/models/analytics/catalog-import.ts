@@ -3,9 +3,29 @@ import {
   CatalogAccessImportAction,
   CatalogAccessImportStatus,
   CatalogImportAction,
+  CatalogImportEffectKind,
   CatalogImportOutcome,
   CatalogImportStatus,
+  CatalogNotAppliedKind,
+  CatalogPlannedChangeOp,
 } from '@/src/types/analytics/import';
+
+export interface CatalogPlannedChange {
+  op: CatalogPlannedChangeOp;
+  name?: string | null;
+  fields: string[];
+}
+
+export interface CatalogNotApplied {
+  kind: CatalogNotAppliedKind;
+  name: string;
+  reason: string;
+}
+
+export interface CatalogImportEffect {
+  kind: CatalogImportEffectKind;
+  pipeline: string;
+}
 
 /**
  * One object of the bundle as the import sees it. `prev` is the existing object in bundle shape (absent when there is
@@ -18,6 +38,9 @@ export interface CatalogImportEntry {
   next?: object | null;
   differs?: boolean | null;
   metadata_only?: boolean | null;
+  changes?: CatalogPlannedChange[];
+  not_applied?: CatalogNotApplied[];
+  effects?: CatalogImportEffect[];
   problems?: string[];
   armable?: boolean | null;
   arm_problems?: string[];
@@ -30,7 +53,9 @@ export interface CatalogEnvSpecificValue {
   type: string;
   name: string;
   field: string;
-  value: string;
+  value?: string | null;
+  target_value?: string | null;
+  kept?: boolean;
 }
 
 export interface CatalogRawRowPolicy {

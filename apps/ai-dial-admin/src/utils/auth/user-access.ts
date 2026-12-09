@@ -16,8 +16,9 @@ const DENIED_ACCESS: UserAccess = { mode: AccessMode.DENIED, adminAccess: AdminA
  * With auth off nothing is enforced and Core is not asked (`result` is undefined). A 404 means org units are
  * off, so Core gives no admin signal and still refuses real calls itself — both count as a full admin.
  *
- * Unit mode needs a unit that lets the caller read a section the panel shows. A caller whose only role is `member`
- * holds `org-units: read` alone, so there is nothing to show and they are denied.
+ * Unit mode needs a unit that lets the caller read a section the panel shows. Units Core lists only as ancestors of a
+ * unit where the caller holds a role, or through `read org-units/**`, carry no such permission, so a caller with
+ * nothing else has nothing to show and is denied.
  */
 export const resolveUserAccess = (
   isEnableAuth: boolean,

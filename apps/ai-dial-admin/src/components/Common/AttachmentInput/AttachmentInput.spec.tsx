@@ -44,6 +44,13 @@ describe('Common components - AttachmentInput', () => {
     expect(screen.getByLabelText(AttachmentsI18nKey.SpecificAttachments)).toBeChecked();
   });
 
+  test('groups the options in a radiogroup named by the label', () => {
+    renderComponent({ label: AttachmentsI18nKey.Attachments });
+
+    const group = screen.getByRole('radiogroup', { name: AttachmentsI18nKey.Attachments });
+    expect(within(group).getAllByRole('radio')).toHaveLength(3);
+  });
+
   test('selects "No attachments" when initialValues is an empty array', () => {
     renderComponent({ initialValues: [] });
 

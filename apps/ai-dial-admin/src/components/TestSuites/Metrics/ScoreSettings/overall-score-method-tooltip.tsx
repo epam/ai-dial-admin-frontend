@@ -46,8 +46,8 @@ const sourceValueLabel = (source: FunctionParameterSource): string => {
 
 const MethodHeader = ({ title, subtitle }: { title: string; subtitle: string }) => (
   <div className="flex flex-col gap-0">
-    <span className="tiny">{title}</span>
-    <span className="tiny font-bold">{subtitle}</span>
+    <span className="dial-tiny-text">{title}</span>
+    <span className="dial-tiny-semi-text">{subtitle}</span>
   </div>
 );
 
@@ -87,14 +87,14 @@ export const buildOverallScoreMethodTooltip = (
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
             {detailRows.map((row) => (
-              <span key={row.label} className="tiny">
+              <span key={row.label} className="dial-tiny-text">
                 {row.label}
               </span>
             ))}
           </div>
           <div className="flex flex-col gap-1">
             {detailRows.map((row) => (
-              <span key={`v-${row.label}`} className="tiny">
+              <span key={`v-${row.label}`} className="dial-tiny-text">
                 {row.value}
               </span>
             ))}
@@ -113,7 +113,7 @@ export const buildOverallScoreMethodTooltip = (
           subtitle={getOverallScoreMethodName(suite.overallScore, t, metricCount)}
         />
         {weights.map((weight) => (
-          <span key={`${weight.metricName}-${weight.outputField}`} className="tiny">
+          <span key={`${weight.metricName}-${weight.outputField}`} className="dial-tiny-text">
             {weight.metricName}
             {weight.outputField ? `.${weight.outputField}` : ''} × {weight.weight}
           </span>
@@ -128,7 +128,7 @@ export const buildOverallScoreMethodTooltip = (
         title={`${methodLabel}:`}
         subtitle={getOverallScoreMethodName({ type: OverallScoreType.Mean }, t, metricCount)}
       />
-      <span className="tiny">{t(TestSuitesI18nKey.OverallScoreMeanFormula)}</span>
+      <span className="dial-tiny-text">{t(TestSuitesI18nKey.OverallScoreMeanFormula)}</span>
     </div>
   );
 };

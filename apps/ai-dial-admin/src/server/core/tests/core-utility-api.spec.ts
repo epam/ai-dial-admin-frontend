@@ -113,6 +113,28 @@ describe('Server :: Core :: CoreUtilityApi', () => {
     expect(result.response).toEqual(body);
   });
 
+  test('getUserBudgets calls the Core user budgets route with the token and returns the body', async () => {
+    const body = { budgetMandatory: true, defaultBudget: 'a/b', budgets: [{ budget: 'a/b', displayName: 'B' }] };
+    fetch.mockResponseOnce(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });
+
+    const result = await instance.getUserBudgets(TOKEN_MOCK);
+
+    const [calledUrl] = fetch.mock.calls[0];
+    expect(calledUrl).toContain('/v1/user/budgets');
+    expect(calledUrl).not.toContain('/v1/user/budgets/default');
+    expect(calledUrl).not.toContain('/api/');
+    expect(result.response).toEqual(body);
+  });
+
+  test('getUserBudgets keeps the status of a refused read', async () => {
+    fetch.mockResponseOnce('Forbidden', { status: 403 });
+
+    const result = await instance.getUserBudgets(TOKEN_MOCK);
+
+    expect(result.success).toBe(false);
+    expect(result.status).toBe(403);
+  });
+
   test('getRunnerSchemas reads the caller-scoped schema list from Core', async () => {
     const body = [{ $id: 'runner' }];
     fetch.mockResponseOnce(JSON.stringify(body), { headers: { 'content-type': 'application/json' } });

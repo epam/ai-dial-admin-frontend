@@ -3,14 +3,19 @@ import createFetchMock from 'vitest-fetch-mock';
 
 import { DEFAULT_SESSIONS_SOURCE_SETTING } from '@/src/constants/analytics/sessions-source';
 import { SessionsSourceSettingDto } from '@/src/models/analytics/sessions-source';
-import { SESSIONS_SOURCE_URL, SessionsSourceApi } from '@/src/server/analytics/sessions-source-api';
+import { SessionsSourceApi } from '@/src/server/analytics/sessions-source-api';
 import { settingToDto } from '@/src/utils/analytics/sessions-source';
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { ANALYTICS_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
 
 const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
+const SETTING_URL = 'http://analytics.test/v1/settings/sessions-source';
+
+const sentRequest = () => fetch.mock.calls[0] as [Request, RequestInit];
+const sentHeaders = (): Headers => new Headers(sentRequest()[1].headers);
+const sentBody = async (): Promise<unknown> => JSON.parse(await sentRequest()[0].clone().text());
 
 const stored: SessionsSourceSettingDto = {
   ...settingToDto(DEFAULT_SESSIONS_SOURCE_SETTING),
@@ -25,7 +30,7 @@ const errorBody = (status: number, error: string, message: string) => ({
 });
 
 describe('Server :: SessionsSourceApi', () => {
-  const instance = new SessionsSourceApi({ host: TEST_URL });
+  const instance = new SessionsSourceApi({ host: ANALYTICS_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -36,10 +41,8 @@ describe('Server :: SessionsSourceApi', () => {
 
     const read = await instance.getSetting(TOKEN_MOCK);
 
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(`/${SESSIONS_SOURCE_URL}`),
-      expect.objectContaining({ method: 'GET' }),
-    );
+    expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ url: SETTING_URL, method: 'GET' }), expect.anything());
+    expect(sentHeaders().get('authorization')).toBe('Bearer access_token_mock');
     expect(read).toEqual(expect.objectContaining({ success: true, response: DEFAULT_SESSIONS_SOURCE_SETTING }));
   });
 
@@ -64,13 +67,9 @@ describe('Server :: SessionsSourceApi', () => {
 
     const saved = await instance.putSetting(DEFAULT_SESSIONS_SOURCE_SETTING, TOKEN_MOCK);
 
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(`/${SESSIONS_SOURCE_URL}`),
-      expect.objectContaining({
-        method: 'PUT',
-        body: JSON.stringify(settingToDto(DEFAULT_SESSIONS_SOURCE_SETTING)),
-      }),
-    );
+    expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ url: SETTING_URL, method: 'PUT' }), expect.anything());
+    expect(sentHeaders().get('authorization')).toBe('Bearer access_token_mock');
+    expect(await sentBody()).toEqual(settingToDto(DEFAULT_SESSIONS_SOURCE_SETTING));
     expect(saved).toEqual(expect.objectContaining({ success: true, response: DEFAULT_SESSIONS_SOURCE_SETTING }));
   });
 

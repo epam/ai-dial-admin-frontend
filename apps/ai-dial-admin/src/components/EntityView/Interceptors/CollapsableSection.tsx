@@ -1,41 +1,31 @@
-import React, { FC, ReactNode, useCallback, useState } from 'react';
+import { FC, ReactNode, useState } from 'react';
 
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
-import classNames from 'classnames';
-
-import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
+import Accordion from '@/src/components/Common/Accordion/Accordion';
 
 interface Props {
   title: string;
   children: ReactNode;
+  /** Shown only while the section is expanded. */
   headerButton?: ReactNode;
 }
 
-// TODO: move to ui-kit after merging design systems (for all cases)
 const CollapsableSection: FC<Props> = ({ title, children, headerButton }) => {
   const [isCollapsed, setIsCollapsed] = useState(true);
 
-  const toggleCollapse = useCallback(() => {
-    setIsCollapsed((prev) => !prev);
-  }, []);
+  // Always set when there is a button, so the header keeps the button's height while it is hidden.
+  const actionButtons = headerButton ? <>{!isCollapsed && headerButton}</> : undefined;
 
   return (
-    <div className={classNames('flex flex-col rounded border border-secondary p-4', !isCollapsed && 'flex-1')}>
-      <div className="flex flex-row">
-        <button className="flex flex-1 items-center justify-between" onClick={toggleCollapse}>
-          <div className="flex flex-row">
-            {isCollapsed ? (
-              <IconChevronRight className="text-secondary" {...BASE_BUTTON_ICON_PROPS} />
-            ) : (
-              <IconChevronDown className="text-secondary" {...BASE_BUTTON_ICON_PROPS} />
-            )}
-            <h3 className="mx-2">{title}</h3>
-          </div>
-        </button>
-        {!isCollapsed && headerButton}
-      </div>
-      <div className={classNames('flex flex-col h-full gap-6 py-4', isCollapsed && 'hidden')}>{children}</div>
-    </div>
+    <Accordion
+      title={title}
+      actionButtons={actionButtons}
+      shouldFillHeight
+      // The grid spans the full width of the tab rather than aligning with the title.
+      contentClassName="px-0"
+      onCollapsedChange={setIsCollapsed}
+    >
+      {children}
+    </Accordion>
   );
 };
 

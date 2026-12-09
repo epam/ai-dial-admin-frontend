@@ -2,13 +2,18 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
 import { EnrichmentRoutesSettingDto } from '@/src/models/analytics/enrichment-routes';
-import { ENRICHMENT_ROUTES_URL, EnrichmentRoutesApi } from '@/src/server/analytics/enrichment-routes-api';
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { EnrichmentRoutesApi } from '@/src/server/analytics/enrichment-routes-api';
+import { ANALYTICS_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
 
 const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
+const ROUTES_URL = 'http://analytics.test/v1/settings/app-routes';
+
+const sentRequest = () => fetch.mock.calls[0] as [Request, RequestInit];
+const sentHeaders = (): Headers => new Headers(sentRequest()[1].headers);
+const sentBody = async (): Promise<unknown> => JSON.parse(await sentRequest()[0].clone().text());
 
 const ROUTES = [{ deployment: 'insights-app', route: 'insights' }];
 
@@ -25,7 +30,7 @@ const errorBody = (status: number, error: string, message: string) => ({
 });
 
 describe('Server :: EnrichmentRoutesApi', () => {
-  const instance = new EnrichmentRoutesApi({ host: TEST_URL });
+  const instance = new EnrichmentRoutesApi({ host: ANALYTICS_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -36,10 +41,8 @@ describe('Server :: EnrichmentRoutesApi', () => {
 
     const read = await instance.getRoutes(TOKEN_MOCK);
 
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(`/${ENRICHMENT_ROUTES_URL}`),
-      expect.objectContaining({ method: 'GET' }),
-    );
+    expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ url: ROUTES_URL, method: 'GET' }), expect.anything());
+    expect(sentHeaders().get('authorization')).toBe('Bearer access_token_mock');
     expect(read).toEqual(expect.objectContaining({ success: true, response: ROUTES }));
   });
 
@@ -63,10 +66,9 @@ describe('Server :: EnrichmentRoutesApi', () => {
 
     const write = await instance.putRoutes(ROUTES, TOKEN_MOCK);
 
-    expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining(`/${ENRICHMENT_ROUTES_URL}`),
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify({ routes: ROUTES }) }),
-    );
+    expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ url: ROUTES_URL, method: 'PUT' }), expect.anything());
+    expect(sentHeaders().get('authorization')).toBe('Bearer access_token_mock');
+    expect(await sentBody()).toEqual({ routes: ROUTES });
     expect(write).toEqual(expect.objectContaining({ success: true, response: ROUTES }));
   });
 

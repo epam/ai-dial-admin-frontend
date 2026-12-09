@@ -12,7 +12,7 @@ interface Props {
 const MetricOutputs: FC<Props> = ({ fields, title }) => {
   return fields.length ? (
     <div className="flex flex-col gap-3">
-      <p className="text-base font-semibold text-primary leading-6">{title}</p>
+      <p className="dial-body-semi-text text-primary">{title}</p>
       <div className="flex flex-col gap-3">
         {fields.map((field) => (
           <div key={field.id} className="flex flex-col gap-1">

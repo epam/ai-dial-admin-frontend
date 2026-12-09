@@ -1,6 +1,6 @@
 'use client';
 
-import { Notification, NotificationType, NotificationVariant, Select } from '@epam/ai-dial-ui-kit';
+import { Badge, Notification, NotificationType, NotificationVariant, Select } from '@epam/ai-dial-ui-kit';
 import { FC, ReactNode, useCallback, useMemo, useState } from 'react';
 
 import { TestSuitesI18nKey } from '@/src/constants/i18n';
@@ -50,8 +50,8 @@ const SpecificFunction: FC<Props> = ({
           labelNode: (
             <span className="inline-flex min-w-0 items-center gap-2">
               <span className="truncate">{label}</span>
-              <span className="shrink-0 rounded-full bg-control-neutral-hover-muted px-2 py-0.5 dial-tiny-semi-text text-secondary">
-                {suiteLevelOnlyLabel}
+              <span className="shrink-0">
+                <Badge label={suiteLevelOnlyLabel} />
               </span>
             </span>
           ),
@@ -117,12 +117,12 @@ const SpecificFunction: FC<Props> = ({
           type={NotificationType.SectionMessage}
           variant={NotificationVariant.Info}
           closable
-          className="!gap-2 !p-2 [&>div:first-child]:!items-center [&>div:first-child]:!gap-2 [&>div.relative]:!size-6"
+          className="gap-2! !p-2 [&>div:first-child]:!items-center [&>div:first-child]:!gap-2 [&>div.relative]:!size-6"
           onClose={() => setIsSuiteAlertVisible(false)}
           message={
             <div className="flex flex-col gap-0.5 dial-tiny-text text-primary">
               <p>
-                <span className="font-bold">{functionLabel}</span>
+                <span className="dial-tiny-semi-text">{functionLabel}</span>
                 {` ${t(TestSuitesI18nKey.OverallScoreFunctionSuiteOnlyAlertSuffix)}`}
               </p>
               <p>{t(TestSuitesI18nKey.OverallScoreFunctionSuiteOnlyAlertHint)}</p>

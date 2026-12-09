@@ -83,7 +83,7 @@ const SessionSpanDetail: FC<Props> = ({ node, fieldGroups, feedback, isCommentTe
     <SessionRailShell className="flex-col gap-3 overflow-hidden">
       <div className="flex flex-col gap-2">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="break-all text-primary dial-base-semi-text">{label}</h3>
+          <h3 className="break-all text-primary dial-body-semi-text">{label}</h3>
           <GhostIconButton
             size={ElementSize.Small}
             icon={<IconBraces size={ICON_SIZE} aria-hidden />}

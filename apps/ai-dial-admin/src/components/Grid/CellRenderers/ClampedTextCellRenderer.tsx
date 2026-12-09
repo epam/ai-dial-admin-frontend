@@ -19,7 +19,7 @@ const ClampedTextCellRenderer = ({ value, lines = 2 }: ClampedTextCellRendererPa
       <TooltipContainer>
         <TooltipTrigger asChild>
           <span
-            className="w-full break-words leading-5"
+            className="w-full break-words dial-small-text"
             style={{
               display: '-webkit-box',
               WebkitLineClamp: lines,

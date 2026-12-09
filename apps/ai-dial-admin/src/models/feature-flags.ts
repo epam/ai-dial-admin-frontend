@@ -10,5 +10,6 @@ export interface FeatureFlags {
   analyticsUsageEnabled: boolean;
   analyticsCustomDashboardsEnabled: boolean;
   queryAssistantEnabled: boolean;
-  policiesEnabled: boolean;
+  schedulerEnabled: boolean;
+  policyJsonEditorEnabled: boolean;
 }

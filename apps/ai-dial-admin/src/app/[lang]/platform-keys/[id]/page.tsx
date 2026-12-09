@@ -11,7 +11,7 @@ import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
-import { getKey } from '../actions';
+import { getKey, getKeyBudgetOptions, getKeyPolicy } from '../actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,14 +35,25 @@ export default async function Page(params: { params: Promise<{ id: string }> }) 
   // Deliberately outside the resource fetch's try, resolved after: an option-list problem must not
   // prevent the key from loading. Core-direct list matches the `Assets > Roles` surface.
   const roles = await readConfigEntities<DialRole>(token, ConfigFileEntityType.Roles, []);
+  // Never throws: a failed read gives no assignments and mode `off`, so the budget never blocks the page.
+  const budgetOptions = await getKeyBudgetOptions();
 
   if (key == null) {
     notFound();
   }
 
+  // Null for a key without budget or a policy that cannot be read: the view then starts from the defaults.
+  const originalPolicy = await getKeyPolicy(key.budget).catch(() => null);
+
   return (
     <SaveValidationContextProvider>
-      <KeyAssetView etag={etag} originalKey={key} roles={roles} />
+      <KeyAssetView
+        etag={etag}
+        originalKey={key}
+        roles={roles}
+        budgetOptions={budgetOptions}
+        originalPolicy={originalPolicy}
+      />
     </SaveValidationContextProvider>
   );
 }

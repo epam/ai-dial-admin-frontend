@@ -2,7 +2,15 @@
 
 import { FC, useCallback, useMemo, useState } from 'react';
 
-import { GhostIconButton, Input, Label, OutlinedButton, PrimaryButton, ElementSize } from '@epam/ai-dial-ui-kit';
+import {
+  ElementSize,
+  FormSection,
+  FormSectionVariant,
+  GhostIconButton,
+  Input,
+  OutlinedButton,
+  PrimaryButton,
+} from '@epam/ai-dial-ui-kit';
 import { IconArrowLeft, IconEdit, IconPlus } from '@tabler/icons-react';
 import classNames from 'classnames';
 
@@ -129,7 +137,7 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
             icon={<IconArrowLeft {...BASE_BUTTON_ICON_PROPS} />}
             onClick={onBack}
           />
-          <span className="dial-small font-semibold">
+          <span className="dial-small-semi-text">
             {editState.originalId ? t(ExternalServiceI18nKey.EditService) : t(ExternalServiceI18nKey.AddService)}
           </span>
         </div>
@@ -191,12 +199,14 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
   }
 
   return (
-    <div className={classNames('flex flex-col gap-y-2', STANDARD_CONTROL_WIDTH)}>
-      <Label label={t(ExternalServiceI18nKey.ExternalServices)} />
-
+    <FormSection
+      title={t(ExternalServiceI18nKey.ExternalServices)}
+      variant={FormSectionVariant.Row}
+      className={STANDARD_CONTROL_WIDTH}
+    >
       <div className="flex flex-col gap-y-2 rounded border border-secondary p-4">
         {Object.keys(services).length === 0 && (
-          <p className="dial-small text-secondary">{t(ExternalServiceI18nKey.NoServices)}</p>
+          <p className="dial-small-text text-secondary">{t(ExternalServiceI18nKey.NoServices)}</p>
         )}
 
         <div className="flex flex-col gap-y-2">
@@ -218,14 +228,16 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
                 className="flex items-center gap-x-2 rounded bg-layer-sunken border border-tertiary px-4 py-2"
               >
                 <div className="flex-1 min-w-0">
-                  <div className="dial-small font-semibold truncate">{service.display_name || serviceId}</div>
-                  {service.display_name && <div className="dial-small text-secondary truncate">{serviceId}</div>}
+                  <div className="dial-small-semi-text truncate">{service.display_name || serviceId}</div>
+                  {service.display_name && <div className="dial-small-text text-secondary truncate">{serviceId}</div>}
                 </div>
 
                 <div className="flex items-center gap-x-1 shrink-0">
                   {rowAction !== ExternalServiceRowAction.None && (
+                    // A labelled graphic, not a live region: the state is read with the row, not announced
+                    // on every render of every row.
                     <div
-                      role="status"
+                      role="img"
                       aria-label={statusLabel}
                       className={classNames(
                         'w-[8px] h-[8px] rounded-full',
@@ -257,7 +269,9 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
                     />
                   )}
                   {isUnrecognisedAuthType(service) && (
-                    <span className="dial-small text-secondary">{t(ExternalServiceI18nKey.NoActionAvailable)}</span>
+                    <span className="dial-small-text text-secondary">
+                      {t(ExternalServiceI18nKey.NoActionAvailable)}
+                    </span>
                   )}
                   {isDeclarationManaged && !isReadOnlyAdmin && loadingServiceId !== serviceId && (
                     <>
@@ -288,7 +302,7 @@ const ResourceMultiAuth: FC<Props> = ({ asset, onChange }) => {
           />
         )}
       </div>
-    </div>
+    </FormSection>
   );
 };
 

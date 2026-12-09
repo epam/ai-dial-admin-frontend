@@ -2,7 +2,7 @@
 
 import { cookies, headers } from 'next/headers';
 
-import { assetApi, configFileApi } from '@/src/app/api/api';
+import { assetApi, configFileApi, pluginProvidersApi } from '@/src/app/api/api';
 import { DialPluginResource } from '@/src/models/dial/resource';
 import { bulkDeleteAssets } from '@/src/server/assets/bulk-delete';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
@@ -10,13 +10,12 @@ import { ResourceType } from '@/src/types/resource-type';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
 
-/**
- * Core's `Plugin` accepts `type` and `settings` only and rejects any other field, so the body is built
- * from those two rather than by stripping what the client adds (`_metadata`, the create form's `name`,
- * the timestamp pair). `type` is trimmed because Core refuses a blank one.
- */
+/** Core accepts only the provider ID and settings, not client identity or provider metadata. */
 function toPluginPayload(plugin: DialPluginResource) {
-  return { type: plugin.type?.trim(), settings: plugin.settings ?? {} };
+  return {
+    pluginId: typeof plugin.pluginId === 'string' ? plugin.pluginId.trim() : undefined,
+    settings: plugin.settings ?? {},
+  };
 }
 
 /**
@@ -24,6 +23,11 @@ function toPluginPayload(plugin: DialPluginResource) {
  * `_metadata`-nested on a fetched one.
  */
 const pluginResourceName = (plugin: DialPluginResource): string => plugin.name ?? plugin._metadata?.name ?? '';
+
+export async function getPluginProviders() {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return pluginProvidersApi.list(token);
+}
 
 export async function getPlugins(path: string) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());

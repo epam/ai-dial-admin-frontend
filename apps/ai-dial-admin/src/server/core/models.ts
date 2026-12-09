@@ -25,9 +25,13 @@ export interface AssetMetadataQuery {
   limit?: number;
 }
 
-/** Bodies of the SDK saves whose type a generic object cannot satisfy: the two schemas (they require a `$id`) and a conversation (required fields). Taken from the SDK so a change to any surfaces in typecheck. */
+/**
+ * Bodies of the save operations whose SDK type has a required field (`$id` for the two schemas, `out` for a translator,
+ * required fields for a conversation); taken from the SDK so a change to any of them surfaces in typecheck.
+ */
 export type SdkApplicationTypeSchema = components['schemas']['ApplicationTypeSchema'];
 export type SdkCatalogSchema = components['schemas']['CatalogSchema'];
+export type SdkTranslator = components['schemas']['Translator'];
 export type SdkConversation = Conversation;
 
 /** A path split into the SDK's `bucket` and the rest. */
@@ -49,6 +53,12 @@ export interface AssetSdkOps {
     query: AssetMetadataQuery,
     init: CoreSdkCallInit,
   ) => Promise<CoreSdkResult>;
-  save: (sdk: DIAL_SDK, path: string, body: object, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
+  save: (
+    sdk: DIAL_SDK,
+    path: string,
+    body: object,
+    init: CoreSdkCallInit,
+    query?: Record<string, string>,
+  ) => Promise<CoreSdkResult>;
   delete: (sdk: DIAL_SDK, path: string, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
 }

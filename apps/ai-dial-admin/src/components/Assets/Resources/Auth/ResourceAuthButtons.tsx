@@ -134,6 +134,7 @@ const ResourceAuthButtons: FC<Props> = ({
 
         let completedCount = 0;
         let hasError = false;
+        let hasSuccess = false;
 
         levels.forEach((level) => {
           getReqRef
@@ -146,40 +147,29 @@ const ResourceAuthButtons: FC<Props> = ({
             )
             .then((res) => {
               completedCount++;
-              if (!res.success) {
+              if (res.success) {
+                hasSuccess = true;
+              } else {
                 hasError = true;
                 showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
               }
 
-              if (completedCount === levels.length && !hasError) {
-                showNotification(
-                  getSuccessNotification(t(ToolsetI18nKey.SuccessLogin), t(ToolsetI18nKey.SuccessLoginDescription)),
-                );
-                router.push(
-                  getUrnForEntity(view, {
-                    ...selectedToolset,
-                    requestName: publicationName,
-                    path: publicationPath,
-                    resourceType: publicationType,
-                  }),
-                );
+              if (completedCount === levels.length) {
+                if (!hasError) {
+                  showNotification(
+                    getSuccessNotification(t(ToolsetI18nKey.SuccessLogin), t(ToolsetI18nKey.SuccessLoginDescription)),
+                  );
+                }
+                // A push to the page's own URL does not re-render it, so re-read the server state instead.
+                if (hasSuccess) {
+                  router.refresh();
+                }
               }
             });
         });
       }
     },
-    [
-      publicationName,
-      publicationPath,
-      publicationType,
-      selectedToolset,
-      signInToolset,
-      showNotification,
-      t,
-      router,
-      view,
-      startOAuthFlow,
-    ],
+    [selectedToolset, signInToolset, showNotification, t, router, startOAuthFlow],
   );
 
   const performLogout = useCallback(
@@ -187,45 +177,32 @@ const ResourceAuthButtons: FC<Props> = ({
       setIsLogoutConfirmationOpen(false);
       let completedCount = 0;
       let hasError = false;
+      let hasSuccess = false;
 
       levels.forEach((level) => {
         getReqRef.current(signOutToolset, selectedToolset, level).then((res) => {
           completedCount++;
-          if (!res.success) {
+          if (res.success) {
+            hasSuccess = true;
+          } else {
             hasError = true;
             showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
           }
 
-          // After all logout requests complete, show success or navigate
           if (completedCount === levels.length) {
             if (!hasError) {
-              router.push(
-                getUrnForEntity(view, {
-                  ...selectedToolset,
-                  requestName: publicationName,
-                  path: publicationPath,
-                  resourceType: publicationType,
-                }),
-              );
               showNotification(
                 getSuccessNotification(t(ToolsetI18nKey.SuccessLogout), t(ToolsetI18nKey.SuccessLogoutDescription)),
               );
+            }
+            if (hasSuccess) {
+              router.refresh();
             }
           }
         });
       });
     },
-    [
-      router,
-      selectedToolset,
-      view,
-      showNotification,
-      t,
-      signOutToolset,
-      publicationName,
-      publicationPath,
-      publicationType,
-    ],
+    [router, selectedToolset, showNotification, t, signOutToolset],
   );
 
   const onLogout = useCallback(() => {

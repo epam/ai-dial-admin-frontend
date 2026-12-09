@@ -79,7 +79,7 @@ const DeleteAssetsModal: FC<Props> = ({ view, isOpen, itemsToDelete, context, on
     const columnDefs = getGridColumns(view, hasFoldersToDelete, itemsToDelete).map(withoutFilters);
 
     return (
-      <div className="px-6 dial-small mb-6">
+      <div className="px-6 dial-small-text mb-6">
         <p className="text-secondary mt-2 mb-6">
           {getDeleteModalDescription(view, t, itemsToDelete.length, hasFoldersToDelete)}
         </p>

@@ -29,10 +29,11 @@ const BooleanButtonCellRenderer = ({
   return (
     <div className="w-full flex items-center justify-center">
       <button
+        type="button"
         onClick={handleClick}
         disabled={isReadonly}
         className={classNames(
-          'flex items-center gap-1 dial-tiny rounded p-1 h-[22px] text-primary bg-layer-sunken border disabled:cursor-default',
+          'flex items-center gap-1 dial-tiny-text rounded p-1 h-[22px] text-primary bg-layer-sunken border disabled:cursor-default',
           !isRequired
             ? 'border-primary enabled:hover:bg-control-neutral-hover-muted'
             : 'border-accent enabled:hover:bg-control-accent-alpha',

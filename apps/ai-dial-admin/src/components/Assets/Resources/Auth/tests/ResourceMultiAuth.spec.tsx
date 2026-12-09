@@ -140,8 +140,8 @@ describe('ResourceMultiAuth', () => {
 
     expect(screen.getByRole('button', { name: ExternalServiceI18nKey.GrantConsent })).toBeInTheDocument();
     expect(screen.queryByText(ExternalServiceI18nKey.Approved)).not.toBeInTheDocument();
-    expect(screen.getByRole('status', { name: ExternalServiceI18nKey.NotApproved })).toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: ExternalServiceI18nKey.Approved })).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: ExternalServiceI18nKey.NotApproved })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: ExternalServiceI18nKey.Approved })).not.toBeInTheDocument();
   });
 
   test('the status indicator reports approval, not sign-in, for a DIAL native row', () => {
@@ -154,7 +154,7 @@ describe('ResourceMultiAuth', () => {
 
     render(<ResourceMultiAuth asset={asset} onChange={vi.fn()} />);
 
-    expect(screen.getByRole('status', { name: ExternalServiceI18nKey.Approved })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: ExternalServiceI18nKey.Approved })).toBeInTheDocument();
   });
 
   test('the status indicator still reports sign-in state for an OAUTH row', () => {
@@ -167,7 +167,18 @@ describe('ResourceMultiAuth', () => {
 
     render(<ResourceMultiAuth asset={asset} onChange={vi.fn()} />);
 
-    expect(screen.getByRole('status', { name: ToolsetI18nKey.isAuthenticated })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: ToolsetI18nKey.isAuthenticated })).toBeInTheDocument();
+  });
+
+  test('renders the services inside a section named External Services', () => {
+    const asset = assetWithService({
+      auth_settings: { authentication_type: ToolsetAuthType.OAUTH },
+    });
+
+    render(<ResourceMultiAuth asset={asset} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('region', { name: ExternalServiceI18nKey.ExternalServices })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: ExternalServiceI18nKey.ExternalServices })).toBeInTheDocument();
   });
 
   test('no status indicator is rendered for an unrecognised type', () => {
@@ -177,7 +188,7 @@ describe('ResourceMultiAuth', () => {
 
     render(<ResourceMultiAuth asset={asset} onChange={vi.fn()} />);
 
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
   test('an OAUTH service still offers Log in', () => {

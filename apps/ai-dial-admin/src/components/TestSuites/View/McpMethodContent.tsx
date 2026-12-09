@@ -48,10 +48,12 @@ const McpMethodContent: FC<Props> = ({ testSuite, onChange, isSkipRefresh }) => 
         <div className="flex flex-row justify-between items-center">
           <div className="flex flex-row gap-2 items-center">
             {testSuite.mcpDeploymentRef && (
-              <span className="px-2 py-1 rounded bg-secondary/10 text-sm">{testSuite.mcpDeploymentRef.name}</span>
+              <span className="px-2 py-1 rounded bg-secondary/10 dial-small-text">
+                {testSuite.mcpDeploymentRef.name}
+              </span>
             )}
             {testSuite.toolRef && (
-              <span className="px-2 py-1 rounded bg-accent-tertiary/10 text-sm">{testSuite.toolRef.name}</span>
+              <span className="px-2 py-1 rounded bg-accent-tertiary/10 dial-small-text">{testSuite.toolRef.name}</span>
             )}
           </div>
           <div className="flex flex-row gap-3 items-center">

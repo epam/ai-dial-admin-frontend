@@ -19,6 +19,7 @@ export type VersionedResourceType = Exclude<
   | ResourceType.PROJECT_KEY
   | ResourceType.POLICY
   | ResourceType.POLICY_ASSIGNMENT
+  | ResourceType.PACKAGE
   | ResourceType.ALIAS
   | ResourceType.CONVERSATION
   | ResourceType.PROMPT
@@ -67,6 +68,7 @@ export const CORE_RESOURCE_URL: Partial<Record<ResourceType, string>> = {
   [ResourceType.FILE]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.FILE]}`,
   [ResourceType.SKILL]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.SKILL]}`,
   [ResourceType.PROJECT]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT]}`,
+  [ResourceType.PACKAGE]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
 };
 
 /** `v1/metadata/{prefix}` metadata endpoint per resource type with no SDK row yet. `FILE`'s, `SKILL`'s and `PROJECT`'s entries are unreachable — see `CORE_RESOURCE_URL`. */
@@ -76,6 +78,7 @@ export const CORE_RESOURCE_METADATA_URL: Partial<Record<ResourceType, string>> =
   [ResourceType.FILE]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.FILE]}`,
   [ResourceType.SKILL]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.SKILL]}`,
   [ResourceType.PROJECT]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT]}`,
+  [ResourceType.PACKAGE]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
 };
 
 /** Backend default list path — only Conversation and Prompt default an omitted path (`ConversationService`/`PromptService`). */
@@ -105,6 +108,7 @@ export const PLATFORM_BUCKET_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set
   ResourceType.PROJECT_KEY,
   ResourceType.POLICY,
   ResourceType.POLICY_ASSIGNMENT,
+  ResourceType.PACKAGE,
 ]);
 
 /** Backend default metadata page size for Conversation/Prompt list reads when the caller omits a limit. */

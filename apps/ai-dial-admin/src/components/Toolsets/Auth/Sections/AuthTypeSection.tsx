@@ -93,7 +93,7 @@ const AuthTypeSection: FC<Props> = ({
       >
         {config.icon}
 
-        <span className="dial-small font-semibold">{config.title}</span>
+        <span className="dial-small-semi-text">{config.title}</span>
       </div>
       {isSelected && config.id !== ToolsetAuthType.NONE && (
         <div className="flex flex-col gap-4 border-t border-tertiary p-4">

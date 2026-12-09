@@ -2,14 +2,24 @@
 
 import { cookies, headers } from 'next/headers';
 
-import { assetApi } from '@/src/app/api/api';
+import { assetApi, settingsApi } from '@/src/app/api/api';
+import { KeyBudgetOptions, KeyBudgetUpdate, KeyPolicy, KeyPolicyDraft } from '@/src/models/dial/key-budget';
 import { DialRole } from '@/src/models/dial/role';
-import { DialKeyResource } from '@/src/models/dial/resource';
-import { bulkDeleteAssets } from '@/src/server/assets/bulk-delete';
+import { DialKeyResource, KeyBudget } from '@/src/models/dial/resource';
+import { SpendingLimitMode } from '@/src/models/system-properties';
 import { stripMetadata } from '@/src/server/assets/exim';
 import { readConfigEntities } from '@/src/server/config-entities/read-page-options';
+import {
+  createKeyWithPolicy,
+  getKeyPolicy as readKeyPolicy,
+  removeKeysWithPolicies,
+  removeKeyWithPolicy,
+  updateKeyWithPolicy,
+} from '@/src/server/keys/key-policy';
+import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { ResourceType } from '@/src/types/resource-type';
+import { Token } from '@/src/models/auth';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
 
@@ -60,9 +70,15 @@ export async function getKeys(path: string) {
   return assetApi.list(token, ResourceType.PROJECT_KEY, path);
 }
 
-export async function createKey(key: DialKeyResource) {
+/**
+ * `policy` is the budget policy the key owns. It is created first and the key is bound to it, so a failed key write
+ * removes it again; without it the key is written without a budget.
+ */
+export async function createKey(key: DialKeyResource, policy?: KeyPolicyDraft) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key));
+  const writeKey = (budget?: KeyBudget) =>
+    assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload({ ...key, budget }));
+  return createKeyWithPolicy(assetApi, token, keyResourceName(key), policy, writeKey);
 }
 
 export async function getKey(path: string, etag: string) {
@@ -70,9 +86,35 @@ export async function getKey(path: string, etag: string) {
   return assetApi.getMergedWithEtag<DialKeyResource>(token, ResourceType.PROJECT_KEY, path, etag);
 }
 
-export async function updateKey(key: DialKeyResource, etag: string) {
+/**
+ * `shouldCopyCounters` asks Core to copy this period's role spend into the key's rows of the bound budget
+ * (`?copyCounters=true`). It is a property of one save, never of the key, so it is not part of the payload.
+ * `budget` says how the key's policy moved; the policy is written first, and the key only if it changed or the
+ * copy was asked for, since the copy rides on the key's write.
+ */
+export async function updateKey(
+  key: DialKeyResource,
+  etag: string,
+  options: { shouldCopyCounters?: boolean; budget?: KeyBudgetUpdate } = {},
+) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key), { etag });
+  const { shouldCopyCounters, budget } = options;
+  const writeKey = (nextBudget?: KeyBudget) =>
+    assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload({ ...key, budget: nextBudget }), {
+      etag,
+      ...(shouldCopyCounters && { query: { copyCounters: 'true' } }),
+    });
+  if (!budget) {
+    return writeKey(key.budget);
+  }
+  return updateKeyWithPolicy(assetApi, token, {
+    keyName: keyResourceName(key),
+    originalBudget: budget.originalBudget,
+    originalPolicy: budget.originalPolicy,
+    nextDraft: budget.draft,
+    isKeyWriteNeeded: budget.isKeyChanged || !!shouldCopyCounters,
+    writeKey,
+  });
 }
 
 export async function rotateKey(key: DialKeyResource, etag: string) {
@@ -80,14 +122,21 @@ export async function rotateKey(key: DialKeyResource, etag: string) {
   return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key), { etag });
 }
 
+/** Deletes the key, then the policy its budget names. */
 export async function removeKey(path: string, etag?: string) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return assetApi.delete(token, ResourceType.PROJECT_KEY, path, etag);
+  return removeKeyWithPolicy(assetApi, token, path, etag);
 }
 
 export async function bulkDeleteKeys(paths: { path: string }[]) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return bulkDeleteAssets(assetApi, token, ResourceType.PROJECT_KEY, paths);
+  return removeKeysWithPolicies(assetApi, token, paths);
+}
+
+/** The policy a key's budget names, for the detail page and the duplicate flow; null when there is none to read. */
+export async function getKeyPolicy(budget?: KeyBudget): Promise<KeyPolicy | null> {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return readKeyPolicy(assetApi, token, budget);
 }
 
 /**
@@ -100,3 +149,22 @@ export async function getKeyRolesOptions() {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return readConfigEntities<DialRole>(token, ConfigFileEntityType.Roles, []);
 }
+
+/**
+ * What the key screens need to offer a budget: the spending mode, which decides whether one is required. A failed
+ * settings read gives `off`, so the screens are never blocked and Core's own answer stays the authority.
+ */
+export async function getKeyBudgetOptions(): Promise<KeyBudgetOptions> {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return { mode: await readSpendingMode(token) };
+}
+
+const readSpendingMode = async (token: Token): Promise<SpendingLimitMode> => {
+  try {
+    const result = await settingsApi.globalSettings(token);
+    return result.success ? (result.response?.spendingLimits?.mode ?? SpendingLimitMode.Off) : SpendingLimitMode.Off;
+  } catch (error) {
+    errorObjLog(error, 'Failed to read the spending mode for the key budget');
+    return SpendingLimitMode.Off;
+  }
+};

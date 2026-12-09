@@ -363,6 +363,25 @@ describe('Server :: Core :: AssetApi :: platform configuration endpoints', () =>
     expect(urlOf(1)).toBe(`${CORE_TEST_URL}v1/metadata/routers/platform/my-router?recursive=false`);
   });
 
+  test('a project key save carries the query options (copyCounters) through the SDK, and adds nothing without them', async () => {
+    fetch.mockResponse('{}', { headers: JSON_HEADERS });
+
+    await instance.put(
+      TOKEN_MOCK,
+      ResourceType.PROJECT_KEY,
+      'my-key',
+      { project: 'p' },
+      { etag: 'abc', query: { copyCounters: 'true' } },
+    );
+    await instance.put(TOKEN_MOCK, ResourceType.PROJECT_KEY, 'my-key', { project: 'p' }, { etag: 'abc' });
+
+    expect(isSdkRequest(0)).toBe(true);
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/keys/platform/my-key?copyCounters=true`);
+    expect(sentRequest(0).headers.get(IF_MATCH)).toBe('abc');
+    expect(JSON.parse(await sentBody(0))).toEqual({ project: 'p' });
+    expect(urlOf(1)).toBe(`${CORE_TEST_URL}v1/keys/platform/my-key`);
+  });
+
   test('an application type schema is written with every field the caller sent, none added or dropped', async () => {
     const body = {
       $id: 'https://host/custom_application_schemas/chart',

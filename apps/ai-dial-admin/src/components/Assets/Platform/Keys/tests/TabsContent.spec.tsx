@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { DialKeyResource } from '@/src/models/dial/resource';
+import { SpendingLimitMode } from '@/src/models/system-properties';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import TabsContent from '../TabsContent';
 
@@ -13,6 +14,10 @@ vi.mock('../KeyRoles', () => ({
   default: () => <div>KeyRoles</div>,
 }));
 
+vi.mock('../KeyBudget', () => ({
+  default: () => <div>KeyBudgetTab</div>,
+}));
+
 const baseKey: DialKeyResource = {
   name: 'k1',
   path: 'k1',
@@ -21,7 +26,17 @@ const baseKey: DialKeyResource = {
 
 const renderTabsContent = (activeTab: EntityViewTab) =>
   render(
-    <TabsContent activeTab={activeTab} selectedKey={baseKey} originalKey={baseKey} roles={[]} onChange={vi.fn()} />,
+    <TabsContent
+      activeTab={activeTab}
+      selectedKey={baseKey}
+      originalKey={baseKey}
+      roles={[]}
+      budgetOptions={{ mode: SpendingLimitMode.Off }}
+      shouldCopyCounters={false}
+      onChange={vi.fn()}
+      onChangePolicy={vi.fn()}
+      onChangeShouldCopyCounters={vi.fn()}
+    />,
   );
 
 describe('Key TabsContent', () => {
@@ -37,5 +52,13 @@ describe('Key TabsContent', () => {
 
     expect(screen.getByText('KeyRoles')).toBeInTheDocument();
     expect(screen.queryByText('KeyAssetProperties')).not.toBeInTheDocument();
+  });
+
+  test('Renders the Budget tab when the Budget tab is active', () => {
+    renderTabsContent(EntityViewTab.Budget);
+
+    expect(screen.getByText('KeyBudgetTab')).toBeInTheDocument();
+    expect(screen.queryByText('KeyAssetProperties')).not.toBeInTheDocument();
+    expect(screen.queryByText('KeyRoles')).not.toBeInTheDocument();
   });
 });

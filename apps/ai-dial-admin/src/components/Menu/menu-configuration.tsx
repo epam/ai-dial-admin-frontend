@@ -36,9 +36,6 @@ export interface MenuItem {
 }
 
 export const MENU_CONFIGURATION = (iconSize: number, featureFlags: FeatureFlags): MenuGroupConfiguration[] => {
-  // Policies are opt-in (`POLICIES_ENABLED`): Core stores them but does not enforce them yet.
-  const policyItems = (...items: MenuItem[]): MenuItem[] => (featureFlags.policiesEnabled ? items : []);
-
   const config: MenuGroupConfiguration[] = [
     {
       key: MenuI18nKey.Entities,
@@ -165,18 +162,16 @@ export const MENU_CONFIGURATION = (iconSize: number, featureFlags: FeatureFlags)
           key: MenuI18nKey.PlatformInterceptors,
           href: ApplicationRoute.PlatformInterceptors,
         },
-        ...policyItems(
-          {
-            key: MenuI18nKey.PlatformPolicies,
-            href: ApplicationRoute.PlatformPolicies,
-            badge: MenuBadge.Preview,
-          },
-          {
-            key: MenuI18nKey.PlatformPolicyAssignments,
-            href: ApplicationRoute.PlatformPolicyAssignments,
-            badge: MenuBadge.Preview,
-          },
-        ),
+        {
+          key: MenuI18nKey.PlatformInferencePackages,
+          href: ApplicationRoute.PlatformInferencePackages,
+          badge: MenuBadge.Preview,
+        },
+        {
+          key: MenuI18nKey.PlatformPolicyAssignments,
+          href: ApplicationRoute.PlatformPolicyAssignments,
+          badge: MenuBadge.Preview,
+        },
         { key: MenuI18nKey.Approvals, href: ApplicationRoute.Publications },
       ],
     },

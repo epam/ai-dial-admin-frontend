@@ -1,171 +1,106 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 
-import CollapsibleSection from '../CollapsibleSection';
+import { RunsI18nKey } from '@/src/constants/i18n';
+import CollapsibleSection from '@/src/components/TryOut/components/CollapsibleSection';
 
 describe('CollapsibleSection', () => {
   const title = 'Test Section';
   const childContent = 'Child content';
 
-  test('renders title', () => {
+  test('renders an expanded toggle named by the title with its children by default', () => {
     render(
       <CollapsibleSection title={title}>
         <p>{childContent}</p>
       </CollapsibleSection>,
     );
 
-    expect(screen.getByText(title)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: title })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: title })).toHaveTextContent(childContent);
   });
 
-  test('renders children when defaultOpen is true (default)', () => {
-    render(
-      <CollapsibleSection title={title}>
-        <p>{childContent}</p>
-      </CollapsibleSection>,
-    );
-
-    expect(screen.getByText(childContent)).toBeInTheDocument();
-  });
-
-  test('hides children when defaultOpen is false', () => {
+  test('starts collapsed without mounting its children when defaultOpen is false', () => {
     render(
       <CollapsibleSection title={title} defaultOpen={false}>
         <p>{childContent}</p>
       </CollapsibleSection>,
     );
 
+    expect(screen.getByRole('button', { name: title })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText(childContent)).not.toBeInTheDocument();
   });
 
-  test('toggles children visibility on title click', () => {
+  test('toggles its children on title click', async () => {
+    const user = userEvent.setup();
     render(
       <CollapsibleSection title={title}>
         <p>{childContent}</p>
       </CollapsibleSection>,
     );
 
-    expect(screen.getByText(childContent)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText(title));
+    const toggle = screen.getByRole('button', { name: title });
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText(childContent)).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText(title));
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText(childContent)).toBeInTheDocument();
   });
 
-  test('opens collapsed section on title click', () => {
-    render(
-      <CollapsibleSection title={title} defaultOpen={false}>
-        <p>{childContent}</p>
-      </CollapsibleSection>,
-    );
-
-    expect(screen.queryByText(childContent)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByText(title));
-    expect(screen.getByText(childContent)).toBeInTheDocument();
-  });
-
-  test('applies rotate class to chevron when collapsed', () => {
-    const { container } = render(
-      <CollapsibleSection title={title} defaultOpen={false}>
-        <p>{childContent}</p>
-      </CollapsibleSection>,
-    );
-
-    const chevron = container.querySelector('svg');
-    expect(chevron).toHaveClass('-rotate-90');
-  });
-
-  test('does not apply rotate class to chevron when open', () => {
-    const { container } = render(
-      <CollapsibleSection title={title}>
-        <p>{childContent}</p>
-      </CollapsibleSection>,
-    );
-
-    const chevron = container.querySelector('svg');
-    expect(chevron).not.toHaveClass('-rotate-90');
-  });
-
-  test('applies flex-1 class when growOnOpen is true and section is open', () => {
+  test('takes the remaining height while open when growOnOpen is set', async () => {
+    const user = userEvent.setup();
     const { container } = render(
       <CollapsibleSection title={title} growOnOpen>
         <p>{childContent}</p>
       </CollapsibleSection>,
     );
 
-    const wrapper = container.firstElementChild;
-    expect(wrapper).toHaveClass('flex-1');
+    expect(container.firstElementChild).toHaveClass('flex-1');
+    expect(screen.getByRole('region', { name: title })).toHaveClass('h-full');
+
+    await user.click(screen.getByRole('button', { name: title }));
+    expect(container.firstElementChild).not.toHaveClass('flex-1');
   });
 
-  test('does not apply flex-1 to wrapper when growOnOpen is false', () => {
+  test('keeps its own height when growOnOpen is not set', () => {
     const { container } = render(
       <CollapsibleSection title={title}>
         <p>{childContent}</p>
       </CollapsibleSection>,
     );
 
-    const wrapper = container.firstElementChild;
-    expect(wrapper).not.toHaveClass('flex-1');
+    expect(container.firstElementChild).not.toHaveClass('flex-1');
+    expect(container.firstElementChild).toHaveClass('shrink-0');
   });
 
-  test('does not apply flex-1 to wrapper when growOnOpen is true but section is closed', () => {
-    const { container } = render(
-      <CollapsibleSection title={title} growOnOpen defaultOpen={false}>
-        <p>{childContent}</p>
-      </CollapsibleSection>,
-    );
-
-    const wrapper = container.firstElementChild;
-    expect(wrapper).not.toHaveClass('flex-1');
-  });
-
-  test('applies flex-1 to children container when growOnOpen is true', () => {
-    render(
-      <CollapsibleSection title={title} growOnOpen>
-        <p>{childContent}</p>
-      </CollapsibleSection>,
-    );
-
-    const childContainer = screen.getByText(childContent).parentElement;
-    expect(childContainer).toHaveClass('flex-1');
-  });
-
-  test('does not apply flex-1 to children container when growOnOpen is false', () => {
-    render(
-      <CollapsibleSection title={title}>
-        <p>{childContent}</p>
-      </CollapsibleSection>,
-    );
-
-    const childContainer = screen.getByText(childContent).parentElement;
-    expect(childContainer).not.toHaveClass('flex-1');
-  });
-
-  test('renders headerEnd beside title', () => {
+  test('renders the header icon beside the toggle rather than inside it', () => {
     render(
       <CollapsibleSection title={title} headerIcon={<button type="button">Copy</button>}>
         <p>{childContent}</p>
       </CollapsibleSection>,
     );
 
-    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    const copy = screen.getByRole('button', { name: 'Copy' });
+    expect(screen.getByRole('button', { name: title })).not.toContainElement(copy);
   });
 
-  test('exposes aria-expanded on the title control', () => {
-    render(
-      <CollapsibleSection title={title} defaultOpen={false}>
+  test('offers a named fullscreen control only when there is full-view content', () => {
+    const { rerender } = render(
+      <CollapsibleSection title={title}>
         <p>{childContent}</p>
       </CollapsibleSection>,
     );
 
-    const toggle = screen.getByRole('button', { name: title });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle).not.toHaveAttribute('aria-controls');
+    expect(screen.queryByRole('button', { name: RunsI18nKey.OpenFullscreen })).toBeNull();
 
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle).toHaveAttribute('aria-controls');
+    rerender(
+      <CollapsibleSection title={title} fullViewContent="{}">
+        <p>{childContent}</p>
+      </CollapsibleSection>,
+    );
+
+    expect(screen.getByRole('button', { name: RunsI18nKey.OpenFullscreen })).toBeInTheDocument();
   });
 });

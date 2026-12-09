@@ -22,9 +22,16 @@ import CatalogSchemaField from '@/src/components/CatalogProperties/CatalogSchema
 import FilePath from '@/src/components/Common/FilePath/FilePath';
 import LabelledText from '@/src/components/Common/LabelledText/LabelledText';
 import { getAssetCreateFolderHandler } from '@/src/components/EntityListView/utils';
+import AnalyticsSecuredField from '@/src/components/EntityMainProperties/AnalyticsSecured/AnalyticsSecuredField';
 import ToolsetEndpoint from '@/src/components/SourceField/Endpoints/ToolsetEndpoint';
 import { CATALOG_SCHEMA_PICKER_ENTITY_TYPE } from '@/src/constants/catalog-schemas';
-import { BasicI18nKey, EntitiesI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
+import {
+  AnalyticsSecuredI18nKey,
+  BasicI18nKey,
+  EntitiesI18nKey,
+  EntityFieldsI18nKey,
+  EntityPlaceholdersI18nKey,
+} from '@/src/constants/i18n';
 import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useToolsetFolder } from '@/src/context/assets/ToolsetsFolderContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -181,6 +188,13 @@ const ToolsetAssetProperties: FC<Props> = ({
             onChange({ ...selectedToolset, forward_per_request_key: value });
           }}
         />
+        {!isPublication && (
+          <AnalyticsSecuredField
+            isOn={selectedToolset.analytics_secured}
+            hintKey={AnalyticsSecuredI18nKey.HintToolset}
+            onChange={(isOn) => onChange({ ...selectedToolset, analytics_secured: isOn })}
+          />
+        )}
         <MaxRetryAttempts entity={selectedToolset} onChangeEntity={onChange} isAsset />
         {!isPublication && (
           <CatalogSchemaField

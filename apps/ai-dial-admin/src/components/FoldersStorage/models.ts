@@ -1,4 +1,4 @@
-import { OrgUnitSubject } from '@/src/models/dial/org-unit';
+import { SubjectDraft } from '@/src/components/Common/SubjectControl/models';
 
 export enum RolesCardStatus {
   LOADING = 'loading',
@@ -7,11 +7,5 @@ export enum RolesCardStatus {
   ERROR = 'error',
 }
 
-/** One holder in the roles draft: `id` is set for stored assignments only. */
-export interface DraftHolder {
-  key: string;
-  roleName: string;
-  subject: OrgUnitSubject;
-  id?: string;
-  isRemoved?: boolean;
-}
+/** The subject each role is set to, by role name. */
+export type RoleSubjects = Record<string, SubjectDraft>;

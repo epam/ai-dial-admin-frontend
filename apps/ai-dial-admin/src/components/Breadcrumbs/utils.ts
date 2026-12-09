@@ -18,6 +18,12 @@ const TRANSLATE_BREADCRUMBS = {
   [RUN_COMPARE_SEGMENT]: RunsI18nKey.RunComparison,
 };
 
+/** An assignment's id segment is `<cost object>/<name>`; only the name is the page's title. */
+const getSegmentName = (rootSegment: string, index: number, segment: string): string => {
+  const name = decodePathSegment(segment);
+  return rootSegment === ApplicationRoute.PlatformPolicyAssignments && index > 0 ? name.split('/').pop() || name : name;
+};
+
 const decodePathSegment = (segment: string): string => {
   try {
     return decodeURIComponent(segment);
@@ -49,7 +55,7 @@ export function getBreadcrumbs(pathname: string, currentLocale: string, isAdminA
     return [
       {
         key: translated ? (translated as unknown as MenuI18nKey) : configSegment.i18nKey,
-        name: decodePathSegment(pathSegment),
+        name: getSegmentName(rootSegment, index, pathSegment),
         href: defaultHref,
       },
     ];
