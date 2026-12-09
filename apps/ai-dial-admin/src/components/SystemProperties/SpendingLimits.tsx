@@ -2,7 +2,7 @@
 
 import { FC, useCallback, useId, useMemo } from 'react';
 
-import { ErrorText, Input, LiveRegionPoliteness, Select, SelectOption } from '@epam/ai-dial-ui-kit';
+import { ErrorText, Input, LiveRegionPoliteness, Select, SelectOption, Switch } from '@epam/ai-dial-ui-kit';
 
 import { SystemPropertiesI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -21,10 +21,11 @@ const SpendingLimits: FC<Props> = ({ spendingLimits, onChangeSpendingLimits }) =
   const costObjectErrorId = useId();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
 
-  // An absent field displays Core's defaults but stays undefined in the page state, so the page never
-  // goes falsely dirty; the first edit to either control materializes both values.
-  const effectiveSpendingLimits = spendingLimits ?? DEFAULT_SPENDING_LIMITS;
-  const { mode, defaultCostObject } = effectiveSpendingLimits;
+  // An absent field displays Core's default but stays absent in the page state, so the page never goes falsely
+  // dirty; the first edit to any control writes all four values. Spread last, so a field this tab does not
+  // model survives the edit.
+  const effectiveSpendingLimits = useMemo(() => ({ ...DEFAULT_SPENDING_LIMITS, ...spendingLimits }), [spendingLimits]);
+  const { mode, defaultCostObject, autoBudgetSelection, budgetMandatory } = effectiveSpendingLimits;
 
   const modeOptions = useMemo<SelectOption[]>(
     () =>
@@ -51,6 +52,20 @@ const SpendingLimits: FC<Props> = ({ spendingLimits, onChangeSpendingLimits }) =
     [effectiveSpendingLimits, onChangeSpendingLimits],
   );
 
+  const onAutoBudgetSelectionChange = useCallback(
+    (isOn: boolean) => {
+      onChangeSpendingLimits({ ...effectiveSpendingLimits, autoBudgetSelection: isOn });
+    },
+    [effectiveSpendingLimits, onChangeSpendingLimits],
+  );
+
+  const onBudgetMandatoryChange = useCallback(
+    (isOn: boolean) => {
+      onChangeSpendingLimits({ ...effectiveSpendingLimits, budgetMandatory: isOn });
+    },
+    [effectiveSpendingLimits, onChangeSpendingLimits],
+  );
+
   return (
     <div className="h-full flex flex-col pt-3">
       <div className="flex items-center mb-4 h-10">
@@ -68,13 +83,9 @@ const SpendingLimits: FC<Props> = ({ spendingLimits, onChangeSpendingLimits }) =
             value={mode}
             disabled={isReadOnlyAdmin}
             onChange={onModeChange}
+            caption={t(SPENDING_LIMIT_MODE_I18N_KEYS[mode].hint)}
+            error={mode === SpendingLimitMode.Enforce ? t(SystemPropertiesI18nKey.SpendingLimitEnforceWarning) : ''}
           />
-          <p className="dial-small-text text-secondary">{t(SPENDING_LIMIT_MODE_I18N_KEYS[mode].hint)}</p>
-          <div role="status">
-            {mode === SpendingLimitMode.Enforce && (
-              <p className="dial-small-text text-error">{t(SystemPropertiesI18nKey.SpendingLimitEnforceWarning)}</p>
-            )}
-          </div>
         </div>
         <div className="flex flex-col gap-2">
           <Input
@@ -92,6 +103,22 @@ const SpendingLimits: FC<Props> = ({ spendingLimits, onChangeSpendingLimits }) =
             announce={LiveRegionPoliteness.Assertive}
           />
         </div>
+        <Switch
+          id="spending-limits-auto-budget-selection"
+          labelProps={{ label: t(SystemPropertiesI18nKey.AutoBudgetSelectionLabel) }}
+          caption={t(SystemPropertiesI18nKey.AutoBudgetSelectionCaption)}
+          isOn={autoBudgetSelection}
+          disabled={isReadOnlyAdmin}
+          onChange={onAutoBudgetSelectionChange}
+        />
+        <Switch
+          id="spending-limits-budget-mandatory"
+          labelProps={{ label: t(SystemPropertiesI18nKey.BudgetMandatoryLabel) }}
+          caption={t(SystemPropertiesI18nKey.BudgetMandatoryCaption)}
+          isOn={budgetMandatory}
+          disabled={isReadOnlyAdmin}
+          onChange={onBudgetMandatoryChange}
+        />
       </div>
     </div>
   );

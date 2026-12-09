@@ -1,4 +1,4 @@
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { CORE_TEST_URL, TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
@@ -9,8 +9,12 @@ import { AssetApi } from '../asset-api';
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
 
+/** The SDK hands `fetch` a `Request` (which needs an absolute host); the hand-written client hands it a URL string. */
+const sentUrl = (index: number): string => (fetch.mock.calls[index][0] as unknown as Request).url;
+
 describe('Server :: Core :: AssetApi', () => {
   const instance = new AssetApi({ host: TEST_URL });
+  const sdkInstance = new AssetApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -38,17 +42,17 @@ describe('Server :: Core :: AssetApi', () => {
     expect(fetch.mock.calls[0][0]).not.toContain('/public/');
   });
 
-  test('getMetadata strips the redundant platform root segment for Model (already baked into the prefix)', async () => {
+  test('getMetadata strips the redundant platform root segment for a platform-bucket type (already baked into the prefix)', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'platform', nodeType: 'FOLDER', items: [] }));
-    await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, 'platform/');
-    expect(fetch.mock.calls[0][0]).toContain('/v1/metadata/models/platform/?');
-    expect(fetch.mock.calls[0][0]).not.toContain('platform/platform');
+    await sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.POLICY, 'platform/');
+    expect(sentUrl(0)).toContain('/v1/metadata/policies/platform/?');
+    expect(sentUrl(0)).not.toContain('platform/platform');
   });
 
-  test('getMetadata leaves a bare Model item path (no platform segment) unchanged', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ name: 'gpt-4', nodeType: 'ITEM' }));
-    await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, 'gpt-4');
-    expect(fetch.mock.calls[0][0]).toContain('/v1/metadata/models/platform/gpt-4');
+  test('getMetadata leaves a bare item path (no platform segment) unchanged for a platform-bucket type', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ name: 'my-policy', nodeType: 'ITEM' }));
+    await sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.POLICY, 'my-policy');
+    expect(sentUrl(0)).toContain('/v1/metadata/policies/platform/my-policy');
   });
 
   test('list maps both ITEM and FOLDER nodes into resource info rows, tagged with nodeType and bucket', async () => {
@@ -138,22 +142,22 @@ describe('Server :: Core :: AssetApi', () => {
     expect((result.response as { _metadata?: { version?: string } })._metadata?.version).toBeUndefined();
   });
 
-  test('getMergedWithEtag reads the etag from metadata for an unversioned type (Model), not the content response', async () => {
+  test('getMergedWithEtag reads the etag from metadata for an unversioned type (Alias), not the content response', async () => {
     fetch.mockResponseOnce(JSON.stringify({ type: 'chat' }), {
       headers: { 'content-type': 'application/json' },
     });
     fetch.mockResponseOnce(
-      JSON.stringify({ name: 'gpt-4', nodeType: 'ITEM', url: 'models/platform/gpt-4', etag: 'meta-etag-1' }),
+      JSON.stringify({ name: 'my-alias', nodeType: 'ITEM', url: 'aliases/platform/my-alias', etag: 'meta-etag-1' }),
       { headers: { 'content-type': 'application/json' } },
     );
 
-    const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.MODEL, 'gpt-4');
+    const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
 
     expect(result.success).toBe(true);
     expect(result.etag).toBe('meta-etag-1');
     expect(result.response).toMatchObject({
       type: 'chat',
-      _metadata: { name: 'gpt-4', path: 'gpt-4', folderId: '' },
+      _metadata: { name: 'my-alias', path: 'platform/my-alias', folderId: 'platform/' },
     });
   });
 
@@ -170,12 +174,12 @@ describe('Server :: Core :: AssetApi', () => {
   test.each([403, 404, 500])(
     'getMergedWithEtag keeps a metadata status %i indeterminate after content succeeds',
     async (status) => {
-      fetch.mockResponseOnce(JSON.stringify({ name: 'my-role' }), {
+      fetch.mockResponseOnce(JSON.stringify({ name: 'my-alias' }), {
         headers: { 'content-type': 'application/json' },
       });
       fetch.mockResponseOnce('metadata unavailable', { status });
 
-      const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ROLE, 'my-role');
+      const result = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
 
       expect(result).toMatchObject({ success: false, errorMessage: 'Resource metadata not found' });
       expect(result.status).toBeUndefined();
@@ -210,7 +214,6 @@ describe('Server :: Core :: AssetApi', () => {
   test.each([
     [ResourceType.TOOLSET, 'analytics_secured'],
     [ResourceType.APPLICATION, 'analytics_secured'],
-    [ResourceType.MODEL, 'analyticsSecured'],
   ])('put sends the analytics-secured flag of a %s unchanged', async (type, field) => {
     fetch.mockResponseOnce(JSON.stringify({}));
 
@@ -220,35 +223,53 @@ describe('Server :: Core :: AssetApi', () => {
     expect(JSON.parse((init as RequestInit).body as string)).toMatchObject({ [field]: true });
   });
 
-  test('plugin creates use If-None-Match and updates use the supplied ETag', async () => {
+  test('put sends the analytics-secured flag of a MODEL unchanged through the SDK', async () => {
+    // A model goes through the SDK, which needs an absolute host and hands `fetch` a `Request`.
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', { pluginId: 'forward', settings: {} });
-    expect((fetch.mock.calls[0][1] as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
+
+    await new AssetApi({ host: CORE_TEST_URL }).put(TOKEN_MOCK, ResourceType.MODEL, 'platform/x', {
+      name: 'x',
+      analyticsSecured: true,
+    });
+
+    const request = fetch.mock.calls[0][0] as unknown as Request;
+    expect(JSON.parse(await request.text())).toMatchObject({ analyticsSecured: true });
+  });
+
+  test('plugin creates use If-None-Match and updates use the supplied ETag', async () => {
+    // A plugin goes through the SDK, which needs an absolute host and hands `fetch` a `Request`.
+    const sdkInstance = new AssetApi({ host: CORE_TEST_URL });
+    const sentHeaders = (index: number): Headers => (fetch.mock.calls[index][0] as unknown as Request).headers;
 
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(
+    await sdkInstance.put(TOKEN_MOCK, ResourceType.PLUGIN, 'my-plugin', { pluginId: 'forward', settings: {} });
+    expect(sentHeaders(0).get(IF_NONE_MATCH)).toBe('*');
+
+    fetch.mockResponseOnce(JSON.stringify({}));
+    await sdkInstance.put(
       TOKEN_MOCK,
       ResourceType.PLUGIN,
       'my-plugin',
       { pluginId: 'forward', settings: {} },
       { etag: 'abc' },
     );
-    expect((fetch.mock.calls[1][1] as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'abc' });
+    expect(sentHeaders(1).get(IF_MATCH)).toBe('abc');
   });
 
-  test('put appends the query options to the URL, and adds nothing without them', async () => {
+  test('put appends the query options to the hand-written URL, and adds nothing without them', async () => {
+    // A key goes through the SDK (covered in asset-api-platform-config.spec.ts); a toolset still has the hand-written URL.
     fetch.mockResponseOnce(JSON.stringify({}));
     await instance.put(
       TOKEN_MOCK,
-      ResourceType.PROJECT_KEY,
-      'my-key',
-      { project: 'p' },
+      ResourceType.TOOLSET,
+      'folder/t__1',
+      { name: 't' },
       { etag: 'abc', query: { copyCounters: 'true' } },
     );
-    expect(fetch.mock.calls[0][0]).toContain('/v1/keys/platform/my-key?copyCounters=true');
+    expect(fetch.mock.calls[0][0]).toContain('/v1/toolsets/folder/t__1?copyCounters=true');
 
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.PROJECT_KEY, 'my-key', { project: 'p' }, { etag: 'abc' });
+    await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });
     expect(fetch.mock.calls[1][0]).not.toContain('?');
   });
 
@@ -365,7 +386,7 @@ describe('Server :: Core :: AssetApi', () => {
 });
 
 describe('Server :: Core :: AssetApi :: flat app-runner listing', () => {
-  const instance = new AssetApi({ host: TEST_URL });
+  const instance = new AssetApi({ host: CORE_TEST_URL });
 
   const runnerNode = (encodedName: string) => ({
     name: encodedName,
@@ -382,7 +403,7 @@ describe('Server :: Core :: AssetApi :: flat app-runner listing', () => {
 
     await instance.list(TOKEN_MOCK, ResourceType.APP_TYPE_SCHEMA, '');
 
-    const [calledUrl] = fetch.mock.calls[0];
+    const calledUrl = sentUrl(0);
     expect(calledUrl).toContain('/v1/metadata/schemas/platform/?');
     expect(calledUrl).not.toContain('public/');
     expect(calledUrl).not.toContain('platform/platform');
@@ -406,7 +427,7 @@ describe('Server :: Core :: AssetApi :: flat app-runner listing', () => {
     const result = await instance.list(TOKEN_MOCK, ResourceType.APP_TYPE_SCHEMA, '');
 
     expect(fetch.mock.calls).toHaveLength(2);
-    expect(fetch.mock.calls[1][0]).toContain('token=page-2');
+    expect(sentUrl(1)).toContain('token=page-2');
     expect(result.map((r) => r.name)).toEqual(['http://a', 'http://b']);
   });
 
@@ -428,7 +449,7 @@ describe('Server :: Core :: AssetApi :: flat app-runner listing', () => {
 });
 
 describe('Server :: Core :: AssetApi :: listStrict', () => {
-  const instance = new AssetApi({ host: TEST_URL });
+  const instance = new AssetApi({ host: CORE_TEST_URL });
   const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
   const routeNode = (name: string) => ({ name, nodeType: 'ITEM', url: `routes/platform/${name}`, bucket: 'platform' });
 
@@ -446,7 +467,7 @@ describe('Server :: Core :: AssetApi :: listStrict', () => {
     const result = await instance.listStrict(TOKEN_MOCK, ResourceType.ROUTE, 'platform/');
 
     expect(fetch.mock.calls).toHaveLength(2);
-    expect(fetch.mock.calls[1][0]).toContain('token=page-2');
+    expect(sentUrl(1)).toContain('token=page-2');
     expect(result?.map((row) => row.name)).toEqual(['a', 'b']);
   });
 

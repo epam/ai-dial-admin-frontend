@@ -2,14 +2,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { getTryOutInterfaces } from '@/src/app/actions/try-out';
+import { getTryOutBudgets, getTryOutInterfaces } from '@/src/app/actions/try-out';
 import DeploymentTryOut from '@/src/components/TryOut/Deployment/DeploymentTryOut';
 import {
   DeploymentTryOutResponse,
   sendDeploymentTryOut,
 } from '@/src/components/TryOut/Deployment/send-try-out-request';
 import { ButtonsI18nKey, DeploymentTryOutI18nKey, GrafanaLinksI18nKey } from '@/src/constants/i18n';
-import { TryOutFailureKind, TryOutInterfacesResult } from '@/src/components/TryOut/Deployment/models';
+import { TryOutBudgets, TryOutFailureKind, TryOutInterfacesResult } from '@/src/components/TryOut/Deployment/models';
 import { DeploymentInterfaceType } from '@/src/models/dial/interfaces';
 
 vi.mock('@/src/app/actions/try-out');
@@ -33,11 +33,18 @@ vi.mock('@/src/components/TryOut/components/TryOutResponseBody', () => ({
 
 vi.mock('@/src/components/TryOut/Deployment/components/AdvancedRequest', () => ({
   default: ({
+    template,
+    onChangeTemplate,
     bodyText,
     isBodyValid,
     onChangeBody,
     onReset,
   }: {
+    template: { headers: { key: string; value: string }[]; queryParams: { key: string; value: string }[] };
+    onChangeTemplate: (template: {
+      headers: { key: string; value: string }[];
+      queryParams: { key: string; value: string }[];
+    }) => void;
     bodyText: string;
     isBodyValid: boolean;
     onChangeBody: (text: string) => void;
@@ -46,6 +53,13 @@ vi.mock('@/src/components/TryOut/Deployment/components/AdvancedRequest', () => (
     <div>
       <pre>{bodyText}</pre>
       <span>valid:{String(isBodyValid)}</span>
+      <span>headers:{template.headers.map(({ key }) => key).join(',')}</span>
+      <button
+        type="button"
+        onClick={() => onChangeTemplate({ ...template, headers: [{ key: 'x-dial-budget', value: 'projA/eng-bob' }] })}
+      >
+        add-budget-header
+      </button>
       <button type="button" onClick={() => onChangeBody('{"edited":true}')}>
         edit-body
       </button>
@@ -99,6 +113,7 @@ describe('DeploymentTryOut', () => {
 
   beforeEach(() => {
     vi.mocked(sendDeploymentTryOut).mockResolvedValue(makeResult());
+    vi.mocked(getTryOutBudgets).mockResolvedValue(null);
   });
 
   describe('loading', () => {
@@ -405,6 +420,201 @@ describe('DeploymentTryOut', () => {
 
       expect(screen.getByText('valid:false')).toBeTruthy();
       expect(screen.getByRole('button', { name: ButtonsI18nKey.SendRequest })).toBeDisabled();
+    });
+  });
+
+  describe('budget', () => {
+    const ALICE = { id: 'projA/eng-alice', displayName: 'Engineering Pro' };
+    const BOB = { id: 'projA/eng-bob', displayName: 'Engineering Lite' };
+    const ALICE_LABEL = 'Engineering Pro (projA/eng-alice)';
+    const BOB_LABEL = 'Engineering Lite (projA/eng-bob)';
+
+    const budgetsOf = (overrides?: Partial<TryOutBudgets>): TryOutBudgets => ({
+      isMandatory: false,
+      budgets: [ALICE, BOB],
+      ...overrides,
+    });
+
+    const budgetSelectName = new RegExp(`^${DeploymentTryOutI18nKey.Budget}`);
+    const findBudgetSelect = () => screen.findByRole('combobox', { name: budgetSelectName });
+    const queryBudgetSelect = () => screen.queryByRole('combobox', { name: budgetSelectName });
+    const sendButton = () => screen.getByRole('button', { name: ButtonsI18nKey.SendRequest });
+    const openAdvanced = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole('tab', { name: DeploymentTryOutI18nKey.ModeAdvanced }));
+    const openSimple = (user: ReturnType<typeof userEvent.setup>) =>
+      user.click(screen.getByRole('tab', { name: DeploymentTryOutI18nKey.ModeSimple }));
+
+    const renderWithBudgets = async (budgets: TryOutBudgets | null) => {
+      vi.mocked(getTryOutBudgets).mockResolvedValue(budgets);
+      return renderPanel();
+    };
+
+    const sentHeaders = () => vi.mocked(sendDeploymentTryOut).mock.calls[0][0].headers;
+
+    const typeAndSend = async (user: ReturnType<typeof userEvent.setup>) => {
+      await typeMessage(user, 'hi');
+      await vi.waitFor(() => expect(sendButton()).toBeEnabled());
+      await clickSend(user);
+    };
+
+    test('lists the budgets the admin holds with their ids, and "No budget" when a budget is optional', async () => {
+      const user = await renderWithBudgets(budgetsOf());
+
+      await user.click(await findBudgetSelect());
+
+      expect(screen.getByRole('option', { name: DeploymentTryOutI18nKey.NoBudget })).toBeTruthy();
+      expect(screen.getByRole('option', { name: ALICE_LABEL })).toBeTruthy();
+      expect(screen.getByRole('option', { name: BOB_LABEL })).toBeTruthy();
+    });
+
+    test('sends no budget header while an optional budget is left on "No budget"', async () => {
+      const user = await renderWithBudgets(budgetsOf({ defaultId: ALICE.id }));
+
+      expect(await findBudgetSelect()).toHaveAccessibleName(new RegExp(DeploymentTryOutI18nKey.NoBudget));
+
+      await typeAndSend(user);
+
+      expect(sentHeaders()).toEqual({});
+    });
+
+    test('sends the budget the admin picks as X-DIAL-BUDGET', async () => {
+      const user = await renderWithBudgets(budgetsOf());
+
+      await user.click(await findBudgetSelect());
+      await user.click(screen.getByRole('option', { name: BOB_LABEL }));
+      await typeAndSend(user);
+
+      expect(sentHeaders()).toEqual({ 'X-DIAL-BUDGET': BOB.id });
+    });
+
+    test('sends no budget header after the admin goes back to "No budget"', async () => {
+      const user = await renderWithBudgets(budgetsOf());
+
+      await user.click(await findBudgetSelect());
+      await user.click(screen.getByRole('option', { name: BOB_LABEL }));
+      await user.click(screen.getByRole('combobox', { name: budgetSelectName }));
+      await user.click(screen.getByRole('option', { name: DeploymentTryOutI18nKey.NoBudget }));
+
+      expect(screen.getByRole('combobox', { name: budgetSelectName })).toHaveAccessibleName(
+        new RegExp(DeploymentTryOutI18nKey.NoBudget),
+      );
+      await typeAndSend(user);
+
+      expect(sentHeaders()).toEqual({});
+    });
+
+    test('offers no "No budget" and sends the default when a budget is mandatory', async () => {
+      const user = await renderWithBudgets(budgetsOf({ isMandatory: true, defaultId: BOB.id }));
+
+      await user.click(await findBudgetSelect());
+
+      expect(screen.queryByRole('option', { name: DeploymentTryOutI18nKey.NoBudget })).toBeNull();
+      expect(screen.getByRole('combobox', { name: budgetSelectName })).toHaveAccessibleName(new RegExp(BOB.id));
+
+      await user.click(screen.getByRole('option', { name: BOB_LABEL }));
+      await typeAndSend(user);
+
+      expect(sentHeaders()).toEqual({ 'X-DIAL-BUDGET': BOB.id });
+    });
+
+    test('sends the first listed budget when a budget is mandatory and there is no default', async () => {
+      const user = await renderWithBudgets(budgetsOf({ isMandatory: true }));
+      await findBudgetSelect();
+
+      await typeAndSend(user);
+
+      expect(sentHeaders()).toEqual({ 'X-DIAL-BUDGET': ALICE.id });
+    });
+
+    test('shows no select when the admin holds no budget and a budget is optional', async () => {
+      const user = await renderWithBudgets(budgetsOf({ budgets: [] }));
+
+      await typeAndSend(user);
+
+      expect(queryBudgetSelect()).toBeNull();
+      expect(screen.queryByText(DeploymentTryOutI18nKey.BudgetRequiredNoneHeld)).toBeNull();
+      expect(sentHeaders()).toEqual({});
+    });
+
+    test('locks the select while a request is in progress', async () => {
+      vi.mocked(sendDeploymentTryOut).mockReturnValue(new Promise(() => void 0));
+      const user = await renderWithBudgets(budgetsOf());
+      await findBudgetSelect();
+
+      await typeAndSend(user);
+
+      expect(screen.getByRole('combobox', { name: budgetSelectName })).toBeDisabled();
+    });
+
+    test('says a budget is required and disables Send in Simple mode when none is held', async () => {
+      const user = await renderWithBudgets(budgetsOf({ isMandatory: true, budgets: [] }));
+
+      expect(await screen.findByText(DeploymentTryOutI18nKey.BudgetRequiredNoneHeld)).toBeTruthy();
+      await typeMessage(user, 'hi');
+
+      expect(sendButton()).toBeDisabled();
+      expect(queryBudgetSelect()).toBeNull();
+    });
+
+    test('lets an Advanced budget header enable Send when a mandatory budget is held by nobody', async () => {
+      const user = await renderWithBudgets(budgetsOf({ isMandatory: true, budgets: [] }));
+      await screen.findByText(DeploymentTryOutI18nKey.BudgetRequiredNoneHeld);
+      await typeMessage(user, 'hi');
+
+      await openAdvanced(user);
+      await user.click(screen.getByRole('button', { name: 'add-budget-header' }));
+      await openSimple(user);
+
+      expect(screen.queryByText(DeploymentTryOutI18nKey.BudgetRequiredNoneHeld)).toBeNull();
+      expect(sendButton()).toBeEnabled();
+    });
+
+    test('lets an Advanced budget header win over the select', async () => {
+      const user = await renderWithBudgets(budgetsOf({ isMandatory: true, defaultId: ALICE.id }));
+      await findBudgetSelect();
+      await typeMessage(user, 'hi');
+
+      await openAdvanced(user);
+      await user.click(screen.getByRole('button', { name: 'add-budget-header' }));
+      await clickSend(user);
+
+      expect(sentHeaders()).toEqual({ 'x-dial-budget': BOB.id });
+    });
+
+    test('does not list the selected budget among the Advanced headers', async () => {
+      const user = await renderWithBudgets(budgetsOf({ isMandatory: true, defaultId: ALICE.id }));
+      await findBudgetSelect();
+
+      await openAdvanced(user);
+
+      expect(screen.getByText('headers:')).toBeTruthy();
+    });
+
+    test('keeps Send disabled until the budgets have been read', async () => {
+      let resolveBudgets: (budgets: TryOutBudgets | null) => void = () => void 0;
+      vi.mocked(getTryOutBudgets).mockReturnValue(
+        new Promise((resolve) => {
+          resolveBudgets = resolve;
+        }),
+      );
+      const user = await renderPanel();
+
+      await typeMessage(user, 'hi');
+      expect(sendButton()).toBeDisabled();
+
+      resolveBudgets(null);
+
+      await vi.waitFor(() => expect(sendButton()).toBeEnabled());
+    });
+
+    test('leaves Try out usable when the budgets cannot be read', async () => {
+      vi.mocked(getTryOutBudgets).mockRejectedValue(new Error('down'));
+      const user = await renderPanel();
+
+      await typeAndSend(user);
+
+      expect(queryBudgetSelect()).toBeNull();
+      expect(sentHeaders()).toEqual({});
     });
   });
 });

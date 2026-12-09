@@ -35,7 +35,7 @@ resource metadata and the assignment's path, and SHALL NOT fetch each row's cont
 - **THEN** only metadata requests are issued, with no content request per row
 
 ### Requirement: Assignment update, discard, delete, duplicate, and bulk delete
-The system SHALL save an assignment with the ETags of the records it was loaded with and show the standard success notification, SHALL support discard and delete from the detail header, SHALL offer duplicate into the same cost-object folder under a new name by creating a new pair, and SHALL offer bulk delete that deletes each selected pair.
+The system SHALL save an assignment with the ETags of the records it was loaded with and show the standard success notification, SHALL support discard and delete from the detail header, SHALL offer duplicate into the same cost-object folder under a new name by creating a new pair, and SHALL offer bulk delete that deletes each selected pair. Bulk delete SHALL delete the selected attached caps before the selected budgets, because Core refuses to delete a budget that still has attached caps.
 
 #### Scenario: Save sends the loaded ETag
 - **WHEN** a user changes a limit and a subject and saves
@@ -45,9 +45,17 @@ The system SHALL save an assignment with the ETags of the records it was loaded 
 - **WHEN** a user duplicates `team-a/grant-1` as `grant-2`
 - **THEN** `team-a/grant-2` exists as a policy and an assignment with the same fields
 
+#### Scenario: Duplicate of an attached cap stays attached
+- **WHEN** a user duplicates the cap `team-a/opus-cap`, attached to `team-a/grant-1`, as `opus-cap-2`
+- **THEN** `team-a/opus-cap-2` is a cap policy and an assignment whose `attachedTo` is `team-a/grant-1`
+
 #### Scenario: Bulk delete removes the selected assignments
 - **WHEN** a user selects several assignments and confirms bulk delete
 - **THEN** each pair is deleted and the list refreshes without them
+
+#### Scenario: Bulk delete of a budget and its cap
+- **WHEN** a user selects the budget `team-a/grant-1` and its attached cap `team-a/opus-cap`, the budget listed first, and confirms bulk delete
+- **THEN** the cap pair is deleted before the budget pair and both are gone
 
 ### Requirement: Core validates a write; the client adds only shape checks
 The system SHALL send writes to Core and SHALL NOT re-implement Core's semantic rules (cost-object ownership, priority ties, instance-id collisions, `expiresAt` in the future). The system SHALL render Core's 400, 409 and 422 messages unchanged in one error notification, SHALL omit `id` from payloads, and SHALL keep the create form open with the user's edits after a failed create.
@@ -99,22 +107,23 @@ rename-folder, move-to-folder or delete-folder.
 - **THEN** no create, delete, or duplicate action is offered
 
 ### Requirement: An assignment is stored as a policy and an assignment sharing one name
-The system SHALL present a Policy Assignment as one entity and store it as two Core records with the same name in the same cost-object folder: a budget policy at `policies/platform/<costObject>/<name>` and an assignment at `policy_assignments/platform/<costObject>/<name>` that references it. The system SHALL NOT show the policy path.
+The system SHALL present a Policy Assignment as one entity and store it as two Core records with the same name in the same cost-object folder: a policy of kind `budget` or `cap` at `policies/platform/<costObject>/<name>` and an assignment at `policy_assignments/platform/<costObject>/<name>` that references it. The system SHALL NOT show the policy path.
 
 #### Scenario: Create writes both records
 - **WHEN** a user creates `grant-1` in cost object `team-a`
 - **THEN** a policy is written to `policies/platform/team-a/grant-1` and an assignment to `policy_assignments/platform/team-a/grant-1` whose `policy` is `team-a/grant-1`
 
 #### Scenario: The policy pins neither subject nor cost object
-- **WHEN** the policy body is built
+- **WHEN** the policy body is built, for a budget or for a cap
 - **THEN** it has no `subject` and no `costObject`, so that Core does not treat it as self-applying
 
 #### Scenario: Fields are split between the records
 - **WHEN** an assignment is saved
-- **THEN** the policy carries `kind`, `quantity`, `cost`, `object`, `per` and `priority`, and the assignment carries `policy`, `subject`, `costObject` and the free-text fields
+- **THEN** the policy carries `kind`, `quantity`, `cost`, `object` and `per`, and, for a budget only, `priority`
+- **AND** the assignment carries `policy`, `subject`, `costObject`, the free-text fields and, for an attached cap only, `attachedTo`
 
 ### Requirement: Priority is assigned automatically and never shown
-The system SHALL give a new policy a `priority` greater than the highest priority of the budget policies already in the cost object, SHALL keep a policy's priority unchanged on update, and SHALL NOT show or accept a priority from the user. When Core answers 409 for a priority tie on create, the system SHALL retry once with a higher value before reporting an error.
+The system SHALL give a new policy a `priority` greater than the highest priority of the budget policies already in the cost object, SHALL keep a policy's priority unchanged on update, and SHALL NOT show or accept a priority from the user in the form. When Core answers 409 for a priority tie on create, the system SHALL retry once with a higher value before reporting an error.
 
 #### Scenario: First budget in a cost object
 - **WHEN** a user creates the first assignment of a cost object
@@ -127,6 +136,14 @@ The system SHALL give a new policy a `priority` greater than the highest priorit
 #### Scenario: Priority tie is retried once
 - **WHEN** Core answers 409 for a priority tie on the first policy write
 - **THEN** the write is repeated once with a higher priority and, if it fails again, one error notification shows Core's message
+
+#### Scenario: Only the JSON policy editor shows a priority
+- **WHEN** a user opens the detail view
+- **THEN** no form control shows a priority, and the policy editor of the JSON editor shows and accepts one (see `budget-policy-json`)
+
+#### Scenario: Form save keeps the stored priority
+- **WHEN** a user edits a limit in the form and saves
+- **THEN** the policy is written with the priority it had
 
 ### Requirement: Writes to the pair are ordered and compensated
 The system SHALL create the policy before its assignment and, if the assignment write fails, delete the policy just created and report the assignment's error. The system SHALL delete the assignment before its policy. An update SHALL write only the record whose fields changed, each with the ETag it was loaded with.
@@ -144,7 +161,7 @@ The system SHALL create the policy before its assignment and, if the assignment 
 - **THEN** only the assignment is written
 
 ### Requirement: Create modal collects budget and subject on a Properties step
-The system SHALL open a create modal with two steps shown through `Steps`: **Properties** and **Deployments**. The Properties step SHALL show **Name**, **Cost object**, **Quantity**, **Limit**, **Kind** and **Subject**. Name and Cost object SHALL follow Core's name rules and be required. Quantity and Kind SHALL offer the values Core accepts, labelled with a capitalised first letter ("Cost", "Budget"). Next SHALL be available only when the step is valid.
+The system SHALL open a create modal with two steps shown through `Steps`: **Properties** and **Deployments**. The Properties step SHALL show **Name**, **Cost object**, **Quantity**, **Limit**, **Kind** and **Subject**. Name and Cost object SHALL follow Core's name rules and be required. Quantity and Kind SHALL offer the values Core accepts, labelled with a capitalised first letter ("Cost"; "Budget" and "Cap"), with Budget preselected. Next SHALL be available only when the step is valid.
 
 #### Scenario: Name is required and valid
 - **WHEN** the Name or Cost object is empty or invalid
@@ -152,7 +169,7 @@ The system SHALL open a create modal with two steps shown through `Steps`: **Pro
 
 #### Scenario: Option labels are capitalised
 - **WHEN** the Quantity and Kind selects render
-- **THEN** they show "Cost" and "Budget" while the stored values stay `cost` and `budget`
+- **THEN** Quantity shows "Cost", and Kind shows "Budget" and "Cap", while the stored values stay `cost`, `budget` and `cap`
 
 #### Scenario: Navigate between steps without losing edits
 - **WHEN** a user fills the Properties step, selects Next, then Back
@@ -182,7 +199,7 @@ The Limit control SHALL be a list of rows, each a window select (**Per month**, 
 - **THEN** the policy `cost` is `{ month: 200, day: 10 }`
 
 ### Requirement: Subject component chooses everyone or specified users
-The Subject component SHALL show two radio buttons in a column: **Everyone signed in** (default) and **Specified users**. Everyone SHALL be stored as the rule `{source: sub, function: TRUE}`. Specified users SHALL show a claim select (**Email**, **Role**, **Custom claim**), an input with the placeholder "Enter {emails|roles} comma separated" and an **Add** button; Add SHALL split on commas, trim, drop empty parts and duplicates, and list the values under "Added:" as removable tags.
+The Subject component SHALL show two radio buttons in a column: **Everyone signed in** (default) and **Specified users**. Everyone SHALL be stored as the rule `{source: sub, function: TRUE}`. Specified users SHALL show a claim select (**Email**, **Role**, **Custom claim**), an input with the placeholder "Enter {emails|roles} comma separated" and an **Add** button; Add SHALL split on commas, trim, drop empty parts and duplicates, and list the values in the "Assigned to" block as removable tags.
 
 #### Scenario: Default subject
 - **WHEN** the modal opens
@@ -190,11 +207,11 @@ The Subject component SHALL show two radio buttons in a column: **Everyone signe
 
 #### Scenario: Emails are parsed
 - **WHEN** a user selects Email, enters `a@x.com, b@x.com` and selects Add
-- **THEN** two tags are listed under "Added:" and the input is cleared
+- **THEN** two tags are listed in the Emails row of the "Assigned to" block and the input is cleared
 
 #### Scenario: Custom claim shows name and value
 - **WHEN** a user adds name `dept` and value `eng`
-- **THEN** a tag `dept = eng` is listed
+- **THEN** a tag `dept = eng` is listed in the Claims row
 
 #### Scenario: Subject rules sent to Core
 - **WHEN** emails `a@x.com` and role `admin` are added
@@ -207,6 +224,71 @@ The Subject component SHALL show two radio buttons in a column: **Everyone signe
 #### Scenario: Empty specified users is invalid
 - **WHEN** Specified users is selected and nothing is added
 - **THEN** Next is unavailable
+
+### Requirement: Assigned values are grouped by type in an "Assigned to" block
+When Specified users is selected and a value is added, the Subject component SHALL show an "Assigned to" block instead of an "Added:" label. Its title SHALL read "Assigned to". Its body SHALL have one row per type that has values, in the order **Emails**, **Roles**, **Claims**: the type label, then that type's removable tags, wrapping when needed. A claim tag SHALL read `name = value`. Its footer SHALL show a borderless **Clear all** button with a trash icon.
+
+#### Scenario: Rows appear only for types with values
+- **WHEN** one email and one custom claim `dept = eng` are added
+- **THEN** the block shows an Emails row and a Claims row and no Roles row
+
+#### Scenario: Block hidden while nothing is added
+- **WHEN** Specified users is selected and nothing is added
+- **THEN** no "Assigned to" block and no Clear all button are shown
+
+#### Scenario: Remove one tag
+- **WHEN** a user removes the tag `a@x.com` with its remove button
+- **THEN** only that tag is removed, and a row whose last tag was removed disappears
+
+#### Scenario: Clear all
+- **WHEN** a user selects Clear all
+- **THEN** every tag is removed, the block disappears, Specified users stays selected and the "add at least one" error follows the control's normal validation
+
+#### Scenario: Read-only administrator
+- **WHEN** the signed-in administrator is read-only
+- **THEN** the tags show no remove button and Clear all is not shown
+
+#### Scenario: Long value
+- **WHEN** a tag value is longer than its row
+- **THEN** the tag wraps within the row and its full text stays reachable
+
+### Requirement: The "Assigned to" block follows the control's layout
+The "Assigned to" block SHALL have the width of the claim inputs row (the full width where the control fills its container), a secondary-stroke border and a transparent background. Its title, body and footer SHALL be separated by the standard block gap, the Clear all button SHALL sit at the start of the footer, and the type labels SHALL share one column width so the tags of all rows align.
+
+#### Scenario: Aligned rows
+- **WHEN** the block shows Emails and Claims rows
+- **THEN** the tags of both rows start at the same horizontal position
+
+#### Scenario: Clear all at the bottom
+- **WHEN** the block is shown
+- **THEN** Clear all is the last element of the block, below the rows, and has no border
+
+#### Scenario: Full-width container
+- **WHEN** the control is shown in the create modal, which supplies its own width
+- **THEN** the block fills the same width as the claim inputs
+
+### Requirement: Subject component validates what it adds
+The Subject component SHALL refuse invalid input instead of adding it: every email SHALL match an email format, every value SHALL be at most 256 characters without control characters, and a custom claim name SHALL meet the same limits and not be `email`, `roles` or `sub` after trimming (case-sensitive). Add SHALL stay disabled while any entered value or the name is invalid, and a message SHALL appear under the input once it has content. The rules apply wherever the component is used.
+
+#### Scenario: Invalid email
+- **WHEN** a user selects Email and enters `a@x.com, not-an-email`
+- **THEN** the values input is marked invalid with a message, Add is disabled and nothing is added
+
+#### Scenario: Reserved claim name
+- **WHEN** a user selects Custom claim and enters `roles` as the name
+- **THEN** the name input is marked invalid, "Email, role and everyone have their own types. Use a different claim name." appears under it and Add is disabled
+
+#### Scenario: Reserved name in another case
+- **WHEN** a user enters `Email` as the claim name and a valid value
+- **THEN** it is accepted and the tag reads `Email = <value>`
+
+#### Scenario: Value too long
+- **WHEN** a value is longer than 256 characters
+- **THEN** the values input is marked invalid and Add is disabled
+
+#### Scenario: Roles accept free text
+- **WHEN** a user selects Role and enters `admin, analyst`
+- **THEN** both values are added with no email check
 
 ### Requirement: Deployments step chooses all models or a selection
 The Deployments step SHALL show three radio buttons, **All models** (default), **Specific models** and **Inference package**. All models SHALL show an info banner "All {N} models are permitted for use." and store `object` as `"*"`. Specific models SHALL show a 475px-high grid with one Name column, each row an avatar and a checkbox, and store `object` as the checked names. Inference package SHALL show the stored packages as a single-select grid like the models grid, with a radio and avatar in the Name column and a Description column, and store `object` as the string `"@<name>"` of the selected package. Packages SHALL be read from Core's package records.
@@ -240,11 +322,24 @@ The Deployments step SHALL show three radio buttons, **All models** (default), *
 - **THEN** the Inference package option shows an empty state and Create is unavailable while it is selected
 
 ### Requirement: Detail view shows the assignment as sections
-The detail view SHALL show, in order: **Cost object** (editable), **Quantity** and **Kind** (read-only), **Limit** and **Subject** (the create-modal controls), **Deployments**, **Sharing** and **Properties** (**Source**, **Ticket**, **Description**, **Expires at**), with the shared header's save, discard and delete, and without tabs or a JSON editor toggle.
+The detail view SHALL show, in order: **Cost object** (editable, except for an attached cap), **Quantity** and **Kind** (read-only), **Attached to** (read-only, only for an attached cap), **Limit** and **Subject** (the create-modal controls), **Deployments**, **Sharing** and **Properties** (**Source**, **Ticket**, **Description**, **Expires at**), with the shared header's save, discard and delete, and without tabs or a JSON editor toggle.
+The detail view SHALL show, in order: **Cost object** (editable), **Quantity** and **Kind** (read-only), **Limit** and **Subject** (the create-modal controls), **Deployments**, **Sharing** and **Properties** (**Source**, **Ticket**, **Description**, **Expires at**), with the shared header's save, discard and delete, and without tabs. The JSON editor toggle is offered only while `POLICY_JSON_EDITOR_ENABLED` is on.
 
 #### Scenario: Section order
 - **WHEN** a user opens an assignment
 - **THEN** the sections appear in the order above
+
+#### Scenario: JSON editor toggle
+- **WHEN** a user enables the JSON editor
+- **THEN** the sections are replaced by two Monaco JSON editors side by side, the assignment and its policy, and disabling it returns the sections with every edit kept
+
+#### Scenario: No toggle while the flag is off
+- **WHEN** `POLICY_JSON_EDITOR_ENABLED` is unset or false
+- **THEN** the header has no JSON editor toggle
+
+#### Scenario: No format selector
+- **WHEN** the JSON editor is on
+- **THEN** the header shows no Core/Admin format dropdown
 
 #### Scenario: Changing the cost object moves the pair
 - **WHEN** a user changes the cost object from `team-a` to `team-b` and saves
@@ -382,3 +477,78 @@ When a user changes the Sharing checkboxes of a saved assignment so that the sto
 #### Scenario: Not shown on create
 - **WHEN** a user changes the checkboxes in the create modal
 - **THEN** no notice is shown
+### Requirement: A cap is stored without a priority
+The system SHALL write a policy of kind `cap` without `priority`, SHALL NOT read or retry priorities for it, and SHALL keep a budget's priority handling unchanged. Quantity SHALL remain `cost` for both kinds.
+
+#### Scenario: Cap payload
+- **WHEN** a user creates an assignment of kind Cap
+- **THEN** the policy is written with `kind` `cap` and `quantity` `cost` and has no `priority` field
+
+#### Scenario: A cap does not rank among budgets
+- **WHEN** a cost object holds a cap and budgets with priorities up to `N`, and a user creates another budget
+- **THEN** the new budget's priority is greater than `N` and the cap is not counted
+
+#### Scenario: Budget payload is unchanged
+- **WHEN** a user creates an assignment of kind Budget
+- **THEN** the policy is written with a `priority` as before and the assignment has no `attachedTo`
+
+### Requirement: Create modal attaches a cap to a budget of its cost object
+When Kind is Cap, the Properties step SHALL show an optional **Attached to** select listing the budgets of the chosen cost object, with **None** preselected, and SHALL write the choice as `attachedTo` `<costObject>/<budgetName>` on the assignment. The select SHALL NOT be shown for a budget.
+
+#### Scenario: Select lists budgets of the cost object
+- **WHEN** Kind is Cap and cost object `team-a` holds the budgets `grant-1` and `grant-2` and the cap `opus-cap`
+- **THEN** Attached to offers None, `grant-1` and `grant-2`, and not `opus-cap`
+
+#### Scenario: Attached choice is written
+- **WHEN** a user creates the cap `opus-cap` in `team-a` with Attached to `grant-1`
+- **THEN** the assignment has `attachedTo` `team-a/grant-1`
+
+#### Scenario: None creates a standalone cap
+- **WHEN** a user creates a cap with Attached to None
+- **THEN** the assignment has no `attachedTo`
+
+#### Scenario: Changing the cost object resets the choice
+- **WHEN** a user selects a host and then changes the cost object
+- **THEN** Attached to shows the budgets of the new cost object and is back on None
+
+#### Scenario: Not offered for a budget
+- **WHEN** Kind is Budget
+- **THEN** Attached to is not shown, and switching Kind to Budget after choosing a host clears the choice
+
+#### Scenario: Loading is shown while the budgets are read
+- **WHEN** Kind is Cap and the user has typed a valid cost object whose budgets are not read yet, either because the typing has not settled for one second or because the read is pending
+- **THEN** Attached to shows a loading caption, and the caption is gone once the budgets are listed
+
+#### Scenario: Cost object not chosen yet
+- **WHEN** Kind is Cap and the cost object is empty
+- **THEN** Attached to is disabled with only None
+
+### Requirement: Kind and attachment are fixed after create
+The detail view SHALL show Kind as read-only and, for an attached cap, **Attached to** as read-only text naming the budget, and SHALL lock **Cost object** for an attached cap. Every save SHALL write the stored `attachedTo` unchanged.
+
+#### Scenario: Attached cap is locked
+- **WHEN** a user opens a cap attached to `team-a/grant-1`
+- **THEN** Kind shows "Cap" and Attached to shows `grant-1`, both read-only, and Cost object cannot be edited
+
+#### Scenario: Standalone cap can still move
+- **WHEN** a user opens a cap with no `attachedTo`
+- **THEN** Attached to is not shown and Cost object is editable
+
+#### Scenario: Unrelated edit keeps the attachment
+- **WHEN** a user changes only the subject of an attached cap and saves
+- **THEN** the assignment is written with its original `attachedTo` and the cap stays attached
+
+#### Scenario: Budget is unchanged
+- **WHEN** a user opens a budget
+- **THEN** Kind shows "Budget" read-only, Attached to is not shown and Cost object is editable
+
+### Requirement: Cap forms explain that a cap only limits
+When Kind is Cap, the create modal and the detail view SHALL show a hint that a cap only limits and pays nothing, so a cost object needs a budget for its calls, and that a cap's "Everyone signed in" subject also counts API-key calls. The hint SHALL NOT be shown for a budget.
+
+#### Scenario: Hint for a cap
+- **WHEN** a user selects Kind Cap or opens a cap
+- **THEN** the hint is shown
+
+#### Scenario: No hint for a budget
+- **WHEN** Kind is Budget
+- **THEN** no hint is shown

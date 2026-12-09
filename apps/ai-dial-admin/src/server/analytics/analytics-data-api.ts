@@ -4,7 +4,7 @@ import { CatalogImportPreview, CatalogImportResult } from '@/src/models/analytic
 import { AnalyticsEntity, AnalyticsEntitySchema } from '@/src/models/analytics/entity';
 import { QueryFunction } from '@/src/models/analytics/query-function';
 import {
-  SqlQueryRequest,
+  SqlValidationResponse,
   StructuredQuery,
   StructuredQueryResult,
   TranslateResponse,
@@ -38,7 +38,6 @@ import {
   WriteRowsDto,
 } from '@/src/models/analytics/table';
 import {
-  TableBackfillRequest,
   TableBackfillRun,
   TableBackfillRunsResponse,
   TableBackfillStart,
@@ -52,25 +51,9 @@ import {
 } from '@/src/models/analytics/ingest-failure';
 import { DownloadedFile } from '@/src/models/download';
 import { ServerActionResponse } from '@/src/models/server-action';
-import { BaseApi } from '@/src/server/base-api';
+import { AnalyticsServiceApi, toUncheckedBody, toWire } from '@/src/server/analytics/analytics-service-api';
+import { CatalogImportQuery, IngestFailuresQuery, PipelinesListQuery } from '@/src/server/analytics/models';
 import { CatalogResolutionPolicy } from '@/src/types/analytics/import';
-
-export const QUERIES_URL = 'v1/queries';
-export const QUERIES_ENTITIES_URL = `${QUERIES_URL}/entities`;
-export const QUERIES_FUNCTIONS_URL = `${QUERIES_URL}/functions`;
-export const QUERIES_EXECUTE_URL = `${QUERIES_URL}/execute`;
-export const QUERIES_EXECUTE_SQL_URL = `${QUERIES_URL}/execute-sql`;
-export const QUERIES_EXECUTE_CSV_URL = `${QUERIES_URL}/execute-csv`;
-export const QUERIES_EXECUTE_SQL_CSV_URL = `${QUERIES_URL}/execute-sql-csv`;
-export const QUERIES_TRANSLATE_URL = `${QUERIES_URL}/translate`;
-export const QUERIES_TRANSLATE_SQL_URL = `${QUERIES_URL}/translate-sql`;
-export const QUERIES_ENTITY_SCHEMA_URL = (name: string): string =>
-  `${QUERIES_ENTITIES_URL}/schema/${encodeURIComponent(name)}`;
-
-export const SAVED_QUERIES_URL = 'v1/saved-queries';
-export const SAVED_QUERY_URL = (id: string): string => `${SAVED_QUERIES_URL}/${encodeURIComponent(id)}`;
-export const SAVED_QUERIES_SCOPE_URL = (scope: SavedQueryScope): string =>
-  `${SAVED_QUERIES_URL}?scope=${encodeURIComponent(scope)}`;
 
 // The service has shipped two envelopes for its list endpoints — a bare array and a `{key: [...]}`
 // wrapper — and which one answers depends on the deployed build. Accepting both keeps the client
@@ -84,32 +67,22 @@ const unwrapList = <T>(res: unknown, key: string): T[] | null => {
 /** What the service answers when a declaration is too incomplete to compile. */
 const UNPROCESSABLE = 422;
 
-export const PIPELINES_URL = 'v1/pipelines';
-export const PIPELINE_URL = (name: string): string => `${PIPELINES_URL}/${encodeURIComponent(name)}`;
-export const PIPELINE_PREVIEW_URL = (name: string): string => `${PIPELINE_URL(name)}/preview`;
+const NOT_FOUND = 404;
 
-// `Compiled` is what carries everything the service resolved — the composed response schema, the grain
-// key, the version column, the output mapping and the read source — and it resolves for the `Enrich`
-// kind alone: the service refuses it with 422 for any other kind rather than answering the declaration
-// under the compiled name. So the projection is named per read, by whoever knows the kind.
-export const PIPELINE_READ_URL = (name: string, view: PipelineView): string => `${PIPELINE_URL(name)}?view=${view}`;
+const pipelinesQuery = (filters?: PipelinesListFilters): PipelinesListQuery => {
+  const query: PipelinesListQuery = {};
 
-export const PIPELINES_LIST_URL = (filters?: PipelinesListFilters): string => {
-  const params = new URLSearchParams();
-
-  if (filters?.kind) params.set('kind', filters.kind);
-  if (filters?.enabled === PipelineEnabledFilter.Enabled) params.set('enabled', 'true');
-  if (filters?.enabled === PipelineEnabledFilter.Disabled) params.set('enabled', 'false');
-  if (filters?.updatedSince) params.set('updated_since', filters.updatedSince);
+  if (filters?.kind) query.kind = toWire(filters.kind);
+  if (filters?.enabled === PipelineEnabledFilter.Enabled) query.enabled = true;
+  if (filters?.enabled === PipelineEnabledFilter.Disabled) query.enabled = false;
+  if (filters?.updatedSince) query.updated_since = filters.updatedSince;
 
   // No `view`: the service serves `compiled` in a listing only alongside `kind=enrich` and refuses the
   // cross-kind combination with 400. The default `source` carries the authored transform, so the type
   // cell is unaffected; `inputs` it carries as declared rather than as resolved, which leaves the cell
   // empty for the one pipeline that declared no input and inherits its target's — read on that
   // pipeline's own page, which does ask for `compiled`.
-  const query = params.toString();
-
-  return query ? `${PIPELINES_URL}?${query}` : PIPELINES_URL;
+  return query;
 };
 
 // A 2xx whose body is not a shape the read accepts: `handleResponse` found no error to describe, so the
@@ -123,73 +96,45 @@ export const unreadableBody = <T extends object>({
   requestId,
 });
 
-export const TABLES_URL = 'v1/tables';
-export const TABLE_URL = (name: string): string => `${TABLES_URL}/${encodeURIComponent(name)}`;
-export const TABLE_SCHEMA_URL = (name: string): string => `${TABLE_URL(name)}/schema`;
-export const TABLE_ROWS_URL = (name: string): string => `${TABLE_URL(name)}/rows`;
-export const TABLE_ACCESS_URL = (name: string): string => `${TABLE_URL(name)}/access`;
-export const TABLE_ACCESS_ROLE_URL = (name: string, role: string, generation?: number): string => {
-  const params = new URLSearchParams({ role });
-  if (generation != null) params.set('generation', String(generation));
-
-  return `${TABLE_ACCESS_URL(name)}?${params.toString()}`;
-};
-
-export const TABLE_BACKFILL_URL = 'v1/data-sync/backfill';
-export const TABLE_BACKFILL_LIST_URL = (state?: TableBackfillState): string =>
-  state ? `${TABLE_BACKFILL_URL}?state=${encodeURIComponent(state)}` : TABLE_BACKFILL_URL;
-
-export const INGEST_FAILURES_URL = 'v1/data-sync/failures';
-export const INGEST_FAILURES_RETRY_URL = `${INGEST_FAILURES_URL}/retry`;
-export const INGEST_FAILURES_LIST_URL = ({
+const ingestFailuresQuery = ({
   state,
   kind,
   reason,
   backfill_run_id,
   limit,
-}: IngestFailureFilters): string => {
-  const query = new URLSearchParams();
-  if (state) query.set('state', state);
-  if (kind) query.set('kind', kind);
-  if (reason) query.set('reason', reason);
-  if (backfill_run_id) query.set('backfill_run_id', backfill_run_id);
-  if (limit != null) query.set('limit', String(limit));
+}: IngestFailureFilters): IngestFailuresQuery => ({
+  ...(state && { state }),
+  ...(kind && { kind }),
+  ...(reason && { reason }),
+  ...(backfill_run_id && { backfill_run_id }),
+  ...(limit != null && { limit: String(limit) }),
+});
 
-  const text = query.toString();
-  return text ? `${INGEST_FAILURES_URL}?${text}` : INGEST_FAILURES_URL;
-};
-
-export const CATALOG_URL = 'v1/catalog';
-export const CATALOG_EXPORT_URL = `${CATALOG_URL}/export`;
-export const CATALOG_EXPORT_PREVIEW_URL = `${CATALOG_EXPORT_URL}/preview`;
-export const CATALOG_IMPORT_URL = `${CATALOG_URL}/import`;
-export const CATALOG_IMPORT_PREVIEW_URL = `${CATALOG_IMPORT_URL}/preview`;
-export const CATALOG_IMPORT_QUERY = (
+const catalogImportQuery = (
   policy: CatalogResolutionPolicy,
   isReusedNamesAcknowledged: boolean,
-  isAccessIncluded = false,
-): string =>
-  new URLSearchParams({
-    resolution_policy: policy,
-    acknowledge_reused_names: String(isReusedNamesAcknowledged),
-    ...(isAccessIncluded && { include_access: 'true' }),
-  }).toString();
+  isAccessIncluded: boolean,
+): CatalogImportQuery => ({
+  resolution_policy: toWire(policy),
+  acknowledge_reused_names: isReusedNamesAcknowledged,
+  ...(isAccessIncluded && { include_access: true }),
+});
 
-export class AnalyticsDataApi extends BaseApi {
+export class AnalyticsDataApi extends AnalyticsServiceApi {
   checkAccess(token: Token): Promise<ServerActionResponse> {
-    return this.getAction(QUERIES_ENTITIES_URL, token);
+    return this.sdkAction(token, (init) => this.sdk.listEntities(init));
   }
 
   getEntities(token: Token): Promise<ServerActionResponse<AnalyticsEntity[]>> {
-    return this.getAction(QUERIES_ENTITIES_URL, token);
+    return this.sdkAction(token, (init) => this.sdk.listEntities(init));
   }
 
   getEntitySchema(name: string, token: Token): Promise<ServerActionResponse<AnalyticsEntitySchema>> {
-    return this.getAction(QUERIES_ENTITY_SCHEMA_URL(name), token);
+    return this.sdkAction(token, (init) => this.sdk.getEntitySchema(encodeURIComponent(name), init));
   }
 
   getFunctions(token: Token): Promise<ServerActionResponse<QueryFunction[]>> {
-    return this.getAction(QUERIES_FUNCTIONS_URL, token);
+    return this.sdkAction(token, (init) => this.sdk.listQueryFunctions(init));
   }
 
   /**
@@ -201,7 +146,7 @@ export class AnalyticsDataApi extends BaseApi {
     token: Token,
     signal?: AbortSignal,
   ): Promise<ServerActionResponse<StructuredQueryResult>> {
-    return this.postAction<StructuredQuery>(QUERIES_EXECUTE_URL, query, token, undefined, signal);
+    return this.sdkAction(token, (init) => this.sdk.executeQuery({ ...init, body: toUncheckedBody(query) }), signal);
   }
 
   // Ad-hoc SQL: the backend translates a single read-only SELECT to the structured DSL and runs it
@@ -211,7 +156,7 @@ export class AnalyticsDataApi extends BaseApi {
     token: Token,
     signal?: AbortSignal,
   ): Promise<ServerActionResponse<StructuredQueryResult>> {
-    return this.postAction<SqlQueryRequest>(QUERIES_EXECUTE_SQL_URL, { sql }, token, undefined, signal);
+    return this.sdkAction(token, (init) => this.sdk.executeSql({ ...init, body: { sql } }), signal);
   }
 
   // CSV twins of `executeAction` / `executeSqlAction`: the same body through the same pipeline and limits,
@@ -221,24 +166,44 @@ export class AnalyticsDataApi extends BaseApi {
     token: Token,
     signal?: AbortSignal,
   ): Promise<ServerActionResponse<DownloadedFile>> {
-    return this.postDownloadAction(QUERIES_EXECUTE_CSV_URL, query, token, signal);
+    return this.sdkDownload(
+      token,
+      (init) => this.sdk.executeQueryCsv({ ...init, body: toUncheckedBody(query) }),
+      signal,
+    );
   }
 
   executeSqlCsvAction(sql: string, token: Token, signal?: AbortSignal): Promise<ServerActionResponse<DownloadedFile>> {
-    return this.postDownloadAction<SqlQueryRequest>(QUERIES_EXECUTE_SQL_CSV_URL, { sql }, token, signal);
+    return this.sdkDownload(token, (init) => this.sdk.executeSqlCsv({ ...init, body: { sql } }), signal);
+  }
+
+  executeCsvStreamAction(
+    query: StructuredQuery,
+    token: Token,
+    signal?: AbortSignal,
+  ): Promise<ServerActionResponse<Response>> {
+    return this.sdkStream(token, (init) => this.sdk.executeQueryCsv({ ...init, body: toUncheckedBody(query) }), signal);
+  }
+
+  executeSqlCsvStreamAction(sql: string, token: Token, signal?: AbortSignal): Promise<ServerActionResponse<Response>> {
+    return this.sdkStream(token, (init) => this.sdk.executeSqlCsv({ ...init, body: { sql } }), signal);
+  }
+
+  validateSqlAction(sql: string, token: Token): Promise<ServerActionResponse<SqlValidationResponse>> {
+    return this.sdkAction(token, (init) => this.sdk.validateSql({ ...init, body: { sql } }));
   }
 
   // Validation-only translation (never contacts ClickHouse): renders a structured query as the
   // external-dialect SQL subset `executeSqlAction` accepts. Rejected with 400 when the DSL is not
   // expressible in that subset.
   translateAction(query: StructuredQuery, token: Token): Promise<ServerActionResponse<TranslateResponse>> {
-    return this.postAction<StructuredQuery>(QUERIES_TRANSLATE_URL, query, token);
+    return this.sdkAction(token, (init) => this.sdk.translateQuery({ ...init, body: toUncheckedBody(query) }));
   }
 
   // Validation-only reverse translation: parses a SQL SELECT into the structured DSL the `execute`
   // endpoint accepts verbatim. Rejected with 400 for unparseable/unsupported SQL.
   translateSqlAction(sql: string, token: Token): Promise<ServerActionResponse<TranslateSqlResponse>> {
-    return this.postAction<SqlQueryRequest>(QUERIES_TRANSLATE_SQL_URL, { sql }, token);
+    return this.sdkAction(token, (init) => this.sdk.translateSql({ ...init, body: { sql } }));
   }
 
   // Saved queries. Reads use `get` — a failure is indistinguishable from an empty result to the
@@ -246,7 +211,9 @@ export class AnalyticsDataApi extends BaseApi {
   // because their failures are load-bearing: the caller branches on the machine code the envelope
   // carries (see `utils/saved-query-error.ts`).
   async listSavedQueries(scope: SavedQueryScope, token: Token): Promise<ServerActionResponse<SavedQuery[]>> {
-    const res = await this.getAction(SAVED_QUERIES_SCOPE_URL(scope), token);
+    const res: ServerActionResponse = await this.sdkAction(token, (init) =>
+      this.sdk.listSavedQueries({ ...init, params: { query: { scope } } }),
+    );
 
     if (!res.success) {
       return res;
@@ -257,26 +224,28 @@ export class AnalyticsDataApi extends BaseApi {
   }
 
   async getSavedQuery(id: string, token: Token): Promise<ServerActionResponse<SavedQuery>> {
-    const res = await this.getAction(SAVED_QUERY_URL(id), token);
+    const res = await this.sdkAction<SavedQuery>(token, (init) => this.sdk.getSavedQuery(encodeURIComponent(id), init));
     return res.success && !res.response ? unreadableBody(res) : res;
   }
 
   createSavedQuery(dto: SavedQueryRequest, token: Token): Promise<ServerActionResponse<SavedQuery>> {
-    return this.postAction<SavedQueryRequest>(SAVED_QUERIES_URL, dto, token);
+    return this.sdkAction(token, (init) => this.sdk.createSavedQuery({ ...init, body: toUncheckedBody(dto) }));
   }
 
   // Full replace. Deliberately no If-Match: the service returns `generation` but accepts no
   // precondition header, so concurrent writes are last-write-wins by contract.
   updateSavedQuery(id: string, dto: SavedQueryRequest, token: Token): Promise<ServerActionResponse<SavedQuery>> {
-    return this.putAction<SavedQueryRequest>(SAVED_QUERY_URL(id), dto, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.replaceSavedQuery(encodeURIComponent(id), { ...init, body: toUncheckedBody(dto) }),
+    );
   }
 
   deleteSavedQuery(id: string, token: Token): Promise<ServerActionResponse> {
-    return this.deleteAction(SAVED_QUERY_URL(id), token);
+    return this.sdkDelete(token, (init) => this.sdk.deleteSavedQuery(encodeURIComponent(id), init));
   }
 
   async getTables(token: Token): Promise<ServerActionResponse<AnalyticsTable[]>> {
-    const res = await this.getAction(TABLES_URL, token);
+    const res: ServerActionResponse = await this.sdkAction(token, (init) => this.sdk.listTables(init));
 
     if (!res.success) {
       return res;
@@ -287,38 +256,48 @@ export class AnalyticsDataApi extends BaseApi {
   }
 
   async getTable(name: string, token: Token): Promise<ServerActionResponse<AnalyticsTable>> {
-    const res = await this.getAction(TABLE_URL(name), token);
+    const res = await this.sdkAction<AnalyticsTable>(token, (init) =>
+      this.sdk.getTable(encodeURIComponent(name), init),
+    );
     return res.success && !res.response ? unreadableBody(res) : res;
   }
 
   createTable(dto: CreateTableDto, token: Token): Promise<ServerActionResponse> {
-    return this.postAction<CreateTableDto>(TABLES_URL, dto, token);
+    return this.sdkAction(token, (init) => this.sdk.createTable({ ...init, body: toWire(dto) }));
   }
 
   updateTable(name: string, dto: UpdateTableDto, token: Token): Promise<ServerActionResponse> {
-    return this.putAction<UpdateTableDto>(TABLE_URL(name), dto, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.updateTable(encodeURIComponent(name), { ...init, body: toWire(dto) }),
+    );
   }
 
   deleteTable(name: string, token: Token): Promise<ServerActionResponse> {
-    return this.deleteAction(TABLE_URL(name), token);
+    return this.sdkDelete(token, (init) => this.sdk.deleteTable(encodeURIComponent(name), init));
   }
 
   // Defines the complete physical schema of a not-yet-materialized table AND materializes it (issues
   // CREATE TABLE, flips to ACTIVE) in one atomic call — there is no separate draft-save/materialize step.
   defineTableSchema(name: string, dto: DraftSchemaDto, token: Token): Promise<ServerActionResponse> {
-    return this.postAction<DraftSchemaDto>(TABLE_SCHEMA_URL(name), dto, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.defineTableSchema(encodeURIComponent(name), { ...init, body: toWire(dto) }),
+    );
   }
 
   updateTableSchema(name: string, patch: AnalyticsSchemaPatch, token: Token): Promise<ServerActionResponse> {
-    return this.patchAction<AnalyticsSchemaPatch>(TABLE_SCHEMA_URL(name), patch, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.patchTableSchema(encodeURIComponent(name), { ...init, body: toWire(patch) }),
+    );
   }
 
   addRows(name: string, dto: WriteRowsDto, token: Token): Promise<ServerActionResponse> {
-    return this.postAction<WriteRowsDto>(TABLE_ROWS_URL(name), dto, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.writeTableRows(encodeURIComponent(name), { ...init, body: toWire(dto) }),
+    );
   }
 
   getTableAccess(name: string, token: Token): Promise<ServerActionResponse<TableAccessConfig>> {
-    return this.getAction(TABLE_ACCESS_URL(name), token);
+    return this.sdkAction(token, (init) => this.sdk.getTableAccess(encodeURIComponent(name), init));
   }
 
   putTableAccessEntry(
@@ -327,7 +306,13 @@ export class AnalyticsDataApi extends BaseApi {
     entry: TableAccessEntryDto,
     token: Token,
   ): Promise<ServerActionResponse<TableAccessEntryResult>> {
-    return this.putAction<TableAccessEntryDto>(TABLE_ACCESS_ROLE_URL(name, role), entry, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.replaceTableAccess(encodeURIComponent(name), {
+        ...init,
+        params: { query: { role } },
+        body: toUncheckedBody(entry),
+      }),
+    );
   }
 
   async deleteTableAccessEntry(
@@ -336,16 +321,23 @@ export class AnalyticsDataApi extends BaseApi {
     generation: number,
     token: Token,
   ): Promise<ServerActionResponse> {
-    const res = await this.deleteAction(TABLE_ACCESS_ROLE_URL(name, role, generation), token);
+    const res = await this.sdkDelete(token, (init) =>
+      this.sdk.deleteTableAccess(encodeURIComponent(name), {
+        ...init,
+        params: { query: { role, generation: String(generation) } },
+      }),
+    );
 
-    return res.status === 404 ? { success: true } : res;
+    return res.status === NOT_FOUND ? { success: true } : res;
   }
 
   async getPipelines(
     filters: PipelinesListFilters | undefined,
     token: Token,
   ): Promise<ServerActionResponse<Pipeline[]>> {
-    const res = await this.getAction(PIPELINES_LIST_URL(filters), token);
+    const res: ServerActionResponse = await this.sdkAction(token, (init) =>
+      this.sdk.listPipelines({ ...init, params: { query: pipelinesQuery(filters) } }),
+    );
 
     if (!res.success) {
       return res;
@@ -368,21 +360,31 @@ export class AnalyticsDataApi extends BaseApi {
    * page the author has to finish the declaration on unreachable.
    */
   async getPipeline(name: string, token: Token): Promise<ServerActionResponse<Pipeline>> {
-    const source = await this.getAction(PIPELINE_READ_URL(name, PipelineView.Source), token);
+    const source = await this.readPipeline(name, PipelineView.Source, token);
 
     if (!source.success) return source;
     if (!source.response) return unreadableBody(source);
-    if ((source.response as Pipeline).kind !== PipelineKind.Enrich) return source;
+    if (source.response.kind !== PipelineKind.Enrich) return source;
 
-    const compiled = await this.getAction(PIPELINE_READ_URL(name, PipelineView.Compiled), token);
+    const compiled = await this.readPipeline(name, PipelineView.Compiled, token);
     if (compiled.status === UNPROCESSABLE) return source;
     if (!compiled.success) return compiled;
 
     return compiled.response ? compiled : unreadableBody(compiled);
   }
 
+  // `Compiled` is what carries everything the service resolved — the composed response schema, the grain
+  // key, the version column, the output mapping and the read source — and it resolves for the `Enrich`
+  // kind alone: the service refuses it with 422 for any other kind rather than answering the declaration
+  // under the compiled name. So the projection is named per read, by whoever knows the kind.
+  private readPipeline(name: string, view: PipelineView, token: Token): Promise<ServerActionResponse<Pipeline>> {
+    return this.sdkAction(token, (init) =>
+      this.sdk.getPipeline(encodeURIComponent(name), { ...init, params: { query: { view: toWire(view) } } }),
+    );
+  }
+
   createPipeline(dto: CreatePipelineDto, token: Token): Promise<ServerActionResponse> {
-    return this.postAction<CreatePipelineDto>(PIPELINES_URL, dto, token);
+    return this.sdkAction(token, (init) => this.sdk.createPipeline({ ...init, body: toWire(dto) }));
   }
 
   // A body carrying any declaration member re-declares the pipeline, which a running aggregate one
@@ -392,11 +394,13 @@ export class AnalyticsDataApi extends BaseApi {
     dto: CreatePipelineDto | PipelineEnabledDto,
     token: Token,
   ): Promise<ServerActionResponse> {
-    return this.patchAction<CreatePipelineDto | PipelineEnabledDto>(PIPELINE_URL(name), dto, token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.patchPipeline(encodeURIComponent(name), { ...init, body: toWire(dto) }),
+    );
   }
 
   deletePipeline(name: string, token: Token): Promise<ServerActionResponse> {
-    return this.deleteAction(PIPELINE_URL(name), token);
+    return this.sdkDelete(token, (init) => this.sdk.deletePipeline(encodeURIComponent(name), init));
   }
 
   /**
@@ -405,7 +409,9 @@ export class AnalyticsDataApi extends BaseApi {
    * because the caller tells a refused declaration from a budget refusal and from no access by that code.
    */
   async previewPipeline(name: string, token: Token): Promise<ServerActionResponse<PipelinePreview>> {
-    const res = await this.sendActionRequest(PIPELINE_PREVIEW_URL(name), 'POST', token);
+    const res = await this.sdkAction<PipelinePreview>(token, (init) =>
+      this.sdk.previewPipeline(encodeURIComponent(name), init),
+    );
 
     if (!res.success) return res;
 
@@ -416,11 +422,11 @@ export class AnalyticsDataApi extends BaseApi {
     request: CatalogExportRequest,
     token: Token,
   ): Promise<ServerActionResponse<CatalogExportPreview>> {
-    return this.postAction(CATALOG_EXPORT_PREVIEW_URL, request, token);
+    return this.sdkAction(token, (init) => this.sdk.previewCatalogExport({ ...init, body: toUncheckedBody(request) }));
   }
 
   exportCatalog(request: CatalogExportRequest, token: Token): Promise<ServerActionResponse<DownloadedFile>> {
-    return this.postDownloadAction(CATALOG_EXPORT_URL, request, token);
+    return this.sdkDownload(token, (init) => this.sdk.exportCatalog({ ...init, body: toUncheckedBody(request) }));
   }
 
   previewCatalogImport(
@@ -430,10 +436,12 @@ export class AnalyticsDataApi extends BaseApi {
     isAccessIncluded: boolean,
     token: Token,
   ): Promise<ServerActionResponse<CatalogImportPreview>> {
-    return this.postFiles(
-      `${CATALOG_IMPORT_PREVIEW_URL}?${CATALOG_IMPORT_QUERY(policy, isReusedNamesAcknowledged, isAccessIncluded)}`,
-      file,
-      token,
+    return this.sdkAction(token, (init) =>
+      this.sdk.previewCatalogImport({
+        ...init,
+        params: { query: catalogImportQuery(policy, isReusedNamesAcknowledged, isAccessIncluded) },
+        body: file,
+      }),
     );
   }
 
@@ -444,10 +452,12 @@ export class AnalyticsDataApi extends BaseApi {
     isAccessIncluded: boolean,
     token: Token,
   ): Promise<ServerActionResponse<CatalogImportResult>> {
-    return this.postFiles(
-      `${CATALOG_IMPORT_URL}?${CATALOG_IMPORT_QUERY(policy, isReusedNamesAcknowledged, isAccessIncluded)}`,
-      file,
-      token,
+    return this.sdkAction(token, (init) =>
+      this.sdk.importCatalog({
+        ...init,
+        params: { query: catalogImportQuery(policy, isReusedNamesAcknowledged, isAccessIncluded) },
+        body: file,
+      }),
     );
   }
 
@@ -457,7 +467,7 @@ export class AnalyticsDataApi extends BaseApi {
     includeIngested: boolean,
     token: Token,
   ): Promise<ServerActionResponse<TableBackfillStart>> {
-    return this.postAction<TableBackfillRequest>(TABLE_BACKFILL_URL, { from, to, includeIngested }, token);
+    return this.sdkAction(token, (init) => this.sdk.triggerBackfill({ ...init, body: { from, to, includeIngested } }));
   }
 
   /** At most five, in one instance's memory: an empty list is a run-less instance, not proof that none exists. */
@@ -465,7 +475,9 @@ export class AnalyticsDataApi extends BaseApi {
     token: Token,
     state?: TableBackfillState,
   ): Promise<ServerActionResponse<TableBackfillRun[]>> {
-    const res = await this.getAction(TABLE_BACKFILL_LIST_URL(state), token);
+    const res: ServerActionResponse = await this.sdkAction(token, (init) =>
+      this.sdk.listBackfillRuns({ ...init, params: { query: { state: toWire(state) } } }),
+    );
 
     if (!res.success) return res;
 
@@ -477,7 +489,9 @@ export class AnalyticsDataApi extends BaseApi {
     filters: IngestFailureFilters,
     token: Token,
   ): Promise<ServerActionResponse<IngestFailureList>> {
-    const res = await this.getAction(INGEST_FAILURES_LIST_URL(filters), token);
+    const res: ServerActionResponse = await this.sdkAction(token, (init) =>
+      this.sdk.listDataSyncFailures({ ...init, params: { query: ingestFailuresQuery(filters) } }),
+    );
 
     if (!res.success) return res;
 
@@ -489,6 +503,6 @@ export class AnalyticsDataApi extends BaseApi {
     body: IngestFailureRetryRequest,
     token: Token,
   ): Promise<ServerActionResponse<IngestFailureRetryResult>> {
-    return this.postAction<IngestFailureRetryRequest>(INGEST_FAILURES_RETRY_URL, body, token);
+    return this.sdkAction(token, (init) => this.sdk.requeueDataSyncFailures({ ...init, body: toWire(body) }));
   }
 }

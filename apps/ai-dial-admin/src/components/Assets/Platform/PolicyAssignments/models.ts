@@ -24,20 +24,33 @@ export interface SharingDraft {
   rawPer?: string[];
 }
 
-/** What the console shows for one assignment; the Core policy and assignment behind it are not visible. */
-export interface PolicyAssignmentEntity {
-  name: string;
+/**
+ * The fields of a budget policy the console edits, shared by a Policy Assignment and a key's own policy. `kind` and
+ * `quantity` are left out by a caller that has only the one value Core accepts: the payload then defaults them.
+ */
+export interface PolicyDraft {
   costObject: string;
-  quantity: PolicyQuantity;
-  kind: PolicyKind;
   limits: LimitRow[];
-  subject: SubjectDraft;
   deployments: DeploymentsDraft;
   sharing: SharingDraft;
+  kind?: PolicyKind;
+  quantity?: PolicyQuantity;
+  /** The stored priority, carried untouched by the form; only the JSON editor changes it. Unset when not read. */
+  priority?: number;
+}
+
+/** What the console shows for one assignment; the Core policy and assignment behind it are not visible. */
+export interface PolicyAssignmentEntity extends PolicyDraft {
+  name: string;
+  quantity: PolicyQuantity;
+  kind: PolicyKind;
+  subject: SubjectDraft;
   source?: string;
   ticket?: string;
   description?: string;
   expiresAt?: string;
+  /** Cap only: the name of the budget it hangs on, in the cap's own cost object. Fixed once the cap is created. */
+  attachedTo?: string;
   /** The stored policy is not this assignment's own, so budget fields are shown but not edited. */
   isPolicyShared?: boolean;
   /** Author and dates of the assignment record, for the info header; never written back. */

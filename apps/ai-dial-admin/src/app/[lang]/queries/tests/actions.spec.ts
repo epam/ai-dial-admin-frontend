@@ -17,6 +17,7 @@ import {
   getEntitySchema,
   getFunctions,
   getSavedQuery,
+  getSqlEffectiveLimit,
   listSavedQueries,
   translateQuery,
   translateSqlToQuery,
@@ -140,6 +141,31 @@ describe('Queries server actions', () => {
     await translateSqlToQuery('SELECT id FROM conversation');
 
     expect(analyticsDataApi.translateSqlAction).toHaveBeenCalledWith('SELECT id FROM conversation', TOKEN_MOCK);
+  });
+
+  describe('getSqlEffectiveLimit', () => {
+    test('returns the effective limit the validation reports, asked with the token', async () => {
+      vi.mocked(analyticsDataApi.validateSqlAction).mockResolvedValue({
+        success: true,
+        response: { valid: true, effective_limit: 500 },
+      });
+
+      expect(await getSqlEffectiveLimit('SELECT id FROM conversation LIMIT 500')).toBe(500);
+      expect(analyticsDataApi.validateSqlAction).toHaveBeenCalledWith(
+        'SELECT id FROM conversation LIMIT 500',
+        TOKEN_MOCK,
+      );
+    });
+
+    test.each([
+      ['a failed validation', { success: false, status: 503 }],
+      ['no effective limit', { success: true, response: { valid: true, effective_limit: null } }],
+      ['a zero limit', { success: true, response: { valid: false, effective_limit: 0 } }],
+    ])('returns null for %s', async (_, response) => {
+      vi.mocked(analyticsDataApi.validateSqlAction).mockResolvedValue(response);
+
+      expect(await getSqlEffectiveLimit('SELECT 1')).toBeNull();
+    });
   });
 
   describe('generateQuery', () => {

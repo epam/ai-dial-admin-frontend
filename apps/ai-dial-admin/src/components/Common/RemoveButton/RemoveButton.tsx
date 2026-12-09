@@ -14,11 +14,12 @@ const RemoveButton: FC<RemoveButtonProps> = (props) => {
   const t = useI18n();
 
   if (props.label != null) {
+    const { iconSize = BASE_BUTTON_ICON_PROPS.size, ...buttonProps } = props;
     return (
       <DangerButton
-        {...props}
+        {...buttonProps}
         appearance={props.appearance ?? ButtonAppearance.Outlined}
-        iconBefore={<IconTrashX {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+        iconBefore={<IconTrashX {...BASE_BUTTON_ICON_PROPS} size={iconSize} aria-hidden />}
       />
     );
   }

@@ -557,6 +557,90 @@ describe('SystemProperties', () => {
     expect(screen.getByText('spending-mode:off')).toBeTruthy();
   });
 
+  test('editing the cost object saves the stored budget flags unchanged', async () => {
+    const user = userEvent.setup();
+    validationContext.isUsingRealSpendingLimits = true;
+    saveValidationMock.useRealContext();
+    vi.mocked(updateProperties).mockResolvedValue({ success: true });
+    const spendingLimits: SpendingLimits = {
+      mode: SpendingLimitMode.Enforce,
+      defaultCostObject: 'ORG',
+      autoBudgetSelection: false,
+      budgetMandatory: true,
+    };
+    renderSystemProperties({ doesSettingsExist: true, globalSettings: { globalInterceptors: [], spendingLimits } });
+
+    await openSpendingLimitsTab(user);
+    await user.type(screen.getByRole('textbox', { name: SystemPropertiesI18nKey.DefaultCostObjectLabel }), '-reg');
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+
+    expect(updateProperties).toHaveBeenCalledWith(
+      { globalInterceptors: [], spendingLimits: { ...spendingLimits, defaultCostObject: 'ORG-reg' } },
+      '*',
+    );
+  });
+
+  test('turning budget mandatory on for a blob without spending limits saves all four values', async () => {
+    const user = userEvent.setup();
+    validationContext.isUsingRealSpendingLimits = true;
+    saveValidationMock.useRealContext();
+    vi.mocked(updateProperties).mockResolvedValue({ success: true });
+    renderSystemProperties({ doesSettingsExist: true, globalSettings: { globalInterceptors: [] } });
+
+    await openSpendingLimitsTab(user);
+    await user.click(screen.getByRole('switch', { name: new RegExp(SystemPropertiesI18nKey.BudgetMandatoryLabel) }));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+
+    expect(updateProperties).toHaveBeenCalledWith(
+      {
+        globalInterceptors: [],
+        spendingLimits: {
+          mode: SpendingLimitMode.Off,
+          defaultCostObject: 'ORG',
+          autoBudgetSelection: true,
+          budgetMandatory: true,
+        },
+      },
+      '*',
+    );
+  });
+
+  test('saving the interceptors keeps the stored budget flags', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateProperties).mockResolvedValue({ success: true });
+    const spendingLimits: SpendingLimits = {
+      mode: SpendingLimitMode.Enforce,
+      defaultCostObject: 'ORG',
+      autoBudgetSelection: false,
+      budgetMandatory: true,
+    };
+    renderSystemProperties({ doesSettingsExist: true, globalSettings: { globalInterceptors: [], spendingLimits } });
+
+    await user.click(screen.getByText('change-interceptors'));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+
+    expect(updateProperties).toHaveBeenCalledWith({ globalInterceptors: ['new-interceptor'], spendingLimits }, '*');
+  });
+
+  test('discard restores the budget switches from the last read', async () => {
+    const user = userEvent.setup();
+    validationContext.isUsingRealSpendingLimits = true;
+    saveValidationMock.useRealContext();
+    renderSystemProperties({ globalSettings: { globalInterceptors: [], spendingLimits: VALID_SPENDING_LIMITS } });
+    const mandatory = () =>
+      screen.getByRole('switch', { name: new RegExp(SystemPropertiesI18nKey.BudgetMandatoryLabel) });
+
+    await openSpendingLimitsTab(user);
+    await user.click(mandatory());
+    expect(mandatory()).toBeChecked();
+
+    // The discard popup makes the page inert, so the second click lands on its own confirm button.
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Discard }));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Discard }));
+
+    expect(mandatory()).not.toBeChecked();
+  });
+
   test.each([
     ['', TabsI18nKey.GlobalInterceptors],
     ['   ', TabsI18nKey.GlobalInterceptors],
@@ -590,7 +674,15 @@ describe('SystemProperties', () => {
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
     expect(updateProperties).toHaveBeenCalledWith(
-      { globalInterceptors: [], spendingLimits: { ...VALID_SPENDING_LIMITS, defaultCostObject: 'TEAM-B' } },
+      {
+        globalInterceptors: [],
+        spendingLimits: {
+          ...VALID_SPENDING_LIMITS,
+          defaultCostObject: 'TEAM-B',
+          autoBudgetSelection: true,
+          budgetMandatory: false,
+        },
+      },
       undefined,
     );
   });

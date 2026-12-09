@@ -28,6 +28,7 @@ export const ALIAS_WRITABLE_FIELDS = [
   'presentAs',
   'userRoles',
   'defaultHeaders',
+  'analyticsSecured',
   'displayName',
   'displayVersion',
   'iconUrl',

@@ -35,6 +35,7 @@ import { getIsInvalidSession } from '@/src/utils/auth/is-valid-session';
 import { getIsAdminApiEnabled } from '@/src/utils/env/get-admin-api-toggle';
 import { getIsAnalyticsEnabled } from '@/src/utils/env/get-analytics-toggle';
 import { getIsCustomDashboardsEnabled } from '@/src/utils/env/get-custom-dashboards-toggle';
+import { getIsCsvStreamingEnabled } from '@/src/utils/env/get-csv-streaming-toggle';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
 import { getMenuItems } from '@/src/utils/env/get-menu-items';
 import { extractTelemetryMaxRangeMs } from '@/src/utils/telemetry';
@@ -65,8 +66,10 @@ export default async function Layout({ children, params }: { children: ReactNode
     analyticsSessionsEnabled: isSessionsFlagOn && (await isSessionsSourceAvailable(token)),
     analyticsUsageEnabled: isAnalyticsEnabled && isValueTruthy(process.env.ANALYTICS_USAGE_ENABLED),
     analyticsCustomDashboardsEnabled: getIsCustomDashboardsEnabled(),
+    analyticsCsvStreamingEnabled: getIsCsvStreamingEnabled(),
     queryAssistantEnabled: isAnalyticsEnabled && !!process.env.DIAL_QUERY_ASSISTANT_DEPLOYMENT,
     schedulerEnabled: process.env.DIAL_EVAL_API_URL != null && isValueTruthy(process.env.EVAL_SCHEDULER_ENABLED),
+    policyJsonEditorEnabled: isValueTruthy(process.env.POLICY_JSON_EDITOR_ENABLED),
   };
 
   const [themesConfiguration, themesImages] = await Promise.all([

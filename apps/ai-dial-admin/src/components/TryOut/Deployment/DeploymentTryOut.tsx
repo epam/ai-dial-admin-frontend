@@ -4,6 +4,9 @@ import { FC, useCallback, useMemo } from 'react';
 
 import {
   ElementSize,
+  Notification,
+  NotificationType,
+  NotificationVariant,
   OutlinedButton,
   PrimaryButton,
   Select,
@@ -14,6 +17,7 @@ import {
 } from '@epam/ai-dial-ui-kit';
 
 import AdvancedRequest from '@/src/components/TryOut/Deployment/components/AdvancedRequest';
+import BudgetSelect from '@/src/components/TryOut/Deployment/components/BudgetSelect';
 import TryOutFailureMessage from '@/src/components/TryOut/Deployment/components/TryOutFailureMessage';
 import TryOutLookupMessage from '@/src/components/TryOut/Deployment/components/TryOutLookupMessage';
 import { TRY_OUT_INTERFACE_LABELS } from '@/src/components/TryOut/Deployment/constants';
@@ -106,15 +110,32 @@ const DeploymentTryOut: FC<Props> = ({ deployment }) => {
           </div>
 
           {mode === TryOutMode.Simple ? (
-            <Textarea
-              id="deployment-try-out-message"
-              labelProps={{ label: t(DeploymentTryOutI18nKey.Message) }}
-              placeholder={t(DeploymentTryOutI18nKey.MessagePlaceholder)}
-              value={tryOut.message}
-              onChange={tryOut.onChangeMessage}
-              disabled={isSending}
-              rows={4}
-            />
+            <>
+              {tryOut.isBudgetUnavailable && (
+                <Notification
+                  type={NotificationType.SectionMessage}
+                  variant={NotificationVariant.Warning}
+                  message={t(DeploymentTryOutI18nKey.BudgetRequiredNoneHeld)}
+                />
+              )}
+              {tryOut.budgets != null && tryOut.budgets.budgets.length > 0 && (
+                <BudgetSelect
+                  budgets={tryOut.budgets}
+                  selectedId={tryOut.selectedBudget}
+                  isDisabled={isSending}
+                  onChange={tryOut.onChangeBudget}
+                />
+              )}
+              <Textarea
+                id="deployment-try-out-message"
+                labelProps={{ label: t(DeploymentTryOutI18nKey.Message) }}
+                placeholder={t(DeploymentTryOutI18nKey.MessagePlaceholder)}
+                value={tryOut.message}
+                onChange={tryOut.onChangeMessage}
+                disabled={isSending}
+                rows={4}
+              />
+            </>
           ) : (
             <AdvancedRequest
               template={tryOut.template}

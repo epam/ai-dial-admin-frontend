@@ -2,235 +2,115 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 
-import { DraftHolder } from '@/src/components/FoldersStorage/models';
-import { ButtonsI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
-import { OrgUnitSubjectFunction } from '@/src/models/dial/org-unit';
-import UnitRolesCard from '../UnitRolesCard';
-
-const holder = (roleName: string, source: string, fn: OrgUnitSubjectFunction, targets?: string[]): DraftHolder => ({
-  key: `${roleName}|${source}|${targets?.join(',')}`,
-  roleName,
-  subject: { type: 'claimsPredicate', source, function: fn, targets },
-});
+import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
+import { SubjectDraft } from '@/src/components/Common/SubjectControl/models';
+import { RoleSubjects } from '@/src/components/FoldersStorage/models';
+import { SubjectControlI18nKey } from '@/src/constants/i18n';
+import UnitRolesCard from '@/src/components/FoldersStorage/UnitRolesCard';
 
 const ROLES = [{ name: 'editor', description: 'Edits content' }, { name: 'viewer' }];
 
+const specified = (...tags: [string, string][]): SubjectDraft => ({
+  mode: SubjectMode.Specified,
+  tags: tags.map(([source, value]) => ({ source, value })),
+});
+
 describe('UnitRolesCard', () => {
-  const renderCard = (props: Partial<React.ComponentProps<typeof UnitRolesCard>> = {}) =>
-    render(<UnitRolesCard roles={ROLES} holders={[]} onAdd={vi.fn()} onRemove={vi.fn()} {...props} />);
+  const renderCard = (props: Partial<React.ComponentProps<typeof UnitRolesCard>> = {}) => {
+    const onChange = vi.fn();
+    render(<UnitRolesCard roles={ROLES} subjects={{}} onChange={onChange} {...props} />);
+    return { onChange };
+  };
+
+  const section = (name: string) => within(screen.getByRole('group', { name }));
 
   test('renders one labelled group per role in core order, including configured ones', () => {
     renderCard({ roles: [...ROLES, { name: 'files-reader' }] });
 
-    const groups = screen.getAllByRole('group').filter((el) => el.tagName === 'SECTION');
+    const groups = screen
+      .getAllByRole('group')
+      .filter((el) => el.tagName === 'SECTION' && !el.closest('section section'));
     expect(groups.map((el) => el.getAttribute('aria-label'))).toEqual(['editor', 'viewer', 'files-reader']);
     expect(screen.getByText('Edits content')).toBeTruthy();
   });
 
-  test('classifies holders into chips', () => {
-    renderCard({
-      holders: [
-        holder('editor', 'email', OrgUnitSubjectFunction.EQUAL, ['carol@acme.com']),
-        holder('editor', 'groups', OrgUnitSubjectFunction.EQUAL, ['us-risk-analysts']),
-        holder('viewer', 'sub', OrgUnitSubjectFunction.TRUE),
-        holder('viewer', 'tenant', OrgUnitSubjectFunction.EQUAL, ['a']),
-      ],
-    });
+  test('offers Nobody, Everyone signed in and Specified users in that order, with Nobody selected for a new role', () => {
+    renderCard();
+    const editor = section('editor');
+    const radios = editor.getAllByRole('radio');
 
-    expect(screen.getByText('carol@acme.com')).toBeTruthy();
-    expect(screen.getByText('groups=us-risk-analysts')).toBeTruthy();
-    expect(screen.getByText(FoldersI18nKey.HolderEveryone, { selector: '[title]' })).toBeTruthy();
-    expect(screen.getByText('tenant=a')).toBeTruthy();
+    expect(radios).toHaveLength(3);
+    expect(radios[0]).toHaveAccessibleName(SubjectControlI18nKey.Nobody);
+    expect(radios[1]).toHaveAccessibleName(SubjectControlI18nKey.Everyone);
+    expect(radios[2]).toHaveAccessibleName(SubjectControlI18nKey.Specified);
+    expect(radios[0]).toBeChecked();
   });
 
-  test('shows a section for a role core no longer lists but that still has holders', () => {
-    renderCard({ holders: [holder('legacy', 'email', OrgUnitSubjectFunction.EQUAL, ['x@y.z'])] });
+  test("groups a role's values by type in its Assigned to block", () => {
+    renderCard({
+      subjects: {
+        editor: specified(['email', 'carol@acme.com'], ['roles', 'admin'], ['department', 'risk']),
+      },
+    });
+    const block = section('editor').getByRole('group', { name: SubjectControlI18nKey.AssignedTo });
+
+    expect(within(block).getByRole('group', { name: SubjectControlI18nKey.GroupEmails })).toHaveTextContent(
+      'carol@acme.com',
+    );
+    expect(within(block).getByRole('group', { name: SubjectControlI18nKey.GroupRoles })).toHaveTextContent('admin');
+    expect(within(block).getByRole('group', { name: SubjectControlI18nKey.GroupClaims })).toHaveTextContent(
+      'department = risk',
+    );
+  });
+
+  test('shows a section for a role core no longer lists but that still has a subject', () => {
+    renderCard({ subjects: { legacy: specified(['email', 'x@y.z']) } });
 
     expect(screen.getByRole('group', { name: 'legacy' })).toBeTruthy();
   });
 
-  test('removes a holder through its labelled remove button', async () => {
+  test('reports the role name with the changed subject', async () => {
     const user = userEvent.setup();
-    const onRemove = vi.fn();
-    const item = holder('editor', 'email', OrgUnitSubjectFunction.EQUAL, ['carol@acme.com']);
-    renderCard({ holders: [item], onRemove });
+    const { onChange } = renderCard();
 
-    await user.click(screen.getByRole('button', { name: FoldersI18nKey.RemoveHolder }));
+    await user.click(section('viewer').getByRole('radio', { name: SubjectControlI18nKey.Everyone }));
 
-    expect(onRemove).toHaveBeenCalledWith(item.key);
+    expect(onChange).toHaveBeenCalledWith('viewer', { mode: SubjectMode.Everyone, tags: [] });
   });
 
-  test('offers email, role, custom claim and everyone in that order, without group', () => {
-    renderCard();
-    const editor = within(screen.getByRole('group', { name: 'editor' }));
-
-    expect(editor.getAllByRole('radio').map((radio) => radio.getAttribute('aria-label'))).toEqual([
-      FoldersI18nKey.HolderPerson,
-      FoldersI18nKey.HolderRole,
-      FoldersI18nKey.HolderClaim,
-      FoldersI18nKey.HolderEveryone,
-    ]);
-  });
-
-  test('shows one input for email and role and two for a custom claim', async () => {
+  test('keeps the roles independent: a change in one section is reported for that role only', async () => {
     const user = userEvent.setup();
-    renderCard();
-    const editor = within(screen.getByRole('group', { name: 'editor' }));
+    const subjects: RoleSubjects = { editor: specified(['email', 'carol@acme.com']) };
+    const { onChange } = renderCard({ subjects });
 
-    expect(editor.getAllByRole('textbox')).toHaveLength(1);
-    await user.click(editor.getByRole('radio', { name: FoldersI18nKey.HolderRole }));
-    expect(editor.getAllByRole('textbox')).toHaveLength(1);
-    await user.click(editor.getByRole('radio', { name: FoldersI18nKey.HolderClaim }));
-    expect(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimKey })).toBeTruthy();
-    expect(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimValue })).toBeTruthy();
+    await user.click(section('editor').getByRole('button', { name: SubjectControlI18nKey.ClearAll }));
+
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange).toHaveBeenCalledWith('editor', { mode: SubjectMode.Specified, tags: [] });
   });
 
-  test('adds a custom claim from the trimmed key and value, then clears both inputs', async () => {
+  test('refuses a reserved claim name in a role section', async () => {
     const user = userEvent.setup();
-    const onAdd = vi.fn();
-    renderCard({ onAdd });
-    const editor = within(screen.getByRole('group', { name: 'editor' }));
+    renderCard({ subjects: { editor: specified() } });
+    const editor = section('editor');
 
-    await user.click(editor.getByRole('radio', { name: FoldersI18nKey.HolderClaim }));
-    await user.type(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimKey }), ' realm_access.roles ');
-    expect(editor.getByRole('button', { name: ButtonsI18nKey.Add })).toBeDisabled();
-    await user.type(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimValue }), ' analysts ');
-    await user.click(editor.getByRole('button', { name: ButtonsI18nKey.Add }));
+    await user.click(editor.getByRole('combobox', { name: new RegExp(SubjectControlI18nKey.ClaimType) }));
+    await user.click(await screen.findByRole('option', { name: SubjectControlI18nKey.ClaimCustom }));
+    await user.type(await editor.findByRole('textbox', { name: SubjectControlI18nKey.ClaimName }), 'sub');
+    await user.type(editor.getByRole('textbox', { name: SubjectControlI18nKey.ClaimValues }), 'x');
 
-    expect(onAdd).toHaveBeenCalledWith('editor', {
-      type: 'claimsPredicate',
-      source: 'realm_access.roles',
-      function: OrgUnitSubjectFunction.EQUAL,
-      targets: ['analysts'],
-    });
-    expect(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimKey })).toHaveValue('');
-    expect(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimValue })).toHaveValue('');
+    expect(editor.getByText(SubjectControlI18nKey.ReservedName)).toBeTruthy();
+    expect(editor.getByRole('button', { name: SubjectControlI18nKey.AddClaim })).toBeDisabled();
   });
 
-  test.each(['email', 'roles', 'sub', ' email ', ' roles ', ' sub '])(
-    'explains the reserved claim name %s without invalidating the value',
-    async (key) => {
-      const user = userEvent.setup();
-      const onAdd = vi.fn();
-      renderCard({ onAdd });
-      const editor = within(screen.getByRole('group', { name: 'editor' }));
+  test('is read-only: every control is disabled and nothing can be removed', () => {
+    renderCard({ isReadonly: true, subjects: { editor: specified(['email', 'carol@acme.com']) } });
+    const editor = section('editor');
 
-      await user.click(editor.getByRole('radio', { name: FoldersI18nKey.HolderClaim }));
-      const claimKey = editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimKey });
-      const claimValue = editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimValue });
-      const add = editor.getByRole('button', { name: ButtonsI18nKey.Add });
-      await user.type(claimKey, key);
-
-      expect(editor.getByText(FoldersI18nKey.HolderClaimKeyReserved)).toBeTruthy();
-      expect(claimKey).toBeInvalid();
-      expect(claimValue).not.toBeInvalid();
-      expect(add).toBeDisabled();
-
-      await user.type(claimValue, 'v');
-      expect(editor.getByText(FoldersI18nKey.HolderClaimKeyReserved)).toBeTruthy();
-      expect(editor.queryByText(FoldersI18nKey.HolderInvalid)).toBeNull();
-      expect(claimValue).not.toBeInvalid();
-      expect(add).toBeDisabled();
-      expect(onAdd).not.toHaveBeenCalled();
-
-      await user.clear(claimKey);
-      await user.type(claimKey, 'department');
-      expect(editor.queryByText(FoldersI18nKey.HolderClaimKeyReserved)).toBeNull();
-      expect(claimKey).not.toBeInvalid();
-      expect(add).toBeEnabled();
-    },
-  );
-
-  test('keeps an incomplete custom claim disabled without showing validation errors', async () => {
-    const user = userEvent.setup();
-    renderCard();
-    const editor = within(screen.getByRole('group', { name: 'editor' }));
-
-    await user.click(editor.getByRole('radio', { name: FoldersI18nKey.HolderClaim }));
-    const claimKey = editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimKey });
-    const claimValue = editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimValue });
-    const add = editor.getByRole('button', { name: ButtonsI18nKey.Add });
-
-    await user.type(claimValue, 'test');
-    await user.type(claimKey, ' ');
-    expect(add).toBeDisabled();
-    expect(claimKey).not.toBeInvalid();
-    expect(claimValue).not.toBeInvalid();
-    expect(editor.queryByText(FoldersI18nKey.HolderInvalid)).toBeNull();
-
-    await user.clear(claimKey);
-    await user.type(claimKey, 'department');
-    await user.clear(claimValue);
-    await user.type(claimValue, ' ');
-    expect(add).toBeDisabled();
-    expect(claimKey).not.toBeInvalid();
-    expect(claimValue).not.toBeInvalid();
-    expect(editor.queryByText(FoldersI18nKey.HolderInvalid)).toBeNull();
-
-    await user.type(claimValue, 'risk');
-    expect(add).toBeEnabled();
-  });
-
-  test('accepts a reserved name in another case', async () => {
-    const user = userEvent.setup();
-    renderCard();
-    const editor = within(screen.getByRole('group', { name: 'editor' }));
-
-    await user.click(editor.getByRole('radio', { name: FoldersI18nKey.HolderClaim }));
-    await user.type(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimKey }), 'Email');
-    await user.type(editor.getByRole('textbox', { name: FoldersI18nKey.HolderClaimValue }), 'v');
-
-    expect(editor.getByRole('button', { name: ButtonsI18nKey.Add })).toBeEnabled();
-  });
-
-  test('continues to show validation errors for an invalid email', async () => {
-    const user = userEvent.setup();
-    renderCard();
-    const editor = within(screen.getByRole('group', { name: 'editor' }));
-
-    await user.type(editor.getByRole('textbox', { name: FoldersI18nKey.AddHolder }), 'invalid');
-
-    expect(editor.getByText(FoldersI18nKey.HolderEmailInvalid)).toBeTruthy();
-    expect(editor.getByRole('button', { name: ButtonsI18nKey.Add })).toBeDisabled();
-  });
-
-  test('keeps Add disabled for a blank value', () => {
-    renderCard();
-    const editor = within(screen.getByRole('group', { name: 'editor' }));
-
-    expect(editor.getByRole('button', { name: ButtonsI18nKey.Add })).toBeDisabled();
-  });
-
-  test('adds everyone signed in without a value', async () => {
-    const user = userEvent.setup();
-    const onAdd = vi.fn();
-    renderCard({ onAdd });
-    const viewer = within(screen.getByRole('group', { name: 'viewer' }));
-
-    await user.click(viewer.getByRole('radio', { name: FoldersI18nKey.HolderEveryone }));
-    await user.click(viewer.getByRole('button', { name: ButtonsI18nKey.Add }));
-
-    expect(onAdd).toHaveBeenCalledWith('viewer', expect.objectContaining({ source: 'sub', function: 'TRUE' }));
-  });
-
-  test('is read-only without remove or add controls', () => {
-    renderCard({
-      isReadonly: true,
-      holders: [holder('editor', 'email', OrgUnitSubjectFunction.EQUAL, ['carol@acme.com'])],
-    });
-
-    expect(screen.queryByRole('button', { name: FoldersI18nKey.RemoveHolder })).toBeNull();
-    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Add })).toBeNull();
-  });
-
-  test('shows a custom claim chip without remove or add controls when read-only', () => {
-    renderCard({
-      isReadonly: true,
-      holders: [holder('editor', 'department', OrgUnitSubjectFunction.EQUAL, ['risk'])],
-    });
-
-    expect(screen.getByText('department=risk')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: FoldersI18nKey.RemoveHolder })).toBeNull();
-    expect(screen.queryByRole('textbox')).toBeNull();
+    editor.getAllByRole('radio').forEach((radio) => expect(radio).toBeDisabled());
+    expect(editor.getByRole('textbox', { name: SubjectControlI18nKey.ClaimValues })).toBeDisabled();
+    expect(editor.getByText('carol@acme.com')).toBeTruthy();
+    expect(editor.queryByRole('button', { name: SubjectControlI18nKey.ClearAll })).toBeNull();
+    expect(editor.queryByRole('button', { name: SubjectControlI18nKey.RemoveClaim })).toBeNull();
   });
 });
