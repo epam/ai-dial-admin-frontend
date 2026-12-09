@@ -684,3 +684,23 @@ describe('Server :: Core :: asset-metadata :: aliases', () => {
     });
   });
 });
+
+describe('Server :: Core :: asset-metadata :: analytics secured', () => {
+  const meta = metadata({ url: 'x/y', author: 'alice' });
+
+  test.each([
+    ['application', mergeApplicationResource, 'analytics_secured'],
+    ['toolset', mergeToolsetResource, 'analytics_secured'],
+    ['model', mergeModelResource, 'analyticsSecured'],
+    ['router', mergeRouterResource, 'analyticsSecured'],
+    ['interceptor', mergeInterceptorResource, 'analyticsSecured'],
+    ['alias', mergeAliasResource, 'analyticsSecured'],
+  ] as const)('a stored %s keeps %s through the merge', (_type, merge, field) => {
+    const merged = (merge as (content: Record<string, unknown>, node: CoreResourceMetadataNode) => object)(
+      { [field]: true },
+      meta,
+    );
+
+    expect(merged).toHaveProperty(field, true);
+  });
+});

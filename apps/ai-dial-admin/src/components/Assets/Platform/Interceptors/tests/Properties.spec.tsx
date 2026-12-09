@@ -1,7 +1,9 @@
+import { appContextMock } from '@/test-mocks/app-context';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, test, vi } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { EntityFieldsI18nKey } from '@/src/constants/i18n';
+import { AnalyticsSecuredI18nKey, EntityFieldsI18nKey } from '@/src/constants/i18n';
 import { DialInterceptorResource } from '@/src/models/dial/resource';
 import InterceptorAssetProperties from '../Properties';
 
@@ -49,5 +51,61 @@ describe('Interceptor asset Properties', () => {
     renderProperties();
 
     expect(screen.queryByText(EntityFieldsI18nKey.$type)).not.toBeInTheDocument();
+  });
+});
+
+describe('Interceptor asset Properties :: analytics secured', () => {
+  const renderWithSpy = (asset: Partial<DialInterceptorResource> = {}) => {
+    const onChange = vi.fn();
+    render(<InterceptorAssetProperties asset={{ ...baseAsset, ...asset }} onChange={onChange} />);
+    return onChange;
+  };
+  const getSwitch = () => screen.getByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) });
+
+  beforeEach(() => {
+    appContextMock.setFeatureFlags({ analyticsEnabled: true });
+  });
+
+  test('Should be hidden when analytics is disabled', () => {
+    appContextMock.setFeatureFlags({ analyticsEnabled: false });
+    renderProperties();
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
+  });
+
+  test('Should show the switch off for an interceptor without the field', () => {
+    renderProperties();
+
+    expect(getSwitch()).not.toBeChecked();
+  });
+
+  test('Should describe that fronted deployments are secured', () => {
+    renderProperties();
+
+    expect(screen.getByRole('button', { name: AnalyticsSecuredI18nKey.HintInterceptor })).toBeInTheDocument();
+  });
+
+  test('Should write analyticsSecured true when turned on', async () => {
+    const onChange = renderWithSpy();
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analyticsSecured: true }));
+  });
+
+  test('Should write false, not drop the field, when turned off', async () => {
+    const onChange = renderWithSpy({ analyticsSecured: true });
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange.mock.calls[0][0].analyticsSecured).toBe(false);
+  });
+
+  test('Should disable the switch for a read-only admin', () => {
+    appContextMock.set({ isReadOnlyAdmin: true });
+    renderProperties({ analyticsSecured: true });
+
+    expect(getSwitch()).toBeDisabled();
+    appContextMock.set({ isReadOnlyAdmin: false });
   });
 });

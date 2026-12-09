@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { assetApi, settingsApi } from '@/src/app/api/api';
-import { RESOURCE_TYPE_PREFIX } from '@/src/constants/publications-core';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
+import { PolicyDraft } from '@/src/components/Assets/Platform/PolicyAssignments/models';
 import { DialKeyResource, DialModelResourceStatus } from '@/src/models/dial/resource';
 import { SpendingLimitMode } from '@/src/models/system-properties';
 import { ResourceType } from '@/src/types/resource-type';
@@ -13,6 +14,7 @@ import {
   createKey,
   getKey,
   getKeyBudgetOptions,
+  getKeyPolicy,
   getKeys,
   removeKey,
   rotateKey,
@@ -22,6 +24,15 @@ import {
 vi.mock('@/src/utils/auth/auth-request');
 vi.mock('@/src/utils/env/get-auth-toggle');
 vi.mock('@/src/app/api/api');
+vi.mock('@/src/server/logger');
+
+const BUDGET = { policy: 'IMF/my-key-key', costObject: 'IMF' };
+const DRAFT: PolicyDraft = {
+  costObject: 'IMF',
+  limits: [{ window: LimitWindow.Month, amount: 10 }],
+  deployments: { mode: DeploymentsMode.All, names: [] },
+  sharing: { isPerSubject: true, isPerObject: false },
+};
 
 // `description` is deliberately among the overrides in two cases: the point of those tests is that the
 // action does not forward a member the resource type does not declare. A fetched key carries its
@@ -185,16 +196,14 @@ describe('Assets key :: server actions', () => {
     expect(result).toBe(RESPONSE_MOCK);
   });
 
-  test('createKey, updateKey and rotateKey keep the budget in the payload', async () => {
+  test('updateKey and rotateKey keep the budget in the payload', async () => {
     (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
-    const budget = { policy: 'IMF/apps', costObject: 'IMF' };
 
-    await createKey(key({ key: 'secret', budget }));
-    await updateKey(key({ budget }), 'etag');
-    await rotateKey(key({ key: 'secret', budget }), 'etag');
+    await updateKey(key({ budget: BUDGET }), 'etag');
+    await rotateKey(key({ key: 'secret', budget: BUDGET }), 'etag');
 
     for (const [, , , payload] of (assetApi.put as any).mock.calls) {
-      expect(payload).toHaveProperty('budget', budget);
+      expect(payload).toHaveProperty('budget', BUDGET);
     }
   });
 
@@ -208,17 +217,120 @@ describe('Assets key :: server actions', () => {
     expect((assetApi.put as any).mock.calls[1][4]).toEqual({ etag: 'etag' });
   });
 
-  describe('getKeyBudgetOptions', () => {
-    const assignmentRow = (path: string, nodeType = 'ITEM') => ({
-      url: `${RESOURCE_TYPE_PREFIX[ResourceType.POLICY_ASSIGNMENT]}${path}`,
-      nodeType,
-      bucket: 'platform',
+  describe('createKey with a policy', () => {
+    test('writes the policy named after the key, then the key bound to it', async () => {
+      (assetApi.getContent as any).mockResolvedValue(null);
+      (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+
+      const result = await createKey(key({ key: 'secret' }), DRAFT);
+
+      expect(assetApi.put).toHaveBeenNthCalledWith(
+        1,
+        TOKEN_MOCK,
+        ResourceType.POLICY,
+        'IMF/my-key-key',
+        expect.objectContaining({ kind: 'budget', quantity: 'cost', cost: { month: 10 } }),
+      );
+      expect(assetApi.put).toHaveBeenNthCalledWith(2, TOKEN_MOCK, ResourceType.PROJECT_KEY, 'my-key', {
+        key: 'secret',
+        budget: { policy: 'IMF/my-key-key', costObject: 'IMF' },
+      });
+      expect(result).toBe(RESPONSE_MOCK);
     });
 
-    test('lists assignments recursively, keeps items only, and reads the spending mode', async () => {
-      (assetApi.getMetadata as any).mockResolvedValue({
-        items: [assignmentRow('IMF/apps'), assignmentRow('global-apps'), assignmentRow('IMF/', 'FOLDER')],
+    test('removes the policy again when the key write is refused', async () => {
+      const rejection = { success: false, errorHeader: 'Bad Request' };
+      (assetApi.getContent as any).mockResolvedValue(null);
+      (assetApi.put as any).mockResolvedValueOnce({ success: true }).mockResolvedValueOnce(rejection);
+      (assetApi.delete as any).mockResolvedValue({ success: true });
+
+      const result = await createKey(key({ key: 'secret' }), DRAFT);
+
+      expect(result).toBe(rejection);
+      expect(assetApi.delete).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY, 'IMF/my-key-key');
+    });
+  });
+
+  describe('updateKey with a budget', () => {
+    const EDITED = { ...DRAFT, limits: [{ window: LimitWindow.Month, amount: 20 }] };
+
+    test('writes a changed policy first and leaves the key alone', async () => {
+      (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+
+      await updateKey(key({ budget: BUDGET }), 'etag', {
+        budget: {
+          originalBudget: BUDGET,
+          originalPolicy: { draft: DRAFT, etag: 'policy-etag' },
+          draft: EDITED,
+          isKeyChanged: false,
+        },
       });
+
+      expect(assetApi.put).toHaveBeenCalledOnce();
+      expect(assetApi.put).toHaveBeenCalledWith(
+        TOKEN_MOCK,
+        ResourceType.POLICY,
+        'IMF/my-key-key',
+        expect.objectContaining({ cost: { month: 20 } }),
+        { etag: 'policy-etag' },
+      );
+    });
+
+    test('writes the key with the copy flag after an unchanged policy when the copy is asked for', async () => {
+      (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+
+      await updateKey(key({ budget: BUDGET }), 'etag', {
+        shouldCopyCounters: true,
+        budget: {
+          originalBudget: BUDGET,
+          originalPolicy: { draft: DRAFT, etag: 'policy-etag' },
+          draft: DRAFT,
+          isKeyChanged: false,
+        },
+      });
+
+      expect(assetApi.put).toHaveBeenCalledOnce();
+      expect(assetApi.put).toHaveBeenCalledWith(
+        TOKEN_MOCK,
+        ResourceType.PROJECT_KEY,
+        'my-key',
+        { budget: BUDGET },
+        { etag: 'etag', query: { copyCounters: 'true' } },
+      );
+    });
+
+    test('writes the key without a budget when it is switched off, then removes the policy', async () => {
+      (assetApi.put as any).mockResolvedValue({ success: true });
+      (assetApi.delete as any).mockResolvedValue({ success: true });
+
+      await updateKey(key({ budget: BUDGET }), 'etag', {
+        budget: { originalBudget: BUDGET, originalPolicy: { draft: DRAFT }, isKeyChanged: false },
+      });
+
+      expect(assetApi.put).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.PROJECT_KEY, 'my-key', {}, { etag: 'etag' });
+      expect(assetApi.delete).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY, 'IMF/my-key-key');
+    });
+  });
+
+  test('getKeyPolicy reads the policy the budget names', async () => {
+    (assetApi.getMergedWithEtag as any).mockResolvedValue({
+      success: true,
+      etag: 'policy-etag',
+      response: { cost: { month: 10 }, object: '*', per: ['subject'] },
+    });
+
+    const result = await getKeyPolicy(BUDGET);
+
+    expect(assetApi.getMergedWithEtag).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY, 'IMF/my-key-key');
+    expect(result).toEqual({ draft: DRAFT, etag: 'policy-etag' });
+  });
+
+  test('getKeyPolicy is null for a key without a budget', async () => {
+    expect(await getKeyPolicy(undefined)).toBeNull();
+  });
+
+  describe('getKeyBudgetOptions', () => {
+    test('reads the spending mode', async () => {
       (settingsApi.globalSettings as any).mockResolvedValue({
         success: true,
         response: { spendingLimits: { mode: SpendingLimitMode.Enforce, defaultCostObject: '' } },
@@ -226,49 +338,22 @@ describe('Assets key :: server actions', () => {
 
       const result = await getKeyBudgetOptions();
 
-      expect(assetApi.getMetadata).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.POLICY_ASSIGNMENT, 'platform/', {
-        recursive: true,
-        nextToken: undefined,
-      });
       expect(settingsApi.globalSettings).toHaveBeenCalledWith(TOKEN_MOCK);
-      expect(result).toEqual({
-        mode: SpendingLimitMode.Enforce,
-        assignments: [
-          { name: 'apps', policy: 'IMF/apps', costObject: 'IMF' },
-          { name: 'global-apps', policy: 'global-apps', costObject: '' },
-        ],
-      });
+      expect(result).toEqual({ mode: SpendingLimitMode.Enforce });
     });
 
-    test('follows the continuation token across pages', async () => {
-      (assetApi.getMetadata as any)
-        .mockResolvedValueOnce({ items: [assignmentRow('IMF/a')], nextToken: 'next' })
-        .mockResolvedValueOnce({ items: [assignmentRow('IMF/b')] });
+    test('gives mode off when no mode is set', async () => {
       (settingsApi.globalSettings as any).mockResolvedValue({ success: true, response: {} });
 
-      const result = await getKeyBudgetOptions();
-
-      expect(result.assignments.map((option) => option.policy)).toEqual(['IMF/a', 'IMF/b']);
-      expect(result.mode).toBe(SpendingLimitMode.Off);
+      expect(await getKeyBudgetOptions()).toEqual({ mode: SpendingLimitMode.Off });
     });
 
     test('gives mode off when the settings read fails or throws', async () => {
-      (assetApi.getMetadata as any).mockResolvedValue({ items: [] });
       (settingsApi.globalSettings as any).mockResolvedValueOnce({ success: false });
       expect((await getKeyBudgetOptions()).mode).toBe(SpendingLimitMode.Off);
 
       (settingsApi.globalSettings as any).mockRejectedValueOnce(new Error('down'));
       expect((await getKeyBudgetOptions()).mode).toBe(SpendingLimitMode.Off);
-    });
-
-    test('gives no assignments when the listing fails, without failing the action', async () => {
-      (assetApi.getMetadata as any).mockRejectedValue(new Error('down'));
-      (settingsApi.globalSettings as any).mockResolvedValue({
-        success: true,
-        response: { spendingLimits: { mode: SpendingLimitMode.Shadow, defaultCostObject: '' } },
-      });
-
-      expect(await getKeyBudgetOptions()).toEqual({ mode: SpendingLimitMode.Shadow, assignments: [] });
     });
   });
 
@@ -281,12 +366,28 @@ describe('Assets key :: server actions', () => {
     expect(result).toBe(RESPONSE_MOCK);
   });
 
+  test('removeKey also removes the policy the key named', async () => {
+    (assetApi.getContent as any).mockResolvedValue({ budget: BUDGET });
+    (assetApi.delete as any).mockResolvedValue({ success: true });
+
+    await removeKey('platform/my-key');
+
+    expect(assetApi.delete).toHaveBeenNthCalledWith(
+      1,
+      TOKEN_MOCK,
+      ResourceType.PROJECT_KEY,
+      'platform/my-key',
+      undefined,
+    );
+    expect(assetApi.delete).toHaveBeenNthCalledWith(2, TOKEN_MOCK, ResourceType.POLICY, 'IMF/my-key-key');
+  });
+
   test('Should call bulkDeleteKeys action', async () => {
     (assetApi.delete as any).mockResolvedValue({ success: true });
 
     const result = await bulkDeleteKeys([{ path: 'platform/my-key' }]);
 
-    expect(assetApi.delete).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.PROJECT_KEY, 'platform/my-key');
+    expect(assetApi.delete).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.PROJECT_KEY, 'platform/my-key', undefined);
     expect(result).toEqual({ success: true });
   });
 });

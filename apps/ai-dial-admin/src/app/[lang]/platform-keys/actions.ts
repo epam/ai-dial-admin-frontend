@@ -3,24 +3,25 @@
 import { cookies, headers } from 'next/headers';
 
 import { assetApi, settingsApi } from '@/src/app/api/api';
-import { DialFileNodeType } from '@/src/models/dial/file';
-import { KeyBudgetOptions } from '@/src/models/dial/key-budget';
+import { KeyBudgetOptions, KeyBudgetUpdate, KeyPolicy, KeyPolicyDraft } from '@/src/models/dial/key-budget';
 import { DialRole } from '@/src/models/dial/role';
-import { DialKeyResource } from '@/src/models/dial/resource';
+import { DialKeyResource, KeyBudget } from '@/src/models/dial/resource';
 import { SpendingLimitMode } from '@/src/models/system-properties';
-import { bulkDeleteAssets } from '@/src/server/assets/bulk-delete';
 import { stripMetadata } from '@/src/server/assets/exim';
 import { readConfigEntities } from '@/src/server/config-entities/read-page-options';
-import { toResourceInfoList } from '@/src/server/core/asset-metadata';
-import { fetchAllPages } from '@/src/server/core/pagination';
+import {
+  createKeyWithPolicy,
+  getKeyPolicy as readKeyPolicy,
+  removeKeysWithPolicies,
+  removeKeyWithPolicy,
+  updateKeyWithPolicy,
+} from '@/src/server/keys/key-policy';
 import { errorObjLog } from '@/src/server/logger';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { ResourceType } from '@/src/types/resource-type';
 import { Token } from '@/src/models/auth';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
-import { PLATFORM_ROOT_FOLDER } from '@/src/utils/files/root-folder';
-import { toKeyBudgetOption } from '@/src/utils/keys/budget';
 
 /**
  * Core's `Key` is a plain POJO — it declares none of the merge layer's grafts — and Core's
@@ -69,9 +70,15 @@ export async function getKeys(path: string) {
   return assetApi.list(token, ResourceType.PROJECT_KEY, path);
 }
 
-export async function createKey(key: DialKeyResource) {
+/**
+ * `policy` is the budget policy the key owns. It is created first and the key is bound to it, so a failed key write
+ * removes it again; without it the key is written without a budget.
+ */
+export async function createKey(key: DialKeyResource, policy?: KeyPolicyDraft) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key));
+  const writeKey = (budget?: KeyBudget) =>
+    assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload({ ...key, budget }));
+  return createKeyWithPolicy(assetApi, token, keyResourceName(key), policy, writeKey);
 }
 
 export async function getKey(path: string, etag: string) {
@@ -82,12 +89,31 @@ export async function getKey(path: string, etag: string) {
 /**
  * `shouldCopyCounters` asks Core to copy this period's role spend into the key's rows of the bound budget
  * (`?copyCounters=true`). It is a property of one save, never of the key, so it is not part of the payload.
+ * `budget` says how the key's policy moved; the policy is written first, and the key only if it changed or the
+ * copy was asked for, since the copy rides on the key's write.
  */
-export async function updateKey(key: DialKeyResource, etag: string, options: { shouldCopyCounters?: boolean } = {}) {
+export async function updateKey(
+  key: DialKeyResource,
+  etag: string,
+  options: { shouldCopyCounters?: boolean; budget?: KeyBudgetUpdate } = {},
+) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key), {
-    etag,
-    ...(options.shouldCopyCounters && { query: { copyCounters: 'true' } }),
+  const { shouldCopyCounters, budget } = options;
+  const writeKey = (nextBudget?: KeyBudget) =>
+    assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload({ ...key, budget: nextBudget }), {
+      etag,
+      ...(shouldCopyCounters && { query: { copyCounters: 'true' } }),
+    });
+  if (!budget) {
+    return writeKey(key.budget);
+  }
+  return updateKeyWithPolicy(assetApi, token, {
+    keyName: keyResourceName(key),
+    originalBudget: budget.originalBudget,
+    originalPolicy: budget.originalPolicy,
+    nextDraft: budget.draft,
+    isKeyWriteNeeded: budget.isKeyChanged || !!shouldCopyCounters,
+    writeKey,
   });
 }
 
@@ -96,14 +122,21 @@ export async function rotateKey(key: DialKeyResource, etag: string) {
   return assetApi.put(token, ResourceType.PROJECT_KEY, keyResourceName(key), toKeyPayload(key), { etag });
 }
 
+/** Deletes the key, then the policy its budget names. */
 export async function removeKey(path: string, etag?: string) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return assetApi.delete(token, ResourceType.PROJECT_KEY, path, etag);
+  return removeKeyWithPolicy(assetApi, token, path, etag);
 }
 
 export async function bulkDeleteKeys(paths: { path: string }[]) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return bulkDeleteAssets(assetApi, token, ResourceType.PROJECT_KEY, paths);
+  return removeKeysWithPolicies(assetApi, token, paths);
+}
+
+/** The policy a key's budget names, for the detail page and the duplicate flow; null when there is none to read. */
+export async function getKeyPolicy(budget?: KeyBudget): Promise<KeyPolicy | null> {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return readKeyPolicy(assetApi, token, budget);
 }
 
 /**
@@ -118,32 +151,13 @@ export async function getKeyRolesOptions() {
 }
 
 /**
- * What the key screens need to offer a budget: every Policy Assignment (one recursive listing) and the spending
- * mode, which decides whether a budget is required. Neither read is allowed to block the key screens — a failed
- * listing offers nothing to pick and a failed settings read gives `off`, so Core's own answer stays the authority.
+ * What the key screens need to offer a budget: the spending mode, which decides whether one is required. A failed
+ * settings read gives `off`, so the screens are never blocked and Core's own answer stays the authority.
  */
 export async function getKeyBudgetOptions(): Promise<KeyBudgetOptions> {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  const [assignments, mode] = await Promise.all([readAssignmentPaths(token), readSpendingMode(token)]);
-  return { mode, assignments: assignments.map(toKeyBudgetOption) };
+  return { mode: await readSpendingMode(token) };
 }
-
-const readAssignmentPaths = async (token: Token): Promise<string[]> => {
-  try {
-    const rows = await fetchAllPages(
-      (nextToken) =>
-        assetApi.getMetadata(token, ResourceType.POLICY_ASSIGNMENT, `${PLATFORM_ROOT_FOLDER}/`, {
-          recursive: true,
-          nextToken,
-        }),
-      (node) => toResourceInfoList(node, ResourceType.POLICY_ASSIGNMENT),
-    );
-    return rows.filter((row) => row.nodeType === DialFileNodeType.ITEM).map((row) => row.path);
-  } catch (error) {
-    errorObjLog(error, 'Failed to list policy assignments for the key budget');
-    return [];
-  }
-};
 
 const readSpendingMode = async (token: Token): Promise<SpendingLimitMode> => {
   try {

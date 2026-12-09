@@ -1,4 +1,5 @@
 import { SharingDraft } from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import { PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
 import { PolicyKind, PolicyQuantity } from '@/src/models/dial/policy';
 
 export enum PolicyCreateStep {
@@ -25,9 +26,17 @@ export const DEFAULT_SHARING: SharingDraft = { isPerSubject: true, isPerObject: 
 /** The windows Core accepts, in display order; the Limit control is derived from this list. */
 export const LIMIT_WINDOWS: LimitWindow[] = [LimitWindow.Month, LimitWindow.Day];
 
-/** The only values Core accepts for a budget today; the enums stay complete in the model. */
+/** Core accepts only `cost` for a budget and for a cap; the enum stays complete in the model. */
 export const QUANTITY_OPTIONS: PolicyQuantity[] = [PolicyQuantity.COST];
-export const KIND_OPTIONS: PolicyKind[] = [PolicyKind.BUDGET];
+export const KIND_OPTIONS: PolicyKind[] = [PolicyKind.BUDGET, PolicyKind.CAP];
+
+/** The "no host" option of Attached to. A budget name is one path element, so it can never equal this. */
+export const NO_HOST = '/';
+
+export const KIND_LABEL_KEYS: Record<PolicyKind, PolicyAssignmentsI18nKey> = {
+  [PolicyKind.BUDGET]: PolicyAssignmentsI18nKey.KindBudget,
+  [PolicyKind.CAP]: PolicyAssignmentsI18nKey.KindCap,
+};
 
 /** A new policy's priority when the cost object holds no budget yet, and the gap left between priorities. */
 export const DEFAULT_PRIORITY = 10;

@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { AliasI18nKey } from '@/src/constants/i18n';
+import { AliasI18nKey, AnalyticsSecuredI18nKey } from '@/src/constants/i18n';
 import { DialAliasResource } from '@/src/models/dial/alias';
 import { AliasHealthReason } from '@/src/models/dial/config-health';
 import AliasProperties from '../Properties';
@@ -131,5 +131,64 @@ describe('AliasProperties', () => {
 
       expect(screen.getByRole('textbox', { name: AliasI18nKey.DisplayVersion }).hasAttribute('disabled')).toBe(true);
     });
+  });
+});
+
+describe('AliasProperties :: analytics secured', () => {
+  const onChange = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    appContextMock.set({ isReadOnlyAdmin: false });
+    appContextMock.setFeatureFlags({ analyticsEnabled: true });
+  });
+
+  const getSwitch = () => screen.getByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) });
+
+  test.each(['platform/', 'public/'])('shows the switch off for an alias without the field in %s', (folderId) => {
+    render(
+      <AliasProperties
+        asset={alias({ _metadata: { name: 'assistant-v1', path: `${folderId}assistant-v1`, folderId } })}
+        onChange={onChange}
+      />,
+    );
+
+    expect(getSwitch()).not.toBeChecked();
+  });
+
+  test('is hidden when analytics is disabled', () => {
+    appContextMock.setFeatureFlags({ analyticsEnabled: false });
+    render(<AliasProperties asset={alias()} onChange={onChange} />);
+
+    expect(screen.queryByRole('switch', { name: new RegExp(AnalyticsSecuredI18nKey.Label) })).toBeNull();
+  });
+
+  test('says a direct call to the target keeps its bodies', () => {
+    render(<AliasProperties asset={alias()} onChange={onChange} />);
+
+    expect(screen.getByRole('button', { name: AnalyticsSecuredI18nKey.HintAlias })).toBeInTheDocument();
+  });
+
+  test('writes analyticsSecured true when turned on', async () => {
+    render(<AliasProperties asset={alias()} onChange={onChange} />);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ analyticsSecured: true }));
+  });
+
+  test('writes false, not drop the field, when turned off', async () => {
+    render(<AliasProperties asset={alias({ analyticsSecured: true })} onChange={onChange} />);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange.mock.calls[0][0].analyticsSecured).toBe(false);
+  });
+
+  test('is disabled when the entity is read-only, as for a config.json alias', () => {
+    appContextMock.set({ isReadOnlyAdmin: true });
+    render(<AliasProperties asset={alias({ analyticsSecured: true })} onChange={onChange} />);
+
+    expect(getSwitch()).toBeDisabled();
   });
 });

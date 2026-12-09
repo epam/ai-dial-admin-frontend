@@ -10,6 +10,7 @@ import {
 import {
   createAssignmentPair,
   getAssignmentPair,
+  getAttachableBudgets,
   removeAssignmentPair,
   removeAssignmentPairs,
   updateAssignmentPair,
@@ -25,7 +26,8 @@ export async function getPolicyAssignments(path: string) {
 
 export async function createPolicyAssignment(entity: PolicyAssignmentEntity) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return createAssignmentPair(assetApi, token, entity);
+  // A new or duplicated assignment ranks after the budgets of its cost object rather than inheriting a priority.
+  return createAssignmentPair(assetApi, token, { ...entity, priority: undefined });
 }
 
 export async function getPolicyAssignment(path: string, etag: string) {
@@ -59,4 +61,9 @@ export async function removePolicyAssignment(path: string, etag?: string) {
 export async function bulkDeletePolicyAssignments(paths: { path: string }[]) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return removeAssignmentPairs(assetApi, token, paths);
+}
+
+export async function getPolicyAssignmentBudgets(costObject: string) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return getAttachableBudgets(assetApi, token, costObject);
 }

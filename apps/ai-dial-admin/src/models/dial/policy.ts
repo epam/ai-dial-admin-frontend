@@ -2,6 +2,8 @@ import { SubjectRule } from '@/src/models/dial/subject';
 
 export enum PolicyKind {
   BUDGET = 'budget',
+  /** Only refuses and never pays: a cap has no priority and may hang on a budget through its assignment. */
+  CAP = 'cap',
 }
 
 export enum PolicyQuantity {
@@ -24,8 +26,9 @@ export enum PolicyPerKey {
 
 /**
  * What Core reads and writes for a policy. `object` is `"*"` or a list of deployment names.
- * Core rejects `attachedTo`, `harness`, `broker` and `packages` as not supported yet, so they are
- * not modeled here. `per` is one of `[subject]`, `[]`, `[object]` and `[subject, object]`, in that order.
+ * Core rejects `harness`, `broker` and `packages` as not supported yet, so they are not modeled here, and `attachedTo`
+ * belongs to the assignment of a cap, not to a policy. `per` is one of `[subject]`, `[]`, `[object]` and
+ * `[subject, object]`, in that order. A cap carries no `priority`.
  */
 export interface DialPolicy {
   priority?: number;
@@ -44,6 +47,8 @@ export interface DialPolicyAssignment {
   policy?: string;
   subject?: SubjectRule[];
   costObject?: string;
+  /** Cap only: the id of the budget it hangs on, `<costObject>/<name>`; Core refuses it on a budget's assignment. */
+  attachedTo?: string;
   source?: string;
   ticket?: string;
   /** ISO-8601 date-time with an offset. */

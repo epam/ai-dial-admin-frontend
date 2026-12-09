@@ -5,13 +5,21 @@ import {
   EMPTY_SUBJECT,
   getClaimType,
   getTagLabel,
+  groupTagsByType,
+  isReservedClaimName,
   isSubjectValid,
   parseValues,
   removeTag,
   rulesToSubject,
   subjectToRules,
+  validateEntry,
 } from '@/src/components/Common/SubjectControl/utils';
-import { ClaimType, SubjectMode } from '@/src/components/Common/SubjectControl/constants';
+import {
+  ClaimType,
+  EntryError,
+  MAX_SUBJECT_VALUE_LENGTH,
+  SubjectMode,
+} from '@/src/components/Common/SubjectControl/constants';
 import { SubjectRule, SubjectRuleFunction } from '@/src/models/dial/subject';
 
 const EVERYONE_RULE: SubjectRule = { source: 'sub', function: SubjectRuleFunction.TRUE };
@@ -156,5 +164,87 @@ describe('rulesToSubject', () => {
   test('a stored subject survives a round trip', () => {
     const rules: SubjectRule[] = [{ source: 'roles', function: SubjectRuleFunction.EQUAL, targets: ['admin', 'dev'] }];
     expect(subjectToRules(rulesToSubject(rules))).toEqual(rules);
+  });
+});
+
+describe('groupTagsByType', () => {
+  test('groups tags as emails, roles and claims and leaves empty types out', () => {
+    const tags = [
+      { source: 'dept', value: 'eng' },
+      { source: 'email', value: 'a@x.com' },
+      { source: 'dept', value: 'ops' },
+      { source: 'email', value: 'b@x.com' },
+    ];
+    expect(groupTagsByType(tags)).toEqual([
+      {
+        type: ClaimType.Email,
+        tags: [
+          { source: 'email', value: 'a@x.com' },
+          { source: 'email', value: 'b@x.com' },
+        ],
+      },
+      {
+        type: ClaimType.Custom,
+        tags: [
+          { source: 'dept', value: 'eng' },
+          { source: 'dept', value: 'ops' },
+        ],
+      },
+    ]);
+  });
+
+  test('returns nothing without tags', () => {
+    expect(groupTagsByType([])).toEqual([]);
+  });
+});
+
+describe('isReservedClaimName', () => {
+  test('refuses email, roles and sub after trimming and is case-sensitive', () => {
+    ['email', 'roles', 'sub', ' email '].forEach((name) => expect(isReservedClaimName(name)).toBe(true));
+    expect(isReservedClaimName('Email')).toBe(false);
+    expect(isReservedClaimName('dept')).toBe(false);
+  });
+});
+
+describe('validateEntry', () => {
+  test('accepts valid emails, roles and claims', () => {
+    expect(validateEntry(ClaimType.Email, '', ['a@x.com', 'b@x.com'])).toEqual({});
+    expect(validateEntry(ClaimType.Role, '', ['admin', 'free text 1'])).toEqual({});
+    expect(validateEntry(ClaimType.Custom, 'realm_access.roles', ['analysts'])).toEqual({});
+    expect(validateEntry(ClaimType.Custom, 'Email', ['x'])).toEqual({});
+  });
+
+  test('has no error for an untouched input', () => {
+    expect(validateEntry(ClaimType.Email, '', [])).toEqual({});
+    expect(validateEntry(ClaimType.Custom, '', [])).toEqual({});
+  });
+
+  test('flags an email entry with any malformed address', () => {
+    expect(validateEntry(ClaimType.Email, '', ['a@x.com', 'not-an-email'])).toEqual({
+      valuesError: EntryError.InvalidEmail,
+    });
+  });
+
+  test('flags values that are too long or hold control characters, for roles and custom claims', () => {
+    const tooLong = 'a'.repeat(MAX_SUBJECT_VALUE_LENGTH + 1);
+    expect(validateEntry(ClaimType.Role, '', [tooLong])).toEqual({ valuesError: EntryError.InvalidValue });
+    expect(validateEntry(ClaimType.Custom, 'dept', ['a\u0007b'])).toEqual({ valuesError: EntryError.InvalidValue });
+    expect(validateEntry(ClaimType.Email, '', [`${tooLong}@x.com`])).toEqual({ valuesError: EntryError.InvalidEmail });
+  });
+
+  test('flags a reserved custom claim name independently of the values', () => {
+    expect(validateEntry(ClaimType.Custom, ' roles ', ['x'])).toEqual({ nameError: EntryError.ReservedName });
+    expect(validateEntry(ClaimType.Custom, 'sub', [])).toEqual({ nameError: EntryError.ReservedName });
+  });
+
+  test('flags a blank or oversized claim name that has content', () => {
+    expect(validateEntry(ClaimType.Custom, '   ', ['x'])).toEqual({ nameError: EntryError.InvalidName });
+    expect(validateEntry(ClaimType.Custom, 'a'.repeat(MAX_SUBJECT_VALUE_LENGTH + 1), ['x'])).toEqual({
+      nameError: EntryError.InvalidName,
+    });
+  });
+
+  test('ignores the claim name for email and role entries', () => {
+    expect(validateEntry(ClaimType.Email, 'roles', ['a@x.com'])).toEqual({});
   });
 });

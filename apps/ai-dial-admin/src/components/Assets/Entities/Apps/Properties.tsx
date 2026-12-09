@@ -28,9 +28,16 @@ import KeyValueGrid from '@/src/components/Common/KeyValueGrid/KeyValueGrid';
 import Defaults from '@/src/components/Defaults/Defaults';
 import { getAssetCreateFolderHandler } from '@/src/components/EntityListView/utils';
 import EntityAttachments from '@/src/components/EntityMainProperties/EntityAttachments/EntityAttachments';
+import AnalyticsSecuredField from '@/src/components/EntityMainProperties/AnalyticsSecured/AnalyticsSecuredField';
 import { ASSET_APPLICATION_CREATE_SOURCE_ITEMS } from '@/src/components/SourceField/constants';
 import { CATALOG_SCHEMA_PICKER_ENTITY_TYPE } from '@/src/constants/catalog-schemas';
-import { BasicI18nKey, EntitiesI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
+import {
+  AnalyticsSecuredI18nKey,
+  BasicI18nKey,
+  EntitiesI18nKey,
+  EntityFieldsI18nKey,
+  EntityPlaceholdersI18nKey,
+} from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { useAppsFolder } from '@/src/context/assets/AppsFolderContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -221,6 +228,13 @@ const ApplicationAssetProperties: FC<Props> = ({
           onChange={(default_headers) => onChange({ ...asset, default_headers })}
         />
         <MaxRetryAttempts entity={asset} onChangeEntity={onChange} isAsset />
+        {!isPublication && (
+          <AnalyticsSecuredField
+            isOn={asset.analytics_secured}
+            hintKey={AnalyticsSecuredI18nKey.HintApplication}
+            onChange={(isOn) => onChange({ ...asset, analytics_secured: isOn })}
+          />
+        )}
         {!isPublication && (
           <CatalogSchemaField
             schemaId={asset.catalog_schema_id}
