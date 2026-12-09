@@ -23,9 +23,11 @@ export const WEEK_DAY_I18N_KEYS: Record<WeekDay, SystemPropertiesI18nKey> = {
 };
 
 /** Core's implicit values when `spendingLimits` is omitted from the settings blob. */
-export const DEFAULT_SPENDING_LIMITS: SpendingLimits = {
+export const DEFAULT_SPENDING_LIMITS: Required<SpendingLimits> = {
   mode: SpendingLimitMode.Off,
   defaultCostObject: 'ORG',
+  autoBudgetSelection: true,
+  budgetMandatory: false,
 };
 
 export const SPENDING_LIMIT_MODE_I18N_KEYS: Record<

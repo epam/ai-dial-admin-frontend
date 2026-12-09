@@ -176,6 +176,25 @@ describe('SettingsApi.updateSystemProperties', () => {
     expect(await sentBody()).toEqual({ ...SETTINGS, futureField: 1 });
   });
 
+  test('writes back every spendingLimits field from the read, including the budget flags', async () => {
+    const spendingLimits = {
+      mode: 'enforce',
+      defaultCostObject: 'ORG',
+      autoBudgetSelection: false,
+      budgetMandatory: true,
+    };
+    fetch.mockResponseOnce(JSON.stringify({ ...SETTINGS, spendingLimits, name: 'global', status: 'ok' }), {
+      headers: JSON_HEADERS,
+    });
+    const read = await instance.getSystemProperties(TOKEN_MOCK, DEFAULT_ETAG);
+    fetch.resetMocks();
+    fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
+
+    await instance.updateSystemProperties(read.response as GlobalSettings, TOKEN_MOCK, DEFAULT_ETAG);
+
+    expect(await sentBody()).toEqual({ ...SETTINGS, spendingLimits });
+  });
+
   test('sends analytics.securedSubject in the body, and an empty list as an empty list', async () => {
     fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
     await instance.updateSystemProperties(SECURED_SETTINGS, TOKEN_MOCK, DEFAULT_ETAG);
