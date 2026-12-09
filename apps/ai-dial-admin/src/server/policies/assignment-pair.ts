@@ -207,7 +207,7 @@ const removeStoredPair = async (
   api: AssetApi,
   token: Token,
   path: string,
-  stored: DialPolicyAssignment | null,
+  stored: DialPolicyAssignment | null | undefined,
   etag?: string,
 ): Promise<ServerActionResponse> => {
   const assignment = await api.delete(token, ResourceType.POLICY_ASSIGNMENT, path, etag);
