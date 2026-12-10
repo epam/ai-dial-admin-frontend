@@ -92,6 +92,7 @@ Things that cost time or fail silently if you don't know them:
 - Filing a GitHub issue → `create-ticket`
 - Verifying a change in a real browser → `spec-browser-verify`
 - Polishing release notes for a tag → `release-notes`
+- Fixing CVEs and backporting the fix to the two newest releases → `fix-cve-backport`
 
 Check `.claude/skills/` for the current set — it grows, and a skill's own `description` says when to
 reach for it.

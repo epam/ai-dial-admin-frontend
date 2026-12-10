@@ -13,6 +13,7 @@ try {
 const nextConfig = {
   // NX sets NX_NEXT_OUTPUT_PATH during build; replicates withNx distDir logic without the deprecated wrapper.
   distDir: process.env.NX_NEXT_OUTPUT_PATH ? path.join('../../', process.env.NX_NEXT_OUTPUT_PATH, '.next') : '.next',
+  typescript: { tsconfigPath: 'tsconfig.next.json' },
   async redirects() {
     return [
       // The per-type publication pages were merged into the single Approvals pages; a detail
@@ -62,8 +63,17 @@ const nextConfig = {
       ]),
     ];
   },
-  transpilePackages: ['@epam/ai-dial-ui-kit', '@epam/ai-dial-react-file-manager'],
+  transpilePackages: [
+    '@epam/ai-dial-ui-kit',
+    '@epam/ai-dial-react-file-manager',
+    '@epam/ai-dial-attachment-canvas',
+    '@epam/ai-dial-chat-shared',
+  ],
+  // Theme images revalidate every 30 minutes; Next 16's four-hour default would keep them stale longer.
+  images: { minimumCacheTTL: 60 },
   experimental: {
+    // Allow one MiB of headroom so the server-action limit can reject oversized requests.
+    proxyClientMaxBodySize: '67mb',
     serverActions: {
       // Shared across all actions: 64 MiB payload + 1 MiB import config + 1 MiB multipart headroom.
       bodySizeLimit: '66mb',
@@ -101,12 +111,23 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: '/api/analytics/query/export-csv/stream',
+        headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
+      },
     ];
   },
   webpack(config) {
     config.module.rules.push({
       test: /\.svg$/,
       use: ['@svgr/webpack'],
+    });
+
+    // Emit pdfjs's worker as a static URL (webpack equivalent of Vite's `?url` import).
+    config.module.rules.push({
+      test: /pdf\.worker(\.min)?\.mjs$/,
+      type: 'asset/resource',
+      generator: { filename: 'static/worker/[hash][ext]' },
     });
 
     return config;

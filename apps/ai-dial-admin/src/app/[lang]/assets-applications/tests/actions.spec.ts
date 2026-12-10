@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { assetApi } from '@/src/app/api/api';
+import { EntitiesI18nKey } from '@/src/constants/i18n';
+import { readPluginOptions } from '@/src/server/config-entities/read-plugin-options';
+import { isFullAdminCaller } from '@/src/server/user-access';
 import { DialPlatformApplicationResource } from '@/src/models/dial/resource';
 import { ResourceType } from '@/src/types/resource-type';
 import { getUserToken } from '@/src/utils/auth/auth-request';
@@ -11,6 +14,7 @@ import {
   createPlatformApplication,
   getPlatformApplication,
   getPlatformApplications,
+  getApplicationPluginOptions,
   removePlatformApplication,
   updatePlatformApplication,
 } from '../actions';
@@ -18,6 +22,33 @@ import {
 vi.mock('@/src/utils/auth/auth-request');
 vi.mock('@/src/utils/env/get-auth-toggle');
 vi.mock('@/src/app/api/api');
+vi.mock('@/src/server/config-entities/read-plugin-options');
+vi.mock('@/src/server/user-access');
+
+describe('getApplicationPluginOptions', () => {
+  beforeEach(() => {
+    vi.mocked(isFullAdminCaller).mockResolvedValue(true);
+    vi.mocked(getUserToken).mockResolvedValue(TOKEN_MOCK);
+    vi.mocked(readPluginOptions).mockResolvedValue({ options: ['app'] });
+  });
+
+  test('reads plugin options with the caller token', async () => {
+    expect(await getApplicationPluginOptions()).toEqual({ options: ['app'] });
+    expect(readPluginOptions).toHaveBeenCalledWith(TOKEN_MOCK);
+  });
+
+  test('does not request admin-only options for a non-admin caller', async () => {
+    vi.mocked(isFullAdminCaller).mockResolvedValue(false);
+    expect(await getApplicationPluginOptions()).toEqual({ options: [], error: EntitiesI18nKey.OptionListUnavailable });
+    expect(getUserToken).not.toHaveBeenCalled();
+    expect(readPluginOptions).not.toHaveBeenCalled();
+  });
+
+  test('reports a failure without treating it as a successful empty list', async () => {
+    vi.mocked(readPluginOptions).mockRejectedValue(new Error('unavailable'));
+    expect(await getApplicationPluginOptions()).toEqual({ options: [], error: EntitiesI18nKey.OptionListUnavailable });
+  });
+});
 
 describe('Platform application server actions', () => {
   // `path` no longer sits flat on a merged read — the fixture carries it under `_metadata`, the

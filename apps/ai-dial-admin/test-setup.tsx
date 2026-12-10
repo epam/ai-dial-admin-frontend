@@ -108,11 +108,6 @@ vi.mock('@/src/context/assets/RoutesFolderContext', () => ({
   RoutesFolderProvider: ({ children }: any) => <div>{children}</div>,
 }));
 
-vi.mock('@/src/context/assets/PoliciesFolderContext', () => ({
-  usePoliciesFolder: () => ({ fetchFiles: vi.fn() }),
-  PoliciesFolderProvider: ({ children }: any) => <div>{children}</div>,
-}));
-
 vi.mock('@/src/context/assets/PolicyAssignmentsFolderContext', () => ({
   usePolicyAssignmentsFolder: () => ({ fetchFiles: vi.fn() }),
   PolicyAssignmentsFolderProvider: ({ children }: any) => <div>{children}</div>,
@@ -316,6 +311,54 @@ vi.mock('@epam/ai-dial-visualizer-connector', () => ({
     send = vi.fn();
     destroy = vi.fn();
   },
+}));
+
+// ------------------ Attachment canvas ------------------
+// pdfjs / OOXML / MCP stacks do not belong in jsdom. Specs assert against this stub's data attributes.
+vi.mock('@epam/ai-dial-attachment-canvas', () => ({
+  AttachmentContentType: {
+    PlainText: 'plain_text',
+    Image: 'image',
+    Audio: 'audio',
+    Markdown: 'markdown',
+    MarkdownTable: 'markdown_table',
+    Json: 'json',
+    Pdf: 'pdf',
+    Ooxml: 'ooxml',
+    Code: 'code',
+    Html: 'html',
+    Visualizer: 'visualizer',
+    GroupedVisualizer: 'grouped_visualizer',
+    McpApp: 'mcp_app',
+    Unsupported: 'unsupported',
+    Error: 'error',
+  },
+  AttachmentErrorType: {
+    LoadFailed: 'load_failed',
+    Forbidden: 'forbidden',
+  },
+  OoxmlFileType: {
+    Docx: 'docx',
+    Xlsx: 'xlsx',
+    Pptx: 'pptx',
+    Csv: 'csv',
+  },
+  AttachmentCanvasBody: ({
+    content,
+    fileName,
+  }: {
+    content: { type: string; url?: string; page?: number; label?: string };
+    fileName?: string;
+  }) => (
+    <div
+      data-testid="attachment-canvas-body"
+      data-content-type={content.type}
+      data-url={content.url}
+      data-page={content.page}
+      data-file-name={fileName}
+      data-label={content.label}
+    />
+  ),
 }));
 
 // ------------------ Reset mock controllers before each test ------------------
