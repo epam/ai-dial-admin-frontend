@@ -79,7 +79,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     await instance.getMetadata(TOKEN_MOCK, type, 'public/f/x__1');
 
-    expect(sentRequest().url).toBe(metadataUrl('public/f/x__1?recursive=false'));
+    expect(sentRequest().url).toBe(metadataUrl('public/f/x__1?recursive=false&limit=1000'));
   });
 
   test.each(PATHS)('put of %s creates with If-None-Match: * and an update sends If-Match', async (_, path) => {
@@ -120,7 +120,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     expect([0, 1, 2, 3].map((index) => sentRequest(index).url)).toEqual([
       resourceUrl(`public/${encoded}`),
-      metadataUrl(`public/${encoded}?recursive=false`),
+      metadataUrl(`public/${encoded}?recursive=false&limit=1000`),
       resourceUrl(`public/${encoded}`),
       resourceUrl(`public/${encoded}`),
     ]);
@@ -155,7 +155,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     await instance.getMetadata(TOKEN_MOCK, type, 'platform');
 
     expect(sentRequest(0).url).toBe(metadataUrl('public/?recursive=false&limit=50'));
-    expect(sentRequest(1).url).toBe(metadataUrl('platform/?recursive=false'));
+    expect(sentRequest(1).url).toBe(metadataUrl('platform/?recursive=false&limit=1000'));
   });
 
   test.each([

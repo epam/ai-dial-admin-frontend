@@ -25,7 +25,7 @@ describe('Server :: Core :: AssetApi', () => {
 
     await sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/x', { recursive: true });
 
-    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/metadata/toolsets/folder/x?recursive=true`);
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/metadata/toolsets/folder/x?recursive=true&limit=1000`);
   });
 
   test('getMetadata defaults path to public/ for conversation and prompt when omitted', async () => {
@@ -504,7 +504,7 @@ describe('Server :: Core :: AssetApi :: packages', () => {
   test('lists packages from the platform metadata endpoint without repeating the bucket', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'platform', nodeType: 'FOLDER', items: [] }));
     await instance.getMetadata(TOKEN_MOCK, ResourceType.PACKAGE, 'platform/');
-    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/metadata/packages/platform/?recursive=false`);
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/metadata/packages/platform/?recursive=false&limit=1000`);
   });
 
   test('reads a package at its platform url', async () => {

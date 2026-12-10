@@ -81,10 +81,7 @@ export class AssetApi extends CoreApi {
       recursive: options.recursive ?? false,
       ...(options.nextToken ? { token: options.nextToken } : {}),
     };
-    const limit = options.limit ?? (DEFAULT_LIST_PATH_TYPES.has(type) ? DEFAULT_LIST_LIMIT : undefined);
-    if (limit !== undefined) {
-      query.limit = limit;
-    }
+    query.limit = options.limit ?? DEFAULT_LIST_LIMIT;
 
     const ops = sdkOpsFor(type);
     return this.sdkGet<CoreResourceMetadataNode>(token, (init) => ops.getMetadata(this.sdk, resolvedPath, query, init));

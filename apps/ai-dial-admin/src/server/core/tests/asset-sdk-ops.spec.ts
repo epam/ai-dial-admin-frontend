@@ -45,7 +45,7 @@ describe('Server :: Core :: AssetApi :: model request paths', () => {
 
     expect([0, 1, 2, 3].map(urlOf)).toEqual([
       `${CORE_TEST_URL}v1/models/platform/${encoded}`,
-      `${CORE_TEST_URL}v1/metadata/models/platform/${encoded}?recursive=false`,
+      `${CORE_TEST_URL}v1/metadata/models/platform/${encoded}?recursive=false&limit=1000`,
       `${CORE_TEST_URL}v1/models/platform/${encoded}`,
       `${CORE_TEST_URL}v1/models/platform/${encoded}`,
     ]);
@@ -62,13 +62,13 @@ describe('Server :: Core :: AssetApi :: model request paths', () => {
   test('only the metadata read strips a leading platform/', async () => {
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, 'platform/x');
 
-    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x?recursive=false`);
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x?recursive=false&limit=1000`);
   });
 
   test.each([
-    ['an empty path (the root listing)', '', 'platform/?recursive=false'],
-    ['platform/ (the root, as a folder tree sends it)', 'platform/', 'platform/?recursive=false'],
-    ['a folder path ending in a slash', 'x/', 'platform/x/?recursive=false'],
+    ['an empty path (the root listing)', '', 'platform/?recursive=false&limit=1000'],
+    ['platform/ (the root, as a folder tree sends it)', 'platform/', 'platform/?recursive=false&limit=1000'],
+    ['a folder path ending in a slash', 'x/', 'platform/x/?recursive=false&limit=1000'],
   ])('metadata get with %s lists %s', async (_, path, expected) => {
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, path);
 
@@ -93,7 +93,7 @@ describe('Server :: Core :: AssetApi :: model request paths', () => {
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, '', { nextToken: token });
 
     expect(new URL(urlOf(0)).searchParams.get('token')).toBe(token);
-    expect([...new URL(urlOf(0)).searchParams.keys()]).toEqual(['recursive', 'token']);
+    expect([...new URL(urlOf(0)).searchParams.keys()]).toEqual(['recursive', 'token', 'limit']);
   });
 });
 

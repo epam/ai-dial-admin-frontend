@@ -65,7 +65,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     await instance.getMetadata(TOKEN_MOCK, type, 'my-res');
 
     expect(sentRequest().method).toBe('GET');
-    expect(sentRequest().url).toBe(`${metadataUrl}/my-res?recursive=false`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/my-res?recursive=false&limit=1000`);
   });
 
   test.each(['', 'platform/'])('getMetadata lists the bucket root for the path "%s"', async (path) => {
@@ -73,7 +73,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     await instance.getMetadata(TOKEN_MOCK, type, path, { recursive: true, nextToken: 'page-2' });
 
-    expect(sentRequest().url).toBe(`${metadataUrl}/?recursive=true&token=page-2`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/?recursive=true&token=page-2&limit=1000`);
   });
 
   test('getMetadata lists a cost-object folder with its trailing slash', async () => {
@@ -83,7 +83,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     await instance.getMetadata(TOKEN_MOCK, type, 'cost-a/');
 
-    expect(sentRequest().url).toBe(`${metadataUrl}/cost-a/?recursive=false`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/cost-a/?recursive=false&limit=1000`);
   });
 
   test('put without an etag or override creates with If-None-Match: * and sends the body as given', async () => {
@@ -148,7 +148,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     expect(result.success).toBe(true);
     expect(result.etag).toBe('meta-etag-1');
     expect(sentRequest(0).url).toBe(resourceUrl);
-    expect(sentRequest(1).url).toBe(`${metadataUrl}/my-res?recursive=false`);
+    expect(sentRequest(1).url).toBe(`${metadataUrl}/my-res?recursive=false&limit=1000`);
   });
 
   test.each([
@@ -178,7 +178,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     [
       'metadata get',
       'GET',
-      'v1/metadata/{segment}/platform/my-res?recursive=false',
+      'v1/metadata/{segment}/platform/my-res?recursive=false&limit=1000',
       () => instance.getMetadata(TOKEN_MOCK, type, 'my-res'),
     ],
     [
@@ -230,7 +230,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s path encoding', (_label, 
 
     expect([0, 1, 2, 3].map(urlOf)).toEqual([
       `${CORE_TEST_URL}v1/${segment}/platform/${encoded}`,
-      `${CORE_TEST_URL}v1/metadata/${segment}/platform/${encoded}?recursive=false`,
+      `${CORE_TEST_URL}v1/metadata/${segment}/platform/${encoded}?recursive=false&limit=1000`,
       `${CORE_TEST_URL}v1/${segment}/platform/${encoded}`,
       `${CORE_TEST_URL}v1/${segment}/platform/${encoded}`,
     ]);
@@ -267,13 +267,13 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s path encoding', (_label, 
 
     await instance.getMetadata(TOKEN_MOCK, type, 'platform/cost-a/x');
 
-    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/${segment}/platform/cost-a/x?recursive=false`);
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/${segment}/platform/cost-a/x?recursive=false&limit=1000`);
   });
 
   test.each([
-    ['an empty path (the root listing)', '', 'platform/?recursive=false'],
-    ['platform/ (the root, as a folder tree sends it)', 'platform/', 'platform/?recursive=false'],
-    ['a cost-object folder ending in a slash', 'cost-a/', 'platform/cost-a/?recursive=false'],
+    ['an empty path (the root listing)', '', 'platform/?recursive=false&limit=1000'],
+    ['platform/ (the root, as a folder tree sends it)', 'platform/', 'platform/?recursive=false&limit=1000'],
+    ['a cost-object folder ending in a slash', 'cost-a/', 'platform/cost-a/?recursive=false&limit=1000'],
   ])('a metadata get with %s lists %s', async (_, path, expected) => {
     fetch.mockResponse('{}', { headers: JSON_HEADERS });
 
