@@ -3,15 +3,19 @@ import userEvent from '@testing-library/user-event';
 import { useRouter } from 'next/navigation';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { createKey } from '@/src/app/[lang]/platform-keys/actions';
+import { createKey, getKeyPolicy } from '@/src/app/[lang]/platform-keys/actions';
+import { DeploymentsMode, LimitWindow } from '@/src/components/Assets/Platform/PolicyAssignments/constants';
 import { ButtonsI18nKey, EntityFieldsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
+import { KeyPolicyDraft } from '@/src/models/dial/key-budget';
 import { DialKeyResource } from '@/src/models/dial/resource';
+import { notificationMock } from '@/test-mocks/notification';
 import DuplicatePlatformKeyModal from '../DuplicatePlatformKeyModal';
 
 const GENERATED_KEY = 'generated-test-key-abc123';
 
 vi.mock('@/src/app/[lang]/platform-keys/actions', () => ({
   createKey: vi.fn(),
+  getKeyPolicy: vi.fn(),
 }));
 
 vi.mock('@/src/utils/keys/generate-key', () => ({
@@ -30,6 +34,14 @@ const sourceEntity: DialKeyResource = {
   folderId: '',
 } as unknown as DialKeyResource;
 
+const BUDGET = { policy: 'IMF/my-key-key', costObject: 'IMF' };
+const POLICY: KeyPolicyDraft = {
+  costObject: 'IMF',
+  limits: [{ window: LimitWindow.Month, amount: 10 }],
+  deployments: { mode: DeploymentsMode.Specific, names: ['m1'] },
+  sharing: { isPerSubject: true, isPerObject: true },
+};
+
 const renderModal = (entity: DialKeyResource = sourceEntity, names: string[] = [], onClose = vi.fn()) => {
   const mockPush = vi.fn();
   vi.mocked(useRouter).mockReturnValue({ push: mockPush } as unknown as ReturnType<typeof useRouter>);
@@ -44,6 +56,7 @@ const stepButton = (name: string) => screen.getByRole('button', { name: new RegE
 describe('DuplicatePlatformKeyModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(getKeyPolicy).mockResolvedValue(null);
   });
 
   describe('Name step', () => {
@@ -103,7 +116,43 @@ describe('DuplicatePlatformKeyModal', () => {
           roles: ['admin'],
           key: GENERATED_KEY,
         }),
+        undefined,
       );
+    });
+
+    test('Gives the clone its own policy, copied from the policy the source key names', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createKey).mockResolvedValue({ success: true });
+      vi.mocked(getKeyPolicy).mockResolvedValue({ draft: POLICY, etag: 'etag-1' });
+
+      renderModal({ ...sourceEntity, budget: BUDGET });
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
+
+      expect(getKeyPolicy).toHaveBeenCalledWith(BUDGET);
+      expect(createKey).toHaveBeenCalledWith(expect.objectContaining({ name: 'my-key-copy' }), POLICY);
+    });
+
+    test('Starts the clone from the defaults of the cost object when the source policy cannot be read', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createKey).mockResolvedValue({ success: true });
+
+      renderModal({ ...sourceEntity, budget: BUDGET });
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
+
+      expect(createKey).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ costObject: 'IMF', limits: [{ window: LimitWindow.Month }] }),
+      );
+    });
+
+    test('Creates a clone with no policy from a source key that has no budget', async () => {
+      const user = userEvent.setup();
+      vi.mocked(createKey).mockResolvedValue({ success: true });
+
+      renderModal();
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
+
+      expect(createKey).toHaveBeenCalledWith(expect.anything(), undefined);
     });
 
     test('Allows the user to change the name before submitting', async () => {
@@ -115,7 +164,7 @@ describe('DuplicatePlatformKeyModal', () => {
       fireEvent.change(screen.getByRole('textbox'), { target: { value: 'new-key-name' } });
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
 
-      expect(createKey).toHaveBeenCalledWith(expect.objectContaining({ name: 'new-key-name' }));
+      expect(createKey).toHaveBeenCalledWith(expect.objectContaining({ name: 'new-key-name' }), undefined);
     });
   });
 
@@ -157,13 +206,22 @@ describe('DuplicatePlatformKeyModal', () => {
       expect(mockPush).toHaveBeenCalledOnce();
     });
 
-    test('Stays on the Name step and does not navigate when createKey fails', async () => {
-      vi.mocked(createKey).mockResolvedValue({ success: false });
+    test('Stays on the Name step, does not navigate and shows the error when createKey fails', async () => {
+      vi.mocked(createKey).mockResolvedValue({
+        success: false,
+        errorHeader: 'Bad Request',
+        errorMessage: 'budget is required',
+      });
       const user = userEvent.setup();
       const { mockPush } = renderModal();
 
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
 
+      await vi.waitFor(() =>
+        expect(notificationMock.showNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ title: 'Bad Request', description: 'budget is required' }),
+        ),
+      );
       expect(screen.queryByText(GENERATED_KEY)).toBeNull();
       expect(stepButton(EntityFieldsI18nKey.name)).toHaveAttribute('aria-current', 'step');
       expect(mockPush).not.toHaveBeenCalled();

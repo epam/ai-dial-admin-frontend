@@ -1,3 +1,4 @@
+import { appContextMock } from '@/test-mocks/app-context';
 import { useAppsFolder } from '@/src/context/assets/AppsFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { getErrorNotification } from '@/src/utils/notification';
@@ -114,6 +115,49 @@ describe('AppView', () => {
     renderView();
     expect(screen.getByText('stable')).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: /version/i })).toBeNull();
+  });
+
+  describe('in unit mode', () => {
+    const canWriteAt = vi.fn();
+    const renderInUnit = (app: AssetApp) => {
+      appContextMock.set({ isUnitMode: true, canWriteAt });
+      render(
+        <AppView
+          etag={mockEtag}
+          originalApp={app}
+          models={mockModels}
+          applications={mockApplications}
+          schemes={mockSchemes}
+          interceptors={mockInterceptors}
+        />,
+      );
+    };
+
+    test('marks the application read-only when the owning unit grants no write', () => {
+      canWriteAt.mockReturnValue(false);
+      renderInUnit({ ...mockOriginalApp, folderId: 'public/Acme/' });
+
+      expect(canWriteAt).toHaveBeenCalledWith('applications', 'public/Acme/');
+      expect(appContextMock.setEntityReadOnly).toHaveBeenCalledWith(true);
+    });
+
+    test('leaves the application editable when the owning unit grants write', () => {
+      canWriteAt.mockReturnValue(true);
+      renderInUnit({ ...mockOriginalApp, folderId: 'public/Acme/' });
+
+      expect(appContextMock.setEntityReadOnly).toHaveBeenLastCalledWith(false);
+    });
+
+    test('resolves the folder from _metadata when the entity carries none of its own', () => {
+      canWriteAt.mockReturnValue(true);
+      renderInUnit({
+        ...mockOriginalApp,
+        folderId: undefined,
+        _metadata: { ...mockOriginalApp._metadata, folderId: 'public/Acme/' },
+      } as unknown as AssetApp);
+
+      expect(canWriteAt).toHaveBeenCalledWith('applications', 'public/Acme/');
+    });
   });
 
   test('shows the client Core registered once the page is refreshed after a save', async () => {

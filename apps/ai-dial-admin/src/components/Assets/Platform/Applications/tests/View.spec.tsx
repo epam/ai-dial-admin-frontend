@@ -101,7 +101,8 @@ describe('PlatformApplicationView', () => {
     expect(tabLabels.indexOf(TabsI18nKey.Roles)).toBeGreaterThan(-1);
     expect(tabLabels.indexOf(TabsI18nKey.Roles)).toBeLessThan(tabLabels.indexOf(TabsI18nKey.Interceptors));
     expect(tabLabels).not.toContain(TabsI18nKey.Dependencies);
-    expect(tabLabels).not.toContain(TabsI18nKey.ResourceDependencies);
+    expect(tabLabels).toContain(TabsI18nKey.ResourceDependencies);
+    expect(tabLabels.indexOf(TabsI18nKey.ResourceDependencies)).toBeLessThan(tabLabels.indexOf(TabsI18nKey.AppRoutes));
   });
 
   test('renders a Roles tab before Interceptors even when the MCP Tools tab is present', () => {

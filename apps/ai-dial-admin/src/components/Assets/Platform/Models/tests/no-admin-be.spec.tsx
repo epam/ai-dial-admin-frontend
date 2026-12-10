@@ -38,14 +38,7 @@ describe('Model asset :: no admin-backend dependency', () => {
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Open }));
   };
 
-  test('Should request the topic catalogue on an entity surface (control for the two below)', async () => {
-    render(<TopicsControl entity={{ topics: [] }} view={ApplicationRoute.Models} onChange={vi.fn()} />);
-    await openTopics();
-
-    await vi.waitFor(() => expect(getModelsTopics).toHaveBeenCalledOnce());
-  });
-
-  test('Should not request the topic catalogue on the model asset surface', async () => {
+  test('Should not request the topic catalogue on any surface', async () => {
     render(
       <TopicsControl entity={{ descriptionKeywords: [] }} view={ApplicationRoute.PlatformModels} onChange={vi.fn()} />,
     );

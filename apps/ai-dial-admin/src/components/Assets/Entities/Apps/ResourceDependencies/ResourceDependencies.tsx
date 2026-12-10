@@ -2,145 +2,81 @@
 
 import { FC, useCallback, useMemo, useState } from 'react';
 
-import { NoDataContent } from '@epam/ai-dial-ui-kit';
+import { SegmentedControl, SegmentedControlItem } from '@epam/ai-dial-ui-kit';
 
 import { ResourceDependenciesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { DialApplication } from '@/src/models/dial/application';
 import { AssetApp } from '@/src/models/dial/deployment-asset';
-import { ResourceAccess, ResourceDependency } from '@/src/models/dial/resource-dependency';
-import AdminConsent from './AdminConsent/AdminConsent';
-import DependenciesGrid from './DependenciesGrid';
-import DependencyModal from './DependencyModal';
-import { DependencyFormValues } from './models';
-import { getCopyLinkId } from './utils/copy-link-id';
-import {
-  addDependency,
-  insertDependencyAfter,
-  isDeclarationDirty,
-  removeDependency,
-  replaceDependency,
-  toDependency,
-  toFormValues,
-} from './utils/update-dependencies';
-import { useAdminConsent } from './use-admin-consent';
+import { LinkTargetOptions, ResourceDependency } from '@/src/models/dial/resource-dependency';
+import DelegatedLinks from './DelegatedLinks';
+import { DependencyKind } from './models';
+import Requests from './Requests';
 
 interface Props {
   selectedApplication: DialApplication;
   originalApplication: AssetApp;
+  /** Platform-bucket applications only: shows the `Requests | Delegated links` switcher; Core rejects a link elsewhere. */
+  isLinksEnabled?: boolean;
+  linkTargets?: LinkTargetOptions;
+  isReadOnly?: boolean;
   onChangeApplication: (application: DialApplication) => void;
 }
 
-interface ModalState {
-  /** Index of the dependency being edited; absent when adding. */
-  index?: number;
-}
-
-const NEW_DEPENDENCY: DependencyFormValues = { linkId: '', path: '', access: [ResourceAccess.Read], isRequired: false };
-
-const ResourceDependencies: FC<Props> = ({ selectedApplication, originalApplication, onChangeApplication }) => {
+const ResourceDependencies: FC<Props> = ({
+  selectedApplication,
+  originalApplication,
+  isLinksEnabled,
+  linkTargets,
+  isReadOnly,
+  onChangeApplication,
+}) => {
   const t = useI18n();
-  const [modal, setModal] = useState<ModalState | null>(null);
+  const [kind, setKind] = useState(DependencyKind.Requests);
 
   const appPath = originalApplication.path ?? originalApplication._metadata?.path ?? '';
-  const { status, isLoading, hasFailed, isMutating, approve, revoke } = useAdminConsent(
-    appPath,
-    originalApplication.resource_dependencies,
-  );
-
-  const dependencies = useMemo(() => selectedApplication.resource_dependencies ?? [], [selectedApplication]);
-  const isDirty = useMemo(
-    () => isDeclarationDirty(originalApplication.resource_dependencies, selectedApplication.resource_dependencies),
-    [originalApplication.resource_dependencies, selectedApplication.resource_dependencies],
-  );
 
   const onChangeDependencies = useCallback(
-    (next?: ResourceDependency[]) => onChangeApplication({ ...selectedApplication, resource_dependencies: next }),
+    (resource_dependencies?: ResourceDependency[]) =>
+      onChangeApplication({ ...selectedApplication, resource_dependencies }),
     [onChangeApplication, selectedApplication],
   );
 
-  const onOpenAdd = useCallback(() => setModal({}), []);
-  const onCloseModal = useCallback(() => setModal(null), []);
-
-  const onOpenEdit = useCallback(
-    (dependency?: ResourceDependency) => {
-      const index = dependency ? dependencies.indexOf(dependency) : -1;
-      if (index >= 0) {
-        setModal({ index });
-      }
-    },
-    [dependencies],
+  const kindOptions = useMemo<SegmentedControlItem<DependencyKind>[]>(
+    () => [
+      { value: DependencyKind.Requests, label: t(ResourceDependenciesI18nKey.Requests) },
+      { value: DependencyKind.Links, label: t(ResourceDependenciesI18nKey.DelegatedLinks) },
+    ],
+    [t],
   );
 
-  const onDuplicate = useCallback(
-    (dependency?: ResourceDependency) => {
-      const index = dependency ? dependencies.indexOf(dependency) : -1;
-      if (!dependency || index < 0) {
-        return;
-      }
-      const linkId = getCopyLinkId(
-        dependency.link_id,
-        dependencies.map((current) => current.link_id),
-      );
-      onChangeDependencies(insertDependencyAfter(dependencies, index, { ...dependency, link_id: linkId }));
-    },
-    [dependencies, onChangeDependencies],
-  );
-
-  const onRemove = useCallback(
-    (dependency?: ResourceDependency) => {
-      const index = dependency ? dependencies.indexOf(dependency) : -1;
-      if (index >= 0) {
-        onChangeDependencies(removeDependency(dependencies, index));
-      }
-    },
-    [dependencies, onChangeDependencies],
-  );
-
-  const onConfirmModal = useCallback(
-    (values: DependencyFormValues) => {
-      const dependency = toDependency(values);
-      onChangeDependencies(
-        modal?.index == null
-          ? addDependency(dependencies, dependency)
-          : replaceDependency(dependencies, modal.index, dependency),
-      );
-      setModal(null);
-    },
-    [dependencies, modal, onChangeDependencies],
-  );
-
-  if (hasFailed) {
-    return <NoDataContent title={t(ResourceDependenciesI18nKey.ConsentUnavailable)} />;
-  }
-
-  const editedIndex = modal?.index;
+  const isLinksView = isLinksEnabled && kind === DependencyKind.Links;
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      <AdminConsent
-        savedDependencies={originalApplication.resource_dependencies}
-        isDirty={isDirty}
-        status={status}
-        isLoading={isLoading}
-        isMutating={isMutating}
-        onApprove={approve}
-        onRevoke={revoke}
-      />
-      <DependenciesGrid
-        dependencies={dependencies}
-        onAdd={onOpenAdd}
-        onEdit={onOpenEdit}
-        onDuplicate={onDuplicate}
-        onRemove={onRemove}
-      />
-      {modal && (
-        <DependencyModal
-          isEdit={editedIndex != null}
-          initialValues={editedIndex != null ? toFormValues(dependencies[editedIndex]) : NEW_DEPENDENCY}
-          otherLinkIds={dependencies.filter((_, index) => index !== editedIndex).map((current) => current.link_id)}
-          onClose={onCloseModal}
-          onConfirm={onConfirmModal}
+      {isLinksEnabled && (
+        <div className="mb-4">
+          <SegmentedControl
+            aria-label={t(ResourceDependenciesI18nKey.Switcher)}
+            items={kindOptions}
+            value={kind}
+            onChange={setKind}
+          />
+        </div>
+      )}
+      {isLinksView ? (
+        <DelegatedLinks
+          dependencies={selectedApplication.resource_dependencies}
+          targetOptions={linkTargets}
+          isReadOnly={isReadOnly}
+          onChange={onChangeDependencies}
+        />
+      ) : (
+        <Requests
+          dependencies={selectedApplication.resource_dependencies}
+          savedDependencies={originalApplication.resource_dependencies}
+          appPath={appPath}
+          onChange={onChangeDependencies}
         />
       )}
     </div>

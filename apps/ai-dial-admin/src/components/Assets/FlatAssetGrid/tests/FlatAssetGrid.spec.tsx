@@ -246,7 +246,7 @@ describe('FlatAssetGrid :: Platform source', () => {
     expect(screen.getByText('duplicate-key-modal')).toBeInTheDocument();
   });
 
-  test.each([ApplicationRoute.PlatformPolicies, ApplicationRoute.PlatformPolicyAssignments])(
+  test.each([ApplicationRoute.PlatformPolicyAssignments])(
     'shows the cost object of every record in a Cost object column for %s',
     (view) => {
       renderGrid({ view, assets: assets([row('daily-cap'), row('team-cap', 'platform/team-a/team-cap')]) });

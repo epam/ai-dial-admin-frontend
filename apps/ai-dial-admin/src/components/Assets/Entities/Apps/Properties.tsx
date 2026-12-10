@@ -9,6 +9,7 @@ import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHe
 import ResourceSourceField from '@/src/components/Assets/Resources/ResourceSourceField';
 import DescriptionControl from '@/src/components/BaseControls/Description';
 import DisplayNameControl from '@/src/components/BaseControls/DisplayName';
+import BaseUrlControl from '@/src/components/BaseControls/BaseUrlControl/BaseUrlControl';
 import EndpointControl from '@/src/components/BaseControls/Endpoint/Endpoint';
 import IconControl from '@/src/components/BaseControls/Icon';
 import IdControl from '@/src/components/BaseControls/Id/Id';
@@ -27,17 +28,26 @@ import KeyValueGrid from '@/src/components/Common/KeyValueGrid/KeyValueGrid';
 import Defaults from '@/src/components/Defaults/Defaults';
 import { getAssetCreateFolderHandler } from '@/src/components/EntityListView/utils';
 import EntityAttachments from '@/src/components/EntityMainProperties/EntityAttachments/EntityAttachments';
+import AnalyticsSecuredField from '@/src/components/EntityMainProperties/AnalyticsSecured/AnalyticsSecuredField';
 import { ASSET_APPLICATION_CREATE_SOURCE_ITEMS } from '@/src/components/SourceField/constants';
 import { CATALOG_SCHEMA_PICKER_ENTITY_TYPE } from '@/src/constants/catalog-schemas';
-import { BasicI18nKey, EntitiesI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
+import {
+  AnalyticsSecuredI18nKey,
+  BasicI18nKey,
+  EntitiesI18nKey,
+  EntityFieldsI18nKey,
+  EntityPlaceholdersI18nKey,
+} from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { useAppsFolder } from '@/src/context/assets/AppsFolderContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { DialApplication, DialApplicationScheme } from '@/src/models/dial/application';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import { CoreResourceEntityMetadata, DialApplicationResource } from '@/src/models/dial/resource';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import { ApplicationRoute } from '@/src/types/routes';
 import { isPlatformBucketPath } from '@/src/utils/files/root-folder';
 
@@ -45,6 +55,8 @@ interface Props {
   asset: DialApplicationResource;
   runners?: DialApplicationScheme[];
   translators?: ResourceInfo[];
+  plugins?: PluginOptions;
+  isPlatformApplication?: boolean;
   catalogSchemas?: CatalogSchemaOptions;
   onChange: (asset: DialApplicationResource) => void;
   isPublication?: boolean;
@@ -55,6 +67,8 @@ const ApplicationAssetProperties: FC<Props> = ({
   asset,
   runners,
   translators,
+  plugins,
+  isPlatformApplication,
   catalogSchemas,
   onChange,
   isPublication,
@@ -155,6 +169,28 @@ const ApplicationAssetProperties: FC<Props> = ({
           />
         )}
 
+        <OverrideNameControl entity={asset as any} onChangeEntity={onChange} isAsset />
+        {isPlatformApplication ? (
+          <BaseUrlControl
+            id="base_url"
+            label={t(EntityFieldsI18nKey.baseUrl)}
+            placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
+            value={asset.base_url}
+            pluginOptions={plugins}
+            pluginTarget={PluginTarget.Application}
+            optionsError={plugins?.error}
+            containerClassName={STANDARD_CONTROL_WIDTH}
+            onChange={(base_url) => onChange({ ...asset, base_url })}
+          />
+        ) : (
+          <EndpointControl
+            id="base_url"
+            label={t(EntityFieldsI18nKey.baseUrl)}
+            placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
+            endpoint={asset.base_url}
+            onChange={(base_url) => onChange({ ...asset, base_url })}
+          />
+        )}
         <ResourceSourceField
           id="sourceType"
           view={ApplicationRoute.AssetsApplications}
@@ -166,14 +202,8 @@ const ApplicationAssetProperties: FC<Props> = ({
           isEntityImmutable={true}
           codeAppEditorUrl={codeAppEditorUrl}
           translators={translators}
-        />
-        <OverrideNameControl entity={asset as any} onChangeEntity={onChange} isAsset />
-        <EndpointControl
-          id="base_url"
-          label={t(EntityFieldsI18nKey.baseUrl)}
-          placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
-          endpoint={asset.base_url}
-          onChange={(base_url) => onChange({ ...asset, base_url })}
+          plugins={plugins}
+          isPluginEnabled={isPlatformApplication}
         />
         <ResourceMultiAuth asset={asset} onChange={onChange} />
         <EntityAttachments entity={asset} onChangeEntity={onChange} isAsset />
@@ -198,6 +228,13 @@ const ApplicationAssetProperties: FC<Props> = ({
           onChange={(default_headers) => onChange({ ...asset, default_headers })}
         />
         <MaxRetryAttempts entity={asset} onChangeEntity={onChange} isAsset />
+        {!isPublication && (
+          <AnalyticsSecuredField
+            isOn={asset.analytics_secured}
+            hintKey={AnalyticsSecuredI18nKey.HintApplication}
+            onChange={(isOn) => onChange({ ...asset, analytics_secured: isOn })}
+          />
+        )}
         {!isPublication && (
           <CatalogSchemaField
             schemaId={asset.catalog_schema_id}

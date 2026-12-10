@@ -1,61 +1,61 @@
 'use client';
 
-import { FC, useCallback, useEffect } from 'react';
+import { Input, Label, Select, Spinner } from '@epam/ai-dial-ui-kit';
+import { FC, useCallback, useEffect, useMemo } from 'react';
 
-import { Input, Label } from '@epam/ai-dial-ui-kit';
+import { PluginCreateEntity, PluginProvidersState } from '@/src/components/Assets/Platform/Plugins/models';
+import DescriptionControl from '@/src/components/BaseControls/Description';
 import IdControl from '@/src/components/BaseControls/Id/Id';
-import FieldCaveat from '@/src/components/Common/FieldCaveat/FieldCaveat';
-import JsonEditorInput from '@/src/components/Common/JsonEditorInput/JsonEditorInput';
-import { EntityFieldsI18nKey, EntityPlaceholdersI18nKey, PluginI18nKey } from '@/src/constants/i18n';
+import { BasicI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey, PluginI18nKey } from '@/src/constants/i18n';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { getControlClassName } from '@/src/utils/entities/view';
-import { PluginCreateEntity } from './models';
 
 interface Props {
   entity: PluginCreateEntity;
   names: string[];
   isUniqueNameError?: boolean;
-  onChangeEntity: (entity: object) => void;
-  /** True in the create popup (full-width inputs, `id` field shown); false on the details view
-   * (`id` hidden, inputs at `STANDARD_CONTROL_WIDTH`) — see `getControlClassName`. */
+  onChangeEntity: (entity: PluginCreateEntity) => void;
   isModal?: boolean;
+  providerState?: PluginProvidersState;
 }
 
-/**
- * Shared field set for a plugin asset — the create-modal body **and** the details-view Properties tab
- * (`Properties.tsx` renders this with `isModal={false}`): the plain Core entity-name field (create only,
- * `id` is immutable afterwards), the required `type`, and the free-form `settings` object. `Plugin` is a
- * plain POJO on Core, so there is no display name, description or roles control, and any other field
- * fails the write.
- */
-const PluginCreateProperties: FC<Props> = ({ entity, names, isUniqueNameError, onChangeEntity, isModal }) => {
+const PluginCreateProperties: FC<Props> = ({
+  entity,
+  names,
+  isUniqueNameError,
+  onChangeEntity,
+  isModal,
+  providerState,
+}) => {
   const t = useI18n();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const { dispatch } = useSaveValidationContext();
   const controlClassName = getControlClassName(isModal);
-  const isTypeInvalid = !entity.type?.trim();
+  const providers = useMemo(() => providerState?.providers ?? [], [providerState?.providers]);
+  const pluginId = typeof entity.pluginId === 'string' ? entity.pluginId : '';
+  const selectedProvider = providers.find((provider) => provider.id === pluginId);
+  const options = useMemo(() => {
+    const loaded = providers.map((provider) => ({ value: provider.id, label: provider.id }));
+    if (pluginId && !providers.some((provider) => provider.id === pluginId)) {
+      return [{ value: pluginId, label: pluginId }, ...loaded];
+    }
+    return loaded;
+  }, [pluginId, providers]);
 
-  const onChangeType = useCallback(
-    (type = '') => {
-      onChangeEntity({ ...entity, type });
-      dispatch({ type: ValidationActionType.SetField, field: 'type', isValid: !!type.trim() });
+  const onChangePluginId = useCallback(
+    (value: string | string[]) => {
+      const pluginId = typeof value === 'string' ? value : (value[0] ?? '');
+      onChangeEntity({ ...entity, pluginId });
     },
-    [entity, onChangeEntity, dispatch],
-  );
-
-  const onChangeSettings = useCallback(
-    (settings: object) => onChangeEntity({ ...entity, settings }),
     [entity, onChangeEntity],
   );
 
   useEffect(() => {
-    dispatch({ type: ValidationActionType.SetField, field: 'type', isValid: !isTypeInvalid });
-
-    return () => dispatch({ type: ValidationActionType.SetField, field: 'type', isValid: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    dispatch({ type: ValidationActionType.SetField, field: 'pluginId', isValid: !!pluginId.trim() });
+    return () => dispatch({ type: ValidationActionType.RemoveField, field: 'pluginId' });
+  }, [dispatch, pluginId]);
 
   return (
     <div className="flex flex-col gap-y-8">
@@ -70,28 +70,35 @@ const PluginCreateProperties: FC<Props> = ({ entity, names, isUniqueNameError, o
           isFullWidth={isModal}
         />
       )}
-      <Input
-        id="plugin-type"
-        labelProps={{ label: t(PluginI18nKey.Type), required: true }}
-        placeholder={t(isModal ? EntityPlaceholdersI18nKey.Type : PluginI18nKey.TypePlaceholder)}
-        value={entity.type ?? ''}
-        error={isTypeInvalid && entity.type != null ? t(PluginI18nKey.TypeRequired) : undefined}
-        invalid={isTypeInvalid && entity.type != null}
-        containerClassName={controlClassName}
-        disabled={isReadOnlyAdmin}
-        onChange={onChangeType}
-      />
-      <div className="flex flex-col gap-y-1">
-        <div className="flex items-center gap-x-2">
-          <Label label={t(PluginI18nKey.Settings)} />
-          <FieldCaveat hint={t(PluginI18nKey.SettingsHint)} />
+      {providerState?.isLoading ? (
+        <div className={controlClassName}>
+          <Label label={t(PluginI18nKey.PluginId)} required />
+          <div role="status" aria-label={t(BasicI18nKey.Loading)}>
+            <Spinner size={18} fullWidth />
+          </div>
         </div>
-        <JsonEditorInput
-          value={entity.settings ?? {}}
-          wrapperClassName={controlClassName}
-          onChangeValue={onChangeSettings}
+      ) : (
+        <Select
+          id="plugin-id"
+          labelProps={{ label: t(PluginI18nKey.PluginId), required: true }}
+          placeholder={t(PluginI18nKey.SelectProvider)}
+          options={options}
+          value={pluginId}
+          className={controlClassName}
+          disabled={isReadOnlyAdmin || options.length === 0}
+          onChange={onChangePluginId}
         />
-      </div>
+      )}
+      <Input
+        id="plugin-provider-targets"
+        labelProps={{ label: t(PluginI18nKey.Targets) }}
+        value={selectedProvider?.targets.join(', ') || t(PluginI18nKey.NoMetadata)}
+        containerClassName={controlClassName}
+        disabled
+      />
+      {selectedProvider?.description?.trim() && (
+        <DescriptionControl entity={selectedProvider} isFullWidth={isModal} disabled />
+      )}
     </div>
   );
 };

@@ -6,19 +6,22 @@ import PopupLoader from '@/src/components/Common/FormPopup/PopupLoader';
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useMemo, useState } from 'react';
 
-import { createKey } from '@/src/app/[lang]/platform-keys/actions';
+import { createKey, getKeyPolicy } from '@/src/app/[lang]/platform-keys/actions';
 import IdControl from '@/src/components/BaseControls/Id/Id';
 import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
 import StepperModalButtons from '@/src/components/Common/StepperModalButtons/StepperModalButtons';
 import { getStepStatusLabels } from '@/src/components/Common/Steps/utils';
 import { ButtonsI18nKey, EntityFieldsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
+import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { DialKeyResource } from '@/src/models/dial/resource';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getClonedEntityName, getCloneTitle } from '@/src/utils/entities/duplicate-entity';
 import { getRootFolder } from '@/src/utils/files/root-folder';
+import { toOriginalKeyPolicy } from '@/src/utils/keys/budget';
+import { getErrorNotification } from '@/src/utils/notification';
 import { generateKey } from '@/src/utils/keys/generate-key';
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 
@@ -37,8 +40,10 @@ interface Props {
 /**
  * Two-step duplicate modal for platform keys, rendered as one popup with the ui-kit `Steps` indicator.
  *
- * Step 1 (Name): user renames the clone; `project` and `roles` are copied silently from the
- * source entity. Submit generates a new key client-side and calls `createKey`.
+ * Step 1 (Name): user renames the clone; `project` and `roles` are copied silently from the source entity (the
+ * whole fetched entity is spread into the write). The budget is not shared: the source's policy is read and the clone
+ * gets its own copy, `<costObject>/<name>-key`, so deleting or editing one key never touches the other. Submit
+ * generates a new key client-side and calls `createKey`.
  * Step 2 (Reveal): shows the generated key value with a copy button — same UX as the
  * `CreateKeyModal` reveal step. It is an informative last step: the Name step is locked and the
  * footer offers only Close, which navigates to the new key's detail page.
@@ -51,6 +56,7 @@ const DuplicatePlatformKeyModal: FC<Props> = ({ isOpen, names, entity, onClose }
   const router = useRouter();
   const { isValid } = useSaveValidationContext();
   const { fetchFiles } = useKeysFolder();
+  const { showNotification } = useNotification();
 
   const [step, setStep] = useState<DuplicateStep>(DuplicateStep.Name);
   const [name, setName] = useState<string>(() => getClonedEntityName(entity.name, true));
@@ -61,11 +67,13 @@ const DuplicatePlatformKeyModal: FC<Props> = ({ isOpen, names, entity, onClose }
     setName(newName || '');
   }, []);
 
-  const onSubmit = useCallback(() => {
+  const onSubmit = useCallback(async () => {
     const generated = generateKey();
     setIsLoading(true);
-    createKey({ ...entity, name, key: generated }).then((res) => {
-      setIsLoading(false);
+    try {
+      const stored = await getKeyPolicy(entity.budget);
+      const policy = toOriginalKeyPolicy(entity.budget, stored)?.draft;
+      const res = await createKey({ ...entity, name, key: generated }, policy);
       if (res.success) {
         setCreatedKeyValue(generated);
         setStep(DuplicateStep.Reveal);
@@ -75,9 +83,13 @@ const DuplicatePlatformKeyModal: FC<Props> = ({ isOpen, names, entity, onClose }
         // so refreshing with `entity.folderId` (`''`) updates the wrong path and the new key
         // never appears. Mirror `handleCreateAsset`'s fallback to the view's root folder.
         fetchFiles(`${getRootFolder(ApplicationRoute.PlatformKeys)}/`);
+      } else {
+        showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
       }
-    });
-  }, [entity, name, fetchFiles]);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [entity, name, fetchFiles, showNotification]);
 
   const onCloseAndNavigate = useCallback(() => {
     const createdName = name;
