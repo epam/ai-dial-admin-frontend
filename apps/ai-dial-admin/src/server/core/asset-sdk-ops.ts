@@ -7,6 +7,7 @@ import {
   SdkApplicationTypeSchema,
   SdkCatalogSchema,
   SdkConversation,
+  SdkTranslator,
 } from './models';
 
 /**
@@ -44,9 +45,10 @@ const splitPlatformOrBucketPath = (encodedPath: string, type: ResourceType): Pla
  * A policy's cost-object folder is part of the path, not a second bucket. A bucketed type (prompt, conversation,
  * alias) carries its bucket as the first path segment, which `splitBucketPath` separates. The versioned application and
  * toolset are dual-bucket: `splitPlatformOrBucketPath` picks the platform or the custom operation.
- * The one cast is the request body, which `AssetApi.put` holds as a generic object (to the SDK's own schema type for
- * the two schema saves, whose operations require a `$id`, and for a conversation save, whose body has required
- * fields).
+ * Some casts remain. The request body, which `AssetApi.put` holds as a generic object (to the SDK's own type for the
+ * schema, translator and conversation saves, whose operations require a field: `$id`, `out`, or the conversation's
+ * required fields). And the key save's query (`query as never`): Core accepts `copyCounters` there, but the generated
+ * `saveKey` type declares no query. Only the key row reads `query`; the other save rows ignore it.
  *
  * `ROUTER` uses `getPlatformRouter` (`/v1/routers/{bucket}/{path}`), not `getRouter`, which is the name-only
  * `/v1/routers/{router_name}`; likewise `TOOLSET` never uses the name-only `getToolset`.
@@ -88,8 +90,13 @@ export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
     getContent: (sdk, path, init) => sdk.getKey(PLATFORM_ROOT_FOLDER, path, init),
     getMetadata: (sdk, path, query, init) =>
       sdk.getKeyMetadata(PLATFORM_ROOT_FOLDER, path, { ...init, params: { query } }),
-    save: (sdk, path, body, init) =>
-      sdk.saveKey(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
+    // Core accepts `copyCounters` on a key write although the generated `saveKey` type declares no query.
+    save: (sdk, path, body, init, query) =>
+      sdk.saveKey(PLATFORM_ROOT_FOLDER, path, {
+        ...init,
+        body: body as Record<string, unknown>,
+        params: { query: query as never },
+      }),
     delete: (sdk, path, init) => sdk.deleteKey(PLATFORM_ROOT_FOLDER, path, init),
   },
   [ResourceType.INTERCEPTOR]: {
@@ -105,7 +112,7 @@ export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
     getMetadata: (sdk, path, query, init) =>
       sdk.getTranslatorMetadata(PLATFORM_ROOT_FOLDER, path, { ...init, params: { query } }),
     save: (sdk, path, body, init) =>
-      sdk.saveTranslator(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
+      sdk.saveTranslator(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as SdkTranslator }),
     delete: (sdk, path, init) => sdk.deleteTranslator(PLATFORM_ROOT_FOLDER, path, init),
   },
   [ResourceType.PLUGIN]: {
@@ -201,6 +208,14 @@ export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
       const { bucket, path: rest } = splitBucketPath(path, ResourceType.ALIAS);
       return sdk.deletePublicAlias(bucket, rest, init);
     },
+  },
+  [ResourceType.PACKAGE]: {
+    getContent: (sdk, path, init) => sdk.getPackage(PLATFORM_ROOT_FOLDER, path, init),
+    getMetadata: (sdk, path, query, init) =>
+      sdk.getPackageMetadata(PLATFORM_ROOT_FOLDER, path, { ...init, params: { query } }),
+    save: (sdk, path, body, init) =>
+      sdk.savePackage(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
+    delete: (sdk, path, init) => sdk.deletePackage(PLATFORM_ROOT_FOLDER, path, init),
   },
   [ResourceType.APPLICATION]: {
     getContent: (sdk, path, init) => {

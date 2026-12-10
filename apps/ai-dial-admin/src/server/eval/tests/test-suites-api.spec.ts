@@ -1,4 +1,5 @@
 import { DeploymentType } from '@/src/models/evaluation/deployment';
+import { TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
 import { TestSuite } from '@/src/models/evaluation/test-suite';
 import { TestCaseConflictStrategy, TestCaseImportMode } from '@/src/types/evaluation';
 import { RESPONSE_MOCK, TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
@@ -9,6 +10,7 @@ import {
   DEPLOYMENT_BY_ID_URL,
   DEPLOYMENT_TOOLS_URL,
   METRIC_DECLARATIONS_URL,
+  SCHEDULE_URL,
   TEST_CASES_BULK_URL,
   TEST_CASES_URL,
   TEST_CASE_TEMPLATE_VARIABLES_URL,
@@ -20,6 +22,7 @@ import {
   TEST_SUITE_DETACH_URL,
   TEST_SUITE_METRICS_URL,
   TEST_SUITE_RUN_URL,
+  TEST_SUITE_SCHEDULES_URL,
   TEST_SUITE_TEMPLATE_VARIABLES_URL,
   TEST_SUITE_TRY_OUT_URL,
   TEST_SUITE_URL,
@@ -587,5 +590,91 @@ describe('Server :: TestSuiteApi', () => {
         body: JSON.stringify({}),
       }),
     );
+  });
+
+  describe('schedules', () => {
+    const scheduleBody: TestSuiteScheduleRequest = {
+      name: 'Nightly',
+      cron: { hour: '2', minute: '0' },
+      timezone: 'UTC',
+      runConfig: { numberOfRuns: 1 },
+    };
+
+    test('Should call getTestSuiteSchedules with paging', async () => {
+      fetch.mockResponseOnce(JSON.stringify(RESPONSE_MOCK));
+
+      await instance.getTestSuiteSchedules('id', 0, 100, TOKEN_MOCK);
+
+      expect(fetch).toHaveBeenCalledWith(
+        `${TEST_URL}${TEST_SUITE_SCHEDULES_URL('id')}?page=0&size=100`,
+        expect.objectContaining({ method: 'GET' }),
+      );
+    });
+
+    test('Should call createTestSuiteSchedule with POST and the body', async () => {
+      fetch.mockResponseOnce(JSON.stringify(RESPONSE_MOCK));
+
+      await instance.createTestSuiteSchedule('id', scheduleBody, TOKEN_MOCK);
+
+      expect(fetch).toHaveBeenCalledWith(
+        `${TEST_URL}${TEST_SUITE_SCHEDULES_URL('id')}`,
+        expect.objectContaining({ method: 'POST', body: JSON.stringify(scheduleBody) }),
+      );
+    });
+
+    test('Should call updateSchedule with PUT and the body', async () => {
+      fetch.mockResponseOnce(JSON.stringify(RESPONSE_MOCK));
+
+      await instance.updateSchedule('s1', scheduleBody, TOKEN_MOCK);
+
+      expect(fetch).toHaveBeenCalledWith(
+        `${TEST_URL}${SCHEDULE_URL('s1')}`,
+        expect.objectContaining({ method: 'PUT', body: JSON.stringify(scheduleBody) }),
+      );
+    });
+
+    test('Should call pauseSchedule and resumeSchedule with POST and no payload', async () => {
+      fetch.mockResponse(JSON.stringify(RESPONSE_MOCK));
+
+      await instance.pauseSchedule('s1', TOKEN_MOCK);
+      await instance.resumeSchedule('s1', TOKEN_MOCK);
+
+      expect(fetch).toHaveBeenNthCalledWith(
+        1,
+        `${TEST_URL}${SCHEDULE_URL('s1')}/pause`,
+        expect.objectContaining({ method: 'POST' }),
+      );
+      expect(fetch).toHaveBeenNthCalledWith(
+        2,
+        `${TEST_URL}${SCHEDULE_URL('s1')}/resume`,
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+
+    test('Should call removeSchedule with DELETE', async () => {
+      fetch.mockResponseOnce(JSON.stringify(RESPONSE_MOCK));
+
+      await instance.removeSchedule('s1', TOKEN_MOCK);
+
+      expect(fetch).toHaveBeenCalledWith(
+        `${TEST_URL}${SCHEDULE_URL('s1')}`,
+        expect.objectContaining({ method: 'DELETE' }),
+      );
+    });
+
+    test('Should call getScheduleRuns with the page and size', async () => {
+      fetch.mockResponseOnce(JSON.stringify(RESPONSE_MOCK));
+
+      await instance.getScheduleRuns('s1', 2, 100, TOKEN_MOCK);
+
+      expect(fetch).toHaveBeenCalledWith(
+        `${TEST_URL}${SCHEDULE_URL('s1')}/runs?page=2&size=100`,
+        expect.objectContaining({ method: 'GET' }),
+      );
+    });
+
+    test('Should encode the schedule id in the path', () => {
+      expect(SCHEDULE_URL('a/b')).toContain('a%2Fb');
+    });
   });
 });

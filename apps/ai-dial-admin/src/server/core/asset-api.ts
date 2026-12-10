@@ -202,19 +202,26 @@ export class AssetApi extends CoreApi {
    * `_metadata` object, the same shape the merge readers (`getMerged*`) return, so writes and reads agree.
    * A path that cannot be parsed (see `parsePathFields`) leaves the successful response unchanged rather
    * than failing an otherwise-successful write.
+   *
+   * `options.query` is appended to the write URL (e.g. `copyCounters` on a key duplicate). Only a type whose SDK row
+   * reads its `query` sends it through the SDK (`PROJECT_KEY` today); the hand-written path always sends it.
    */
   async put<T extends object>(
     token: Token,
     type: ResourceType,
     path: string,
     body: T,
-    options: { allowOverride?: boolean; etag?: string } = {},
+    options: { allowOverride?: boolean; etag?: string; query?: Record<string, string> } = {},
   ): Promise<ServerActionResponse> {
     const encodedPath = encodeCorePath(path);
     const headers = createHeadersForCreate(Boolean(options.allowOverride || options.etag), options.etag);
     const content = this.withContentId(type, path, body);
     const ops = sdkOpsFor(type);
-    const result = await this.sdkAction(token, (init) => ops.save(this.sdk, encodedPath, content, init), headers);
+    const result = await this.sdkAction(
+      token,
+      (init) => ops.save(this.sdk, encodedPath, content, init, options.query),
+      headers,
+    );
     if (!result.success) {
       return result;
     }

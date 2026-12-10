@@ -56,7 +56,7 @@ describe('Root Folder Utils :: isFlatPlatformView', () => {
     expect(isFlatPlatformView(view)).toBe(false);
   });
 
-  test.each([ApplicationRoute.PlatformPolicies, ApplicationRoute.PlatformPolicyAssignments])(
+  test.each([ApplicationRoute.PlatformPolicyAssignments])(
     'Should not treat %s as flat, since it nests one folder level',
     (view) => {
       expect(isFlatPlatformView(view)).toBe(false);
@@ -73,7 +73,7 @@ describe('Root Folder Utils :: isFlatPlatformView', () => {
 });
 
 describe('Root Folder Utils :: isNestedPlatformView', () => {
-  test.each([ApplicationRoute.PlatformPolicies, ApplicationRoute.PlatformPolicyAssignments])(
+  test.each([ApplicationRoute.PlatformPolicyAssignments])(
     'Should treat %s as nested, with the platform root',
     (view) => {
       expect(isNestedPlatformView(view)).toBe(true);

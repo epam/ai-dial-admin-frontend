@@ -3,6 +3,7 @@ import type { DeploymentData } from '@epam/ai-dial-typescript-sdk';
 import { Token } from '@/src/models/auth';
 import { ConfigHealthResponse } from '@/src/models/dial/config-health';
 import { CoreCallerDeploymentsResponse } from '@/src/models/dial/core-caller-options';
+import { CoreUserBudgetsResponse } from '@/src/models/dial/core-user-budgets';
 import { CoreUserInfoResponse } from '@/src/models/dial/core-user-info';
 import { CoreUserOrgUnitsResponse } from '@/src/models/dial/core-user-org-units';
 import { ServerActionResponse } from '@/src/models/server-action';
@@ -11,6 +12,7 @@ import { encodeCorePath } from '@/src/server/publications/path';
 import { CoreApi } from './core-api';
 
 export const USER_ROLE_ASSIGNMENTS_URL = 'v1/user/role-assignments';
+export const USER_BUDGETS_URL = 'v1/user/budgets';
 export const VERSION_URL = 'version';
 export const APPLICATION_TYPE_SCHEMAS_URL = 'v1/application_type_schemas/schemas';
 export const CONFIG_HEALTH_URL = 'v1/admin/health/config';
@@ -82,6 +84,11 @@ export class CoreUtilityApi extends CoreApi {
   /** The caller's admin access and units. Answers 404 while org units are off, so callers keep the `status`. */
   getUserRoleAssignments(token: Token): Promise<ServerActionResponse<CoreUserOrgUnitsResponse>> {
     return this.getAction(USER_ROLE_ASSIGNMENTS_URL, token);
+  }
+
+  /** The budgets the caller holds and whether one must be named on a call. Readable by any caller. */
+  getUserBudgets(token: Token): Promise<ServerActionResponse<CoreUserBudgetsResponse>> {
+    return this.getAction(USER_BUDGETS_URL, token);
   }
 
   /** Every runner schema, config-file and platform folder alike. Readable by any caller, unlike the config-file read. */
