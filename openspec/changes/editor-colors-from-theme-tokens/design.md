@@ -119,6 +119,13 @@ Number and keyword are borrowed from tokens with another meaning. Dedicated synt
 design system for these roles: number and keyword first, then key, string, bracket, comment and the selection
 background. When they are served, only this map changes.
 
+Monaco colors bracket pairs by nesting depth with its own six colors, and that layer paints over the bracket
+token rule. All six depths are set to the bracket color, and an unmatched bracket to `text-error`, so brackets
+follow the theme at any depth.
+
+- Alternative: switch bracket-pair coloring off in the editor options. Rejected: options are set per call site,
+  the theme is the one place every editor reads.
+
 - Alternative: keep two hex pairs and pick one by brightness. Rejected: a fixed value ignores the theme, which
   is what this change removes.
 

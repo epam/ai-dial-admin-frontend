@@ -43,6 +43,11 @@ active theme, and the same token SHALL color the same kind of element in JSON, S
 - **THEN** the number and the literal SHALL each be drawn in a color taken from the active theme
 - **AND** switching to another theme SHALL change both colors to that theme's values
 
+#### Scenario: Brackets follow the theme at every nesting depth
+
+- **WHEN** an administrator opens a JSON document with objects and arrays nested inside each other
+- **THEN** every bracket SHALL be drawn in the bracket color of the active theme, whatever its nesting depth
+
 ### Requirement: Editor chrome matches the brightness of the theme
 
 The editor's own interface — the context menu, the find and replace widget, the command palette and scrollbars —

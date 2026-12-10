@@ -44,6 +44,8 @@
       `Analytics/QueryBuilder/Result/ResultValueDialog.tsx`
 - [x] 3.7 Remove the layer-4 background from the wrapper in
       `TestSuites/Metrics/AddMetric/Values/SchemaViewer.tsx` so it matches the editor surface (design D5)
+- [x] 3.8 Set Monaco's six bracket-pair colors to the bracket color and the unmatched-bracket color to
+      `text-error` in `buildEditorTheme` (design D6)
 
 ## 4. Tests for the editor theme
 
@@ -56,6 +58,8 @@
       mount, redefined and activated on a theme switch, a caller's `theme` prop not overriding the wrapper's
 - [x] 4.4 Update the specs of the nine call sites that assert `defineTheme` or the `theme` prop, and trim
       `src/constants/tests/editor.spec.ts` to what remains in `src/constants/editor.ts`
+- [x] 4.5 Extend `src/utils/themes/tests/build-editor-theme.spec.ts`: bracket pairs of every depth and the
+      unmatched bracket read their tokens in a dark and a light palette
 
 ## 5. Documentation
 

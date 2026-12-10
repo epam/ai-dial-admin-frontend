@@ -82,6 +82,15 @@ describe('buildEditorTheme', () => {
     expect(colorOf(palette, 'delimiter')).toBe(palette['text-primary']);
   });
 
+  test.each(PALETTES)('colors bracket pairs of every depth from the %s palette', (_name, palette) => {
+    const { colors } = buildEditorTheme(palette);
+
+    [1, 2, 3, 4, 5, 6].forEach((depth) => {
+      expect(colors[`editorBracketHighlight.foreground${depth}`]).toBe(palette['text-accent-tertiary']);
+    });
+    expect(colors['editorBracketHighlight.unexpectedBracket.foreground']).toBe(palette['text-error']);
+  });
+
   test.each(PALETTES)('colors SQL keywords, functions, strings and comments in the %s palette', (_name, palette) => {
     const keywordColor = colorOf(palette, 'keyword.json');
 

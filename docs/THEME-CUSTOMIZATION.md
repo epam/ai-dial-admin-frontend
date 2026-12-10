@@ -40,6 +40,7 @@ A code editor reads these tokens:
 | `text-accent-secondary`                                  | JSON keys, variables, SQL functions           |
 | `text-accent`                                            | Strings                                       |
 | `text-visual-violet-1`                                   | Brackets, quoted identifiers                  |
+| `text-error`                                             | Unmatched bracket                             |
 | `text-visual-brown-2`                                    | Numbers                                       |
 | `text-warning`                                           | Keywords (`true`, `false`, `null`, SQL words) |
 | `text-control-disable-primary`                           | Comments, line numbers                        |
