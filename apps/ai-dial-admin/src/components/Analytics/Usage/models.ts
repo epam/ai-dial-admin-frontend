@@ -1,3 +1,5 @@
+import { RefObject } from 'react';
+
 import { BadgeColor, BadgeVariant } from '@epam/ai-dial-ui-kit';
 
 import { QueryFilterNode } from '@/src/models/analytics/query';
@@ -167,6 +169,12 @@ export interface ComparedSeries {
   values: (number | null)[];
 }
 
+export enum LegendMarker {
+  Swatch = 'swatch',
+  Line = 'line',
+  DashedLine = 'dashed-line',
+}
+
 export enum TimeSeriesView {
   Requests = 'requests',
   ByDimension = 'by-dimension',
@@ -286,4 +294,9 @@ export interface WidestFigures<TRow = BreakdownRowModel> {
 export interface DeltaBadgeAppearance {
   variant: BadgeVariant;
   color?: BadgeColor;
+}
+
+export interface KpiCardBasis {
+  rowRef: RefObject<HTMLDivElement | null>;
+  cardBasis: string;
 }

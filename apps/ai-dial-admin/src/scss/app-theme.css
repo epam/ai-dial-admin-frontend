@@ -295,6 +295,44 @@
 @custom-variant large_desktop (@media (width >= 2560px));
 
 /* `fill-*` paints surfaces, so it takes the background tokens; `stroke-*` and `outline-*` take the border ones. */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@utility shimmer-cards {
+  & > * > * {
+    position: relative;
+    overflow: hidden;
+  }
+
+  & > * > *::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--text-primary, #161b2d) 10%, transparent) 50%,
+      transparent 100%
+    );
+    animation: shimmer 1.6s ease-in-out infinite both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & > * > *::after {
+      animation: none;
+      transform: none;
+      opacity: 0.5;
+    }
+  }
+}
+
 @utility fill-* {
   fill: --value(--background-color-*);
 }

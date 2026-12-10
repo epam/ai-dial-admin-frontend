@@ -1,9 +1,9 @@
 'use client';
 
-import { FC, useEffect, useMemo, useRef, useState } from 'react';
+import { FC, useMemo } from 'react';
 
 import KpiCard from '@/src/components/Analytics/Usage/Kpi/KpiCard';
-import { KPI_CARD_MIN_WIDTH } from '@/src/components/Analytics/Usage/constants';
+import { useKpiCardBasis } from '@/src/components/Analytics/Usage/Kpi/use-kpi-card-basis';
 import {
   BucketPoint,
   CallerCounts,
@@ -51,23 +51,6 @@ const TITLE_KEY: Record<KpiMetric, AnalyticsUsageI18nKey> = {
   [KpiMetric.AvgLatency]: AnalyticsUsageI18nKey.KpiAvgLatency,
 };
 
-/**
- * Cards per row: all of them when the row is wide enough to hold them, and half the count rounded
- * up when it is not.
- *
- * Letting a pixel basis decide instead put the row on the bad counts — seven cards at a common
- * desktop width gave six and a stretched orphan. Measuring is what allows both answers: the width
- * that matters is the row's own, since these cards sit inside a page whose other widgets share it.
- * The gap subtracted here is `gap-3`, so the arithmetic has to follow that class if it changes.
- */
-const CARD_GAP_REM = 0.75;
-const CARD_GAP_PX = 12;
-
-const getCardsPerRow = (count: number, rowWidth: number): number =>
-  rowWidth >= count * KPI_CARD_MIN_WIDTH + (count - 1) * CARD_GAP_PX ? count : Math.ceil(count / 2);
-
-const getCardBasis = (perRow: number): string => `calc((100% - ${(perRow - 1) * CARD_GAP_REM}rem) / ${perRow})`;
-
 const MONEY_METRICS = new Set([KpiMetric.TotalSpend, KpiMetric.CostPerMillionTokens]);
 const RATIO_METRICS = new Set([KpiMetric.ErrorRate]);
 const DURATION_METRICS = new Set([KpiMetric.AvgLatency]);
@@ -96,22 +79,6 @@ const formatFootnoteValue = (metric: KpiMetric, value: number): string => {
 const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets, compare, madeTotals, callers }) => {
   const isComparisonOn = compare !== ComparePeriod.Off;
   const t = useI18n();
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [rowWidth, setRowWidth] = useState(0);
-
-  useEffect(() => {
-    const row = rowRef.current;
-
-    if (!row || typeof ResizeObserver === 'undefined') {
-      return;
-    }
-
-    const observer = new ResizeObserver(([entry]) => setRowWidth(entry.contentRect.width));
-    observer.observe(row);
-
-    return () => observer.disconnect();
-  }, []);
-
   const figures = useMemo(
     () =>
       buildKpiFigures({
@@ -133,7 +100,7 @@ const KpiRow: FC<Props> = ({ view, callerSource, totals, previousTotals, buckets
     [view, callerSource, totals.data, previousTotals.data, buckets.data, isComparisonOn, madeTotals, callers],
   );
 
-  const cardBasis = getCardBasis(getCardsPerRow(figures.length, rowWidth));
+  const { rowRef, cardBasis } = useKpiCardBasis(figures.length);
 
   const toCard = (figure: KpiFigure): KpiCardModel => {
     const { current, previous } = figure.value;
