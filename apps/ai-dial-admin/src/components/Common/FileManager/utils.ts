@@ -17,11 +17,9 @@ import {
   CREATE_FOLDER_FORBIDDEN_CHARS,
   FILE_MANAGER_GRID_CLASS,
   FILE_NAME_MAX_LENGTH,
-  MAX_FOLDER_NESTING_DEPTH,
 } from './constants';
 import { FORBIDDEN_NAME_SYMBOLS } from '@/src/constants/validation';
 import { isCatalogView } from '@/src/utils/is-view';
-import { addTrailingSlash } from '@/src/utils/url';
 
 export const findFolderByPath = (items: DialFile[], targetPath: string): DialFile | undefined => {
   for (const item of items) {
@@ -38,29 +36,6 @@ export const findFolderByPath = (items: DialFile[], targetPath: string): DialFil
   return undefined;
 };
 
-const assetEntityMap: Record<string, FileManagerI18nKey> = {
-  [ApplicationRoute.PlatformModels]: FileManagerI18nKey.Models,
-  [ApplicationRoute.PlatformAppRunners]: FileManagerI18nKey.AppRunners,
-  [ApplicationRoute.PlatformCatalogSchemas]: FileManagerI18nKey.CatalogSchemas,
-  [ApplicationRoute.PlatformInterceptors]: FileManagerI18nKey.Interceptors,
-  [ApplicationRoute.PlatformTranslators]: FileManagerI18nKey.Translators,
-  [ApplicationRoute.PlatformPlugins]: FileManagerI18nKey.Plugins,
-  [ApplicationRoute.PlatformRouters]: FileManagerI18nKey.Routers,
-  [ApplicationRoute.PlatformRoutes]: FileManagerI18nKey.Routes,
-  [ApplicationRoute.PlatformRoles]: FileManagerI18nKey.Roles,
-  [ApplicationRoute.PlatformKeys]: FileManagerI18nKey.Keys,
-  [ApplicationRoute.PlatformPolicyAssignments]: FileManagerI18nKey.PolicyAssignments,
-  [ApplicationRoute.PlatformInferencePackages]: FileManagerI18nKey.InferencePackages,
-  [ApplicationRoute.AssetsApplications]: FileManagerI18nKey.Applications,
-  [ApplicationRoute.AssetsToolsets]: FileManagerI18nKey.Toolsets,
-  [ApplicationRoute.AssetsAliases]: FileManagerI18nKey.Aliases,
-  [ApplicationRoute.Prompts]: FileManagerI18nKey.Prompts,
-  [ApplicationRoute.Files]: FileManagerI18nKey.Files,
-  [ApplicationRoute.Conversations]: FileManagerI18nKey.Conversations,
-  [ApplicationRoute.Skills]: FileManagerI18nKey.Skills,
-  [ApplicationRoute.Projects]: FileManagerI18nKey.Projects,
-};
-
 export const getValidationMessages = (t: (key: string) => string) => {
   return {
     emptyName: t(FileManagerI18nKey.EnterFolderName),
@@ -69,39 +44,6 @@ export const getValidationMessages = (t: (key: string) => string) => {
     hiddenItemWarning: t(FileManagerI18nKey.CreateFolderValidateFirstSymbol),
   };
 };
-
-/**
- * The popup embeds its own `DialFileManager`, which takes its own `onCreateFolder` — leaving it
- * out is why "Add folder" there rendered an input that saved nothing. It is the same
- * handler and the same validation the outer manager uses, so the two surfaces stay in step.
- */
-export const getDestinationFolderPopupOptions = (
-  view: ApplicationRoute,
-  t: (key: string, options?: Record<string, string | number> | undefined) => string,
-  handleFolderNestingDepthExceeded: () => void,
-  onCreateFolder?: (file: DialUploadFileItem, folderPath: string) => void | Promise<void>,
-) => ({
-  onCreateFolder,
-  onCreateFolderValidate: (name: string) => validateCreateFolder(name, t),
-  folderCreationValidationMessages: getValidationMessages(t),
-  hiddenFilesSwitcherLabel: t(FileManagerI18nKey.ShowHiddenFiles),
-  hideHiddenFilesLabel: t(FileManagerI18nKey.HideHiddenFiles),
-  emptyStateTitle: t(FileManagerI18nKey.EmptyMoveFolderTitle),
-  emptyStateDescription: t(FileManagerI18nKey.EmptyMoveFolderDescription, {
-    items: t(assetEntityMap[view]).toLowerCase(),
-  }),
-  navigationPanelOptions: {
-    searchable: false,
-  },
-  sortOptions: { sortable: false },
-  maxNewFolderDepth: MAX_FOLDER_NESTING_DEPTH + 1,
-  onNewFolderDepthExceeded: handleFolderNestingDepthExceeded,
-  getMoveHeader: (itemsCount: number, itemName?: string) =>
-    itemsCount === 1 && itemName
-      ? t(FileManagerI18nKey.MoveItem, { item: itemName })
-      : t(FileManagerI18nKey.MoveItems, { count: itemsCount }),
-  processDestinationFolderPath: (path: string) => addTrailingSlash(path),
-});
 
 export const createEmptyFile = () => {
   const fileType = 'text/plain';
