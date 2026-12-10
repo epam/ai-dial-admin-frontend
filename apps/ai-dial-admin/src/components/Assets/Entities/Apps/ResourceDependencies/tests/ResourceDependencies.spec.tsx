@@ -239,6 +239,49 @@ describe('ResourceDependencies', () => {
       expect(screen.queryByRole('textbox', { name: new RegExp(ResourceDependenciesI18nKey.LinkId) })).toBeNull();
     });
 
+    test('adds the star in the persisted shape, Required off', async () => {
+      renderTab([makeDependency('a')]);
+
+      await user.click(await screen.findByRole('button', { name: 'add' }));
+      setText(ResourceDependenciesI18nKey.LinkId, 'all');
+      setText(ResourceDependenciesI18nKey.TargetPath, '*');
+      await user.click(screen.getByRole('checkbox', { name: ResourceDependenciesI18nKey.Write }));
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Add }));
+
+      expect(lastChange()).toEqual([
+        makeDependency('a'),
+        {
+          kind: 'dial.resourceLink',
+          link_id: 'all',
+          target: { url: '*' },
+          access: ['READ', 'WRITE'],
+          required: false,
+        },
+      ]);
+    });
+
+    test('refuses a second star', async () => {
+      const star: ResourceDependency = { ...makeDependency('all'), target: { url: '*' } };
+      renderTab([star]);
+
+      await user.click(await screen.findByRole('button', { name: 'add' }));
+      setText(ResourceDependenciesI18nKey.LinkId, 'other');
+      setText(ResourceDependenciesI18nKey.TargetPath, '*');
+
+      expect(screen.getByText(ResourceDependenciesI18nKey.StarDuplicate)).toBeTruthy();
+      expect(screen.getByRole('button', { name: ButtonsI18nKey.Add })).toBeDisabled();
+    });
+
+    test('lets the star keep its own path when edited', async () => {
+      const star: ResourceDependency = { ...makeDependency('all'), target: { url: '*' } };
+      renderTab([star]);
+
+      await user.click(await screen.findByRole('button', { name: 'edit all' }));
+
+      expect(screen.queryByText(ResourceDependenciesI18nKey.StarDuplicate)).toBeNull();
+      expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeEnabled();
+    });
+
     test('refuses a link id that is already declared', async () => {
       renderTab([makeDependency('a')]);
 

@@ -234,11 +234,11 @@ describe('Server :: api :: publications enrichment re-pointed to AssetApi', () =
 
     expect(result.success).toBe(true);
     const putCall = fetch.mock.calls[fetch.mock.calls.length - 1];
-    expect(putCall[0]).toContain('v1/applications/old/App__1');
+    expect(requestUrl(putCall[0])).toContain('v1/applications/old/App__1');
 
     // Application content DTOs reject unrecognized properties — folderId/path/version/id must
     // stay stripped here, unlike prompt/conversation above.
-    const body = JSON.parse((putCall[1] as RequestInit).body as string);
+    const body = JSON.parse(await (putCall[0] as unknown as Request).clone().text());
     expect(body).not.toHaveProperty('folderId');
     expect(body).not.toHaveProperty('path');
     expect(body).not.toHaveProperty('version');
@@ -278,9 +278,9 @@ describe('Server :: api :: publications enrichment re-pointed to AssetApi', () =
 
     expect(result.success).toBe(true);
     const putCall = fetch.mock.calls[fetch.mock.calls.length - 1];
-    expect(putCall[0]).toContain('v1/toolsets/old/Toolset__1');
+    expect(requestUrl(putCall[0])).toContain('v1/toolsets/old/Toolset__1');
 
-    const body = JSON.parse((putCall[1] as RequestInit).body as string);
+    const body = JSON.parse(await (putCall[0] as unknown as Request).clone().text());
     expect(body).not.toHaveProperty('folderId');
     expect(body).not.toHaveProperty('path');
     expect(body).not.toHaveProperty('version');

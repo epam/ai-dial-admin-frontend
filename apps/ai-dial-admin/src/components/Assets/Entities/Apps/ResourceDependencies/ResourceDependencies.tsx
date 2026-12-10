@@ -76,6 +76,7 @@ const ResourceDependencies: FC<Props> = ({
           dependencies={selectedApplication.resource_dependencies}
           savedDependencies={originalApplication.resource_dependencies}
           appPath={appPath}
+          isReadOnly={isReadOnly}
           onChange={onChangeDependencies}
         />
       )}

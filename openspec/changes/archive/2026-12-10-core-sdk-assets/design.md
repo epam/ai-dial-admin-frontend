@@ -178,9 +178,9 @@ why task 3.2 requires the follow-up issue to exist before this change is archive
 
 - `ConfigFileApi` (`server/core/config-file-api.ts`): read-only; the SDK has `listFileConfig*` / `getFileConfig*` for it.
 - `CatalogSchemasApi` and `AppRunnerSchemaApi`: reads that do not fit the generic `AssetApi` shape.
-- `ComplexResourceCoreApi` (base of the application-resource and app-runner resource clients).
+- `ComplexResourceCoreApi` (base of the skills and projects resource clients): moved to Phase 6 (#5636), which now lists it in its scope and acceptance criteria.
 
-Proposed: one follow-up issue for the four, filed by the user after PR 1 merges. Not filed or drafted by this change.
+Tracked in #5828 (filed by the user) for `ConfigFileApi`, `CatalogSchemasApi` and `AppRunnerSchemaApi`; `ComplexResourceCoreApi` is tracked in #5636.
 
 ## Risks / Trade-offs
 

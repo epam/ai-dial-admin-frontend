@@ -3,6 +3,7 @@ import { PLATFORM_ROOT_FOLDER } from '@/src/utils/files/root-folder';
 import {
   AssetSdkOps,
   BucketPath,
+  PlatformOrBucketPath,
   SdkApplicationTypeSchema,
   SdkCatalogSchema,
   SdkConversation,
@@ -24,20 +25,33 @@ export const splitBucketPath = (encodedPath: string, type: ResourceType): Bucket
 };
 
 /**
- * Resource types whose `AssetApi` calls go through the SDK. A type without a row still uses the hand-written URL
- * in `assets-core.ts`; each migration adds its row and deletes that type's URL entries.
+ * Where a versioned application or toolset path goes: a path under `platform/` is the flat platform bucket with its own
+ * SDK operation, which takes the rest as the path; any other first segment is the bucket of the custom operation.
+ * This assumes `platform` is a reserved bucket (Core's platform root): a custom bucket literally named `platform`
+ * would be routed to the platform operation. The first segment is compared whole, so `platformx/y` is a custom bucket.
+ * A bare `platform` has an empty path, which the SDK sends as `.../platform/`; an empty path has no bucket and throws.
+ */
+const splitPlatformOrBucketPath = (encodedPath: string, type: ResourceType): PlatformOrBucketPath => {
+  const { bucket, path } = splitBucketPath(encodedPath, type);
+  return bucket === PLATFORM_ROOT_FOLDER ? { isPlatform: true, path } : { isPlatform: false, bucket, path };
+};
+
+/**
+ * Resource types whose `AssetApi` calls go through the SDK; a type without a row throws in `AssetApi`. Every type that
+ * `AssetApi` reads, writes or lists has one.
  *
  * Every closure receives a path that is already encoded with `encodeCorePath` and sends it as given. The bucket of
  * a platform type is `PLATFORM_ROOT_FOLDER`; the prefix in `RESOURCE_TYPE_PREFIX` already names it for the URL.
  * A policy's cost-object folder is part of the path, not a second bucket. A bucketed type (prompt, conversation,
- * alias) carries its bucket as the first path segment, which `splitBucketPath` separates.
+ * alias) carries its bucket as the first path segment, which `splitBucketPath` separates. The versioned application and
+ * toolset are dual-bucket: `splitPlatformOrBucketPath` picks the platform or the custom operation.
  * Some casts remain. The request body, which `AssetApi.put` holds as a generic object (to the SDK's own type for the
  * schema, translator and conversation saves, whose operations require a field: `$id`, `out`, or the conversation's
  * required fields). And the key save's query (`query as never`): Core accepts `copyCounters` there, but the generated
  * `saveKey` type declares no query. Only the key row reads `query`; the other save rows ignore it.
  *
  * `ROUTER` uses `getPlatformRouter` (`/v1/routers/{bucket}/{path}`), not `getRouter`, which is the name-only
- * `/v1/routers/{router_name}`.
+ * `/v1/routers/{router_name}`; likewise `TOOLSET` never uses the name-only `getToolset`.
  */
 export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
   [ResourceType.MODEL]: {
@@ -193,6 +207,68 @@ export const ASSET_SDK_OPS: Partial<Record<ResourceType, AssetSdkOps>> = {
     delete: (sdk, path, init) => {
       const { bucket, path: rest } = splitBucketPath(path, ResourceType.ALIAS);
       return sdk.deletePublicAlias(bucket, rest, init);
+    },
+  },
+  [ResourceType.PACKAGE]: {
+    getContent: (sdk, path, init) => sdk.getPackage(PLATFORM_ROOT_FOLDER, path, init),
+    getMetadata: (sdk, path, query, init) =>
+      sdk.getPackageMetadata(PLATFORM_ROOT_FOLDER, path, { ...init, params: { query } }),
+    save: (sdk, path, body, init) =>
+      sdk.savePackage(PLATFORM_ROOT_FOLDER, path, { ...init, body: body as Record<string, unknown> }),
+    delete: (sdk, path, init) => sdk.deletePackage(PLATFORM_ROOT_FOLDER, path, init),
+  },
+  [ResourceType.APPLICATION]: {
+    getContent: (sdk, path, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.APPLICATION);
+      return target.isPlatform
+        ? sdk.getPlatformApplication(target.path, init)
+        : sdk.getCustomApplication(target.bucket, target.path, init);
+    },
+    getMetadata: (sdk, path, query, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.APPLICATION);
+      return target.isPlatform
+        ? sdk.getPlatformApplicationMetadata(target.path, { ...init, params: { query } })
+        : sdk.getApplicationMetadata(target.bucket, target.path, { ...init, params: { query } });
+    },
+    save: (sdk, path, body, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.APPLICATION);
+      const content = body as Record<string, unknown>;
+      return target.isPlatform
+        ? sdk.savePlatformApplication(target.path, { ...init, body: content })
+        : sdk.saveCustomApplication(target.bucket, target.path, { ...init, body: content });
+    },
+    delete: (sdk, path, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.APPLICATION);
+      return target.isPlatform
+        ? sdk.deletePlatformApplication(target.path, init)
+        : sdk.deleteCustomApplication(target.bucket, target.path, init);
+    },
+  },
+  [ResourceType.TOOLSET]: {
+    getContent: (sdk, path, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.TOOLSET);
+      return target.isPlatform
+        ? sdk.getPlatformToolSet(target.path, init)
+        : sdk.getCustomToolSet(target.bucket, target.path, init);
+    },
+    getMetadata: (sdk, path, query, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.TOOLSET);
+      return target.isPlatform
+        ? sdk.getPlatformToolSetMetadata(target.path, { ...init, params: { query } })
+        : sdk.getToolSetMetadata(target.bucket, target.path, { ...init, params: { query } });
+    },
+    save: (sdk, path, body, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.TOOLSET);
+      const content = body as Record<string, unknown>;
+      return target.isPlatform
+        ? sdk.savePlatformToolSet(target.path, { ...init, body: content })
+        : sdk.saveToolSet(target.bucket, target.path, { ...init, body: content });
+    },
+    delete: (sdk, path, init) => {
+      const target = splitPlatformOrBucketPath(path, ResourceType.TOOLSET);
+      return target.isPlatform
+        ? sdk.deletePlatformToolSet(target.path, init)
+        : sdk.deleteToolSet(target.bucket, target.path, init);
     },
   },
 };

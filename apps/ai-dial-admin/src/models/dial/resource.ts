@@ -210,6 +210,7 @@ export interface DialApplicationResource
   base_url?: string;
   default_headers?: Record<string, string>;
   analytics_secured?: boolean;
+  resource_dependencies?: ResourceDependency[];
 }
 
 export interface DialExternalService {

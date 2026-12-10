@@ -1,4 +1,4 @@
-import { CORE_TEST_URL, TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { CORE_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
@@ -9,12 +9,11 @@ import { AssetApi } from '../asset-api';
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
 
-/** The SDK hands `fetch` a `Request` (which needs an absolute host); the hand-written client hands it a URL string. */
+/** The SDK hands `fetch` a `Request` (which needs an absolute host), so read its `url`, `method` and `headers`. */
 const sentUrl = (index: number): string => (fetch.mock.calls[index][0] as unknown as Request).url;
 const sentRequest = (index: number): Request => fetch.mock.calls[index][0] as unknown as Request;
 
 describe('Server :: Core :: AssetApi', () => {
-  const instance = new AssetApi({ host: TEST_URL });
   const sdkInstance = new AssetApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
@@ -24,11 +23,9 @@ describe('Server :: Core :: AssetApi', () => {
   test('getMetadata calls the per-type metadata endpoint with recursive flag', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'x', nodeType: 'ITEM', items: [] }));
 
-    await instance.getMetadata(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/x', { recursive: true });
+    await sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/x', { recursive: true });
 
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/metadata/toolsets/folder/x');
-    expect(calledUrl).toContain('recursive=true');
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/metadata/toolsets/folder/x?recursive=true&limit=1000`);
   });
 
   test('getMetadata defaults path to public/ for conversation and prompt when omitted', async () => {
@@ -37,10 +34,11 @@ describe('Server :: Core :: AssetApi', () => {
     expect(sentUrl(0)).toContain('/v1/metadata/conversations/public/');
   });
 
-  test('getMetadata does not default path for application-resource when omitted', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ name: 'x', nodeType: 'FOLDER', items: [] }));
-    await instance.getMetadata(TOKEN_MOCK, ResourceType.APPLICATION, '');
-    expect(fetch.mock.calls[0][0]).not.toContain('/public/');
+  test('getMetadata does not default an omitted path for an application: it has no bucket, so nothing is sent', async () => {
+    await expect(sdkInstance.getMetadata(TOKEN_MOCK, ResourceType.APPLICATION, '')).rejects.toThrow(
+      'No bucket in path for resource type: APPLICATION',
+    );
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   test('getMetadata strips the redundant platform root segment for a platform-bucket type (already baked into the prefix)', async () => {
@@ -189,12 +187,11 @@ describe('Server :: Core :: AssetApi', () => {
   test('move calls the generic Core ops/resource/move endpoint with prefixed, encoded URLs', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
 
-    await instance.move(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0', 'new folder/a__1.0', true);
+    await sdkInstance.move(TOKEN_MOCK, ResourceType.PROMPT, 'folder/a__1.0', 'new folder/a__1.0', true);
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/ops/resource/move');
-    expect((init as RequestInit).method).toBe('POST');
-    const body = JSON.parse((init as RequestInit).body as string);
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/ops/resource/move`);
+    expect(sentRequest(0).method).toBe('POST');
+    const body = JSON.parse(await sentRequest(0).clone().text());
     expect(body).toEqual({
       sourceUrl: 'prompts/folder/a__1.0',
       destinationUrl: 'prompts/new%20folder/a__1.0',
@@ -204,11 +201,10 @@ describe('Server :: Core :: AssetApi', () => {
 
   test('put without an etag or override rejects existing resources (If-None-Match: *)', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' });
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/toolsets/folder/t__1');
-    expect((init as RequestInit).method).toBe('PUT');
-    expect((init as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
+    await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' });
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/toolsets/folder/t__1`);
+    expect(sentRequest(0).method).toBe('PUT');
+    expect(sentRequest(0).headers.get(IF_NONE_MATCH)).toBe('*');
   });
 
   test.each([
@@ -217,10 +213,9 @@ describe('Server :: Core :: AssetApi', () => {
   ])('put sends the analytics-secured flag of a %s unchanged', async (type, field) => {
     fetch.mockResponseOnce(JSON.stringify({}));
 
-    await instance.put(TOKEN_MOCK, type, 'platform/x', { name: 'x', [field]: true });
+    await sdkInstance.put(TOKEN_MOCK, type, 'platform/x', { name: 'x', [field]: true });
 
-    const [, init] = fetch.mock.calls[0];
-    expect(JSON.parse((init as RequestInit).body as string)).toMatchObject({ [field]: true });
+    expect(JSON.parse(await sentRequest(0).clone().text())).toMatchObject({ [field]: true });
   });
 
   test('put sends the analytics-secured flag of a MODEL unchanged through the SDK', async () => {
@@ -256,28 +251,24 @@ describe('Server :: Core :: AssetApi', () => {
     expect(sentHeaders(1).get(IF_MATCH)).toBe('abc');
   });
 
-  test('put appends the query options to the hand-written URL, and adds nothing without them', async () => {
-    // A key goes through the SDK (covered in asset-api-platform-config.spec.ts); a toolset still has the hand-written URL.
+  test('put sends no query string for a type whose SDK row ignores the query options', async () => {
+    // Only the key row reads `query` (covered in asset-api-platform-config.spec.ts); the toolset row drops it.
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(
+    await sdkInstance.put(
       TOKEN_MOCK,
       ResourceType.TOOLSET,
       'folder/t__1',
       { name: 't' },
       { etag: 'abc', query: { copyCounters: 'true' } },
     );
-    expect(fetch.mock.calls[0][0]).toContain('/v1/toolsets/folder/t__1?copyCounters=true');
 
-    fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });
-    expect(fetch.mock.calls[1][0]).not.toContain('?');
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/toolsets/folder/t__1`);
   });
 
   test('put with an etag sends If-Match', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });
-    const [, init] = fetch.mock.calls[0];
-    expect((init as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'abc' });
+    await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' }, { etag: 'abc' });
+    expect(sentRequest(0).headers.get(IF_MATCH)).toBe('abc');
   });
 
   test('put injects a prefixed-path id for prompts, matching the backend PromptClientMapper', async () => {
@@ -289,8 +280,8 @@ describe('Server :: Core :: AssetApi', () => {
 
   test('put does not inject an id for toolsets/applications, which have no id field', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
-    await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' });
-    const body = JSON.parse((fetch.mock.calls[0][1] as RequestInit).body as string);
+    await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' });
+    const body = JSON.parse(await sentRequest(0).clone().text());
     expect(body).toEqual({ name: 't' });
   });
 
@@ -302,7 +293,7 @@ describe('Server :: Core :: AssetApi', () => {
       },
     );
 
-    const result = await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1.0', { name: 't' });
+    const result = await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1.0', { name: 't' });
 
     expect(result.success).toBe(true);
     expect(result.response).toMatchObject({
@@ -324,7 +315,7 @@ describe('Server :: Core :: AssetApi', () => {
       headers: { 'content-type': 'application/json' },
     });
 
-    const result = await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t', { name: 't' });
+    const result = await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t', { name: 't' });
 
     expect(result.response).toMatchObject({ _metadata: { path: 'folder/t', folderId: 'folder/', name: 't' } });
     expect((result.response as { _metadata?: { version?: string } })._metadata?.version).toBeUndefined();
@@ -358,9 +349,11 @@ describe('Server :: Core :: AssetApi', () => {
       headers: { 'content-type': 'application/json' },
     });
 
-    const result = await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'publict', { name: 't' });
+    const result = await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'publict', { name: 't' });
 
     expect(result.success).toBe(true);
+    // A bare bucket has an empty path, which the SDK sends with a trailing slash.
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/toolsets/publict/`);
     expect(result.response).toEqual({ url: 'toolsets/publict' });
     expect(result.response).not.toHaveProperty('folderId');
   });
@@ -368,7 +361,7 @@ describe('Server :: Core :: AssetApi', () => {
   test('put returns a failed response unchanged, with no path fields added', async () => {
     fetch.mockResponseOnce('conflict', { status: 412 });
 
-    const result = await instance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1.0', { name: 't' });
+    const result = await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1.0', { name: 't' });
 
     expect(result.success).toBe(false);
     expect(result.response).toBeUndefined();
@@ -502,7 +495,7 @@ describe('Server :: Core :: AssetApi :: listStrict', () => {
 });
 
 describe('Server :: Core :: AssetApi :: packages', () => {
-  const instance = new AssetApi({ host: TEST_URL });
+  const instance = new AssetApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -511,29 +504,33 @@ describe('Server :: Core :: AssetApi :: packages', () => {
   test('lists packages from the platform metadata endpoint without repeating the bucket', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'platform', nodeType: 'FOLDER', items: [] }));
     await instance.getMetadata(TOKEN_MOCK, ResourceType.PACKAGE, 'platform/');
-    expect(fetch.mock.calls[0][0]).toContain('/v1/metadata/packages/platform/?');
-    expect(fetch.mock.calls[0][0]).not.toContain('platform/platform');
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/metadata/packages/platform/?recursive=false&limit=1000`);
+  });
+
+  test('reads a package at its platform url', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ deployments: ['weak'] }));
+    await instance.getContent(TOKEN_MOCK, ResourceType.PACKAGE, 'engineering');
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/packages/platform/engineering`);
+    expect(sentRequest(0).method).toBe('GET');
   });
 
   test('creates a package with If-None-Match and updates it with the supplied ETag', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
     await instance.put(TOKEN_MOCK, ResourceType.PACKAGE, 'engineering', { deployments: ['weak'] });
-    const [createUrl, createInit] = fetch.mock.calls[0];
-    expect(createUrl).toContain('/v1/packages/platform/engineering');
-    expect((createInit as RequestInit).method).toBe('PUT');
-    expect((createInit as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
-    expect(JSON.parse((createInit as RequestInit).body as string)).toEqual({ deployments: ['weak'] });
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/packages/platform/engineering`);
+    expect(sentRequest(0).method).toBe('PUT');
+    expect(sentRequest(0).headers.get(IF_NONE_MATCH)).toBe('*');
+    expect(JSON.parse(await sentRequest(0).clone().text())).toEqual({ deployments: ['weak'] });
 
     fetch.mockResponseOnce(JSON.stringify({}));
     await instance.put(TOKEN_MOCK, ResourceType.PACKAGE, 'engineering', { deployments: ['weak'] }, { etag: 'e1' });
-    expect((fetch.mock.calls[1][1] as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'e1' });
+    expect(sentRequest(1).headers.get(IF_MATCH)).toBe('e1');
   });
 
   test('deletes a package at its platform url', async () => {
     fetch.mockResponseOnce('');
     await instance.delete(TOKEN_MOCK, ResourceType.PACKAGE, 'engineering');
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/packages/platform/engineering');
-    expect((init as RequestInit).method).toBe('DELETE');
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/packages/platform/engineering`);
+    expect(sentRequest(0).method).toBe('DELETE');
   });
 });

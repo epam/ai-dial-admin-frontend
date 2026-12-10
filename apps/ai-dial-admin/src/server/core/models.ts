@@ -40,6 +40,9 @@ export interface BucketPath {
   path: string;
 }
 
+/** Where a versioned application or toolset path goes: the platform bucket (its own SDK operation) or a custom one. */
+export type PlatformOrBucketPath = { isPlatform: true; path: string } | ({ isPlatform: false } & BucketPath);
+
 /**
  * One resource type's SDK operations, one typed closure per `AssetApi` verb. Each closure fixes its bucket (or, for a
  * bucketed type, splits it off the path) and calls that type's operation, so `AssetApi` never sees a bucket. `path` is

@@ -904,6 +904,7 @@ describe('Entities :: tabs', () => {
     expect(getApplicationPublicationTabs(t)).toEqual([
       propertiesTab(t),
       parametersTab(t),
+      resourceDependenciesTab(t),
       permissionsTab(t),
       filesTab(t),
     ]);
@@ -926,6 +927,7 @@ describe('Entities :: tabs', () => {
     expect(getPublicationViewTabs(t, ApplicationRoute.ApplicationPublications)).toEqual([
       propertiesTab(t),
       parametersTab(t),
+      resourceDependenciesTab(t),
       permissionsTab(t),
       filesTab(t),
     ]);
@@ -935,6 +937,20 @@ describe('Entities :: tabs', () => {
       permissionsTab(t),
     ]);
     expect(getPublicationViewTabs(t, ApplicationRoute.Home)).toEqual([]);
+  });
+
+  test('only application publications carry the Resource Dependencies tab', () => {
+    const ids = (view: ApplicationRoute) => getPublicationViewTabs(t, view).map((tab) => tab.id);
+
+    expect(ids(ApplicationRoute.ApplicationPublications)).toContain(EntityViewTab.ResourceDependencies);
+    [
+      ApplicationRoute.FilePublications,
+      ApplicationRoute.PromptPublications,
+      ApplicationRoute.ToolsetPublications,
+      ApplicationRoute.ConversationPublications,
+      ApplicationRoute.SkillPublications,
+      ApplicationRoute.ProjectPublications,
+    ].forEach((view) => expect(ids(view)).not.toContain(EntityViewTab.ResourceDependencies));
   });
 
   test('returns correct file select input tabs', () => {

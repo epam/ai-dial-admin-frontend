@@ -151,6 +151,35 @@ describe('AdminConsent', () => {
       expect(onApprove).not.toHaveBeenCalled();
     });
 
+    test("approve warns about every user's data when the saved declaration holds the star", async () => {
+      renderConsent({
+        savedDependencies: [...SAVED, makeDependency('*', [ResourceAccess.Read, ResourceAccess.Write])],
+      });
+
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Approve }));
+
+      expect(screen.getByText(ResourceDependenciesI18nKey.StarApproveWarning)).toBeTruthy();
+      expect(screen.getByText('* (READ, WRITE)')).toBeTruthy();
+    });
+
+    test('approve shows no star warning without the star', async () => {
+      renderConsent();
+
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Approve }));
+
+      expect(screen.queryByText(ResourceDependenciesI18nKey.StarApproveWarning)).toBeNull();
+    });
+
+    test('revoke shows no star warning', async () => {
+      renderConsent({
+        status: { ...CONSENTED, grantedResources: [{ path: '*', access: [ResourceAccess.Read] }] },
+      });
+
+      await user.click(screen.getByRole('button', { name: ResourceDependenciesI18nKey.Revoke }));
+
+      expect(screen.queryByText(ResourceDependenciesI18nKey.StarApproveWarning)).toBeNull();
+    });
+
     test('cancelling the approve dialog sends nothing', async () => {
       renderConsent();
 

@@ -7,7 +7,16 @@ import {
 import { ASSET_APPLICATION_INTERFACES_SOURCE_TYPE } from '@/src/components/SourceField/constants';
 import { SOURCE_TYPE } from '@/src/components/SourceField/types';
 import { DEFAULT_NEW_ENTITY_VERSION } from '@/src/constants/dial-base-entity';
+import { ResourceAccess } from '@/src/models/dial/resource-dependency';
 import { CODE_APP_SOURCE_TYPE } from '@/src/utils/entities/application-source';
+
+const STAR = {
+  kind: 'dial.resourceLink',
+  link_id: 'all',
+  target: { url: '*' },
+  access: [ResourceAccess.Read, ResourceAccess.Write],
+  required: false,
+};
 
 describe('getInitialApplicationAsset', () => {
   test('initializes a public asset with a version and permits seeded values', () => {
@@ -16,6 +25,7 @@ describe('getInitialApplicationAsset', () => {
       displayName: '',
       description: '',
       interfaces: {},
+      resource_dependencies: [STAR],
       folderId: 'public/folder/',
       version: DEFAULT_NEW_ENTITY_VERSION,
     });
@@ -27,9 +37,41 @@ describe('getInitialApplicationAsset', () => {
       displayName: '',
       description: '',
       interfaces: {},
+      resource_dependencies: [STAR],
       folderId: 'platform/',
       user_roles: [],
     });
+  });
+
+  test('declares exactly one optional star, as stored by Core', () => {
+    [true, false].forEach((isPlatform) => {
+      expect(getInitialApplicationAsset('x/', isPlatform).resource_dependencies).toEqual([
+        {
+          kind: 'dial.resourceLink',
+          link_id: 'all',
+          target: { url: '*' },
+          access: ['READ', 'WRITE'],
+          required: false,
+        },
+      ]);
+    });
+  });
+
+  test('a seeded declaration replaces the star instead of being merged with it', () => {
+    const seeded = [{ ...STAR, link_id: 'docs', target: { url: 'files/public/docs/' } }];
+
+    expect(
+      getInitialApplicationAsset('public/', false, { resource_dependencies: seeded }).resource_dependencies,
+    ).toEqual(seeded);
+  });
+
+  test('every call returns an independent declaration', () => {
+    const first = getInitialApplicationAsset('public/', false);
+    const second = getInitialApplicationAsset('public/', false);
+
+    first.resource_dependencies?.[0].access.pop();
+
+    expect(second.resource_dependencies?.[0].access).toHaveLength(2);
   });
 });
 

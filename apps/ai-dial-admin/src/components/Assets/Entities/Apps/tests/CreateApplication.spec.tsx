@@ -84,6 +84,7 @@ interface RenderOptions {
   plugins?: PluginOptions;
   onCreate?: ReturnType<typeof vi.fn>;
   onClose?: ReturnType<typeof vi.fn>;
+  isPlatform?: boolean;
 }
 
 const renderCreateApplication = ({
@@ -91,12 +92,14 @@ const renderCreateApplication = ({
   plugins,
   onCreate = vi.fn(),
   onClose = vi.fn(),
+  isPlatform,
 }: RenderOptions = {}) => {
   render(
     createElement(CreateApplication, {
       isOpen: true,
       names: [],
       plugins,
+      isPlatform,
       getContext: () => ({ filePath, fetchFiles: vi.fn() }) as never,
       onClose: onClose as never,
       onCreate: onCreate as never,
@@ -298,6 +301,40 @@ describe('CreateApplication', () => {
     await user.click(screen.getByRole('button', { name: 'configure MCP' }));
 
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
+  });
+
+  describe('CreateApplication — default star', () => {
+    const STAR = {
+      kind: 'dial.resourceLink',
+      link_id: 'all',
+      target: { url: '*' },
+      access: ['READ', 'WRITE'],
+      required: false,
+    };
+
+    test.each([
+      ['public', { filePath: 'public/' }],
+      ['platform', { isPlatform: true }],
+    ])('a %s application is created with the star, Required off', async (_, options) => {
+      const onCreate = vi.fn().mockResolvedValue({ success: true });
+      renderCreateApplication({ onCreate, ...options });
+      const user = await advanceToSource();
+      await configureInterfaces(user);
+
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
+
+      await vi.waitFor(() => expect(onCreate).toHaveBeenCalledOnce());
+      expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ resource_dependencies: [STAR] }));
+    });
+
+    test('mentions neither dependencies nor the star on either step', async () => {
+      renderCreateApplication();
+      expect(screen.queryByText(/dependenc|star/i)).toBeNull();
+
+      await advanceToSource();
+
+      expect(screen.queryByText(/dependenc|star/i)).toBeNull();
+    });
   });
 
   test('submits the Interfaces draft without a source discriminator', async () => {

@@ -140,6 +140,19 @@ describe('DependenciesGrid', () => {
     expect(lastGridOptions().rowData).toHaveLength(1);
   });
 
+  test('the isReadOnly prop removes Add and the action columns for any admin', () => {
+    renderGrid({ isReadOnly: true });
+
+    expect(screen.queryByRole('button', { name: ResourceDependenciesI18nKey.AddDependency })).toBeNull();
+    expect(lastGridOptions().columnDefs.map((column) => column.colId)).toEqual([
+      'link_id',
+      'path',
+      'access',
+      'required',
+    ]);
+    expect(lastGridOptions().rowData).toHaveLength(2);
+  });
+
   test('a read-only admin gets no Add button and no action columns', () => {
     appContextMock.set({ isReadOnlyAdmin: true });
 
