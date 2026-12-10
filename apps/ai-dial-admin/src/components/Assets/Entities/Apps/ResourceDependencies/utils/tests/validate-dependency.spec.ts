@@ -6,6 +6,7 @@ import { DependencyFormValues } from '../../models';
 import {
   hasDependencyErrors,
   isDependencyLimitReached,
+  isStarPath,
   validateAccess,
   validateDependency,
   validateLinkId,
@@ -210,5 +211,47 @@ describe('isDependencyLimitReached', () => {
   test('is reached at 100 entries', () => {
     expect(isDependencyLimitReached(99)).toBe(false);
     expect(isDependencyLimitReached(100)).toBe(true);
+  });
+});
+
+describe('the star', () => {
+  const STAR_VALUES: DependencyFormValues = { ...VALID_VALUES, path: '*' };
+
+  test('isStarPath matches only the bare star', () => {
+    expect(isStarPath('*')).toBe(true);
+    expect(isStarPath(' * ')).toBe(true);
+    expect(isStarPath('files/public/*')).toBe(false);
+    expect(isStarPath('*/x')).toBe(false);
+    expect(isStarPath('')).toBe(false);
+  });
+
+  test('is accepted as a path', () => {
+    expect(validatePath('*')).toBeNull();
+    expect(validateDependency(STAR_VALUES, [])).toEqual({});
+  });
+
+  test('accepts Write together with the star', () => {
+    expect(validateAccess([ResourceAccess.Read, ResourceAccess.Write], '*')).toBeNull();
+    expect(validateDependency({ ...STAR_VALUES, access: [ResourceAccess.Read, ResourceAccess.Write] }, [])).toEqual({});
+  });
+
+  test('is rejected as a second star', () => {
+    const errors = validateDependency(STAR_VALUES, [], true);
+
+    expect(errors.path?.key).toBe(ResourceDependenciesI18nKey.StarDuplicate);
+  });
+
+  test('does not affect other paths when another star exists', () => {
+    expect(validateDependency(VALID_VALUES, [], true)).toEqual({});
+  });
+
+  test.each(['files/public/*', '*/x', '**'])('keeps the wildcard error for %s', (path) => {
+    expect(validatePath(path)).not.toBeNull();
+  });
+
+  test('still rejects Write on an applications target', () => {
+    expect(validateAccess([ResourceAccess.Write], 'applications/public/x/')?.key).toBe(
+      ResourceDependenciesI18nKey.WriteNotAllowed,
+    );
   });
 });

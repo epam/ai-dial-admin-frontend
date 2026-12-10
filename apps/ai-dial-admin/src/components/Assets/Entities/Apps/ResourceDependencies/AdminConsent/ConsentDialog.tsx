@@ -7,6 +7,7 @@ import { ConfirmationPopup, ConfirmationPopupVariant, PopupSize } from '@epam/ai
 import { ButtonsI18nKey, ResourceDependenciesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { ApprovedResource } from '@/src/models/dial/resource-dependency';
+import { STAR_TARGET } from '../constants';
 import { ConsentDialogType } from '../models';
 import ResourceList from './ResourceList';
 
@@ -22,6 +23,7 @@ interface Props {
 const ConsentDialog: FC<Props> = ({ type, resources, isLoading, onConfirm, onClose }) => {
   const t = useI18n();
   const isRevoke = type === ConsentDialogType.Revoke;
+  const hasStar = !isRevoke && resources.some(({ path }) => path === STAR_TARGET);
   const header = t(isRevoke ? ResourceDependenciesI18nKey.RevokeTitle : ResourceDependenciesI18nKey.ApproveTitle);
 
   return (
@@ -44,6 +46,11 @@ const ConsentDialog: FC<Props> = ({ type, resources, isLoading, onConfirm, onClo
               isRevoke ? ResourceDependenciesI18nKey.ApprovedResources : ResourceDependenciesI18nKey.TargetPath,
             )}
           />
+          {hasStar && (
+            <p role="alert" className="dial-small-text text-error">
+              {t(ResourceDependenciesI18nKey.StarApproveWarning)}
+            </p>
+          )}
         </div>
       }
       confirmLabel={t(isRevoke ? ResourceDependenciesI18nKey.Revoke : ButtonsI18nKey.Approve)}
