@@ -10,7 +10,6 @@ import { ApplicationRoute } from '@/src/types/routes';
 export enum EntityViewTab {
   Properties = 'Properties',
   Settings = 'Settings',
-  Skill = 'Skill',
   Features = 'Features',
   Parameters = 'Parameters',
   Roles = 'Roles',
@@ -96,11 +95,6 @@ export const propertiesTab = (t: (key: string) => string, warning?: boolean) => 
   id: EntityViewTab.Properties,
   label: t(TabsI18nKey.Properties),
   ...getTabStatusProps(t, warning ? TabStatus.Warning : undefined),
-});
-
-export const skillTab = (t: (key: string) => string) => ({
-  id: EntityViewTab.Skill,
-  label: t(TabsI18nKey.Skill),
 });
 
 export const featuresTab = (t: (key: string) => string) => ({
@@ -611,9 +605,6 @@ export const getTabsForAsset = (
   if (view === ApplicationRoute.PlatformRoles) {
     return [propertiesTab(t), entitiesTab(t)];
   }
-  if (view === ApplicationRoute.Skills) {
-    return [propertiesTab(t), skillTab(t)];
-  }
   return [propertiesTab(t)];
 };
 
@@ -752,7 +743,7 @@ export const getConversationPublicationTabs = (t: (key: string) => string): TabI
 };
 
 export const getSkillPublicationTabs = (t: (key: string) => string): TabItem[] => {
-  return [propertiesTab(t), skillTab(t), permissionsTab(t)];
+  return [propertiesTab(t), permissionsTab(t)];
 };
 
 export const getProjectPublicationTabs = (t: (key: string) => string): TabItem[] => {

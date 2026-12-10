@@ -1,48 +1,41 @@
 'use client';
 
+import classNames from 'classnames';
 import { useRouter } from 'next/navigation';
-import { FC, useCallback, useEffect, useState } from 'react';
+import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
-import {
-  getSkillManifest,
-  moveSkills,
-  removeSkill,
-  removeSkillFile,
-  uploadSkillFile,
-} from '@/src/app/[lang]/skills/actions';
+import { moveSkills, removeSkill } from '@/src/app/[lang]/skills/actions';
+import SkillExplorer from '@/src/components/Assets/Artifacts/Skills/Explorer/SkillExplorer';
+import { useSkillStaging } from '@/src/components/Assets/Artifacts/Skills/Explorer/use-skill-staging';
 import SkillAssetProperties from '@/src/components/Assets/Artifacts/Skills/View/Properties';
 import SkillHeader from '@/src/components/EntityHeaderControls/SkillHeader';
-import SkillManifestTab from '@/src/components/Assets/Artifacts/Skills/View/SkillManifestTab';
+import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { ROOT_FOLDER } from '@/src/constants/file';
 import { ErrorI18nKey } from '@/src/constants/i18n';
+import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useSkillFolder } from '@/src/context/assets/SkillFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
+import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { DialSkillResource } from '@/src/models/dial/resource';
-import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/src/utils/entities/update-entity';
 import { removeTrailingSlash } from '@/src/utils/files/path';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
-import { buildSkillManifest, parseSkillManifest, SkillManifest } from '@/src/utils/skill-manifest';
-import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
 import { addTrailingSlash } from '@/src/utils/url';
-import { DEFAULT_ETAG } from '@/src/constants/api-headers';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   skill: DialSkillResource;
 }
 
 /**
- * `Assets > Skills` detail view. No Audit tab, no Core-sync banner, no JSON editor, no version
- * control (Skill has no version concept exposed at this layer — see `SkillButtonsWrapper`'s doc
- * comment for why it isn't the generic `AssetHeader`). Files, the destination folder, and — on the
- * `Skill` tab — `SKILL.md`'s description and body are all staged locally and only committed to Core
- * on Save, matching every other asset's Save/Discard pattern. The Skill tab's content is fetched
- * lazily on first activation, not eagerly with the rest of the page.
+ * `Assets > Skills` detail view: the skill's read-only metadata above one file explorer (`SkillExplorer`) — no tabs.
+ * No Audit tab, no Core-sync banner, no JSON editor, no version control (Skill has no version concept exposed at
+ * this layer — see `SkillButtonsWrapper`'s doc comment for why it isn't the generic `AssetHeader`). Files,
+ * folders, the destination folder, and `SKILL.md`'s description and body are all staged locally (see
+ * `useSkillStaging`) and only committed to Core on Save, matching every other asset's Save/Discard pattern.
  */
 const SkillView: FC<Props> = ({ skill: originalSkill }) => {
   const t = useI18n();
@@ -51,147 +44,38 @@ const SkillView: FC<Props> = ({ skill: originalSkill }) => {
   const { showNotification } = useNotification();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   useEntityReadOnlyAt(ApplicationRoute.Skills, originalSkill.folderId);
-  const tabs = getTabsForAsset(t, ApplicationRoute.Skills);
 
-  const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
   const [selectedSkill, setSelectedSkill] = useState(structuredClone(originalSkill));
-  const [addedFiles, setAddedFiles] = useState<File[]>([]);
-  const [removedFileNames, setRemovedFileNames] = useState<string[]>([]);
 
-  // `SKILL.md`'s raw last-fetched content — reassembled with the staged manifest fields on Save
-  // (see `buildSkillManifest`'s doc comment for why the original content, not just the parsed
-  // fields, is needed to preserve untouched frontmatter keys like `version`).
-  const [manifestContent, setManifestContent] = useState<string | undefined>(undefined);
-  const [manifest, setManifest] = useState<SkillManifest | undefined>(undefined);
-  const [stagedManifest, setStagedManifest] = useState<SkillManifest | undefined>(undefined);
+  const savedPaths = useMemo(() => originalSkill.files.map((file) => file.name), [originalSkill.files]);
+  const staging = useSkillStaging({ skillPath: originalSkill.path, savedPaths });
+  const { reset: resetStaging, discard: discardStaging, apply: applyStaging } = staging;
 
   useEffect(() => {
     setSelectedSkill(structuredClone(originalSkill));
-    setAddedFiles([]);
-    setRemovedFileNames([]);
-    setManifestContent(undefined);
-    setManifest(undefined);
-    setStagedManifest(undefined);
-  }, [originalSkill]);
-
-  // Lazy-fetch `SKILL.md`'s content on first activation of the Skill tab, rather than eagerly with
-  // the rest of the page — most skill views never open it.
-  useEffect(() => {
-    if (activeTab !== EntityViewTab.Skill || manifestContent !== undefined) {
-      return;
-    }
-    getSkillManifest(originalSkill.path).then((result) => {
-      if (!result.success) {
-        showNotification(getErrorNotification(result.errorHeader || t(ErrorI18nKey.ServerError), result.errorMessage));
-        return;
-      }
-      const content = result.response as string;
-      const parsed = parseSkillManifest(content);
-      setManifestContent(content);
-      setManifest(parsed);
-      setStagedManifest(parsed);
-    });
-  }, [activeTab, manifestContent, originalSkill.path, showNotification, t]);
-
-  const isManifestChanged =
-    !!manifest &&
-    !!stagedManifest &&
-    (stagedManifest.description !== manifest.description || stagedManifest.body !== manifest.body);
+    resetStaging();
+  }, [originalSkill, resetStaging]);
 
   const isNeedToMove = removeTrailingSlash(selectedSkill.folderId) !== removeTrailingSlash(originalSkill.folderId);
-  const isChanged = addedFiles.length > 0 || removedFileNames.length > 0 || isNeedToMove || isManifestChanged;
-
-  const onChangeDescription = useCallback((description: string) => {
-    setStagedManifest((prev) => (prev ? { ...prev, description } : prev));
-  }, []);
-
-  const onChangeBody = useCallback((body: string) => {
-    setStagedManifest((prev) => (prev ? { ...prev, body } : prev));
-  }, []);
-
-  const onChangeFolderId = useCallback((folderId: string) => {
-    setSelectedSkill((prev) => ({ ...prev, folderId }));
-  }, []);
-
-  const onAddFile = useCallback((file: File) => {
-    setAddedFiles((prev) => [...prev, file]);
-  }, []);
-
-  const onRemoveExistingFile = useCallback((fileName: string) => {
-    setRemovedFileNames((prev) => (prev.includes(fileName) ? prev : [...prev, fileName]));
-  }, []);
-
-  const onRemoveAddedFile = useCallback((index: number) => {
-    setAddedFiles((prev) => {
-      const next = [...prev];
-      next.splice(index, 1);
-      return next;
-    });
-  }, []);
+  const isChanged = staging.isChanged || isNeedToMove;
 
   const onDiscard = useCallback(() => {
     setSelectedSkill(structuredClone(originalSkill));
-    setAddedFiles([]);
-    setRemovedFileNames([]);
-    setStagedManifest(manifest);
-  }, [originalSkill, manifest]);
+    discardStaging();
+  }, [originalSkill, discardStaging]);
 
   const onSave = useCallback(async () => {
     try {
-      if (isManifestChanged && manifestContent && manifest && stagedManifest) {
-        const content = buildSkillManifest(manifestContent, {
-          name: manifest.name,
-          description: stagedManifest.description,
-          body: stagedManifest.body,
-        });
-        const formData = new FormData();
-        formData.append('file', new File([content], 'SKILL.md', { type: 'text/markdown' }));
-        const result = await uploadSkillFile(originalSkill.path, 'SKILL.md', formData);
-        if (!result.success) {
-          showNotification(
-            getErrorNotification(
-              result.errorHeader || t(ErrorI18nKey.ServerError),
-              result.errorMessage,
-              result.requestId,
-            ),
-          );
-          return;
-        }
-        setManifestContent(content);
-        setManifest(stagedManifest);
-      }
-
-      for (const fileName of removedFileNames) {
-        // No etag: Core's per-file delete is unconditional (see `deleteSkillFile`'s doc comment),
-        // and reusing `originalSkill.etag` across a loop would send the same, increasingly stale
-        // aggregate etag to every delete after the bundle's first mutation, failing with 412.
-        const result = await removeSkillFile(originalSkill.path, fileName);
-        if (!result.success) {
-          showNotification(
-            getErrorNotification(
-              result.errorHeader || t(ErrorI18nKey.ServerError),
-              result.errorMessage,
-              result.requestId,
-            ),
-          );
-          return;
-        }
-      }
-      for (const file of addedFiles) {
-        const formData = new FormData();
-        formData.append('file', file);
-        const result = await uploadSkillFile(originalSkill.path, file.name, formData);
-
-        if (!result.success) {
-          showNotification(
-            getErrorNotification(
-              result.errorHeader || t(ErrorI18nKey.ServerError),
-              result.errorMessage,
-              result.requestId,
-            ),
-          );
-          return;
-        }
+      const result = await applyStaging(originalSkill.path);
+      if (!result.success) {
+        showNotification(
+          getErrorNotification(
+            result.errorHeader || t(ErrorI18nKey.ServerError),
+            result.errorMessage,
+            result.requestId,
+          ),
+        );
+        return;
       }
 
       let newPath = originalSkill.path;
@@ -221,8 +105,6 @@ const SkillView: FC<Props> = ({ skill: originalSkill }) => {
           getUpdateNotificationDescription(ApplicationRoute.Skills, originalSkill.name, t),
         ),
       );
-      setAddedFiles([]);
-      setRemovedFileNames([]);
 
       if (isNeedToMove) {
         // A move invalidates the whole folder tree, not just the destination — the skill's old
@@ -241,21 +123,7 @@ const SkillView: FC<Props> = ({ skill: originalSkill }) => {
       console.error('Failed to save skill changes', e);
       showNotification(getErrorNotification(t(ErrorI18nKey.ServerError)));
     }
-  }, [
-    originalSkill,
-    selectedSkill,
-    addedFiles,
-    removedFileNames,
-    isNeedToMove,
-    isManifestChanged,
-    manifestContent,
-    manifest,
-    stagedManifest,
-    showNotification,
-    t,
-    router,
-    fetchFiles,
-  ]);
+  }, [originalSkill, selectedSkill, isNeedToMove, applyStaging, showNotification, t, router, fetchFiles]);
 
   const onRemoveSkill = useCallback(
     (path: string) => removeSkill(path, originalSkill.etag || DEFAULT_ETAG),
@@ -271,34 +139,12 @@ const SkillView: FC<Props> = ({ skill: originalSkill }) => {
         isChanged={isChanged}
         onDiscard={onDiscard}
         onSave={onSave}
-        tabs={tabs}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
         onRemove={onRemoveSkill}
         getAssetContext={useSkillFolder}
       />
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
-        {activeTab === EntityViewTab.Properties && (
-          <SkillAssetProperties
-            skill={selectedSkill}
-            onChangeFolderId={onChangeFolderId}
-            addedFiles={addedFiles}
-            removedFileNames={removedFileNames}
-            onAddFile={onAddFile}
-            onRemoveExistingFile={onRemoveExistingFile}
-            onRemoveAddedFile={onRemoveAddedFile}
-          />
-        )}
-        {activeTab === EntityViewTab.Skill && stagedManifest && (
-          <SkillManifestTab
-            name={stagedManifest.name}
-            description={stagedManifest.description}
-            body={stagedManifest.body}
-            onChangeDescription={onChangeDescription}
-            onChangeBody={onChangeBody}
-            disabled={isReadOnlyAdmin}
-          />
-        )}
+      <div className={classNames(ENTITY_VIEW_SCROLL_CLASS_NAME, 'flex flex-col gap-y-8')}>
+        <SkillAssetProperties skill={selectedSkill} />
+        <SkillExplorer skillPath={originalSkill.path} staging={staging} isReadOnly={isReadOnlyAdmin} />
       </div>
     </div>
   );

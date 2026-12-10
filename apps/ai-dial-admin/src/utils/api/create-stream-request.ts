@@ -23,11 +23,17 @@ export const streamRequest = async (
     const stream = createReadableStream(reader);
     const headers = new Headers();
     const resolvedFileName = getFileNameFromContentDisposition(res?.headers.get('Content-Disposition')) || fileName;
+    const upstreamType = res?.headers.get('Content-Type');
+    // A preview is rendered by the browser, and every response carries `nosniff`: an image or PDF that Core hands
+    // back as a generic `application/octet-stream` would not display, so such a type is replaced by the file's own.
+    const isGenericType = !upstreamType || upstreamType.toLowerCase().startsWith('application/octet-stream');
     // Browsers download text/markdown even with inline disposition; preview it as plain text.
     const contentType =
       isPreview && resolvedFileName.toLowerCase().endsWith('.md')
         ? 'text/plain; charset=utf-8'
-        : res?.headers.get('Content-Type') || getContentType(resolvedFileName);
+        : (isPreview && isGenericType ? getContentType(resolvedFileName) : null) ||
+          upstreamType ||
+          getContentType(resolvedFileName);
     if (contentType) {
       headers.append('Content-Type', contentType);
     }

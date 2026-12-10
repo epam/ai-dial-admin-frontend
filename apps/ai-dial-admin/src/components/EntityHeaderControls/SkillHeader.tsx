@@ -11,11 +11,12 @@ import { getHeaderClassName } from '@/src/utils/entities/view';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 
 interface Props extends SkillButtonsWrapperProps {
-  tabs: TabItem[];
-  activeTab: EntityViewTab;
+  /** Omit to render the header without a tab row, for a view that has a single page. */
+  tabs?: TabItem[];
+  activeTab?: EntityViewTab;
   children?: ReactNode;
 
-  onChangeActiveTab: (tab: EntityViewTab) => void;
+  onChangeActiveTab?: (tab: EntityViewTab) => void;
 }
 
 const SkillHeader: FC<Props> = ({ children, tabs, activeTab, onChangeActiveTab, ...props }) => {
@@ -25,7 +26,9 @@ const SkillHeader: FC<Props> = ({ children, tabs, activeTab, onChangeActiveTab, 
         <HeaderIdBlock id={props.entity.name || ''} />
         <SkillButtonsWrapper {...props}>{children}</SkillButtonsWrapper>
       </div>
-      <Tabs isEditorEnabled={false} tabs={tabs} activeTab={activeTab} onChangeActiveTab={onChangeActiveTab} />
+      {tabs && activeTab && onChangeActiveTab && (
+        <Tabs isEditorEnabled={false} tabs={tabs} activeTab={activeTab} onChangeActiveTab={onChangeActiveTab} />
+      )}
     </div>
   );
 };

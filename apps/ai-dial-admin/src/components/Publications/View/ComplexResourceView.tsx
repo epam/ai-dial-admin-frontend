@@ -9,6 +9,7 @@ import { getRules } from '@/src/app/[lang]/folders-storage/actions';
 import { getContextLimits, getProjectManifest } from '@/src/app/[lang]/projects/actions';
 import { updatePublication } from '@/src/app/actions/publications';
 import { useProjectStaging } from '@/src/components/Assets/Artifacts/Projects/View/use-project-staging';
+import { useSkillStaging } from '@/src/components/Assets/Artifacts/Skills/Explorer/use-skill-staging';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import PublicationsHeader from '@/src/components/EntityHeaderControls/PublicationsHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -39,7 +40,7 @@ import { EntityViewTab, getPublicationViewTabs, getTabStatusProps } from '@/src/
 import { addTrailingSlash } from '@/src/utils/url';
 import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import ComplexResourceTabsContent from './ComplexResourceTabsContent';
-import { useSkillPublicationStaging } from './use-skill-publication-staging';
+
 import { getFormDataForPublication } from './utils';
 
 type ComplexResourceView = ApplicationRoute.SkillPublications | ApplicationRoute.ProjectPublications;
@@ -93,10 +94,17 @@ const ComplexResourcePublicationView = <T extends Publication>({ view, publicati
     ? (selectedPublication as unknown as ProjectPublication).projectResources?.[0]?.projectResource
     : undefined;
 
-  const skillStaging = useSkillPublicationStaging({
-    skillPath,
-    isManifestTabActive: activeTab === EntityViewTab.Skill,
-  });
+  // Paths of the files the skill already has, from the loaded publication rather than the locally edited copy.
+  const skillSavedPaths = useMemo(
+    () =>
+      isProject
+        ? []
+        : ((publication as unknown as SkillPublication).skillResources?.[0]?.skillResource.files ?? []).map(
+            (file) => file.name,
+          ),
+    [isProject, publication],
+  );
+  const skillStaging = useSkillStaging({ skillPath, savedPaths: skillSavedPaths });
   const { reset: resetSkillStaging } = skillStaging;
 
   const [projectManifestContent, setProjectManifestContent] = useState<string | undefined>(undefined);

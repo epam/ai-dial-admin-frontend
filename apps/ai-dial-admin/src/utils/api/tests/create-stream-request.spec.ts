@@ -145,6 +145,52 @@ describe('Utils :: api :: streamRequest', () => {
     expect(response.headers.get('Content-Disposition')).toBe('inline');
   });
 
+  describe('preview of a file whose backend Content-Type is generic', () => {
+    test.each([
+      ['logo.png', 'application/octet-stream', 'image/png'],
+      ['logo.PNG', 'application/octet-stream; charset=binary', 'image/png'],
+      ['paper.pdf', undefined, 'application/pdf'],
+    ])('serves %s (%s) as %s so nosniff does not block it', async (fileName, upstream, expected) => {
+      vi.mocked(sendRequest).mockResolvedValue(
+        new Response(createMockReadableStream(), { headers: upstream ? { 'Content-Type': upstream } : {} }),
+      );
+
+      const response = await streamRequest(mockUrl, fileName, mockToken, true);
+
+      expect(response.headers.get('Content-Type')).toBe(expected);
+    });
+
+    test('keeps the generic type when the extension is unknown', async () => {
+      vi.mocked(sendRequest).mockResolvedValue(
+        new Response(createMockReadableStream(), { headers: { 'Content-Type': 'application/octet-stream' } }),
+      );
+
+      const response = await streamRequest(mockUrl, 'blob.unknownext', mockToken, true);
+
+      expect(response.headers.get('Content-Type')).toBe('application/octet-stream');
+    });
+
+    test('keeps a specific backend type for a preview', async () => {
+      vi.mocked(sendRequest).mockResolvedValue(
+        new Response(createMockReadableStream(), { headers: { 'Content-Type': 'image/webp' } }),
+      );
+
+      const response = await streamRequest(mockUrl, 'logo.png', mockToken, true);
+
+      expect(response.headers.get('Content-Type')).toBe('image/webp');
+    });
+
+    test('leaves the backend type alone for a download', async () => {
+      vi.mocked(sendRequest).mockResolvedValue(
+        new Response(createMockReadableStream(), { headers: { 'Content-Type': 'application/octet-stream' } }),
+      );
+
+      const response = await streamRequest(mockUrl, 'logo.png', mockToken, false);
+
+      expect(response.headers.get('Content-Type')).toBe('application/octet-stream');
+    });
+  });
+
   describe('getContentType', () => {
     test('returns null for unknown extension', () => {
       expect(getContentType('file.unknown')).toBe(null);
