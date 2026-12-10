@@ -20,6 +20,8 @@ interface Props {
   dependencies: ResourceDependency[];
   /** Whether the declaration as a whole is at Core's limit; defaults to the rows shown. */
   isLimitReached?: boolean;
+  /** Shows the declaration without Add, Edit, Duplicate and Remove (a reviewer decides on what was submitted). */
+  isReadOnly?: boolean;
   onAdd: () => void;
   onEdit: (dependency?: ResourceDependency) => void;
   onDuplicate: (dependency?: ResourceDependency) => void;
@@ -34,13 +36,14 @@ const GRID_OPTIONS: GridOptions = {
 const DependenciesGrid: FC<Props> = ({
   dependencies,
   isLimitReached: isDeclarationFull,
+  isReadOnly,
   onAdd,
   onEdit,
   onDuplicate,
   onRemove,
 }) => {
   const t = useI18n();
-  const isReadOnlyAdmin = useIsReadOnlyAdmin();
+  const isReadOnlyAdmin = useIsReadOnlyAdmin() || !!isReadOnly;
   const gridApiRef = useRef<GridApi | null>(null);
   const isLimitReached = isDeclarationFull ?? isDependencyLimitReached(dependencies.length);
 

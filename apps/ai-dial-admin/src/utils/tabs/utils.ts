@@ -740,7 +740,7 @@ export const getPromptPublicationTabs = (t: (key: string) => string): TabItem[] 
 };
 
 export const getApplicationPublicationTabs = (t: (key: string) => string): TabItem[] => {
-  return [propertiesTab(t), parametersTab(t), permissionsTab(t), filesTab(t)];
+  return [propertiesTab(t), parametersTab(t), resourceDependenciesTab(t), permissionsTab(t), filesTab(t)];
 };
 
 export const getToolsetPublicationTabs = (t: (key: string) => string): TabItem[] => {

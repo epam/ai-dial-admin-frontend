@@ -30,6 +30,11 @@ export interface PublicationEntity {
   sourceUrl: string;
   targetUrl: string;
   reviewUrl: string;
+  /**
+   * Decoded, prefix-free path of the asset the view shows: the review copy while pending, the target once
+   * approved, the author's source once rejected. Set on asset-backed resources only.
+   */
+  assetPath?: string;
   action?: ActionType;
 }
 
