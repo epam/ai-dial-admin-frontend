@@ -550,7 +550,7 @@ describe('TableBackfillSidebar', () => {
     test('shows no error for an empty form', async () => {
       await renderSidebar([]);
 
-      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.getByRole('alert')).toBeEmptyDOMElement();
     });
 
     test('sends the two dates as dates and reads the runs again once the service accepts', async () => {

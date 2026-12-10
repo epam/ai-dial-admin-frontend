@@ -28,8 +28,7 @@ export default async function Page(params: {
   let etag = DEFAULT_ETAG;
   let role: DialRoleResource | null = null;
 
-  // Next.js has already decoded the route segment; decoding it again corrupts literal percent sequences.
-  const path = (await params.params).id;
+  const path = decodeURIComponent((await params.params).id);
 
   if (!isConfigFileMode) {
     let result;

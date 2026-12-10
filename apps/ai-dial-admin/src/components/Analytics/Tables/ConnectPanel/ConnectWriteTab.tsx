@@ -49,7 +49,7 @@ const ConnectWriteTab: FC<Props> = ({
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectWhoCanWrite)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectWhoCanWrite)}</h4>
         {isRolesLoading && (
           <Spinner size={LOADER_SIZE} fullWidth={false} ariaLabel={t(AnalyticsTablesI18nKey.ConnectRolesLoading)} />
         )}
@@ -78,21 +78,21 @@ const ConnectWriteTab: FC<Props> = ({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectPython)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectPython)}</h4>
         <ConnectRestEndpointSetup snippet={restEndpointSnippet} isBaseUrlPlaceholder={isBaseUrlPlaceholder} />
         <p className="dial-tiny-text text-secondary">{t(AnalyticsTablesI18nKey.ConnectPythonHint)}</p>
         <CodeSnippet title={SNIPPET_LANGUAGE_PYTHON} value={pythonSnippet} />
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectCurl)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectCurl)}</h4>
         <ConnectRestEndpointSetup snippet={restEndpointSnippet} isBaseUrlPlaceholder={isBaseUrlPlaceholder} />
         <CodeSnippet title={SNIPPET_LANGUAGE_SHELL} value={curlSnippet} />
       </section>
 
       {formatNotes.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectFormats)}</h4>
+          <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectFormats)}</h4>
           <ul className="flex flex-col gap-2">
             {formatNotes.map((note) => (
               <li key={note.rule} className="dial-tiny-text text-secondary border-l-2 border-tertiary pl-3">
@@ -108,7 +108,7 @@ const ConnectWriteTab: FC<Props> = ({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h4 className="dial-small-text-semi text-primary">{t(AnalyticsTablesI18nKey.ConnectRejected)}</h4>
+        <h4 className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.ConnectRejected)}</h4>
         <ul className="flex flex-col gap-2">
           <li className="dial-tiny-text text-secondary border-l-2 border-tertiary pl-3">
             {t(AnalyticsTablesI18nKey.ConnectUnknownColumn)}

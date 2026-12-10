@@ -183,7 +183,7 @@ const GroupsGrid: FC<Props> = ({
             <span
               className={classNames(
                 'tabular-nums',
-                isAtCeiling(params.data.group, readyWhen, tick) && 'font-semibold text-warning',
+                isAtCeiling(params.data.group, readyWhen, tick) && 'dial-small-semi-text text-warning',
               )}
             >
               {ceiling == null ? used : `${used} / ${ceiling}`}

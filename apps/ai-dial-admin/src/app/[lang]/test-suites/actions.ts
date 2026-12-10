@@ -27,6 +27,7 @@ import { DialRouteResource } from '@/src/models/dial/resource';
 import { DatasetVisibility } from '@/src/models/evaluation/dataset';
 import { DeploymentType } from '@/src/models/evaluation/deployment';
 import { Metric } from '@/src/models/evaluation/metric';
+import { TestSuiteScheduleRequest } from '@/src/models/evaluation/schedule';
 import {
   DeploymentPeriodCosts,
   EMPTY_DEPLOYMENT_COSTS,
@@ -89,6 +90,46 @@ export async function updateTestSuite(suite: TestSuite, etag: string) {
 export async function runTestSuite(id?: string, params?: RunTestSuiteParams) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return testSuitesApi.runTestSuite(token, id, params);
+}
+
+export async function getTestSuiteSchedules(id: string, page = 0, size = 100) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.getTestSuiteSchedules(id, page, size, token);
+}
+
+export async function getSchedule(scheduleId: string) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.getSchedule(scheduleId, token);
+}
+
+export async function createTestSuiteSchedule(id: string, body: TestSuiteScheduleRequest) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.createTestSuiteSchedule(id, body, token);
+}
+
+export async function updateSchedule(scheduleId: string, body: TestSuiteScheduleRequest) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.updateSchedule(scheduleId, body, token);
+}
+
+export async function pauseSchedule(scheduleId: string) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.pauseSchedule(scheduleId, token);
+}
+
+export async function resumeSchedule(scheduleId: string) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.resumeSchedule(scheduleId, token);
+}
+
+export async function removeSchedule(scheduleId: string) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.removeSchedule(scheduleId, token);
+}
+
+export async function getScheduleRuns(scheduleId: string, page = 0, size = 100) {
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return testSuitesApi.getScheduleRuns(scheduleId, page, size, token);
 }
 
 export async function getTestSuiteRunConfig() {

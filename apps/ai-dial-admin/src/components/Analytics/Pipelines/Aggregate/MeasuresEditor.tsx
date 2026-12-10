@@ -1,7 +1,7 @@
 'use client';
 
 import { FC, Fragment, useEffect, useRef, useState } from 'react';
-import { Checkbox, GhostButton, Label, Input, Tooltip, SelectOption, Select } from '@epam/ai-dial-ui-kit';
+import { Checkbox, ErrorText, GhostButton, Label, Input, Tooltip, SelectOption, Select } from '@epam/ai-dial-ui-kit';
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import { createMeasureRow, toMeasureRows, toMeasures } from '@/src/components/Analytics/Pipelines/Aggregate/measures';
 import { AnalyticsPipelinesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
@@ -155,15 +155,9 @@ const MeasuresEditor: FC<Props> = ({ measures, fields, targetColumns, functions,
               />
 
               {row.distinct && !row.column && (
-                <span className="col-span-6 text-error dial-tiny-text">
-                  {t(AnalyticsPipelinesI18nKey.MeasureDistinctNeedsColumn)}
-                </span>
+                <ErrorText className="col-span-6" text={t(AnalyticsPipelinesI18nKey.MeasureDistinctNeedsColumn)} />
               )}
-              {isUnknownFn && (
-                <span className="col-span-6 text-error dial-tiny-text">
-                  {t(AnalyticsPipelinesI18nKey.MeasureUnknownFn)}
-                </span>
-              )}
+              {isUnknownFn && <ErrorText className="col-span-6" text={t(AnalyticsPipelinesI18nKey.MeasureUnknownFn)} />}
             </Fragment>
           );
         })}

@@ -1184,3 +1184,53 @@ describe('QueryBuilder — Export CSV', () => {
     expect(screen.getByText('grid rows: 1')).toBeTruthy();
   });
 });
+
+describe('QueryBuilder — Export CSV with streaming', () => {
+  const EXPORT = { name: 'QueryBuilder.ExportCsv' };
+  const ROW_RESULT = { isSuccess: true, result: { columns: ['event_id'], rows: [{ event_id: '1' }] } };
+
+  beforeEach(() => {
+    appContextMock.use(() => ({ featureFlags: { deploymentsEnabled: true, analyticsCsvStreamingEnabled: true } }));
+    runQueryMock.mockResolvedValue(ROW_RESULT as never);
+    vi.mocked(translateQuery).mockResolvedValue({ success: true, response: { sql: '' } });
+    vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
+  });
+
+  test('opens the export dialog instead of exporting the first 1000 rows', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+
+    await user.click(screen.getByRole('button', { name: /QueryBuilder.Run/ }));
+    await user.click(await screen.findByRole('button', EXPORT));
+
+    expect(await screen.findByRole('radio', { name: 'QueryBuilder.ExportCsvLimitRows' })).toBeChecked();
+    expect(exportCsvMock).not.toHaveBeenCalled();
+  });
+
+  test('states no export ceiling while streaming', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+
+    await user.click(screen.getByRole('button', { name: /QueryBuilder.Run/ }));
+    const button = await screen.findByRole('button', EXPORT);
+    await user.hover(button);
+
+    expect(button).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('QueryBuilder.ExportCsvHint')).toBeNull();
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  test('starts the streamed download from the dialog and marks the action busy', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+
+    await user.click(screen.getByRole('button', { name: /QueryBuilder.Run/ }));
+    await user.click(await screen.findByRole('button', EXPORT));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Buttons.ExportCsv' }));
+
+    expect(await screen.findByRole('button', { ...EXPORT, busy: true })).toBeDisabled();
+    expect(HTMLFormElement.prototype.submit).toHaveBeenCalledOnce();
+    expect(exportCsvMock).not.toHaveBeenCalled();
+  });
+});

@@ -56,7 +56,7 @@ const PipelineBackfillSidebar: FC<Props> = ({
           {isPipelineEnabled ? (
             <PipelineBackfillStartForm isBusy={isBusy} onStart={(window) => void onStart(window)} />
           ) : (
-            <p className="m-0 text-warning dial-small">{t(BackfillI18nKey.StartBlockedByDisabledPipeline)}</p>
+            <p className="m-0 text-warning dial-small-text">{t(BackfillI18nKey.StartBlockedByDisabledPipeline)}</p>
           )}
         </BackfillSection>
       )}
@@ -76,7 +76,7 @@ const PipelineBackfillSidebar: FC<Props> = ({
         </BackfillSection>
       )}
       {activeRun && presented?.id === activeRun.id && (
-        <p className="m-0 text-secondary dial-small">{t(BackfillI18nKey.OnlyOneRunHint)}</p>
+        <p className="m-0 text-secondary dial-small-text">{t(BackfillI18nKey.OnlyOneRunHint)}</p>
       )}
       <PipelineBackfillRunsList
         runs={runs}

@@ -51,12 +51,12 @@ const DraftSchemaEditor: FC<Props> = ({ table, draft }) => {
       )}
 
       <div className="flex flex-col gap-2">
-        <span className="dial-small-semi text-primary">{t(AnalyticsTablesI18nKey.Columns)}</span>
+        <span className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.Columns)}</span>
         <ColumnRowsEditor rows={form.columns} errors={columnErrors} onChange={(rows) => update('columns', rows)} />
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="dial-small-semi text-primary">{t(AnalyticsTablesI18nKey.Keys)}</span>
+        <span className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.Keys)}</span>
         {/* The one sentence every key shares — stated here so no individual hint has to carry it. */}
         <p className="dial-small-text text-secondary">{t(AnalyticsTablesI18nKey.KeysNote)}</p>
       </div>

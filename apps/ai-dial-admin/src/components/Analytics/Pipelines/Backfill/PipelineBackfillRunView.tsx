@@ -129,10 +129,10 @@ const PipelineBackfillRunView: FC<Props> = ({
       )}
 
       {isPaused && !isPipelineEnabled && (
-        <p className="m-0 text-warning dial-small">{t(BackfillI18nKey.ResumeBlockedByDisabledPipeline)}</p>
+        <p className="m-0 text-warning dial-small-text">{t(BackfillI18nKey.ResumeBlockedByDisabledPipeline)}</p>
       )}
       {isPaused && isPipelineEnabled && isPipelinePaused && (
-        <p className="m-0 text-warning dial-small">{t(BackfillI18nKey.ResumeBlockedByPipeline)}</p>
+        <p className="m-0 text-warning dial-small-text">{t(BackfillI18nKey.ResumeBlockedByPipeline)}</p>
       )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -140,18 +140,21 @@ const PipelineBackfillRunView: FC<Props> = ({
       </div>
 
       {status === BackfillStatus.Queued && (
-        <p className="m-0 text-secondary dial-small">{t(BackfillI18nKey.StatusQueuedHint)}</p>
+        <p className="m-0 text-secondary dial-small-text">{t(BackfillI18nKey.StatusQueuedHint)}</p>
       )}
 
-      {isRunning && run.last_error && (
-        <p className="m-0 text-warning dial-small" role="status">
-          {t(BackfillI18nKey.Retrying)} {run.last_error}
-          {run.last_error_at && ` (${formatDateTimeToLocalString(run.last_error_at)})`}
-        </p>
-      )}
+      {/* Mounted before its text, so the retry message is announced when it appears. */}
+      <p className="m-0 text-warning dial-small-text empty:hidden" role="status">
+        {isRunning && run.last_error && (
+          <>
+            {t(BackfillI18nKey.Retrying)} {run.last_error}
+            {run.last_error_at && ` (${formatDateTimeToLocalString(run.last_error_at)})`}
+          </>
+        )}
+      </p>
 
       {isPaused && run.paused_reason && (
-        <p className="m-0 text-warning dial-small">
+        <p className="m-0 text-warning dial-small-text">
           {t(PIPELINE_PAUSE_REASON_MESSAGE[run.paused_reason])}
           {run.paused_at && ` ${t(BackfillI18nKey.PausedAt)} ${formatDateTimeToLocalString(run.paused_at)}.`}
         </p>
@@ -184,7 +187,7 @@ const PipelineBackfillRunView: FC<Props> = ({
         />
       )}
 
-      <span role="status" aria-live="polite" className="text-secondary dial-small empty:hidden">
+      <span role="status" aria-live="polite" className="text-secondary dial-small-text empty:hidden">
         {requeue.outcome}
       </span>
 

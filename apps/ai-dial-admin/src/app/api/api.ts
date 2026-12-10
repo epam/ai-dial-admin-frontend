@@ -19,6 +19,7 @@ import { ExternalServiceConsentApi } from '@/src/server/core/external-service-co
 import { ExternalServiceOpsApi } from '@/src/server/core/external-service-ops-api';
 import { QueryAssistantApi } from '@/src/server/core/query-assistant-api';
 import { ProjectsCoreApi } from '@/src/server/core/projects-core-api';
+import { PluginProvidersApi } from '@/src/server/core/plugin-providers-api';
 import { SkillsCoreApi } from '@/src/server/core/skills-core-api';
 import { ToolsetOpsApi } from '@/src/server/core/toolset-ops-api';
 import { DeploymentAuditApi } from '@/src/server/deployments/audit-api';
@@ -29,7 +30,6 @@ import { HuggingfaceApi } from '@/src/server/deployments/huggingface';
 import { ImagesApi } from '@/src/server/deployments/images';
 import { McpRegistryApi } from '@/src/server/deployments/mcp-registry';
 import { NodePoolsApi } from '@/src/server/deployments/node-pools';
-import { TopicApi } from '@/src/server/deployments/topics';
 import { WhitelistApi } from '@/src/server/deployments/whitelist';
 import { ActivityAuditApi } from '@/src/server/entities/activity-audit-api';
 import { AdaptersApi } from '@/src/server/entities/adapters-api';
@@ -117,10 +117,6 @@ export const containersApi = new ContainersApi({
 });
 
 export const imagesApi = new ImagesApi({
-  host: process.env.DIAL_DEPLOYMENTS_API_URL,
-});
-
-export const topicApi = new TopicApi({
   host: process.env.DIAL_DEPLOYMENTS_API_URL,
 });
 
@@ -248,6 +244,10 @@ export const appRunnerSchemaApi = new AppRunnerSchemaApi({
 // Catalog-schema reads against Core's merged configuration — the picker's option list and the
 // single-schema resolve the values editor renders from.
 export const catalogSchemasApi = new CatalogSchemasApi({
+  host: process.env.DIAL_CORE_API_URL,
+});
+
+export const pluginProvidersApi = new PluginProvidersApi({
   host: process.env.DIAL_CORE_API_URL,
 });
 
