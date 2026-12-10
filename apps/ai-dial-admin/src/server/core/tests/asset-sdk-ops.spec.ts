@@ -12,13 +12,14 @@ fetch.enableMocks();
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
- * `MODEL` goes through the SDK and `ALIAS` still goes through the hand-written client. A bucketed type sends
- * `{prefix}{bucket}/{path}`, so an alias whose path starts with `platform/` reaches the same request as a model of the
- * same name, which differs only by the `models` / `aliases` prefix. That makes the hand-written request the reference an
- * SDK request has to equal: a change in how the SDK treats a path then fails here instead of reaching Core as a
- * different URL. Each later migration moves the reference to a type still on the hand-written client.
+ * `MODEL` goes through the SDK and `APPLICATION` still goes through the hand-written client. A bucketed type sends
+ * `{prefix}{bucket}/{path}`, so an application whose path starts with `platform/` reaches the same request as a
+ * model of the same name, which differs only by the `models` / `applications` prefix. That makes the hand-written
+ * request the reference an SDK request has to equal: a change in how the SDK treats a path then fails here
+ * instead of reaching Core as a different URL. Each later migration moves the reference to a type still on the
+ * hand-written client.
  */
-const REFERENCE_TYPE = ResourceType.ALIAS;
+const REFERENCE_TYPE = ResourceType.APPLICATION;
 const contentPath = (type: ResourceType, path: string): string => (type === REFERENCE_TYPE ? `platform/${path}` : path);
 /**
  * Only the metadata read of a platform type strips a leading `platform/`, so the SDK type gets the path as given (and
@@ -30,7 +31,7 @@ const urlOf = (index: number): string => {
   const sent = fetch.mock.calls[index][0] as unknown;
   return typeof sent === 'string' ? sent : (sent as Request).url;
 };
-const asModelUrl = (referenceUrl: string): string => referenceUrl.replace('/aliases/', '/models/');
+const asModelUrl = (referenceUrl: string): string => referenceUrl.replace('/applications/', '/models/');
 
 const NAMES: Array<[string, string]> = [
   ['a plain name', 'gpt-4'],
@@ -121,7 +122,7 @@ describe('Server :: Core :: AssetApi :: request paths equal the hand-written cli
     );
 
     expect(sdk).toBe(handWritten);
-    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x?recursive=false`);
+    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x?recursive=false&limit=1000`);
   });
 
   test.each([
@@ -168,7 +169,7 @@ describe('Server :: Core :: AssetApi :: a 304 on a conditional read', () => {
 
   test('getMergedWithEtag fails the same way through the SDK and the hand-written client', async () => {
     fetch.mockResolvedValueOnce(notModified());
-    const handWritten = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.ALIAS, 'platform/r', '"e1"');
+    const handWritten = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.APPLICATION, 'platform/r', '"e1"');
     fetch.mockResolvedValueOnce(notModified());
     const sdk = await instance.getMergedWithEtag(TOKEN_MOCK, ResourceType.MODEL, 'm', '"e1"');
 
@@ -186,7 +187,7 @@ describe('Server :: Core :: AssetApi :: a 304 on a conditional read', () => {
 
   test('getContent with an etag resolves null through the SDK and the hand-written client', async () => {
     fetch.mockResolvedValueOnce(notModified());
-    const handWritten = await instance.getContent(TOKEN_MOCK, ResourceType.ALIAS, 'platform/r', '"e1"');
+    const handWritten = await instance.getContent(TOKEN_MOCK, ResourceType.APPLICATION, 'platform/r', '"e1"');
     fetch.mockResolvedValueOnce(notModified());
     const sdk = await instance.getContent(TOKEN_MOCK, ResourceType.MODEL, 'm', '"e1"');
 

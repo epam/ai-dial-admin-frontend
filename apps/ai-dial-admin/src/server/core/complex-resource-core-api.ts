@@ -1,3 +1,4 @@
+import { DEFAULT_LIST_LIMIT } from '@/src/constants/assets-core';
 import { RESOURCE_TYPE_PREFIX } from '@/src/constants/publications-core';
 import { Token } from '@/src/models/auth';
 import { DialComplexResource, DialComplexResourceFile } from '@/src/models/dial/resource';
@@ -236,9 +237,7 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     if (options.nextToken) {
       params.set('token', options.nextToken);
     }
-    if (options.limit !== undefined) {
-      params.set('limit', String(options.limit));
-    }
+    params.set('limit', String(options.limit ?? DEFAULT_LIST_LIMIT));
     const url = `${this.group.metadataUrl}/${encodeCorePath(path)}?${params.toString()}`;
     return this.get<CoreResourceMetadataNode>(url, token);
   }

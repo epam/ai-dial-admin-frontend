@@ -98,6 +98,7 @@ describe.each(GROUPS)('Server :: Core :: ComplexResourceCoreApi :: %s group', (_
     const url = String(fetch.mock.calls[0][0]);
     expect(url).toContain(`/${group.metadataUrl}/public/`);
     expect(url).toContain('recursive=false');
+    expect(url).toContain('limit=1000');
   });
 
   test('manifest content is read from the group manifest file', async () => {

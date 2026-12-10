@@ -62,10 +62,10 @@ export interface GetMetadataOptions {
 const RESOURCE_TYPES_REQUIRING_CONTENT_ID: ReadonlySet<ResourceType> = new Set([ResourceType.PROMPT]);
 
 /**
- * Generic direct-to-Core client for the four versioned asset types (application-resource,
- * toolset-resource, conversation, prompt). File has its own client (`FilesCoreApi`) — it has
- * no version suffix and a different metadata shape (see design D1's "not five classes, and
- * File is the outlier" decision).
+ * Generic direct-to-Core client for every asset type with an `ASSET_SDK_OPS` row or a URL-map entry: the versioned
+ * application and toolset, the versionless folder-nested prompt, conversation, alias and policy records, and the flat
+ * platform types. File has its own client (`FilesCoreApi`) — it has no version suffix and a different metadata shape
+ * (see design D1's "not five classes, and File is the outlier" decision).
  */
 export class AssetApi extends CoreApi {
   /** Reads a resource's metadata node (`GET /v1/metadata/{type}/{path}`), optionally recursive/paginated. */
@@ -83,10 +83,7 @@ export class AssetApi extends CoreApi {
       recursive: options.recursive ?? false,
       ...(options.nextToken ? { token: options.nextToken } : {}),
     };
-    const limit = options.limit ?? (DEFAULT_LIST_PATH_TYPES.has(type) ? DEFAULT_LIST_LIMIT : undefined);
-    if (limit !== undefined) {
-      query.limit = limit;
-    }
+    query.limit = options.limit ?? DEFAULT_LIST_LIMIT;
 
     const ops = ASSET_SDK_OPS[type];
     if (ops) {

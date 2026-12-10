@@ -13,13 +13,13 @@ fetch.enableMocks();
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
 /**
- * The nine flat platform-bucket types moved onto the SDK together, and `ALIAS` is a type that is still read by the
- * hand-written client (until umbrella PR 4). For the same name a request differs from an alias request only by the
+ * The nine flat platform-bucket types moved onto the SDK together, and `APPLICATION` is a type that is still read by the
+ * hand-written client (until umbrella PR 5). For the same name a request differs from an application request only by the
  * `{segment}` of the prefix, so the hand-written request is the reference an SDK request has to equal: a change in how
  * the SDK treats a path then fails here instead of reaching Core as a different URL.
  */
-const REFERENCE_TYPE = ResourceType.ALIAS;
-const REFERENCE_SEGMENT = 'aliases';
+const REFERENCE_TYPE = ResourceType.APPLICATION;
+const REFERENCE_SEGMENT = 'applications';
 
 /**
  * A bucketed type sends `{prefix}{bucket}/{path}`, so the reference reaches the same request as a platform type by
@@ -59,7 +59,7 @@ const instance = new AssetApi({ host: CORE_TEST_URL });
 
 /**
  * Runs `read` for the reference type, then for `type`, and returns both URLs in the reference's terms. It fails when the
- * reference request is no longer hand-written (once `ALIAS` is migrated): the comparison would then be between two SDK
+ * reference request is no longer hand-written (once `APPLICATION` is migrated): the comparison would then be between two SDK
  * requests and prove nothing.
  */
 const readPair = async (type: ResourceType, segment: string, read: (type: ResourceType) => Promise<unknown>) => {
@@ -112,7 +112,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     await instance.getMetadata(TOKEN_MOCK, type, 'my-res');
 
     expect(sentRequest().method).toBe('GET');
-    expect(sentRequest().url).toBe(`${metadataUrl}/my-res?recursive=false`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/my-res?recursive=false&limit=1000`);
   });
 
   test.each(['', 'platform/'])('getMetadata lists the bucket root for the path "%s"', async (path) => {
@@ -120,7 +120,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     await instance.getMetadata(TOKEN_MOCK, type, path, { recursive: true, nextToken: 'page-2' });
 
-    expect(sentRequest().url).toBe(`${metadataUrl}/?recursive=true&token=page-2`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/?recursive=true&token=page-2&limit=1000`);
   });
 
   test('put without an etag or override creates with If-None-Match: * and sends the body as given', async () => {
@@ -178,7 +178,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     expect(result.success).toBe(true);
     expect(result.etag).toBe('meta-etag-1');
     expect(sentRequest(0).url).toBe(resourceUrl);
-    expect(sentRequest(1).url).toBe(`${metadataUrl}/my-res?recursive=false`);
+    expect(sentRequest(1).url).toBe(`${metadataUrl}/my-res?recursive=false&limit=1000`);
   });
 
   test.each([
@@ -289,7 +289,7 @@ describe('Server :: Core :: AssetApi :: platform configuration path encoding', (
     await instance.delete(TOKEN_MOCK, ResourceType.APP_TYPE_SCHEMA, name);
 
     expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/schemas/platform/${encoded}`);
-    expect(urlOf(1)).toBe(`${CORE_TEST_URL}v1/metadata/schemas/platform/${encoded}?recursive=false`);
+    expect(urlOf(1)).toBe(`${CORE_TEST_URL}v1/metadata/schemas/platform/${encoded}?recursive=false&limit=1000`);
     expect(urlOf(2)).toBe(`${CORE_TEST_URL}v1/schemas/platform/${encoded}`);
     expect(urlOf(3)).toBe(`${CORE_TEST_URL}v1/schemas/platform/${encoded}`);
   });
@@ -320,7 +320,7 @@ describe('Server :: Core :: AssetApi :: platform configuration path encoding', (
     );
 
     expect(sdk).toBe(reference);
-    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/aliases/platform/x?recursive=false`);
+    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/applications/platform/x?recursive=false&limit=1000`);
   });
 
   test.each([
@@ -342,7 +342,9 @@ describe('Server :: Core :: AssetApi :: platform configuration path encoding', (
     );
 
     expect(sdk).toBe(reference);
-    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/aliases/platform/x/?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`);
+    expect(sdk).toBe(
+      `${CORE_TEST_URL}v1/metadata/applications/platform/x/?recursive=true&token=ab%2B%2F%3D%C3%A9&limit=50`,
+    );
   });
 });
 
@@ -358,7 +360,7 @@ describe('Server :: Core :: AssetApi :: platform configuration endpoints', () =>
     await instance.getMetadata(TOKEN_MOCK, ResourceType.ROUTER, 'my-router');
 
     expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/routers/platform/my-router`);
-    expect(urlOf(1)).toBe(`${CORE_TEST_URL}v1/metadata/routers/platform/my-router?recursive=false`);
+    expect(urlOf(1)).toBe(`${CORE_TEST_URL}v1/metadata/routers/platform/my-router?recursive=false&limit=1000`);
   });
 
   test('a project key save carries the query options (copyCounters) through the SDK, and adds nothing without them', async () => {

@@ -23,6 +23,7 @@ describe('Server :: Core :: FilesCoreApi', () => {
     const [calledUrl, init] = fetch.mock.calls[0];
     expect(calledUrl).toContain('/v1/metadata/files/bucket/my%20folder/file.txt');
     expect(calledUrl).toContain('recursive=false');
+    expect(calledUrl).toContain('limit=1000');
     expect((init as RequestInit).method).toBe('GET');
   });
 

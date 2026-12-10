@@ -65,26 +65,20 @@ export const RESOURCE_CONTROLLER_TYPES: ReadonlySet<ResourceType> = new Set([
 export const CORE_RESOURCE_URL: Partial<Record<ResourceType, string>> = {
   [ResourceType.APPLICATION]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.APPLICATION]}`,
   [ResourceType.TOOLSET]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.TOOLSET]}`,
-  [ResourceType.CONVERSATION]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.CONVERSATION]}`,
-  [ResourceType.PROMPT]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PROMPT]}`,
   [ResourceType.FILE]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.FILE]}`,
   [ResourceType.SKILL]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.SKILL]}`,
   [ResourceType.PROJECT]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT]}`,
   [ResourceType.PACKAGE]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
-  [ResourceType.ALIAS]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.ALIAS]}`,
 };
 
 /** `v1/metadata/{prefix}` metadata endpoint per resource type with no SDK row yet. `FILE`'s, `SKILL`'s and `PROJECT`'s entries are unreachable — see `CORE_RESOURCE_URL`. */
 export const CORE_RESOURCE_METADATA_URL: Partial<Record<ResourceType, string>> = {
   [ResourceType.APPLICATION]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.APPLICATION]}`,
   [ResourceType.TOOLSET]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.TOOLSET]}`,
-  [ResourceType.CONVERSATION]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.CONVERSATION]}`,
-  [ResourceType.PROMPT]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PROMPT]}`,
   [ResourceType.FILE]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.FILE]}`,
   [ResourceType.SKILL]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.SKILL]}`,
   [ResourceType.PROJECT]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT]}`,
   [ResourceType.PACKAGE]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
-  [ResourceType.ALIAS]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.ALIAS]}`,
 };
 
 /** Backend default list path — only Conversation and Prompt default an omitted path (`ConversationService`/`PromptService`). */
@@ -117,8 +111,11 @@ export const PLATFORM_BUCKET_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set
   ResourceType.PACKAGE,
 ]);
 
-/** Backend default metadata page size for Conversation/Prompt list reads when the caller omits a limit. */
-export const DEFAULT_LIST_LIMIT = 100;
+/**
+ * Metadata page size sent on every Core listing read when the caller omits a limit. Core defaults to 100 and
+ * rejects anything outside [0, 1000] with a 400, so this is the largest page it accepts.
+ */
+export const DEFAULT_LIST_LIMIT = 1000;
 
 /** Generic Core move op, shared across every resource type (`ResourceClient.move` on the BE). */
 export const CORE_RESOURCE_MOVE_URL = 'v1/ops/resource/move';

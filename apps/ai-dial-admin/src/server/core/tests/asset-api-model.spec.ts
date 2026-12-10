@@ -48,7 +48,7 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, 'gpt-4');
 
-    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false`);
+    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false&limit=1000`);
   });
 
   test.each(['', 'platform/'])('getMetadata lists the bucket root for the path "%s"', async (path) => {
@@ -56,7 +56,9 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, path, { recursive: true, nextToken: 'page-2' });
 
-    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=true&token=page-2`);
+    expect(sentRequest().url).toBe(
+      `${CORE_TEST_URL}v1/metadata/models/platform/?recursive=true&token=page-2&limit=1000`,
+    );
   });
 
   test('list follows the continuation token across pages', async () => {
@@ -81,8 +83,10 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
     const rows = await instance.list(TOKEN_MOCK, ResourceType.MODEL, '');
 
     expect(rows.map((row) => row.name)).toEqual(['a', 'b']);
-    expect(sentRequest(0).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false`);
-    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&token=page-2`);
+    expect(sentRequest(0).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&limit=1000`);
+    expect(sentRequest(1).url).toBe(
+      `${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&token=page-2&limit=1000`,
+    );
   });
 
   test('put without an etag or override creates with If-None-Match: *', async () => {
@@ -158,7 +162,7 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     expect(merged).toMatchObject({ type: 'chat', _metadata: { name: 'gpt-4', path: 'gpt-4', folderId: '' } });
     expect(sentRequest(0).url).toBe(`${CORE_TEST_URL}v1/models/platform/gpt-4`);
-    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false`);
+    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false&limit=1000`);
   });
 
   test('getMergedWithEtag takes the etag from the metadata node, not the content response', async () => {
@@ -188,9 +192,9 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
     [ResourceType.MODEL, 'name', 403, undefined],
     [ResourceType.MODEL, 'name', 404, null],
     [ResourceType.MODEL, 'name', 500, null],
-    [ResourceType.ALIAS, 'platform/name', 403, undefined],
-    [ResourceType.ALIAS, 'platform/name', 404, null],
-    [ResourceType.ALIAS, 'platform/name', 500, null],
+    [ResourceType.APPLICATION, 'platform/name', 403, undefined],
+    [ResourceType.APPLICATION, 'platform/name', 404, null],
+    [ResourceType.APPLICATION, 'platform/name', 500, null],
   ])('a %s content or metadata read of %s answered with %i resolves to %s', async (type, name, status, expected) => {
     fetch.mockResponseOnce('no', { status });
     fetch.mockResponseOnce('no', { status });
@@ -210,9 +214,9 @@ describe('Server :: Core :: AssetApi :: SDK dispatch', () => {
   test('a type with no SDK row yet is still read by the hand-written client at its own URL', async () => {
     fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
 
-    await instance.getContent(TOKEN_MOCK, ResourceType.ALIAS, 'platform/my-alias');
+    await instance.getContent(TOKEN_MOCK, ResourceType.APPLICATION, 'platform/my-app');
 
-    expect(fetch.mock.calls[0][0]).toBe(`${CORE_TEST_URL}v1/aliases/platform/my-alias`);
+    expect(fetch.mock.calls[0][0]).toBe(`${CORE_TEST_URL}v1/applications/platform/my-app`);
   });
 
   test('a type with neither an SDK row nor a URL fails with an error naming it', async () => {
