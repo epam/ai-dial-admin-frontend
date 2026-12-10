@@ -2,6 +2,16 @@
 
 All notable infrastructure-relevant changes to this project will be documented in this file.
 
+## 0.25.0
+
+### Changed
+
+#### Security
+
+- The Content-Security-Policy is enforced by default: with `CSP_MODE` unset the policy is sent as `Content-Security-Policy` and the browser blocks what it forbids. Earlier the default was report-only
+  - `CSP_MODE` — set to `report-only` to send the policy as `Content-Security-Policy-Report-Only`, so the browser blocks nothing and writes violations to its console. Any other value, including `off` and `true`, enforces. Read when the server starts; no rebuild is needed
+  - Under the default, an application or router editor URL on a plain `http:` origin is not loaded in the `Parameters` tab iframe, and a theme image given as an absolute URL is not shown. Set `CSP_MODE=report-only` to keep the earlier behaviour
+
 ## 0.24.0
 
 ### Added

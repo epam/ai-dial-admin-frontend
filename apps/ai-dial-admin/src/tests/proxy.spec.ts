@@ -28,7 +28,7 @@ describe('proxy', () => {
     vi.resetModules();
     vi.stubEnv('NEXTAUTH_URL', '');
     vi.stubEnv('NEXTAUTH_COOKIE_PREFIX', undefined);
-    vi.stubEnv('CSP_MODE', '');
+    vi.stubEnv('CSP_MODE', undefined);
   });
 
   test.each(['/api/health', '/_next/static/example.js', '/_next/image', '/images/logo.svg', '/favicon.svg'])(
@@ -67,28 +67,28 @@ describe('proxy', () => {
     const response = await runProxy('/en/home', `next-auth.session-token=${token}`);
 
     expect(response.headers.get('X-Next-Locale')).toBe('en');
-    expect(response.headers.get(CspHeader.ReportOnly)).toMatch(NONCE_PATTERN);
+    expect(response.headers.get(CspHeader.Enforce)).toMatch(NONCE_PATTERN);
   });
 
-  test('sends a report-only policy with a page when the mode is not set', async () => {
-    const response = await runProxy('/en/home');
-
-    expect(response.headers.get(CspHeader.ReportOnly)).toContain("default-src 'self'");
-    expect(response.headers.get(CspHeader.Enforce)).toBeNull();
-  });
-
-  test('sends an enforcing policy with a page when the mode is enforce', async () => {
-    vi.stubEnv('CSP_MODE', 'enforce');
-
+  test('sends an enforcing policy with a page when the mode is not set', async () => {
     const response = await runProxy('/en/home');
 
     expect(response.headers.get(CspHeader.Enforce)).toContain("default-src 'self'");
     expect(response.headers.get(CspHeader.ReportOnly)).toBeNull();
   });
 
+  test('sends a report-only policy with a page when the mode is report-only', async () => {
+    vi.stubEnv('CSP_MODE', 'report-only');
+
+    const response = await runProxy('/en/home');
+
+    expect(response.headers.get(CspHeader.ReportOnly)).toContain("default-src 'self'");
+    expect(response.headers.get(CspHeader.Enforce)).toBeNull();
+  });
+
   test.each([
-    ['', CspHeader.ReportOnly],
-    ['enforce', CspHeader.Enforce],
+    [undefined, CspHeader.Enforce],
+    ['report-only', CspHeader.ReportOnly],
   ])('passes the same policy to the renderer on the request headers when the mode is "%s"', async (mode, header) => {
     vi.stubEnv('CSP_MODE', mode);
 
@@ -103,7 +103,7 @@ describe('proxy', () => {
     const first = await runProxy('/en/home');
     const second = await runProxy('/en/home');
 
-    expect(first.headers.get(CspHeader.ReportOnly)).not.toBe(second.headers.get(CspHeader.ReportOnly));
+    expect(first.headers.get(CspHeader.Enforce)).not.toBe(second.headers.get(CspHeader.Enforce));
   });
 
   test('keeps the locale header and cookie of the i18n middleware', async () => {
