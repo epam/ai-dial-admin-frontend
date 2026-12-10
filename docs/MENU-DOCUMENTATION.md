@@ -158,12 +158,12 @@ Documented per capability under `openspec/specs/analytics/`. Items, in order: Da
   - **Interceptors**
     - **Key**: `PlatformInterceptors`
     - **Description**: Navigate to the interceptors page to manage interceptors and their catalog metadata.
-  - **Policies** [Preview]
-    - **Key**: `PlatformPolicies`
-    - **Description**: Navigate to the policies page (`/platform-policies`) to manage the spending-limit policies DIAL Core stores: a budget, what it applies to, and which subjects it reaches. A policy is global or belongs to one cost object. Core does not enforce policies yet. Shown only while `POLICIES_ENABLED` is `true`.
   - **Policy Assignments** [Preview]
     - **Key**: `PlatformPolicyAssignments`
-    - **Description**: Navigate to the policy assignments page (`/platform-policy-assignments`) to manage which cost object a policy applies to, and for whom. Shown only while `POLICIES_ENABLED` is `true`.
+    - **Description**: Navigate to the policy assignments page (`/platform-policy-assignments`) to manage spending limits: each assignment sets a budget or a cap for a cost object, who it applies to and which models it covers: all of them, a selection, or one inference package. A cap only limits spending and never pays; it can hang on a budget of the same cost object, chosen when the cap is created, or stand alone. Kind and the budget a cap hangs on cannot be changed afterwards. Its **Sharing** setting decides how the limit is split: a separate limit for each person (the default), for each deployment, for both, or for neither, in which case everyone assigned shares one limit. Changing it on a saved assignment starts a new count. Core does not enforce them yet. Hide it with `DISABLE_MENU_ITEMS`.
+  - **Inference Packages** [Preview]
+    - **Key**: `PlatformInferencePackages`
+    - **Description**: Navigate to the inference packages page (`/platform-inference-packages`) to manage named sets of models and aliases, such as the `weak`, `medium` and `strong` tiers. A policy assignment can cover a package instead of listing models, so one budget pays for every call that reaches any of them. Hide it with `DISABLE_MENU_ITEMS`.
   - **Approvals**
     - **Key**: `Approvals`
     - **Description**: Navigate to the approvals page (`/publications`) to review and approve publication requests. One list shows the requests of every resource type (Application, Toolset, Prompt, Conversation, File, Skill), told apart by the Type column; opening a row shows the type's review page.
