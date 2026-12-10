@@ -122,7 +122,7 @@ describe('Server :: Core :: AssetApi :: request paths equal the hand-written cli
     );
 
     expect(sdk).toBe(handWritten);
-    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x?recursive=false`);
+    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/x?recursive=false&limit=1000`);
   });
 
   test.each([

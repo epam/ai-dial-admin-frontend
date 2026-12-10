@@ -111,8 +111,11 @@ export const PLATFORM_BUCKET_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set
   ResourceType.PACKAGE,
 ]);
 
-/** Backend default metadata page size for Conversation/Prompt list reads when the caller omits a limit. */
-export const DEFAULT_LIST_LIMIT = 100;
+/**
+ * Metadata page size sent on every Core listing read when the caller omits a limit. Core defaults to 100 and
+ * rejects anything outside [0, 1000] with a 400, so this is the largest page it accepts.
+ */
+export const DEFAULT_LIST_LIMIT = 1000;
 
 /** Generic Core move op, shared across every resource type (`ResourceClient.move` on the BE). */
 export const CORE_RESOURCE_MOVE_URL = 'v1/ops/resource/move';

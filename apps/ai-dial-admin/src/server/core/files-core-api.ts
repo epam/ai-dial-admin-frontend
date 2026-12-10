@@ -1,3 +1,4 @@
+import { DEFAULT_LIST_LIMIT } from '@/src/constants/assets-core';
 import { CORE_FILES_METADATA_URL, CORE_FILES_URL } from '@/src/constants/publications-core';
 import { Token } from '@/src/models/auth';
 import { DialFile } from '@/src/models/dial/file';
@@ -12,7 +13,11 @@ export class FilesCoreApi extends CoreApi {
    * versioned, so this carries `contentType`/`contentLength` instead of a `__version` suffix.
    */
   getFileMetadata(token: Token, path: string, recursive = false, nextToken?: string): Promise<DialFile | null> {
-    const params = new URLSearchParams({ recursive: String(recursive), permissions: 'false' });
+    const params = new URLSearchParams({
+      recursive: String(recursive),
+      permissions: 'false',
+      limit: String(DEFAULT_LIST_LIMIT),
+    });
     if (nextToken) {
       // Core reads the continuation marker from the `token` query param but returns it as
       // `nextToken` in the response body — sending it back as `nextToken` is ignored and Core

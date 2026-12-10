@@ -48,7 +48,7 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, 'gpt-4');
 
-    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false`);
+    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false&limit=1000`);
   });
 
   test.each(['', 'platform/'])('getMetadata lists the bucket root for the path "%s"', async (path) => {
@@ -56,7 +56,7 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, path, { recursive: true, nextToken: 'page-2' });
 
-    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=true&token=page-2`);
+    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=true&token=page-2&limit=1000`);
   });
 
   test('list follows the continuation token across pages', async () => {
@@ -81,8 +81,8 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
     const rows = await instance.list(TOKEN_MOCK, ResourceType.MODEL, '');
 
     expect(rows.map((row) => row.name)).toEqual(['a', 'b']);
-    expect(sentRequest(0).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false`);
-    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&token=page-2`);
+    expect(sentRequest(0).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&limit=1000`);
+    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&token=page-2&limit=1000`);
   });
 
   test('put without an etag or override creates with If-None-Match: *', async () => {
@@ -158,7 +158,7 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     expect(merged).toMatchObject({ type: 'chat', _metadata: { name: 'gpt-4', path: 'gpt-4', folderId: '' } });
     expect(sentRequest(0).url).toBe(`${CORE_TEST_URL}v1/models/platform/gpt-4`);
-    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false`);
+    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/gpt-4?recursive=false&limit=1000`);
   });
 
   test('getMergedWithEtag takes the etag from the metadata node, not the content response', async () => {

@@ -267,9 +267,9 @@ describe('Server :: Core :: AssetApi :: the bucket split', () => {
   test.each([
     [ResourceType.PROMPT, 'prompts'],
     [ResourceType.CONVERSATION, 'conversations'],
-  ])('an omitted list path of %s lists public/ with the default limit of 100', async (type, segment) => {
+  ])('an omitted list path of %s lists public/ with the default limit of 1000', async (type, segment) => {
     const pair = await readPair(type, segment, (t) =>
-      instance.getMetadata(TOKEN_MOCK, t, t === type ? '' : 'public/', { limit: 100 }),
+      instance.getMetadata(TOKEN_MOCK, t, t === type ? '' : 'public/', { limit: 1000 }),
     );
 
     expect(pair.isSdkBacked).toBe(true);
@@ -278,26 +278,26 @@ describe('Server :: Core :: AssetApi :: the bucket split', () => {
     fetch.resetMocks();
     fetch.mockResponseOnce(JSON.stringify({ name: '', nodeType: 'FOLDER', items: [] }), { headers: JSON_HEADERS });
     await instance.getMetadata(TOKEN_MOCK, type, '');
-    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/${segment}/public/?recursive=false&limit=100`);
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/${segment}/public/?recursive=false&limit=1000`);
   });
 
   test.each([
     [ResourceType.PROMPT, 'prompts'],
     [ResourceType.CONVERSATION, 'conversations'],
-  ])('a single-resource metadata read of %s sends limit=100 by default', async (type, segment) => {
+  ])('a single-resource metadata read of %s sends limit=1000 by default', async (type, segment) => {
     fetch.mockResponseOnce(JSON.stringify({ name: 'x', nodeType: 'ITEM' }), { headers: JSON_HEADERS });
 
     await instance.getMetadata(TOKEN_MOCK, type, 'public/f/x');
 
-    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/${segment}/public/f/x?recursive=false&limit=100`);
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/${segment}/public/f/x?recursive=false&limit=1000`);
   });
 
-  test('an alias list path is sent as given, with no default and no limit', async () => {
+  test('an alias list path is sent as given, with no default path and the default limit', async () => {
     fetch.mockResponseOnce(JSON.stringify({ name: '', nodeType: 'FOLDER', items: [] }), { headers: JSON_HEADERS });
 
     await instance.getMetadata(TOKEN_MOCK, ResourceType.ALIAS, 'platform/');
 
-    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/aliases/platform/?recursive=false`);
+    expect(urlOf(0)).toBe(`${CORE_TEST_URL}v1/metadata/aliases/platform/?recursive=false&limit=1000`);
   });
 
   test.each(['platform/x', 'public/x'])('the alias %s keeps its bucket for every verb', async (path) => {
@@ -310,7 +310,7 @@ describe('Server :: Core :: AssetApi :: the bucket split', () => {
 
     expect([0, 1, 2, 3].map(urlOf)).toEqual([
       `${CORE_TEST_URL}v1/aliases/${path}`,
-      `${CORE_TEST_URL}v1/metadata/aliases/${path}?recursive=false`,
+      `${CORE_TEST_URL}v1/metadata/aliases/${path}?recursive=false&limit=1000`,
       `${CORE_TEST_URL}v1/aliases/${path}`,
       `${CORE_TEST_URL}v1/aliases/${path}`,
     ]);
