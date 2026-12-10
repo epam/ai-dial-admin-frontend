@@ -1,4 +1,5 @@
 import { ApplicationCreationAsset } from '@/src/components/Assets/Entities/Apps/models';
+import { DEFAULT_STAR_DEPENDENCY } from '@/src/components/Assets/Entities/Apps/ResourceDependencies/constants';
 import { ASSET_APPLICATION_INTERFACES_SOURCE_TYPE } from '@/src/components/SourceField/constants';
 import { SOURCE_TYPE } from '@/src/components/SourceField/types';
 import { DEFAULT_NEW_ENTITY_VERSION } from '@/src/constants/dial-base-entity';
@@ -16,6 +17,8 @@ export const getInitialApplicationAsset = (
     displayName: '',
     description: '',
     interfaces: {},
+    // A new application declares the star, optional and unapproved; a seeded declaration replaces it below.
+    resource_dependencies: [structuredClone(DEFAULT_STAR_DEPENDENCY)],
     folderId,
     ...(isPlatform ? { user_roles: [] } : { version: DEFAULT_NEW_ENTITY_VERSION }),
     ...initialValues,
