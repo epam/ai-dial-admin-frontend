@@ -57,6 +57,17 @@ An archive or prepared JSON document of at most 64 MiB SHALL NOT be rejected sol
 - **WHEN** a valid archive or prepared JSON document of 64 MiB is submitted
 - **THEN** application request handling passes it to the existing asset importer rather than rejecting it solely for request-body overhead
 
+### Requirement: Server-action request-body allowance
+Asset imports submitted through server actions SHALL retain a 66 MiB total request-body allowance, including multipart framing and import configuration.
+
+#### Scenario: Boundary-size import with framing
+- **WHEN** a valid 64 MiB import and its configuration and framing fit within the 66 MiB request-body allowance
+- **THEN** the request-body limit does not prevent it from reaching the existing importer
+
+#### Scenario: Request exceeds the allowance
+- **WHEN** an asset import server-action request body exceeds 66 MiB
+- **THEN** request handling rejects it rather than passing it to the importer
+
 ### Requirement: Other import limits remain unchanged
 The Files route SHALL retain its existing 100 MiB archive and total separate-files limits. Other import routes SHALL retain their existing limits, and this change SHALL NOT add import entry points to Skills or Conversations.
 

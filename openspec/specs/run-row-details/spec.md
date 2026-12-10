@@ -78,16 +78,29 @@ different row is opened.
 
 ### Requirement: Value cells truncate long content and open a popup
 
-A value cell SHALL show at most three lines of its content, ending with an ellipsis when the content
-does not fit, instead of growing the row or scrolling inside the cell. Every value cell SHALL be one
-control over the whole cell, whether or not its content is truncated, and activating it SHALL open the
-popup defined by `run-value-popups`: the score popup for a metric field and the text popup for any other.
-While the pointer is over a cell, or keyboard focus is on it, an "open in pop-up" icon SHALL appear at its
+A non-file value cell SHALL show at most three lines of its content, ending with an ellipsis when the
+content does not fit, instead of growing the row or scrolling inside the cell. A file-reference value
+cell SHALL show each unique file as a type icon and the file basename in a vertical list (not the raw
+path or JSON array), without `#page=N` fragments; those pages remain in the files popup. File-reference
+cells are exempt from the three-line text clamp so a multi-file list can show every row. Every value
+cell SHALL be one control over the whole cell, whether or not its content is truncated, and activating
+it SHALL open the popup defined by `run-value-popups`: the score popup for a metric field, the files
+popup when the value is one or more file references, and the text popup for any other. While the
+pointer is over a cell, or keyboard focus is on it, an "open in pop-up" icon SHALL appear at its
 bottom-right. The popup SHALL close on its close control or Escape.
 
 #### Scenario: Long value is clamped
-- **WHEN** a field value needs more than three lines at the current width
+- **WHEN** a non-file field value needs more than three lines at the current width
 - **THEN** the cell shows three lines ending in an ellipsis and the row is no taller than a three-line row
+
+#### Scenario: File-reference cell shows icon and basename
+- **WHEN** a non-metric value cell's value is a single file path or URL that `parseFileRefs` accepts
+- **THEN** the cell shows that file's type icon and basename, not the full path or URL
+
+#### Scenario: Multi-file cell shows a vertical list
+- **WHEN** a non-metric value cell's value is a JSON array of several file paths
+- **THEN** the cell shows each unique file as a type-icon and basename row in a vertical list
+- **AND** `#page=N` fragments are not shown in the cell
 
 #### Scenario: Hover reveals the pop-up icon
 - **WHEN** the pointer is over a value cell
@@ -98,8 +111,12 @@ bottom-right. The popup SHALL close on its close control or Escape.
 - **THEN** the same icon is shown, and Enter or Space opens the popup
 
 #### Scenario: Clicking anywhere on a text cell opens the text popup
-- **WHEN** the user clicks any part of a non-metric value cell
+- **WHEN** the user clicks any part of a non-metric value cell that is not a file-reference cell
 - **THEN** the text popup opens with the field name as its title and the complete value in it
+
+#### Scenario: A file-reference cell opens the files popup
+- **WHEN** the user clicks a non-metric value cell whose value is a file path or a JSON array of file paths
+- **THEN** the files popup opens with the field name as its title, the file list, and the attachment preview
 
 #### Scenario: A metric cell opens the score popup
 - **WHEN** the user clicks a metric value cell
