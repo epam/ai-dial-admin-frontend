@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { Label, Radio, Tooltip } from '@epam/ai-dial-ui-kit';
-import { IconInfoCircle } from '@tabler/icons-react';
+import { InfoButton, Label, Radio } from '@epam/ai-dial-ui-kit';
 
 import { KeysI18nKey } from '@/src/constants/i18n';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import RangeItems from './RangeItems';
 import { IpRange, IpRangeProperty, RestrictionType } from './types';
-
-const INFO_ICON_SIZE = 16;
 
 interface Props<T> {
   elementId?: string;
@@ -175,17 +172,7 @@ const AccessRestrictionField = <T extends { allowedIpAddressRanges?: string[] | 
             labelProps={{ label: t(KeysI18nKey.RangesRestriction) }}
             disabled={disabled}
           />
-          {showMaskNotice && (
-            <Tooltip tooltip={<span>{t(KeysI18nKey.IpRangesMaskNotice)}</span>} triggerClassName="flex items-center">
-              <button
-                type="button"
-                aria-label={t(KeysI18nKey.IpRangesMaskNotice)}
-                className="flex shrink-0 items-center text-secondary hover:text-accent focus-visible:text-accent"
-              >
-                <IconInfoCircle size={INFO_ICON_SIZE} aria-hidden />
-              </button>
-            </Tooltip>
-          )}
+          {showMaskNotice && <InfoButton caption={t(KeysI18nKey.IpRangesMaskNotice)} />}
         </div>
       </div>
 

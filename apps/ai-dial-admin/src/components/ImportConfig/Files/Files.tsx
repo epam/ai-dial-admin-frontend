@@ -149,6 +149,9 @@ const Files: FC<Props> = ({
               orientation={RadioGroupOrientation.Column}
               onChange={(value) => onChangeAnalyticsPolicy(value as CatalogResolutionPolicy)}
             />
+            {analyticsPolicy === CatalogResolutionPolicy.OVERWRITE && (
+              <p className="dial-tiny-text text-secondary">{t(ImportI18nKey.AnalyticsOverrideHint)}</p>
+            )}
             <Checkbox
               id="analyticsIncludeAccess"
               isSelected={isAccessIncluded}

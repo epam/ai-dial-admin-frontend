@@ -175,7 +175,7 @@ const TreeColumnsPanelInner: FC<InnerProps> = ({
         <h3 className="flex-1 min-w-0 mr-3">{panelTitle}</h3>
         {toggleColumnsPanel && <CloseButton ariaLabel={t(ButtonsI18nKey.Close)} onClose={toggleColumnsPanel} />}
       </div>
-      <div className="flex-1 flex flex-col p-6 overflow-y-auto">
+      <div className="relative flex-1 flex flex-col p-6 overflow-y-auto">
         {topSlot}
         {diffSection && <TreeColumnsPanelDiffSwitches {...diffSection} />}
         {treeSubtitle && <h3 className="dial-tiny-text text-secondary mb-4">{treeSubtitle}</h3>}

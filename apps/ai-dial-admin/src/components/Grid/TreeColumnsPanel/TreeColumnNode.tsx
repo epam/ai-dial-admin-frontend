@@ -1,10 +1,12 @@
 'use client';
 
-import { Checkbox } from '@epam/ai-dial-ui-kit';
+import { Checkbox, DIAL_KIT_ICON_STROKE } from '@epam/ai-dial-ui-kit';
 import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { ColDef } from 'ag-grid-community';
 import { FC, ReactNode, useState } from 'react';
 
+import { ButtonsI18nKey } from '@/src/constants/i18n';
+import { useI18n } from '@/src/locales/client';
 import { getGroupCheckState, toggleColDefNode } from './utils';
 
 interface Props {
@@ -17,6 +19,7 @@ interface Props {
 }
 
 const TreeColumnNode: FC<Props> = ({ node, path, tree, onColumnsChange, skipLeafNames, renderLabel }) => {
+  const t = useI18n();
   const [isExpanded, setIsExpanded] = useState(false);
 
   const children = 'children' in node && node.children ? (node.children as ColDef[]) : [];
@@ -51,11 +54,17 @@ const TreeColumnNode: FC<Props> = ({ node, path, tree, onColumnsChange, skipLeaf
     <div>
       <div className="flex items-center gap-1">
         <button
-          className="flex items-center justify-center w-5 h-5 shrink-0 text-secondary hover:text-primary"
+          type="button"
+          className="flex items-center justify-center w-5 h-5 shrink-0 text-secondary hover:text-primary focus-visible:text-primary"
           onClick={() => setIsExpanded((prev) => !prev)}
-          aria-label={isExpanded ? 'Collapse' : 'Expand'}
+          aria-label={t(isExpanded ? ButtonsI18nKey.Collapse : ButtonsI18nKey.Expand)}
+          aria-expanded={isExpanded}
         >
-          {isExpanded ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+          {isExpanded ? (
+            <IconChevronDown size={14} stroke={DIAL_KIT_ICON_STROKE} aria-hidden />
+          ) : (
+            <IconChevronRight size={14} stroke={DIAL_KIT_ICON_STROKE} aria-hidden />
+          )}
         </button>
         <Checkbox
           id={nodeId}

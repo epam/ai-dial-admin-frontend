@@ -2,13 +2,15 @@
 
 import { Dispatch, FC, SetStateAction, useCallback } from 'react';
 
-import { PrimaryButton } from '@epam/ai-dial-ui-kit';
+import { GhostButton } from '@epam/ai-dial-ui-kit';
+import { IconPlus } from '@tabler/icons-react';
 import classNames from 'classnames';
 
 import RulesValue from '@/src/components/Rules/Value/RulesValue';
 import RulesValueReadonly from '@/src/components/Rules/Value/RulesValueReadonly';
 import { generateRuleDiff } from '@/src/components/Rules/utils';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useRuleFolder } from '@/src/context/RuleFolderContext';
 import { useI18n } from '@/src/locales/client';
 import { DialRule, RuleDiffModel } from '@/src/models/dial/rule';
@@ -103,7 +105,12 @@ const RulesValueList: FC<Props> = ({
       )}
       <div className={classNames(ruleIndentClassName, isReadonly && 'hidden')}>
         <div className={lineHorizontalChildClassName}></div>
-        <PrimaryButton label={t(ButtonsI18nKey.Add)} onClick={onAddValue} disabled={isReadonlyAdmin} />
+        <GhostButton
+          iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+          label={t(ButtonsI18nKey.Add)}
+          onClick={onAddValue}
+          disabled={isReadonlyAdmin}
+        />
       </div>
     </div>
   );
