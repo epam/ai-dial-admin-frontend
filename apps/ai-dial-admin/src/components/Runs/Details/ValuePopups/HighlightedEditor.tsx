@@ -2,11 +2,11 @@
 
 import { FC, useCallback, useEffect, useRef } from 'react';
 
-import { Editor, Monaco, OnMount } from '@monaco-editor/react';
+import type { Monaco, OnMount } from '@monaco-editor/react';
+
+import Editor from '@/src/components/Common/MonacoEditor/Editor';
 
 import { DIFF_HIGHLIGHT_CLASS_BY_KIND } from '@/src/components/Runs/Details/ValuePopups/constants';
-import { getEditorTheme } from '@/src/constants/editor';
-import { useTheme } from '@/src/context/ThemeContext';
 import { TextDiffRange } from '@/src/models/text-diff';
 
 type CodeEditor = Parameters<OnMount>[0];
@@ -19,7 +19,6 @@ interface Props {
 }
 
 const HighlightedEditor: FC<Props> = ({ text, language, highlights }) => {
-  const { currentTheme } = useTheme();
   const editorRef = useRef<CodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   const decorationsRef = useRef<DecorationsCollection | null>(null);
@@ -61,10 +60,6 @@ const HighlightedEditor: FC<Props> = ({ text, language, highlights }) => {
       height="100%"
       language={language}
       value={text}
-      theme={currentTheme}
-      beforeMount={(monaco) => {
-        monaco?.editor?.defineTheme(currentTheme, getEditorTheme(currentTheme));
-      }}
       onMount={onMount}
       options={{
         readOnly: true,

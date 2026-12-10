@@ -24,6 +24,31 @@ The shadows follow the chat's scale and read the same variables: `shadow-xs` pai
 
 > Please note that after making modifications, you need to redeploy the server with themes for the changes to take effect.
 
+## Code editors and charts
+
+Code editors (JSON, diff, logs, SQL) and charts cannot read CSS variables, so the application hands them the colors of the active theme directly. They follow any theme the config serves, whatever its id.
+
+- **Dark or light.** A theme counts as dark when its base surface (`bg-layer-base`, or the legacy `bg-layer-1`) is dark. This decides the editor's own menus, search box and scrollbars, and which built-in set fills a missing color. A theme without a base surface counts as light.
+- **Missing color.** A color the theme leaves out, or gives in a format other than six- or eight-digit hex (`#RRGGBB`, `#RRGGBBAA`), comes from the built-in dark or light set, for that color only. With no theme config at all, editors and charts use the built-in light set, like the rest of the page.
+- **Editor background.** Every code editor uses one surface: `bg-layer-raised` on a dark theme, `bg-layer-sunken` on a light one.
+
+A code editor reads these tokens:
+
+| Token                                                    | Used for                                      |
+| -------------------------------------------------------- | --------------------------------------------- |
+| `text-primary`                                           | Plain text, punctuation, cursor               |
+| `text-accent-secondary`                                  | JSON keys, variables, SQL functions           |
+| `text-accent`                                            | Strings                                       |
+| `text-visual-violet-1`                                   | Brackets, quoted identifiers                  |
+| `text-visual-brown-2`                                    | Numbers                                       |
+| `text-warning`                                           | Keywords (`true`, `false`, `null`, SQL words) |
+| `text-control-disable-primary`                           | Comments, line numbers                        |
+| `bg-accent-primary`                                      | Selection                                     |
+| `stroke-primary`                                         | Scrollbar                                     |
+| `bg-success`, `bg-error`, `text-success`, `stroke-error` | Added and removed text in a diff              |
+
+Charts take their text, line, surface and status colors (success, warning, error) from the same theme, under the same two rules.
+
 ## Caching
 
 AI DIAL Admin caches the theme for 30 minutes, so the themes server is not queried on every page load:

@@ -141,7 +141,10 @@ vi.mock('@/src/context/assets/ProjectFolderContext', () => {
   };
 });
 
-vi.mock('@/src/context/ThemeContext', () => ({ useTheme: vi.fn(() => ({ currentTheme: 'dark' })) }));
+vi.mock('@/src/context/ThemeContext', async () => {
+  const { FALLBACK_THEMES } = await import('@/test-mocks/themes');
+  return { useTheme: vi.fn(() => ({ currentTheme: 'dark', themes: FALLBACK_THEMES })) };
+});
 // Units start out empty and idle, so every page behaves as it does with org units switched off. A spec that needs
 // units overrides `useOrgUnits` with `vi.mocked(useOrgUnits).mockReturnValue(...)`.
 vi.mock('@/src/context/OrgUnitsContext', () => {

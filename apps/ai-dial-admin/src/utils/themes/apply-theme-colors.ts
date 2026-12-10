@@ -1,6 +1,7 @@
 import { Theme } from '@/src/models/theme';
 import { setToLocalStorage } from '@/src/utils/local-storage';
-import { fallbackLightTheme, newTokensMap } from './constant';
+import { fallbackLightTheme } from '@/src/utils/themes/constant';
+import { resolveThemeColor } from '@/src/utils/themes/resolve-theme-color';
 
 export const applyThemeColors = (div: HTMLElement, theme?: Theme) => {
   div.removeAttribute('style'); // temporary (dark and white theme colors are not synchronized)
@@ -8,8 +9,7 @@ export const applyThemeColors = (div: HTMLElement, theme?: Theme) => {
   const colors: Record<string, string> = theme ? theme.colors : fallbackLightTheme;
 
   Object.entries(colors).forEach(([key, value]) => {
-    const newToken = newTokensMap[key as keyof typeof newTokensMap];
-    div.style.setProperty(`--${key}`, (newToken && colors[newToken]) ?? value);
+    div.style.setProperty(`--${key}`, resolveThemeColor(colors, key) ?? value);
   });
   if (theme) {
     setToLocalStorage('theme', theme.id); // Persist the theme

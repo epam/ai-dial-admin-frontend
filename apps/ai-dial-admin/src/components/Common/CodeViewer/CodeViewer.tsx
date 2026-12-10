@@ -9,8 +9,6 @@ import classNames from 'classnames';
 
 import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
 import FullscreenViewer from '@/src/components/Common/FullscreenViewer/FullscreenViewer';
-import { getEditorTheme } from '@/src/constants/editor';
-import { useTheme } from '@/src/context/ThemeContext';
 import { ViewerContentType } from '@/src/types/evaluation';
 import { formatJsonSize } from '@/src/utils/evaluation/json-highlight';
 
@@ -24,7 +22,6 @@ interface Props {
 }
 
 const CodeViewer: FC<Props> = ({ title, content, hideFullscreen, defaultOpen = false }) => {
-  const { currentTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const contentId = useId();
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -78,10 +75,6 @@ const CodeViewer: FC<Props> = ({ title, content, hideFullscreen, defaultOpen = f
               height="100%"
               language="json"
               value={formatted}
-              theme={currentTheme}
-              beforeMount={(monaco) => {
-                monaco?.editor?.defineTheme(currentTheme, getEditorTheme(currentTheme));
-              }}
               options={{
                 readOnly: true,
                 automaticLayout: true,

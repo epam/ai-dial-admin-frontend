@@ -1,16 +1,12 @@
 import { FC } from 'react';
 import type { Monaco } from '@monaco-editor/react';
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
-import { useTheme } from '@/src/context/ThemeContext';
-import { getDiffEditorTheme } from '@/src/constants/editor';
 
 interface Props {
   logs: string;
 }
 
 const LogViewer: FC<Props> = ({ logs }) => {
-  const { currentTheme } = useTheme();
-
   function handleBeforeMount(monaco: Monaco) {
     monaco.languages.register({ id: 'log' });
 
@@ -19,8 +15,6 @@ const LogViewer: FC<Props> = ({ logs }) => {
         root: [[/.*/, 'log']],
       },
     });
-
-    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme));
   }
 
   return (
@@ -29,7 +23,6 @@ const LogViewer: FC<Props> = ({ logs }) => {
       height="100%"
       defaultLanguage="log"
       value={logs}
-      theme={currentTheme}
       options={{
         minimap: { enabled: false },
         formatOnType: true,

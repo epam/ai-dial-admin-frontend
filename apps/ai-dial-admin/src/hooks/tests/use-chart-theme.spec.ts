@@ -5,11 +5,15 @@ import { useTheme } from '@/src/context/ThemeContext';
 import { useChartTheme } from '@/src/hooks/use-chart-theme';
 import { EDITOR_THEMES } from '@/src/types/editor';
 import { fallbackDarkTheme, fallbackLightTheme } from '@/src/utils/themes/constant';
+import { buildTheme, FALLBACK_THEMES } from '@/test-mocks/themes';
 
 const APP_FONT = '__Inter_abc, __Inter_Fallback_abc';
 
+const CUSTOM_THEME = buildTheme('ocean', { 'text-secondary': '#A1B2C3' });
+const THEMES = [...FALLBACK_THEMES, CUSTOM_THEME];
+
 const setTheme = (currentTheme: string) =>
-  vi.mocked(useTheme).mockReturnValue({ currentTheme, setTheme: vi.fn(), images: null });
+  vi.mocked(useTheme).mockReturnValue({ currentTheme, themes: THEMES, setTheme: vi.fn(), images: null });
 
 describe('useChartTheme', () => {
   let computedStyleSpy: MockInstance<typeof window.getComputedStyle>;
@@ -49,6 +53,14 @@ describe('useChartTheme', () => {
     rerender();
 
     expect(result.current.valueAxis.axisLabel.color).toBe(fallbackLightTheme['text-secondary']);
+  });
+
+  test('takes its colors from an active theme with a custom id', () => {
+    setTheme(CUSTOM_THEME.id);
+
+    const { result } = renderHook(() => useChartTheme());
+
+    expect(result.current.valueAxis.axisLabel.color).toBe('#A1B2C3');
   });
 
   test('keeps the same theme object across re-renders while the theme and font stay the same', () => {
