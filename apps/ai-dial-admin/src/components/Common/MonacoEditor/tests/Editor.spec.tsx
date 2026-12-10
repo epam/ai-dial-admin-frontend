@@ -1,12 +1,22 @@
-import { act, render, screen } from '@testing-library/react';
+import type { EditorProps } from '@monaco-editor/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
 import { getLoadedMonaco, loadMonaco, setMonacoTranslate } from '@/src/components/Common/MonacoEditor/load-monaco';
 import type { BundledMonaco } from '@/src/components/Common/MonacoEditor/models';
 import { BasicI18nKey } from '@/src/constants/i18n';
+import { useEditorTheme } from '@/src/hooks/use-editor-theme';
+
+const libraryEditor = vi.hoisted(() => vi.fn());
 
 vi.unmock('@/src/components/Common/MonacoEditor/Editor');
+vi.mock('@monaco-editor/react', () => ({
+  Editor: (props: EditorProps) => {
+    libraryEditor(props);
+    return <pre data-language={props.language}>{props.value}</pre>;
+  },
+}));
 vi.mock('@/src/components/Common/MonacoEditor/load-monaco', () => ({
   getLoadedMonaco: vi.fn(),
   loadMonaco: vi.fn(),
@@ -63,5 +73,29 @@ describe('Editor', () => {
 
     expect(screen.getByText(VALUE)).toBeTruthy();
     expect(loadMonaco).not.toHaveBeenCalled();
+  });
+
+  test('gives the library editor the app’s editor theme, whatever theme the caller passes', () => {
+    vi.mocked(getLoadedMonaco).mockReturnValue({} as BundledMonaco);
+    const { result } = renderHook(() => useEditorTheme());
+
+    render(<Editor value={VALUE} language="json" theme="vs-dark" />);
+
+    expect(libraryEditor).toHaveBeenCalledWith(expect.objectContaining({ theme: result.current.name }));
+  });
+
+  test('defines the editor theme before the library editor mounts and keeps the caller’s beforeMount', () => {
+    vi.mocked(getLoadedMonaco).mockReturnValue({} as BundledMonaco);
+    const defineTheme = vi.fn();
+    const beforeMount = vi.fn();
+    const monaco = { editor: { defineTheme } } as unknown as BundledMonaco;
+    const { result } = renderHook(() => useEditorTheme());
+
+    render(<Editor value={VALUE} language="json" beforeMount={beforeMount} />);
+    const { beforeMount: onBeforeMount } = libraryEditor.mock.lastCall?.[0] as EditorProps;
+    onBeforeMount?.(monaco);
+
+    expect(defineTheme).toHaveBeenCalledWith(result.current.name, result.current.data);
+    expect(beforeMount).toHaveBeenCalledWith(monaco);
   });
 });

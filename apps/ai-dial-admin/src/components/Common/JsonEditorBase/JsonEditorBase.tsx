@@ -2,8 +2,7 @@
 
 import { FC } from 'react';
 
-import { getEditorTheme, editorOptions } from '@/src/constants/editor';
-import { useTheme } from '@/src/context/ThemeContext';
+import { editorOptions } from '@/src/constants/editor';
 import type { Monaco, OnValidate } from '@monaco-editor/react';
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
 import type { BundledMonaco } from '@/src/components/Common/MonacoEditor/models';
@@ -28,9 +27,7 @@ const JsonEditorBase: FC<Props> = ({
   onEditorMount,
   onBeforeMount,
 }) => {
-  const { currentTheme } = useTheme();
   function handleBeforeMount(monaco: Monaco) {
-    monaco?.editor?.defineTheme(currentTheme, getEditorTheme(currentTheme));
     onBeforeMount?.(monaco);
 
     if (language !== 'json') return;
@@ -60,7 +57,6 @@ const JsonEditorBase: FC<Props> = ({
       language={language}
       value={value}
       onChange={onChange}
-      theme={currentTheme}
       onValidate={onValidateJSON}
       options={{
         ...editorOptions,

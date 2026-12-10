@@ -2,13 +2,11 @@
 
 import { FC, useMemo } from 'react';
 
-import type { Monaco } from '@monaco-editor/react';
 import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
 import DiffEditor from '@/src/components/Common/MonacoEditor/DiffEditor';
 import { ElementSize, Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 
-import { diffEditorOptions, getDiffEditorTheme } from '@/src/constants/editor';
-import { useTheme } from '@/src/context/ThemeContext';
+import { diffEditorOptions } from '@/src/constants/editor';
 
 interface Props {
   isOpen: boolean;
@@ -29,8 +27,6 @@ const FullscreenDiffViewer: FC<Props> = ({
   modifiedLabel,
   onClose,
 }) => {
-  const { currentTheme } = useTheme();
-
   const language = useMemo(() => {
     const text = original || modified;
     if (!text) return 'plaintext';
@@ -45,10 +41,6 @@ const FullscreenDiffViewer: FC<Props> = ({
     }
     return 'plaintext';
   }, [original, modified]);
-
-  function onBeforeMount(monaco: Monaco) {
-    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme));
-  }
 
   return (
     <Popup
@@ -77,10 +69,8 @@ const FullscreenDiffViewer: FC<Props> = ({
             original={original}
             modified={modified}
             language={language}
-            beforeMount={onBeforeMount}
             height="100%"
             width="100%"
-            theme={currentTheme}
             options={diffEditorOptions}
           />
         </div>
