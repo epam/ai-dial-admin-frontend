@@ -26,7 +26,7 @@ const MetricSectionTabs: FC<Props> = ({ title, schema, controlsContent }) => {
   return (
     <div className="flex flex-col gap-y-4">
       <div className="flex flex-row items-center justify-between gap-2">
-        <h4 className="dial-small-semi">{title}</h4>
+        <h4 className="dial-small-semi-text">{title}</h4>
         <div className="flex flex-row items-center gap-3">
           {activeView === SectionView.Schema && (
             <Tooltip tooltip={t(TestSuitesI18nKey.SchemaReadOnlyDescription)} triggerClassName="flex items-center">

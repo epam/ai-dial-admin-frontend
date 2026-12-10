@@ -19,7 +19,7 @@ const ComboTrendYAxis: FC<Props> = ({ ticks, formatTick }) => (
     aria-hidden
   >
     {ticks.map((tick, index) => (
-      <span key={`${tick}-${index}`} className="whitespace-nowrap leading-4">
+      <span key={`${tick}-${index}`} className="whitespace-nowrap">
         {formatTick(tick)}
       </span>
     ))}

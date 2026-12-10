@@ -23,6 +23,7 @@ import {
   ENTITY_VIEW_CLASS_NAME,
   ENTITY_VIEW_SCROLL_CLASS_NAME,
 } from '@/src/constants/main-layout';
+import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
 import { Dataset } from '@/src/models/evaluation/dataset';
@@ -47,7 +48,8 @@ const TestSuiteView: FC<Props> = ({ originalTestSuite, etag }) => {
 
   const runRefreshRef = useRef<(() => void) | null>(null);
   const testCasesActionsRef = useRef<TestCasesActions | null>(null);
-  const tabs = getTestSuiteTabs(t);
+  const { featureFlags } = useAppContext();
+  const tabs = getTestSuiteTabs(t, featureFlags);
 
   const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
   const [selectedTestSuite, setSelectedTestSuite] = useState(structuredClone(originalTestSuite));

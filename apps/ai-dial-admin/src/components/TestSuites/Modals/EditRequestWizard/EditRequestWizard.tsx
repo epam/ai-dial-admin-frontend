@@ -172,7 +172,7 @@ const EditRequestWizard: FC<EditRequestWizardProps> = ({
           onClick={() => setShowVarReferences(false)}
         />
 
-        <span className="text-primary text-base">{t(TestSuitesI18nKey.TemplateVariablesViewDoc)}</span>
+        <span className="text-primary dial-body-text">{t(TestSuitesI18nKey.TemplateVariablesViewDoc)}</span>
       </div>
     );
   }, [showVarReferences, t]);

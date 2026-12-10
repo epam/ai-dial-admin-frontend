@@ -18,6 +18,7 @@ export type VersionedResourceType = Exclude<
   | ResourceType.PROJECT_KEY
   | ResourceType.POLICY
   | ResourceType.POLICY_ASSIGNMENT
+  | ResourceType.PACKAGE
   | ResourceType.ALIAS
   | ResourceType.CONVERSATION
   | ResourceType.PROMPT
@@ -78,6 +79,7 @@ export const PLATFORM_BUCKET_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set
   ResourceType.PROJECT_KEY,
   ResourceType.POLICY,
   ResourceType.POLICY_ASSIGNMENT,
+  ResourceType.PACKAGE,
 ]);
 
 /** Backend default metadata page size for Conversation/Prompt list reads when the caller omits a limit. */

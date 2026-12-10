@@ -4,8 +4,8 @@ import classNames from 'classnames';
 import { FC, useMemo } from 'react';
 
 import { EllipsisTooltip, Notification, NotificationType, NotificationVariant, Spinner } from '@epam/ai-dial-ui-kit';
-import ReactECharts from 'echarts-for-react';
 
+import ThemedChart from '@/src/components/Common/Chart/ThemedChart';
 import LatestRunLegendRow from '@/src/components/TestSuites/Trends/TestCases/LatestRunLegendRow';
 import {
   LATEST_RUN_SEGMENT_COLORS,
@@ -97,7 +97,7 @@ const LatestRunCard: FC<Props> = ({ segments, threshold, isLoading, hasError, cl
             role="img"
             aria-label={ariaLabel}
           >
-            <ReactECharts
+            <ThemedChart
               option={chartOptions}
               style={{ width: GAUGE_WIDTH_PX, height: GAUGE_HEIGHT_PX }}
               opts={{ renderer: 'svg' }}

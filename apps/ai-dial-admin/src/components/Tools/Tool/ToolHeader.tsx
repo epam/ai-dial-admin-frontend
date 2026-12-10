@@ -1,12 +1,12 @@
 import { FC, ReactNode, useMemo } from 'react';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
+import { DIAL_KIT_ICON_STROKE, OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconPlayerPlay } from '@tabler/icons-react';
 import classNames from 'classnames';
 
 import TryOut from '@/src/components/Tools/Tool/TryOut';
 import { useOpenTryOutSidebar } from '@/src/components/TryOut/hooks/use-try-out-sidebar';
-import { ButtonsI18nKey, ToolsetI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey } from '@/src/constants/i18n';
 import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { Tool as ToolType } from '@/src/models/dial/toolset';
@@ -17,7 +17,6 @@ interface Props {
   toolSetName: string;
   disabled?: boolean;
   isCollapsed?: boolean;
-  isAddedManual?: boolean;
   isMcpToolset?: boolean;
   isAssetToolset?: boolean;
   containerId?: string;
@@ -30,7 +29,6 @@ const ToolHeader: FC<Props> = ({
   toolSetName,
   disabled,
   isCollapsed,
-  isAddedManual,
   isMcpToolset,
   isAssetToolset,
   containerId,
@@ -57,31 +55,19 @@ const ToolHeader: FC<Props> = ({
   const openTryOutSidebar = useOpenTryOutSidebar(content);
 
   return (
-    <div className="w-full flex flex-row items-center justify-between">
-      <div className="flex flex-row items-center">
-        <h3 className="mx-2">{tool.name}</h3>
-        {isAddedManual && (
-          <span className="ml-4 dial-tiny-text h-[22px] block px-2 py-1 border border-accent bg-control-accent-alpha rounded">
-            {t(ToolsetI18nKey.AddedManually)}
-          </span>
-        )}
-      </div>
-      {!isAddedManual && (
-        <div className="flex flex-row items-center gap-4" onClick={(e) => e.stopPropagation()}>
-          {!isCollapsed && viewSelector}
-          {!isCollapsed && !!viewSelector && !disabled && (
-            <div className="w-px h-6 bg-control-neutral-hover-muted"></div>
-          )}
+    <div className="flex flex-row items-center gap-4">
+      {!isCollapsed && viewSelector}
+      {!isCollapsed && !!viewSelector && !disabled && <div className="w-px h-6 bg-control-neutral-hover-muted"></div>}
 
-          {!disabled && (
-            <OutlinedButton
-              className={classNames(isCollapsed && 'invisible group-hover/accordion:visible')}
-              iconBefore={<IconPlayerPlay size={20} />}
-              onClick={openTryOutSidebar}
-              label={t(ButtonsI18nKey.TryOut)}
-            />
+      {!disabled && (
+        <OutlinedButton
+          className={classNames(
+            isCollapsed && 'invisible group-hover/accordion:visible group-focus-within/accordion:visible',
           )}
-        </div>
+          iconBefore={<IconPlayerPlay size={20} stroke={DIAL_KIT_ICON_STROKE} aria-hidden />}
+          onClick={openTryOutSidebar}
+          label={t(ButtonsI18nKey.TryOut)}
+        />
       )}
     </div>
   );
