@@ -1,5 +1,9 @@
+import { SubjectRule } from '@/src/models/dial/subject';
+
 export enum PolicyKind {
   BUDGET = 'budget',
+  /** Only refuses and never pays: a cap has no priority and may hang on a budget through its assignment. */
+  CAP = 'cap',
 }
 
 export enum PolicyQuantity {
@@ -8,32 +12,23 @@ export enum PolicyQuantity {
   REQUESTS = 'requests',
 }
 
-export enum PolicySubjectFunction {
-  TRUE = 'TRUE',
-  FALSE = 'FALSE',
-  EQUAL = 'EQUAL',
-  CONTAIN = 'CONTAIN',
-  REGEX = 'REGEX',
-}
-
-/** One rule of a subject; the rules of a subject are OR-composed and matched against the caller's claims. */
-export interface PolicySubjectRule {
-  /** `roles` or a dotted claim path. */
-  source: string;
-  function: PolicySubjectFunction;
-  targets?: string[];
-}
-
 /** Amount per calendar window; a window left unset is not limited. */
 export interface PolicyAmounts {
   day?: number;
   month?: number;
 }
 
+/** What a budget counter is shared by; `per` is a set of these, and the empty set is a pool. */
+export enum PolicyPerKey {
+  SUBJECT = 'subject',
+  OBJECT = 'object',
+}
+
 /**
  * What Core reads and writes for a policy. `object` is `"*"` or a list of deployment names.
- * Core rejects `attachedTo`, `harness`, `broker` and `packages` as not supported yet, so they are
- * not modeled here, and `per` is only ever `['subject']`.
+ * Core rejects `harness`, `broker` and `packages` as not supported yet, so they are not modeled here, and `attachedTo`
+ * belongs to the assignment of a cap, not to a policy. `per` is one of `[subject]`, `[]`, `[object]` and
+ * `[subject, object]`, in that order. A cap carries no `priority`.
  */
 export interface DialPolicy {
   priority?: number;
@@ -42,7 +37,7 @@ export interface DialPolicy {
   object?: string | string[];
   per?: string[];
   cost?: PolicyAmounts;
-  subject?: PolicySubjectRule[];
+  subject?: SubjectRule[];
   costObject?: string;
 }
 
@@ -50,8 +45,10 @@ export interface DialPolicy {
 export interface DialPolicyAssignment {
   /** Path of the policy under `policies`. */
   policy?: string;
-  subject?: PolicySubjectRule[];
+  subject?: SubjectRule[];
   costObject?: string;
+  /** Cap only: the id of the budget it hangs on, `<costObject>/<name>`; Core refuses it on a budget's assignment. */
+  attachedTo?: string;
   source?: string;
   ticket?: string;
   /** ISO-8601 date-time with an offset. */

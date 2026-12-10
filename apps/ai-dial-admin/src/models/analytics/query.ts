@@ -177,3 +177,8 @@ export interface TranslateResponse {
 export interface TranslateSqlResponse {
   query: StructuredQuery;
 }
+
+export interface SqlValidationResponse {
+  valid: boolean;
+  effective_limit?: number | null;
+}

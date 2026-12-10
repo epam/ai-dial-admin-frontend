@@ -3,10 +3,13 @@ import createFetchMock from 'vitest-fetch-mock';
 
 import { Dashboard, DashboardList, DashboardRequest, DashboardVisibility } from '@/src/models/analytics/dashboard';
 import { DashboardsApi } from '@/src/server/analytics/dashboards-api';
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { ANALYTICS_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
+
+const sentRequest = () => fetch.mock.lastCall as [Request, RequestInit];
+const sentBody = async (): Promise<unknown> => JSON.parse(await sentRequest()[0].clone().text());
 
 const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
 
@@ -39,7 +42,7 @@ const list: DashboardList = {
 };
 
 describe('Server :: DashboardsApi', () => {
-  const instance = new DashboardsApi({ host: TEST_URL });
+  const instance = new DashboardsApi({ host: ANALYTICS_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -52,8 +55,8 @@ describe('Server :: DashboardsApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: list }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/dashboards'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/dashboards'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -72,8 +75,8 @@ describe('Server :: DashboardsApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: dashboard }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/dashboards/dash%201'),
-      expect.objectContaining({ method: 'GET' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/dashboards/dash%201'), method: 'GET' }),
+      expect.anything(),
     );
   });
 
@@ -94,9 +97,10 @@ describe('Server :: DashboardsApi', () => {
 
     expect(res).toEqual(expect.objectContaining({ success: true, response: dashboard }));
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/dashboards'),
-      expect.objectContaining({ method: 'POST', body: JSON.stringify(request) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/dashboards'), method: 'POST' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual(request);
   });
 
   test('createDashboard surfaces the service message of a refused write', async () => {
@@ -122,9 +126,10 @@ describe('Server :: DashboardsApi', () => {
     await instance.replaceDashboard(dashboard.id, request, 3, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/dashboards/dash%201'),
-      expect.objectContaining({ method: 'PUT', body: JSON.stringify({ ...request, generation: 3 }) }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/dashboards/dash%201'), method: 'PUT' }),
+      expect.anything(),
     );
+    expect(await sentBody()).toEqual({ ...request, generation: 3 });
   });
 
   test('replaceDashboard answers 409 when the dashboard moved past the generation', async () => {
@@ -143,8 +148,8 @@ describe('Server :: DashboardsApi', () => {
     await instance.deleteDashboard(dashboard.id, TOKEN_MOCK);
 
     expect(fetch).toHaveBeenCalledWith(
-      expect.stringContaining('/v1/dashboards/dash%201'),
-      expect.objectContaining({ method: 'DELETE' }),
+      expect.objectContaining({ url: expect.stringContaining('/v1/dashboards/dash%201'), method: 'DELETE' }),
+      expect.anything(),
     );
   });
 });

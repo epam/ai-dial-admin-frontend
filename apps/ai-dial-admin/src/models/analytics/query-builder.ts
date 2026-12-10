@@ -12,6 +12,7 @@ import {
   QueryValueType,
   StructuredQuery,
 } from '@/src/models/analytics/query';
+import { ServerActionResponse } from '@/src/models/server-action';
 import { TimeRange } from '@/src/models/time-range';
 
 // The toolbar time filter serializes into the structured query as ge/le predicates on this field —
@@ -252,6 +253,19 @@ export enum QueryRequestKind {
 export interface PartialExportNotice {
   key: QueryBuilderI18nKey;
   params: Record<string, number>;
+}
+
+export enum CsvExportRowScope {
+  All = 'all',
+  First = 'first',
+}
+
+export type CsvExportChoice = { scope: CsvExportRowScope.All } | { scope: CsvExportRowScope.First; rowCount: number };
+
+export interface CsvExportFailureMessage {
+  type: string;
+  exportId: string;
+  envelope: ServerActionResponse;
 }
 
 export type QueryRunRequest =
