@@ -1,3 +1,4 @@
+import { appContextMock } from '@/test-mocks/app-context';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
@@ -10,16 +11,18 @@ import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import { ProjectStaging } from '@/src/components/Assets/Artifacts/Projects/View/models';
 import ComplexResourceTabsContent from '../ComplexResourceTabsContent';
-import { SkillPublicationStaging } from '../models';
+import { SkillStaging } from '@/src/components/Assets/Artifacts/Skills/Explorer/use-skill-staging';
 
 vi.mock('../Permissions', () => ({
   default: () => <div role="region" aria-label="permissions" />,
 }));
 
 vi.mock('@/src/components/Publications/Properties/SkillProperties', () => ({
-  default: ({ publication }: any) => (
+  default: ({ publication, staging, disabled }: any) => (
     <div role="region" aria-label="skill-properties">
-      {publication.path}
+      <span>{publication.path}</span>
+      <span>{disabled ? 'skill-disabled' : 'skill-enabled'}</span>
+      <button onClick={() => staging.discard()}>discard-skill-staging</button>
     </div>
   ),
 }));
@@ -32,16 +35,6 @@ vi.mock('@/src/components/Publications/Properties/ProjectProperties', () => ({
       <span>{staging.instructions}</span>
       <button onClick={() => staging.onChangeDescription('changed')}>change-description</button>
       <button onClick={() => staging.onAddFiles([])}>add-files</button>
-    </div>
-  ),
-}));
-
-vi.mock('@/src/components/Assets/Artifacts/Skills/View/SkillManifestTab', () => ({
-  default: ({ name, description, onChangeDescription }: any) => (
-    <div role="region" aria-label="skill-manifest-tab">
-      <span>{name}</span>
-      <span>{description}</span>
-      <button onClick={() => onChangeDescription('changed')}>change-manifest-description</button>
     </div>
   ),
 }));
@@ -64,20 +57,13 @@ const publication = (overrides?: Partial<Publication>): Publication =>
     ...overrides,
   }) as Publication;
 
-const skillStaging = (overrides?: Partial<SkillPublicationStaging>): SkillPublicationStaging => ({
-  stagedManifest: undefined,
-  addedFiles: [],
-  setAddedFiles: vi.fn(),
-  removedFileNames: [],
-  setRemovedFileNames: vi.fn(),
-  isChanged: false,
-  onChangeDescription: vi.fn(),
-  onChangeBody: vi.fn(),
-  reset: vi.fn(),
-  discard: vi.fn(),
-  apply: vi.fn(),
-  ...overrides,
-});
+const skillStaging = (): SkillStaging =>
+  ({
+    isChanged: false,
+    reset: vi.fn(),
+    discard: vi.fn(),
+    apply: vi.fn(),
+  }) as unknown as SkillStaging;
 
 const projectStaging = (overrides?: Partial<ProjectStaging>): ProjectStaging => ({
   isLoaded: true,
@@ -100,7 +86,7 @@ const projectStaging = (overrides?: Partial<ProjectStaging>): ProjectStaging => 
 const renderTabs = (props: {
   view: ApplicationRoute.SkillPublications | ApplicationRoute.ProjectPublications;
   activeTab: EntityViewTab;
-  skill?: SkillPublicationStaging;
+  skill?: SkillStaging;
   project?: ProjectStaging;
 }) =>
   render(
@@ -126,32 +112,33 @@ describe('ComplexResourceTabsContent :: Skill publication', () => {
     expect(screen.queryByRole('region', { name: 'project-properties' })).toBeNull();
   });
 
-  test('renders the manifest tab with the staged manifest when the Skill tab is active', () => {
-    renderTabs({
-      view: ApplicationRoute.SkillPublications,
-      activeTab: EntityViewTab.Skill,
-      skill: skillStaging({ stagedManifest: { name: 'my-skill', description: 'Does a thing', body: 'Body' } }),
-    });
-
-    expect(screen.getByRole('region', { name: 'skill-manifest-tab' })).toBeTruthy();
-    expect(screen.getByText('my-skill')).toBeTruthy();
-    expect(screen.getByText('Does a thing')).toBeTruthy();
-  });
-
-  test('does not render the manifest tab before a manifest has been fetched', () => {
-    renderTabs({ view: ApplicationRoute.SkillPublications, activeTab: EntityViewTab.Skill });
-
-    expect(screen.queryByRole('region', { name: 'skill-manifest-tab' })).toBeNull();
-  });
-
-  test('forwards a description edit from the manifest tab', async () => {
+  test('hands the skill staging to the skill properties', async () => {
     const user = userEvent.setup();
-    const staging = skillStaging({ stagedManifest: { name: 'my-skill', description: 'Does a thing', body: 'Body' } });
-    renderTabs({ view: ApplicationRoute.SkillPublications, activeTab: EntityViewTab.Skill, skill: staging });
+    const staging = skillStaging();
+    renderTabs({ view: ApplicationRoute.SkillPublications, activeTab: EntityViewTab.Properties, skill: staging });
 
-    await user.click(screen.getByRole('button', { name: 'change-manifest-description' }));
+    await user.click(screen.getByRole('button', { name: 'discard-skill-staging' }));
 
-    expect(staging.onChangeDescription).toHaveBeenCalledWith('changed');
+    expect(staging.discard).toHaveBeenCalledOnce();
+  });
+
+  test('enables the skill properties for an editing admin', () => {
+    renderTabs({ view: ApplicationRoute.SkillPublications, activeTab: EntityViewTab.Properties });
+
+    expect(screen.getByText('skill-enabled')).toBeTruthy();
+  });
+
+  test('disables the skill properties for a read-only admin', () => {
+    appContextMock.set({ isReadOnlyAdmin: true });
+    renderTabs({ view: ApplicationRoute.SkillPublications, activeTab: EntityViewTab.Properties });
+
+    expect(screen.getByText('skill-disabled')).toBeTruthy();
+  });
+
+  test('renders no skill properties on the Permissions tab', () => {
+    renderTabs({ view: ApplicationRoute.SkillPublications, activeTab: EntityViewTab.Permissions });
+
+    expect(screen.queryByRole('region', { name: 'skill-properties' })).toBeNull();
   });
 });
 
@@ -197,12 +184,6 @@ describe('ComplexResourceTabsContent :: Project publication', () => {
 
     expect(staging.onChangeDescription).toHaveBeenCalledWith('changed');
     expect(staging.onAddFiles).toHaveBeenCalledWith([]);
-  });
-
-  test('has no manifest tab content', () => {
-    renderTabs({ view: ApplicationRoute.ProjectPublications, activeTab: EntityViewTab.Skill });
-
-    expect(screen.queryByRole('region', { name: 'skill-manifest-tab' })).toBeNull();
   });
 });
 

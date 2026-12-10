@@ -81,7 +81,6 @@ import {
   budgetTab,
   runsTab,
   getSkillPublicationTabs,
-  skillTab,
   summaryTab,
   testCasesTab,
   testSuiteMethodTab,
@@ -481,8 +480,8 @@ describe('Entities :: tabs', () => {
     expect(tabs).toEqual([propertiesTab(t)]);
   });
 
-  test('returns Properties and Skill tabs for AssetsSkills', () => {
-    expect(getTabsForAsset(t, ApplicationRoute.Skills)).toEqual([propertiesTab(t), skillTab(t)]);
+  test('returns only the Properties tab for AssetsSkills', () => {
+    expect(getTabsForAsset(t, ApplicationRoute.Skills)).toEqual([propertiesTab(t)]);
   });
 
   test('returns Properties and Configuration tabs for AssetsInterceptors', () => {
@@ -916,7 +915,7 @@ describe('Entities :: tabs', () => {
   });
 
   test('returns Properties, Skill, and Permissions tabs for skill publication', () => {
-    expect(getSkillPublicationTabs(t)).toEqual([propertiesTab(t), skillTab(t), permissionsTab(t)]);
+    expect(getSkillPublicationTabs(t)).toEqual([propertiesTab(t), permissionsTab(t)]);
   });
 
   test('returns correct tabs for publication view routes and default', () => {

@@ -1,9 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Mock, beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
-import { PublicationsI18nKey } from '@/src/constants/i18n';
-import { useSkillFolder } from '@/src/context/assets/SkillFolderContext';
+import { SkillStaging } from '@/src/components/Assets/Artifacts/Skills/Explorer/use-skill-staging';
 import { SkillPublication } from '@/src/models/dial/publications';
 import SkillProperties from '../SkillProperties';
 
@@ -12,67 +11,78 @@ vi.mock('@/src/context/assets/SkillFolderContext', () => ({
   SkillFolderProvider: ({ children }: any) => <div>{children}</div>,
 }));
 
-vi.mock('@/src/components/Grid/GridView/GridView', () => ({
-  default: () => <section aria-label="skill-files" />,
+vi.mock('../BaseProperties', () => ({
+  default: ({ publication, onChange }: any) => (
+    <div role="region" aria-label="base-properties">
+      <span>{publication.requestName}</span>
+      <button onClick={() => onChange({ ...publication, requestName: 'renamed' })}>rename</button>
+    </div>
+  ),
 }));
 
-const buildPublication = (): SkillPublication =>
+vi.mock('@/src/components/Assets/Artifacts/Skills/Explorer/SkillExplorer', () => ({
+  default: ({ skillPath, isReadOnly, staging }: any) => (
+    <div role="region" aria-label="skill-explorer">
+      <span>{skillPath}</span>
+      <span>{isReadOnly ? 'read-only' : 'editable'}</span>
+      <span>{staging.id}</span>
+    </div>
+  ),
+}));
+
+const buildPublication = (hasSkill = true): SkillPublication =>
   ({
     path: 'publications/test',
     requestName: 'test-request',
-    author: 'author@example.com',
-    createdAt: '2024-01-01',
-    status: 'pending',
-    action: 'add',
     folderId: 'folder1',
-    skillResources: [
-      {
-        sourceUrl: 'skills/src/my-skill',
-        targetUrl: 'skills/public/my-skill',
-        reviewUrl: 'skills/review/my-skill',
-        action: 'add',
-        skillResource: { name: 'my-skill', path: 'review/my-skill', folderId: 'review/', files: [] },
-      },
-    ],
+    skillResources: hasSkill
+      ? [
+          {
+            sourceUrl: 'skills/src/my-skill',
+            targetUrl: 'skills/public/my-skill',
+            reviewUrl: 'skills/review/my-skill',
+            skillResource: { name: 'my-skill', path: 'review/my-skill', folderId: 'review/', files: [] },
+          },
+        ]
+      : [],
   }) as unknown as SkillPublication;
 
+const STAGING = { id: 'staging-1' } as unknown as SkillStaging;
+
 describe('SkillProperties', () => {
-  const setAddedFiles = vi.fn();
-  const setRemovedFileNames = vi.fn();
+  test('renders the publication fields above the skill explorer, for the review copy of the skill', () => {
+    render(<SkillProperties publication={buildPublication()} staging={STAGING} />);
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    (useSkillFolder as Mock).mockReturnValue({ files: [{}], fetchFiles: vi.fn() });
+    expect(screen.getByRole('region', { name: 'base-properties' })).toBeInTheDocument();
+    expect(screen.getByText('review/my-skill')).toBeInTheDocument();
+    expect(screen.getByText('editable')).toBeInTheDocument();
   });
 
-  test('renders the base properties fields and the skill file listing', () => {
-    render(
-      <SkillProperties
-        publication={buildPublication()}
-        setAddedFiles={setAddedFiles}
-        setRemovedFileNames={setRemovedFileNames}
-      />,
-    );
+  test('hands the staging to the explorer', () => {
+    render(<SkillProperties publication={buildPublication()} staging={STAGING} />);
 
-    expect(screen.getByText(`${PublicationsI18nKey.FilesListTitle}: 0`)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'skill-files' })).toBeInTheDocument();
+    expect(screen.getByText('staging-1')).toBeInTheDocument();
   });
 
-  test('adding a file calls setAddedFiles with it appended', async () => {
-    render(
-      <SkillProperties
-        publication={buildPublication()}
-        setAddedFiles={setAddedFiles}
-        setRemovedFileNames={setRemovedFileNames}
-      />,
-    );
+  test('makes the explorer read-only when disabled', () => {
+    render(<SkillProperties publication={buildPublication()} staging={STAGING} disabled />);
 
-    const input = screen.getByLabelText(/add/i, { selector: 'input' });
-    const file = new File(['content'], 'notes.md');
-    await userEvent.setup().upload(input, file);
+    expect(screen.getByText('read-only')).toBeInTheDocument();
+  });
 
-    expect(setAddedFiles).toHaveBeenCalled();
-    const updater = setAddedFiles.mock.calls[0][0];
-    expect(updater([])).toEqual([file]);
+  test('forwards a change of the publication fields', async () => {
+    const onChange = vi.fn();
+    render(<SkillProperties publication={buildPublication()} staging={STAGING} onChange={onChange} />);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'rename' }));
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ requestName: 'renamed' }));
+  });
+
+  test('renders no explorer when the publication has no skill resource', () => {
+    render(<SkillProperties publication={buildPublication(false)} staging={STAGING} />);
+
+    expect(screen.getByRole('region', { name: 'base-properties' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'skill-explorer' })).not.toBeInTheDocument();
   });
 });

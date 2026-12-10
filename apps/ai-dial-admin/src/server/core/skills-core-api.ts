@@ -7,7 +7,7 @@ import { ResourceType } from '@/src/types/resource-type';
 import { CoreResourceMetadataNode } from './asset-metadata';
 import { ComplexResourceCoreApi } from './complex-resource-core-api';
 
-/** Core's mandatory manifest filename — a skill has no meaning without it (see `SkillDetails.tsx`). */
+/** Core's mandatory manifest filename — a skill has no meaning without it (the file explorer lists it first and never offers to remove it). */
 const SKILL_MANIFEST_FILE = 'SKILL.md';
 
 /** Builds a new skill's `SKILL.md` manifest content from its name and description. */
