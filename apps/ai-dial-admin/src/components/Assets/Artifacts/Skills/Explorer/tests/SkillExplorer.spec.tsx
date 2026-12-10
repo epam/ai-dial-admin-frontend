@@ -77,6 +77,12 @@ const openAddMenu = async (user: ReturnType<typeof userEvent.setup>, item: Skill
   await user.click(await screen.findByRole('menuitem', { name: item }));
 };
 
+const typeFolderName = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  const input = await screen.findByRole('textbox', { name: SkillExplorerI18nKey.FolderNameLabel });
+  await user.type(input, name);
+  await waitFor(() => expect((input as HTMLInputElement).value).toBe(name));
+};
+
 const dropzone = () => screen.getByLabelText(SkillExplorerI18nKey.UploadDropZoneLabel);
 const confirmUpload = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole('button', { name: ButtonsI18nKey.Add }));
@@ -220,7 +226,7 @@ describe('SkillExplorer', () => {
     const { user } = await renderExplorer();
 
     await openAddMenu(user, SkillExplorerI18nKey.CreateFolder);
-    await user.type(await screen.findByRole('textbox', { name: SkillExplorerI18nKey.FolderNameLabel }), 'docs');
+    await typeFolderName(user, 'docs');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
     expect(staging.files.draftFolders).toEqual(['docs']);
@@ -242,10 +248,10 @@ describe('SkillExplorer', () => {
     const { user } = await renderExplorer();
 
     await user.click(screen.getByRole('button', { name: `scripts:${SkillExplorerI18nKey.CreateFolder}` }));
-    await user.type(await screen.findByRole('textbox', { name: SkillExplorerI18nKey.FolderNameLabel }), 'lib');
+    await typeFolderName(user, 'lib');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
-    expect(staging.files.draftFolders).toEqual(['scripts/lib']);
+    await waitFor(() => expect(staging.files.draftFolders).toEqual(['scripts/lib']));
   });
 
   test('removes a folder from its own menu', async () => {
@@ -270,7 +276,7 @@ describe('SkillExplorer', () => {
   test('falls back to SKILL.md when a selected temporary folder is discarded', async () => {
     const { user } = await renderExplorer();
     await openAddMenu(user, SkillExplorerI18nKey.CreateFolder);
-    await user.type(await screen.findByRole('textbox', { name: SkillExplorerI18nKey.FolderNameLabel }), 'docs');
+    await typeFolderName(user, 'docs');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
     act(() => staging.discard());
