@@ -3,7 +3,6 @@ import type { Monaco } from '@monaco-editor/react';
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
 import { useTheme } from '@/src/context/ThemeContext';
 import { getDiffEditorTheme } from '@/src/constants/editor';
-import { EDITOR_THEMES } from '@/src/types/editor';
 
 interface Props {
   logs: string;
@@ -21,7 +20,7 @@ const LogViewer: FC<Props> = ({ logs }) => {
       },
     });
 
-    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme as EDITOR_THEMES));
+    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme));
   }
 
   return (

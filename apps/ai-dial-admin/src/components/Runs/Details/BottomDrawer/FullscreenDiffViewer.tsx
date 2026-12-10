@@ -9,7 +9,6 @@ import { ElementSize, Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 
 import { diffEditorOptions, getDiffEditorTheme } from '@/src/constants/editor';
 import { useTheme } from '@/src/context/ThemeContext';
-import { EDITOR_THEMES } from '@/src/types/editor';
 
 interface Props {
   isOpen: boolean;
@@ -48,7 +47,7 @@ const FullscreenDiffViewer: FC<Props> = ({
   }, [original, modified]);
 
   function onBeforeMount(monaco: Monaco) {
-    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme as EDITOR_THEMES));
+    monaco?.editor?.defineTheme(currentTheme, getDiffEditorTheme(currentTheme));
   }
 
   return (

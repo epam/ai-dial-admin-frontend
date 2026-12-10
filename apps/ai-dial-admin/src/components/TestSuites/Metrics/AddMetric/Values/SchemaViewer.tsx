@@ -6,7 +6,6 @@ import { FC, useCallback, useMemo } from 'react';
 
 import { editorOptions, getReadOnlyEditorTheme, readOnlySchemaThemeId } from '@/src/constants/editor';
 import { useTheme } from '@/src/context/ThemeContext';
-import { EDITOR_THEMES } from '@/src/types/editor';
 
 interface Props {
   schema?: object | null;
@@ -19,7 +18,7 @@ const SchemaViewer: FC<Props> = ({ schema }) => {
 
   const beforeMount = useCallback(
     (monaco: Monaco) => {
-      monaco?.editor?.defineTheme(themeId, getReadOnlyEditorTheme(currentTheme as EDITOR_THEMES));
+      monaco?.editor?.defineTheme(themeId, getReadOnlyEditorTheme(currentTheme));
     },
     [currentTheme, themeId],
   );

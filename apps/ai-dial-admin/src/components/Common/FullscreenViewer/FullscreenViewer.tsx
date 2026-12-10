@@ -6,11 +6,10 @@ import { Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
 
 import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
-import { EDITOR_THEMES_CONFIG } from '@/src/constants/editor';
+import { getEditorTheme } from '@/src/constants/editor';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useI18n } from '@/src/locales/client';
-import { EDITOR_THEMES } from '@/src/types/editor';
 import { ViewerContentType } from '@/src/types/evaluation';
 import { formatContent } from '@/src/utils/evaluation/detail-panel';
 
@@ -61,7 +60,7 @@ const FullscreenViewer: FC<Props> = ({ isOpen, title, content, contentType, onCl
             value={formatted}
             theme={currentTheme}
             beforeMount={(monaco) => {
-              monaco?.editor?.defineTheme(currentTheme, EDITOR_THEMES_CONFIG[currentTheme as EDITOR_THEMES]);
+              monaco?.editor?.defineTheme(currentTheme, getEditorTheme(currentTheme));
             }}
             options={{
               readOnly: true,
