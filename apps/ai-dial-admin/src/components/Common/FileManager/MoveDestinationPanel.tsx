@@ -96,6 +96,8 @@ const MoveDestinationPanel: FC<Props> = ({
     [canCreateFolderIn, onCreateFolder, onNestingDepthExceeded, toFolderPath],
   );
 
+  const isRootlessRootSelected = rootPath === '' && destination.path.length === 0;
+
   const onValidateFolderName = useCallback((name: string) => validateCreateFolder(name, t), [t]);
 
   const onConfirmDestination = useCallback(() => {
@@ -143,7 +145,7 @@ const MoveDestinationPanel: FC<Props> = ({
       }}
       action={{
         label: t(ActionMenuOperationI18nKey.Move_to),
-        isDisabled: (rootPath === '' && destination.path.length === 0) || getDisabledReason(destination) != null,
+        isDisabled: isRootlessRootSelected || getDisabledReason(destination) != null,
         onClick: onConfirmDestination,
       }}
     />

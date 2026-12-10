@@ -17,9 +17,11 @@ import { ROOT_FOLDER } from '@/src/constants/file';
 import { ActionMenuOperationI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS, CONTROL_WITH_BUTTON_WIDTH } from '@/src/constants/main-layout';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
+import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
 import { AssetListItem } from '@/src/models/dial/asset-list-item';
 import { ServerActionResponse } from '@/src/models/server-action';
+import { getErrorNotification } from '@/src/utils/notification';
 import { addTrailingSlash } from '@/src/utils/url';
 
 interface Props {
@@ -48,6 +50,7 @@ const FilePath: FC<Props> = ({
   shouldAbleToCreateNewFolder = true,
 }) => {
   const t = useI18n();
+  const { showNotification } = useNotification();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { files, fetchFiles, isFetchingFiles } = context?.() || {};
   const [loadedPaths, setLoadedPaths] = useState(new Set(['']));
@@ -97,12 +100,21 @@ const FilePath: FC<Props> = ({
 
   const onCreateDestinationFolder = useCallback(
     async (_rootKey: string, parentPath: string[], name: string) => {
-      await onCreateFolder?.(getEmptyFile(), toFolderPath([...parentPath, name]));
+      try {
+        const result = await onCreateFolder?.(getEmptyFile(), toFolderPath([...parentPath, name]));
+        if (result && !result.success) {
+          showNotification(getErrorNotification(result.errorHeader, result.errorMessage, result.requestId));
+          return;
+        }
+      } catch {
+        showNotification(getErrorNotification());
+        return;
+      }
       const parentFolder = addTrailingSlash(toFolderPath(parentPath));
       fetchFiles?.(parentFolder);
       setLoadedPaths((prev) => new Set(prev).add(parentFolder));
     },
-    [fetchFiles, onCreateFolder, toFolderPath],
+    [fetchFiles, onCreateFolder, showNotification, toFolderPath],
   );
 
   const onValidateFolderName = useCallback((name: string) => validateCreateFolder(name, t), [t]);

@@ -737,6 +737,7 @@ export default {
     Properties: 'Properties',
     Budget: 'Budget',
     Settings: 'Settings',
+    Skill: 'Skill',
     Features: 'Features',
     Roles: 'Roles',
     Target: 'Target',

@@ -789,6 +789,7 @@ export enum TabsI18nKey {
   Properties = 'Tabs.Properties',
   Budget = 'Tabs.Budget',
   Settings = 'Tabs.Settings',
+  Skill = 'Tabs.Skill',
   Features = 'Tabs.Features',
   Roles = 'Tabs.Roles',
   Target = 'Tabs.Target',
