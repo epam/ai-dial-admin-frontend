@@ -159,7 +159,6 @@ const ToolsetAssetProperties: FC<Props> = ({
             context={useToolsetFolder}
             disabled={isReadOnlyAdmin}
             onCreateFolder={getAssetCreateFolderHandler(ApplicationRoute.AssetsToolsets)}
-            view={ApplicationRoute.AssetsToolsets}
           />
         )}
         <ToolsetEndpoint

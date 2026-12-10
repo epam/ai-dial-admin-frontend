@@ -147,16 +147,6 @@ const PublicEntityTree: FC<Props> = ({
     [expandedFolders, fetchFiles, loadedPaths, setExpandedFolders, setFilePath],
   );
 
-  const onFolderPopupPathChange = useCallback(
-    (nextPath: string | undefined) => {
-      if (nextPath && !loadedPaths.has(nextPath)) {
-        setLoadedPaths((prev) => new Set(prev).add(nextPath));
-        fetchFiles(nextPath);
-      }
-    },
-    [loadedPaths, fetchFiles],
-  );
-
   const fileGridOptions = getGridOptions(route, isReadOnlyAdmin, gridColumns, t, !isMultiple);
 
   // A grouping folder is browsable but never a choice, so only an entity row (an ITEM) is reported.
@@ -214,7 +204,6 @@ const PublicEntityTree: FC<Props> = ({
           },
         }}
         onPathChange={onPathChange}
-        onFolderPopupPathChange={onFolderPopupPathChange}
         handleSelectionClick={onSelectEntity}
       />
     </div>

@@ -165,7 +165,6 @@ const ApplicationAssetProperties: FC<Props> = ({
             context={useAppsFolder}
             disabled={isReadOnlyAdmin}
             onCreateFolder={getAssetCreateFolderHandler(ApplicationRoute.AssetsApplications)}
-            view={ApplicationRoute.AssetsApplications}
           />
         )}
 

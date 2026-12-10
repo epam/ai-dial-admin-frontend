@@ -285,12 +285,11 @@ describe('FileManager — hidden files toggle', () => {
     localStorage.clear();
   });
 
-  test('controls hidden files visibility and enables the popup switcher for the Files view', () => {
+  test('controls hidden files visibility for the Files view', () => {
     renderFileManager(ApplicationRoute.Files);
 
     expect(lastProps().showHiddenFiles).toBe(false);
     expect(lastProps().onShowHiddenFilesChange).toBeInstanceOf(Function);
-    expect(lastProps().showHiddenFileSwitcherInDestinationPopup).toBe(true);
     expect((lastProps().toolbarOptions as { showHiddenFilesToggle: boolean }).showHiddenFilesToggle).toBe(true);
   });
 

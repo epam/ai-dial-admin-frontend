@@ -1,58 +1,51 @@
 import { appContextMock } from '@/test-mocks/app-context';
+import type { FolderDestination, FolderDestinationRoot } from '@epam/ai-dial-react-file-manager';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import FilePath from '../FilePath';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
 import { Asset } from '@/src/models/dial/deployment-asset';
-import { DialFileNodeType } from '@/src/models/dial/file';
-import { ApplicationRoute } from '@/src/types/routes';
+
+interface PanelStubProps {
+  isOpen: boolean;
+  roots: FolderDestinationRoot[];
+  destination: FolderDestination;
+  onDestinationChange: (destination: FolderDestination) => void;
+}
 
 vi.mock('@epam/ai-dial-react-file-manager', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@epam/ai-dial-react-file-manager')>();
   return {
     ...actual,
-    // Mirrors the real component's own `excludedPaths` filtering, so the test exercises the actual
-    // contract FilePath relies on rather than assuming FilePath pre-filters `rootItem`/`items` itself.
-    DialDestinationFolderPopup: ({
-      open,
-      rootItem,
-      items,
-      excludedPaths = [],
-    }: {
-      open: boolean;
-      rootItem?: Asset;
-      items: Asset[];
-      excludedPaths?: string[];
-    }) => {
-      if (!open) return null;
-
-      const isExcluded = (path?: string) => !!path && excludedPaths.some((excluded) => path.startsWith(excluded));
-
-      return (
+    FolderDestinationPanel: ({ isOpen, roots, destination, onDestinationChange }: PanelStubProps) =>
+      isOpen && (
         <div>
-          {!isExcluded(rootItem?.path) && <span>root:{rootItem?.name}</span>}
-          {items
-            .filter((item) => !isExcluded(item.path))
-            .map((item) => (
-              <span key={item.path}>item:{item.name}</span>
-            ))}
+          <span>root:{roots[0].label}</span>
+          <span>folders:{roots[0].items.map((folder) => folder.name).join(',')}</span>
+          <span>selected:{destination.path.join('/')}</span>
+          <button onClick={() => onDestinationChange({ rootKey: roots[0].key, path: ['docs', 'sub'] })}>pick</button>
         </div>
-      );
-    },
+      ),
   };
 });
 
-const platformRoot = { name: 'platform', path: 'platform/', nodeType: 'FOLDER', items: [] } as unknown as Asset;
-const publicRoot = { name: 'public', path: 'public/', nodeType: 'FOLDER', items: [] } as unknown as Asset;
+const folder = (name: string, path: string) => ({ name, path, nodeType: 'folder', items: [] });
+const publicRoot = {
+  name: 'public',
+  path: 'public/',
+  nodeType: 'folder',
+  items: [folder('docs', 'public/docs/'), { name: 'assistant', path: 'public/assistant', nodeType: 'item' }],
+} as unknown as Asset;
 
 beforeEach(() => {
   appContextMock.use(() => ({ isUnitMode: false }));
 });
 
-const renderFilePath = (files: Asset[], view = ApplicationRoute.AssetsApplications) => {
+const renderFilePath = (files: Asset[], value = '') => {
   const fetchFiles = vi.fn();
+  const onChange = vi.fn();
   const context = () => ({ files, fetchFiles }) as unknown as AssetsFolderContextReader;
 
   render(
@@ -60,41 +53,50 @@ const renderFilePath = (files: Asset[], view = ApplicationRoute.AssetsApplicatio
       label="label"
       placeholder="placeholder"
       modalTitle="modalTitle"
-      value=""
-      onChange={vi.fn()}
+      value={value}
+      onChange={onChange}
       context={context}
-      view={view}
     />,
   );
 
-  return fetchFiles;
+  return { fetchFiles, onChange };
 };
 
-describe('FilePath', () => {
-  test('keeps same-name public asset versions as separate destination-grid rows', async () => {
-    const user = userEvent.setup();
-    const assets = ['stable', 'release candidate'].map((version) => ({
-      name: 'assistant',
-      version,
-      path: `public/assistant__${version}`,
-      folderId: 'public/',
-      nodeType: DialFileNodeType.ITEM,
-    })) as Asset[];
-    renderFilePath(assets);
-    await user.click(screen.getByRole('button', { name: 'ActionMenuOperation.Move_to' }));
-    expect(screen.getAllByText('item:assistant')).toHaveLength(2);
-  });
-  test('offers the public root as a Move-to destination', async () => {
-    const user = userEvent.setup();
-    renderFilePath([publicRoot], ApplicationRoute.Prompts);
+const openPicker = (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(screen.getByRole('button', { name: 'ActionMenuOperation.Move_to' }));
 
-    await user.click(screen.getByRole('button', { name: 'ActionMenuOperation.Move_to' }));
+describe('FilePath', () => {
+  test('offers the public root and only its folders as a destination', async () => {
+    const user = userEvent.setup();
+    renderFilePath([publicRoot]);
+
+    await openPicker(user);
 
     expect(screen.getByText('root:public')).toBeInTheDocument();
+    expect(screen.getByText('folders:docs')).toBeInTheDocument();
+  });
+
+  test('reports the picked folder as a slash-terminated path', async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderFilePath([publicRoot]);
+
+    await openPicker(user);
+    await user.click(screen.getByRole('button', { name: 'pick' }));
+
+    expect(onChange).toHaveBeenCalledWith('public/docs/sub/');
+  });
+
+  test('selects the folder the current value points at', async () => {
+    const user = userEvent.setup();
+    renderFilePath([publicRoot], 'public/docs/');
+
+    await openPicker(user);
+
+    expect(screen.getByText('selected:docs')).toBeInTheDocument();
   });
 
   test('fetches only the public root', () => {
-    const fetchFiles = renderFilePath([]);
+    const { fetchFiles } = renderFilePath([]);
 
     expect(fetchFiles).toHaveBeenCalledOnce();
     expect(fetchFiles).toHaveBeenCalledWith('public/');

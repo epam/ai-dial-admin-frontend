@@ -154,7 +154,8 @@ a reload shows the list unfiltered.
 The Files list SHALL offer a "Show hidden files" switch in its header. While it is off, which is the default,
 hidden files and folders SHALL NOT be listed; while it is on, they SHALL be listed alongside regular ones and the
 switch SHALL read "Hide hidden files". The choice SHALL be stored in the browser and restored on reload. The
-move-destination popup of the Files list SHALL offer the same switch. No other file-manager list offers it.
+move panel of the Files list SHALL follow the switch (see `folder-destination-picker`) and has no switch of its own.
+No other file-manager list offers it.
 
 #### Scenario: Hidden files are off by default
 

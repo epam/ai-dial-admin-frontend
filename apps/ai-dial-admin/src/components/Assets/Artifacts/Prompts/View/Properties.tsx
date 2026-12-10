@@ -114,7 +114,6 @@ const PromptProperties: FC<Props> = ({ prompt, onChangePrompt, isPublication }) 
           context={usePromptFolder}
           disabled={isReadOnlyAdmin}
           onCreateFolder={getAssetCreateFolderHandler(ApplicationRoute.Prompts)}
-          view={ApplicationRoute.Prompts}
         />
       )}
     </div>

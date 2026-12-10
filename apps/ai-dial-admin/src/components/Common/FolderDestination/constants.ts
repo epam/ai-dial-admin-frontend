@@ -1,0 +1,1 @@
+export const FOLDER_DESTINATION_ROOT_KEY = '';
