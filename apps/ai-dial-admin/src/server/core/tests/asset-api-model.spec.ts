@@ -56,7 +56,9 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     await instance.getMetadata(TOKEN_MOCK, ResourceType.MODEL, path, { recursive: true, nextToken: 'page-2' });
 
-    expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=true&token=page-2&limit=1000`);
+    expect(sentRequest().url).toBe(
+      `${CORE_TEST_URL}v1/metadata/models/platform/?recursive=true&token=page-2&limit=1000`,
+    );
   });
 
   test('list follows the continuation token across pages', async () => {
@@ -82,7 +84,9 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
 
     expect(rows.map((row) => row.name)).toEqual(['a', 'b']);
     expect(sentRequest(0).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&limit=1000`);
-    expect(sentRequest(1).url).toBe(`${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&token=page-2&limit=1000`);
+    expect(sentRequest(1).url).toBe(
+      `${CORE_TEST_URL}v1/metadata/models/platform/?recursive=false&token=page-2&limit=1000`,
+    );
   });
 
   test('put without an etag or override creates with If-None-Match: *', async () => {
