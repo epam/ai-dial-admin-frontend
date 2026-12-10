@@ -1,5 +1,4 @@
 import { ResourceType } from '@/src/types/resource-type';
-import { RESOURCE_TYPE_PREFIX } from '@/src/constants/publications-core';
 
 /** Resource types with a `__version`-suffixed name and a metadata+content split. Files, skills, projects, models, app runners, interceptors, roles, routes, project keys, prompts and conversations are versionless. */
 export type VersionedResourceType = Exclude<
@@ -53,34 +52,6 @@ export const RESOURCE_CONTROLLER_TYPES: ReadonlySet<ResourceType> = new Set([
   ResourceType.PROMPT,
 ]);
 
-/**
- * `v1/{prefix}` content endpoint per resource type that has no SDK operation row yet (mirrors the backend's per-type Core
- * clients). A type whose calls go through the SDK has a row in `ASSET_SDK_OPS` and no entry here; a type with neither
- * makes `AssetApi` throw.
- * `FILE`'s, `SKILL`'s and `PROJECT`'s entries are unreachable in practice: a skill (or project) has no `/v1/skills` JSON
- * endpoint (Core serves it via `/v2/skills`, multipart/ZIP) and is never enriched through `AssetApi` — publications
- * resolve it through the dedicated `SkillsCoreApi.getSkillMetadata` instead (see `enrichSkillResource`) — and a file has
- * `FilesCoreApi`. `AssetApi` reaches those three only through `move`, which reads `RESOURCE_TYPE_PREFIX`, not this map.
- */
-export const CORE_RESOURCE_URL: Partial<Record<ResourceType, string>> = {
-  [ResourceType.APPLICATION]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.APPLICATION]}`,
-  [ResourceType.TOOLSET]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.TOOLSET]}`,
-  [ResourceType.FILE]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.FILE]}`,
-  [ResourceType.SKILL]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.SKILL]}`,
-  [ResourceType.PROJECT]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT]}`,
-  [ResourceType.PACKAGE]: `v1/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
-};
-
-/** `v1/metadata/{prefix}` metadata endpoint per resource type with no SDK row yet. `FILE`'s, `SKILL`'s and `PROJECT`'s entries are unreachable — see `CORE_RESOURCE_URL`. */
-export const CORE_RESOURCE_METADATA_URL: Partial<Record<ResourceType, string>> = {
-  [ResourceType.APPLICATION]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.APPLICATION]}`,
-  [ResourceType.TOOLSET]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.TOOLSET]}`,
-  [ResourceType.FILE]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.FILE]}`,
-  [ResourceType.SKILL]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.SKILL]}`,
-  [ResourceType.PROJECT]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PROJECT]}`,
-  [ResourceType.PACKAGE]: `v1/metadata/${RESOURCE_TYPE_PREFIX[ResourceType.PACKAGE]}`,
-};
-
 /** Backend default list path — only Conversation and Prompt default an omitted path (`ConversationService`/`PromptService`). */
 export const DEFAULT_LIST_PATH = 'public/';
 
@@ -116,6 +87,3 @@ export const PLATFORM_BUCKET_RESOURCE_TYPES: ReadonlySet<ResourceType> = new Set
  * rejects anything outside [0, 1000] with a 400, so this is the largest page it accepts.
  */
 export const DEFAULT_LIST_LIMIT = 1000;
-
-/** Generic Core move op, shared across every resource type (`ResourceClient.move` on the BE). */
-export const CORE_RESOURCE_MOVE_URL = 'v1/ops/resource/move';
