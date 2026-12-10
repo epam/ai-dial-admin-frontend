@@ -77,10 +77,15 @@ const openAddMenu = async (user: ReturnType<typeof userEvent.setup>, item: Skill
   await user.click(await screen.findByRole('menuitem', { name: item }));
 };
 
-const typeFolderName = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
-  const input = await screen.findByRole('textbox', { name: SkillExplorerI18nKey.FolderNameLabel });
-  await user.type(input, name);
-  await waitFor(() => expect((input as HTMLInputElement).value).toBe(name));
+const folderNameInput = () =>
+  screen.getByRole<HTMLInputElement>('textbox', { name: SkillExplorerI18nKey.FolderNameLabel });
+
+// Pasting is one input event, so a slow runner cannot drop keystrokes the way per-key typing can.
+const enterFolderName = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await screen.findByRole('textbox', { name: SkillExplorerI18nKey.FolderNameLabel });
+  await user.click(folderNameInput());
+  await user.paste(name);
+  await waitFor(() => expect(folderNameInput().value).toBe(name));
 };
 
 const dropzone = () => screen.getByLabelText(SkillExplorerI18nKey.UploadDropZoneLabel);
@@ -226,7 +231,7 @@ describe('SkillExplorer', () => {
     const { user } = await renderExplorer();
 
     await openAddMenu(user, SkillExplorerI18nKey.CreateFolder);
-    await typeFolderName(user, 'docs');
+    await enterFolderName(user, 'docs');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
     expect(staging.files.draftFolders).toEqual(['docs']);
@@ -248,7 +253,7 @@ describe('SkillExplorer', () => {
     const { user } = await renderExplorer();
 
     await user.click(screen.getByRole('button', { name: `scripts:${SkillExplorerI18nKey.CreateFolder}` }));
-    await typeFolderName(user, 'lib');
+    await enterFolderName(user, 'lib');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
     await waitFor(() => expect(staging.files.draftFolders).toEqual(['scripts/lib']));
@@ -276,7 +281,7 @@ describe('SkillExplorer', () => {
   test('falls back to SKILL.md when a selected temporary folder is discarded', async () => {
     const { user } = await renderExplorer();
     await openAddMenu(user, SkillExplorerI18nKey.CreateFolder);
-    await typeFolderName(user, 'docs');
+    await enterFolderName(user, 'docs');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
     act(() => staging.discard());
