@@ -96,7 +96,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     await instance.getMetadata(TOKEN_MOCK, type, 'my-res');
 
     expect(sentRequest().method).toBe('GET');
-    expect(sentRequest().url).toBe(`${metadataUrl}/my-res?recursive=false`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/my-res?recursive=false&limit=1000`);
   });
 
   test.each(['', 'platform/'])('getMetadata lists the bucket root for the path "%s"', async (path) => {
@@ -104,7 +104,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     await instance.getMetadata(TOKEN_MOCK, type, path, { recursive: true, nextToken: 'page-2' });
 
-    expect(sentRequest().url).toBe(`${metadataUrl}/?recursive=true&token=page-2`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/?recursive=true&token=page-2&limit=1000`);
   });
 
   test('getMetadata lists a cost-object folder with its trailing slash', async () => {
@@ -114,7 +114,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
 
     await instance.getMetadata(TOKEN_MOCK, type, 'cost-a/');
 
-    expect(sentRequest().url).toBe(`${metadataUrl}/cost-a/?recursive=false`);
+    expect(sentRequest().url).toBe(`${metadataUrl}/cost-a/?recursive=false&limit=1000`);
   });
 
   test('put without an etag or override creates with If-None-Match: * and sends the body as given', async () => {
@@ -179,7 +179,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s through the SDK', (_label
     expect(result.success).toBe(true);
     expect(result.etag).toBe('meta-etag-1');
     expect(sentRequest(0).url).toBe(resourceUrl);
-    expect(sentRequest(1).url).toBe(`${metadataUrl}/my-res?recursive=false`);
+    expect(sentRequest(1).url).toBe(`${metadataUrl}/my-res?recursive=false&limit=1000`);
   });
 
   test.each([
@@ -311,7 +311,7 @@ describe.each(TYPES)('Server :: Core :: AssetApi :: %s path encoding', (_label, 
     );
 
     expect(sdk).toBe(reference);
-    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/applications/platform/cost-a/x?recursive=false`);
+    expect(sdk).toBe(`${CORE_TEST_URL}v1/metadata/applications/platform/cost-a/x?recursive=false&limit=1000`);
   });
 
   test.each([
