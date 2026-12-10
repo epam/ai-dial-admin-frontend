@@ -41,13 +41,12 @@ describe('UnitInfo — unit mode', () => {
     vi.mocked(useUnitRolesDraft).mockReturnValue({
       status: RolesCardStatus.READY,
       roles: [],
-      draft: [],
+      subjects: {},
       isChanged: false,
       isSaving: false,
       discard: vi.fn(),
       save: vi.fn(),
-      addHolder: vi.fn(),
-      removeHolder: vi.fn(),
+      changeSubject: vi.fn(),
     } as unknown as ReturnType<typeof useUnitRolesDraft>);
     appContext.isUnitMode = false;
     appContext.userAccess.units = [];

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect } from 'react';
 
-import { Input, Select } from '@epam/ai-dial-ui-kit';
+import { ErrorText, Input, LiveRegionPoliteness, Select } from '@epam/ai-dial-ui-kit';
 
 import BaseUrlControl from '@/src/components/BaseControls/BaseUrlControl/BaseUrlControl';
 import { isPluginUrl } from '@/src/components/BaseControls/BaseUrlControl/utils';
@@ -20,6 +20,7 @@ import { EntityFieldsI18nKey, InterfacesI18nKey } from '@/src/constants/i18n';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { DeploymentInterfaceType, InterfaceMode, TranslatorReference } from '@/src/models/dial/interfaces';
+import type { PluginTarget } from '@/src/models/dial/plugin-provider';
 import { FieldError } from '@/src/models/error';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
@@ -46,6 +47,7 @@ interface Props<V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue> {
   translators?: ResourceInfo[];
   isPluginEnabled?: boolean;
   plugins?: PluginOptions;
+  pluginTarget?: PluginTarget;
   // The entity-level base URL Core's passthroughBaseUrl falls back to when this row's base URL is
   // empty, making the row's own value optional. Absent on surfaces with no such field (entity
   // Models/Applications/Interceptors, platform Interceptors), where the row stays unconditionally
@@ -69,6 +71,7 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
   translators,
   isPluginEnabled,
   plugins,
+  pluginTarget,
   entityBaseUrl,
   isTranslatorDisabled,
   view,
@@ -187,7 +190,7 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
   return (
     <div className="flex flex-col gap-y-4">
       <div className="flex items-center gap-x-2">
-        <p className="flex-1 dial-body-text font-semibold text-primary">{typeLabel}</p>
+        <p className="flex-1 dial-body-semi-text text-primary">{typeLabel}</p>
         <div className="flex items-center gap-x-2">
           <InterfaceDefaultsButton
             fieldId={fieldId}
@@ -231,7 +234,8 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
             onChange={onChangeBaseUrl}
             required={isRequired}
             isReadOnly={disabled}
-            plugins={plugins?.options}
+            pluginOptions={plugins}
+            pluginTarget={pluginTarget}
             optionsError={plugins?.error}
             containerClassName="w-full"
           />
@@ -263,11 +267,10 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
         )}
       </div>
 
-      {hasPluginOverrideConflict && (
-        <p role="alert" className="text-error dial-small-text">
-          {t(InterfacesI18nKey.PluginOverridePathsError)}
-        </p>
-      )}
+      <ErrorText
+        text={hasPluginOverrideConflict ? t(InterfacesI18nKey.PluginOverridePathsError) : undefined}
+        announce={LiveRegionPoliteness.Assertive}
+      />
 
       {isAsset && isPassthrough && (
         <OverridePathsField

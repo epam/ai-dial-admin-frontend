@@ -5,6 +5,7 @@ import { DialApplicationScheme } from '@/src/models/dial/application';
 import { InterceptorTemplate } from '@/src/models/interceptor-template';
 import { ApplicationRoute } from '@/src/types/routes';
 import { describe, expect, test, vi } from 'vitest';
+import { getPoliciesReferencingPackages } from '@/src/app/[lang]/platform-inference-packages/actions';
 import {
   getBulkNotificationTitle,
   getConfirmation,
@@ -32,6 +33,10 @@ vi.mock('@/src/app/[lang]/applications/actions', () => ({
   getApplications: vi
     .fn()
     .mockResolvedValue({ response: [{ name: 'a1' }, { name: 'a2' }, { name: 'a3' }, { name: 'a4' }, { name: 'a5' }] }),
+}));
+
+vi.mock('@/src/app/[lang]/platform-inference-packages/actions', () => ({
+  getPoliciesReferencingPackages: vi.fn(),
 }));
 
 vi.mock('@/src/app/[lang]/datasets/actions', () => ({
@@ -124,5 +129,29 @@ describe('EntityView :: Delete :: utils', () => {
       { id: 'ts-2', name: 'Suite 2' },
     ]);
     expect(await getRelatedArtifacts(ApplicationRoute.Datasets, {})).toEqual([]);
+  });
+
+  describe('inference packages', () => {
+    test('asks for the policies naming the package', async () => {
+      vi.mocked(getPoliciesReferencingPackages).mockResolvedValue([{ name: 'team/a' }]);
+
+      expect(await getRelatedArtifacts(ApplicationRoute.PlatformInferencePackages, { name: 'eng' })).toEqual([
+        { name: 'team/a' },
+      ]);
+      expect(getPoliciesReferencingPackages).toHaveBeenCalledWith(['eng']);
+    });
+
+    test('asks nothing for a package with no name', async () => {
+      vi.mocked(getPoliciesReferencingPackages).mockClear();
+      vi.mocked(getPoliciesReferencingPackages).mockResolvedValue([]);
+
+      expect(await getRelatedArtifacts(ApplicationRoute.PlatformInferencePackages, {})).toEqual([]);
+      expect(getPoliciesReferencingPackages).toHaveBeenCalledWith([]);
+    });
+
+    test('words the warning and the list for policies', () => {
+      expect(getWarningText(ApplicationRoute.PlatformInferencePackages, t)).toBe(DeleteI18nKey.PackageWarning);
+      expect(getRelatedText(ApplicationRoute.PlatformInferencePackages, t)).toBe(DeleteI18nKey.RelatedPolicies);
+    });
   });
 });

@@ -85,6 +85,15 @@ describe('Common components :: RemoveButton', () => {
       expect(button.className).toContain('ghost');
     });
 
+    test('draws the standard icon size unless a caller sets one', () => {
+      const { unmount } = render(<RemoveButton label={ButtonsI18nKey.Delete} onClick={vi.fn()} />);
+      expect(screen.getByRole('button').querySelector('svg')).toHaveAttribute('width', '20');
+      unmount();
+
+      render(<RemoveButton label={ButtonsI18nKey.Delete} iconSize={16} onClick={vi.fn()} />);
+      expect(screen.getByRole('button').querySelector('svg')).toHaveAttribute('width', '16');
+    });
+
     test('calls onClick when clicked', async () => {
       const user = userEvent.setup();
       const onClick = vi.fn();

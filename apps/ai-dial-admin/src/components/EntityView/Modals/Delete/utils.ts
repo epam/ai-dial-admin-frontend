@@ -1,7 +1,13 @@
 import { ColDef } from 'ag-grid-community';
 
 import { DeleteI18nKey } from '@/src/constants/i18n';
-import { ASSET_NAME_COLUMN, DESCRIPTION_COLUMN, DISPLAY_NAME_COLUMN } from '@/src/constants/grid-columns/base-columns';
+import { getPoliciesReferencingPackages } from '@/src/app/[lang]/platform-inference-packages/actions';
+import {
+  ASSET_NAME_COLUMN,
+  DESCRIPTION_COLUMN,
+  DISPLAY_NAME_COLUMN,
+  NAME_COLUMN,
+} from '@/src/constants/grid-columns/base-columns';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getApplications } from '@/src/app/[lang]/applications/actions';
 import { getDatasetTestSuites } from '@/src/app/[lang]/datasets/actions';
@@ -27,8 +33,8 @@ const deleteEntityMap: Record<string, DeleteI18nKey> = {
   [ApplicationRoute.PlatformPlugins]: DeleteI18nKey.Plugin,
   [ApplicationRoute.PlatformRouters]: DeleteI18nKey.Router,
   [ApplicationRoute.PlatformRoutes]: DeleteI18nKey.Route,
-  [ApplicationRoute.PlatformPolicies]: DeleteI18nKey.Policy,
   [ApplicationRoute.PlatformPolicyAssignments]: DeleteI18nKey.PolicyAssignment,
+  [ApplicationRoute.PlatformInferencePackages]: DeleteI18nKey.InferencePackage,
   [ApplicationRoute.PlatformRoles]: DeleteI18nKey.Role,
   [ApplicationRoute.PlatformKeys]: DeleteI18nKey.Key,
   [ApplicationRoute.Applications]: DeleteI18nKey.Application,
@@ -74,8 +80,8 @@ const bulkDeleteEntityMap: Record<string, DeleteI18nKey> = {
   [ApplicationRoute.PlatformPlugins]: DeleteI18nKey.Plugins,
   [ApplicationRoute.PlatformRouters]: DeleteI18nKey.Routers,
   [ApplicationRoute.PlatformRoutes]: DeleteI18nKey.Routes,
-  [ApplicationRoute.PlatformPolicies]: DeleteI18nKey.Policies,
   [ApplicationRoute.PlatformPolicyAssignments]: DeleteI18nKey.PolicyAssignments,
+  [ApplicationRoute.PlatformInferencePackages]: DeleteI18nKey.InferencePackages,
   [ApplicationRoute.PlatformRoles]: DeleteI18nKey.Roles,
 };
 
@@ -125,6 +131,8 @@ export const getWarningText = (view: ApplicationRoute, t: (str: string) => strin
       return t(DeleteI18nKey.ImageWarning);
     case ApplicationRoute.Datasets:
       return t(DeleteI18nKey.DatasetWarning);
+    case ApplicationRoute.PlatformInferencePackages:
+      return t(DeleteI18nKey.PackageWarning);
     default:
       return '';
   }
@@ -142,6 +150,8 @@ export const getRelatedText = (view: ApplicationRoute, t: (str: string) => strin
       return t(DeleteI18nKey.RelatedContainers);
     case ApplicationRoute.Datasets:
       return t(DeleteI18nKey.RelatedTestSuites);
+    case ApplicationRoute.PlatformInferencePackages:
+      return t(DeleteI18nKey.RelatedPolicies);
     default:
       return '';
   }
@@ -201,6 +211,9 @@ export const getRelatedColumns = (view: ApplicationRoute): ColDef[] => {
   if (view === ApplicationRoute.Datasets) {
     return [ASSET_NAME_COLUMN, DESCRIPTION_COLUMN];
   }
+  if (view === ApplicationRoute.PlatformInferencePackages) {
+    return [NAME_COLUMN];
+  }
   return [DISPLAY_NAME_COLUMN];
 };
 
@@ -210,6 +223,10 @@ const getRelatedTestSuites = (entity: { id?: string }) => {
   }
   return getDatasetTestSuites(entity.id).then((res) => res?.response as BaseEntity[] | undefined);
 };
+
+/** One package from the single-delete popup, or the selected ones from the bulk popup, which passes `names`. */
+const getPackageNames = (entity: { name?: string; names?: string[] }): string[] =>
+  entity.names ?? (entity.name ? [entity.name] : []);
 
 export const getRelatedArtifacts = (view: ApplicationRoute, entity: BaseEntity) => {
   switch (view) {
@@ -225,6 +242,10 @@ export const getRelatedArtifacts = (view: ApplicationRoute, entity: BaseEntity) 
       );
     case ApplicationRoute.Datasets:
       return getRelatedTestSuites(entity as { id?: string });
+    case ApplicationRoute.PlatformInferencePackages:
+      return getPoliciesReferencingPackages(getPackageNames(entity as { name?: string; names?: string[] })) as Promise<
+        BaseEntity[]
+      >;
     default:
       return Promise.resolve([]);
   }
