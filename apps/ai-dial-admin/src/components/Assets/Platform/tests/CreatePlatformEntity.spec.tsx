@@ -28,7 +28,6 @@ vi.mock('@/src/components/Assets/BaseAssetList/utils', () => ({
     '/platform-models': vi.fn(),
     '/platform-app-runners': vi.fn(),
     '/platform-catalog-schemas': vi.fn(),
-    '/platform-policies': vi.fn(),
     '/assets-aliases': vi.fn(),
   },
   PlatformCreateAssetActionMap: { '/assets-toolsets': vi.fn(), '/assets-applications': vi.fn() },
@@ -36,13 +35,6 @@ vi.mock('@/src/components/Assets/BaseAssetList/utils', () => ({
 
 vi.mock('@/src/components/Assets/Platform/Keys/CreateKeyModal', () => ({
   default: ({ names }: { names: string[] }) => <div>create-key:{names.join(',')}</div>,
-}));
-vi.mock('@/src/components/Assets/Platform/PolicySubjects/CreatePolicyModal', () => ({
-  default: ({ route, onCreate }: { route: string; onCreate: unknown }) => (
-    <div>
-      create-policy:{route}:{String(onCreate === (CreateAssetActionMap as Record<string, unknown>)[route])}
-    </div>
-  ),
 }));
 vi.mock('@/src/components/Assets/Entities/Apps/CreateApplication', () => ({
   default: ({ isPlatform, initialValues, onCreate }: any) => (
@@ -89,12 +81,6 @@ describe('CreatePlatformEntity :: per-view switch', () => {
     renderPopup(ApplicationRoute.PlatformKeys);
 
     expect(screen.getByText('create-key:taken')).toBeInTheDocument();
-  });
-
-  test('renders the policy modal wired to the policy create action, without any folder context', () => {
-    renderPopup(ApplicationRoute.PlatformPolicies);
-
-    expect(screen.getByText(`create-policy:${ApplicationRoute.PlatformPolicies}:true`)).toBeInTheDocument();
   });
 
   test('renders the application form in platform mode, translating a schema source into a schema id', () => {

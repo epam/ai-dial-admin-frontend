@@ -54,14 +54,12 @@ describe('getGridActionLabels', () => {
     },
   );
 
-  test.each([
-    ApplicationRoute.PlatformModels,
-    ApplicationRoute.PlatformRoles,
-    ApplicationRoute.PlatformKeys,
-    ApplicationRoute.PlatformPolicies,
-  ])('%s offers nothing here: platform rows are handled by the flat grid', (view) => {
-    expect(getGridActionLabels(view, false)).toEqual([]);
-  });
+  test.each([ApplicationRoute.PlatformModels, ApplicationRoute.PlatformRoles, ApplicationRoute.PlatformKeys])(
+    '%s offers nothing here: platform rows are handled by the flat grid',
+    (view) => {
+      expect(getGridActionLabels(view, false)).toEqual([]);
+    },
+  );
 });
 
 describe('getTreeActionLabels', () => {

@@ -3,6 +3,7 @@
 import { FC, Ref } from 'react';
 
 import RouterAssetProperties from '@/src/components/Assets/Platform/Routers/Properties';
+import RouterResourceDependencies from '@/src/components/Assets/Platform/Routers/ResourceDependencies';
 import ModelResourceFeatures from '@/src/components/Assets/Platform/Models/Features';
 import ParametersTab from '@/src/components/Applications/ParametersTab/ParametersTab';
 import CatalogPropertiesEditor from '@/src/components/CatalogProperties/CatalogPropertiesEditor';
@@ -11,6 +12,7 @@ import AssetRoles from '@/src/components/EntityView/Roles/AssetRoles';
 import { FrameCallbacks, FrameRendererHandle } from '@/src/components/FrameRenderer/models';
 import { DialApplication, DialApplicationScheme } from '@/src/models/dial/application';
 import { DialModelResource, DialRouterResource } from '@/src/models/dial/resource';
+import { LinkTargetOptions } from '@/src/models/dial/resource-dependency';
 import { DialRole } from '@/src/models/dial/role';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
@@ -26,6 +28,7 @@ interface Props {
   plugins?: PluginOptions;
   catalogSchemas?: CatalogSchemaOptions;
   schemes?: DialApplicationScheme[];
+  linkTargets?: LinkTargetOptions;
   isEditorEnabled?: boolean;
   isChanged?: boolean;
   discardKey?: number;
@@ -43,6 +46,7 @@ const TabsContent: FC<Props> = ({
   plugins,
   catalogSchemas,
   schemes,
+  linkTargets,
   isEditorEnabled,
   isChanged,
   discardKey,
@@ -88,6 +92,10 @@ const TabsContent: FC<Props> = ({
           onSave={onSave}
           onChange={(router) => onChange(router as unknown as DialRouterResource)}
         />
+      )}
+
+      {activeTab === EntityViewTab.ResourceDependencies && (
+        <RouterResourceDependencies router={selectedRouter} linkTargets={linkTargets} onChange={onChange} />
       )}
 
       {activeTab === EntityViewTab.Catalog && (
