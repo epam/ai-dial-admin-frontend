@@ -287,7 +287,7 @@ export interface SqlToken {
 
 export enum SqlLimitRefusal {
   Unreadable = 'unreadable',
-  SetOrWith = 'set-or-with',
+  UnionOrWith = 'union-or-with',
   NotTrailing = 'not-trailing',
 }
 
