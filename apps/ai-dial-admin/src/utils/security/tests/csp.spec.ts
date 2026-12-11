@@ -18,22 +18,22 @@ const getDirectives = (value: string): Map<string, string> =>
   );
 
 describe('resolveCspMode', () => {
-  test('returns report-only when the value is not set', () => {
-    expect(resolveCspMode()).toBe(CspMode.ReportOnly);
-    expect(resolveCspMode('')).toBe(CspMode.ReportOnly);
+  test('returns enforce when the value is not set', () => {
+    expect(resolveCspMode()).toBe(CspMode.Enforce);
+    expect(resolveCspMode('')).toBe(CspMode.Enforce);
   });
 
-  test('returns enforce for the enforce value', () => {
-    expect(resolveCspMode('enforce')).toBe(CspMode.Enforce);
+  test('returns report-only for the report-only value', () => {
+    expect(resolveCspMode('report-only')).toBe(CspMode.ReportOnly);
   });
 
   test('ignores case and surrounding whitespace', () => {
-    expect(resolveCspMode(' Enforce ')).toBe(CspMode.Enforce);
-    expect(resolveCspMode('ENFORCE')).toBe(CspMode.Enforce);
+    expect(resolveCspMode(' Report-Only ')).toBe(CspMode.ReportOnly);
+    expect(resolveCspMode('REPORT-ONLY')).toBe(CspMode.ReportOnly);
   });
 
-  test.each(['off', 'true', 'report-only', 'enforced'])('returns report-only for the unknown value %s', (value) => {
-    expect(resolveCspMode(value)).toBe(CspMode.ReportOnly);
+  test.each(['enforce', 'off', 'true', 'report', 'report_only'])('returns enforce for the value %s', (value) => {
+    expect(resolveCspMode(value)).toBe(CspMode.Enforce);
   });
 });
 

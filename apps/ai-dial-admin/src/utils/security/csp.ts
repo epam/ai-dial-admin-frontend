@@ -1,7 +1,7 @@
 import { CspDirective, CspHeader, CspMode, CspPolicy, CspPolicyInput } from '@/src/utils/security/models';
 
 export const resolveCspMode = (value?: string): CspMode =>
-  value?.trim().toLowerCase() === CspMode.Enforce ? CspMode.Enforce : CspMode.ReportOnly;
+  value?.trim().toLowerCase() === CspMode.ReportOnly ? CspMode.ReportOnly : CspMode.Enforce;
 
 const getScriptSources = (nonce: string, isDevelopment: boolean): string[] => {
   const sources = ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
