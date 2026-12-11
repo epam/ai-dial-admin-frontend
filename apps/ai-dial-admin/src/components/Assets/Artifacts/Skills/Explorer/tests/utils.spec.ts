@@ -300,6 +300,29 @@ describe('validateUploadCandidates', () => {
     expect(validateUploadCandidates([candidate('1', `${'x'.repeat(161)}.md`)]).get('1')).toBe(UploadError.NameTooLong);
   });
 
+  describe('file size', () => {
+    const sized = (id: string, size: number) => {
+      const file = new File(['x'], 'f');
+      Object.defineProperty(file, 'size', { value: size });
+      return { id, path: `${id}.md`, file };
+    };
+
+    test('rejects a file over the limit', () => {
+      expect(validateUploadCandidates([sized('1', 1048577)]).get('1')).toBe(UploadError.TooLarge);
+    });
+
+    test('accepts a file of exactly the limit and one under it', () => {
+      expect(validateUploadCandidates([sized('1', 1048576), sized('2', 10)]).size).toBe(0);
+    });
+
+    test('flags only the oversized row', () => {
+      const errors = validateUploadCandidates([sized('1', 2000000), sized('2', 10)]);
+
+      expect(errors.get('1')).toBe(UploadError.TooLarge);
+      expect(errors.has('2')).toBe(false);
+    });
+  });
+
   test('rejects the second of two candidates with the same path', () => {
     const errors = validateUploadCandidates([candidate('1', 'a.md'), candidate('2', 'a.md')]);
 

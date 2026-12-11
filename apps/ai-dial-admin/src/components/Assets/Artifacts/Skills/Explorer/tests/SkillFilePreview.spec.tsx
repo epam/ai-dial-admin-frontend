@@ -87,10 +87,11 @@ describe('SkillFilePreview — saved files', () => {
     vi.mocked(fetch).mockResolvedValue(new Response('<h1>Hi</h1>'));
     renderPreview('site/index.html');
 
-    const canvas = await findCanvas();
-    expect(canvas.dataset.contentType).toBe('html');
-    expect(canvas.dataset.srcdoc).toBe('<h1>Hi</h1>');
-    expect(canvas.dataset.url).toBeUndefined();
+    const frame = await screen.findByTitle(SkillExplorerI18nKey.HtmlPreviewTitle);
+    expect(frame.getAttribute('srcdoc')).toBe('<h1>Hi</h1>');
+    expect(frame.getAttribute('sandbox')).toBe('');
+    expect(frame.getAttribute('src')).toBeNull();
+    expect(screen.queryByTestId('attachment-canvas-body')).toBeNull();
   });
 
   test('says the preview is not available for a type it cannot show, with no download action', () => {
@@ -160,7 +161,9 @@ describe('SkillFilePreview — staged files', () => {
   test('shows a staged HTML page from its source without calling Core', async () => {
     renderPreview('page.html', new File(['<b>staged</b>'], 'page.html'));
 
-    expect((await findCanvas()).dataset.srcdoc).toBe('<b>staged</b>');
+    const frame = await screen.findByTitle(SkillExplorerI18nKey.HtmlPreviewTitle);
+    expect(frame.getAttribute('srcdoc')).toBe('<b>staged</b>');
+    expect(frame.getAttribute('sandbox')).toBe('');
     expect(fetch).not.toHaveBeenCalled();
   });
 

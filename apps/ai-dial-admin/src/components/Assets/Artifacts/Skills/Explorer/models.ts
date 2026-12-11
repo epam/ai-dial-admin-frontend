@@ -46,4 +46,5 @@ export enum UploadError {
   NameTooLong = 'name-too-long',
   Manifest = 'manifest',
   DuplicateInBatch = 'duplicate-in-batch',
+  TooLarge = 'too-large',
 }
