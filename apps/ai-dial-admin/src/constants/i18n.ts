@@ -874,6 +874,7 @@ export enum GrafanaLinksI18nKey {
   ErrorTraces = 'GrafanaLinks.ErrorTraces',
   OpensInNewTab = 'GrafanaLinks.OpensInNewTab',
   OpenTrace = 'GrafanaLinks.OpenTrace',
+  TraceId = 'GrafanaLinks.TraceId',
 }
 
 export enum DeploymentTryOutI18nKey {
@@ -1458,6 +1459,10 @@ export enum FoldersI18nKey {
   UnitDisplayNamePlaceholder = 'Folder.Units.UnitDisplayNamePlaceholder',
   UnitDisplayNameTooLong = 'Folder.Units.UnitDisplayNameTooLong',
   UnitNameExists = 'Folder.Units.UnitNameExists',
+  UnitNameInvisibleChars = 'Folder.Units.UnitNameInvisibleChars',
+  UnitNameEdgeDot = 'Folder.Units.UnitNameEdgeDot',
+  UnitNameReserved = 'Folder.Units.UnitNameReserved',
+  UnitNameTooLong = 'Folder.Units.UnitNameTooLong',
   NewUnitBlockedNotUnit = 'Folder.Units.NewUnitBlockedNotUnit',
   NewUnitBlockedDepth = 'Folder.Units.NewUnitBlockedDepth',
   RenameUnit = 'Folder.Units.RenameUnit',

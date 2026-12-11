@@ -56,6 +56,7 @@ export const useDeploymentTryOut = (deployment: string) => {
   const [response, setResponse] = useState<TryOutResponseData | null>(null);
   const [responseStatus, setResponseStatus] = useState<number | null>(null);
   const [traceUrl, setTraceUrl] = useState<string | null>(null);
+  const [traceId, setTraceId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -193,11 +194,13 @@ export const useDeploymentTryOut = (deployment: string) => {
     setResponse(null);
     setResponseStatus(null);
     setTraceUrl(null);
+    setTraceId(null);
 
     try {
       const result = await sendDeploymentTryOut(request, controller.signal);
       setResponseStatus(result.status);
       setTraceUrl(result.traceUrl ?? null);
+      setTraceId(result.traceId ?? null);
 
       if (!result.response.ok) {
         setResponse({ body: await readJson(result.response) });
@@ -241,6 +244,7 @@ export const useDeploymentTryOut = (deployment: string) => {
     response,
     responseStatus,
     traceUrl,
+    traceId,
     budgets,
     selectedBudget,
     isBudgetUnavailable,

@@ -28,30 +28,28 @@ const renderProperties = (state = providerState, pluginId = '', onChangeEntity =
   );
 
 describe('PluginCreateProperties', () => {
-  test('shows PluginId and Targets before the provided read-only description', () => {
+  test('shows the provider description as the PluginId caption, not as a separate field', () => {
     renderProperties(providerState, 'alpha');
     const pluginId = screen.getByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) });
     const targets = screen.getByRole('textbox', { name: PluginI18nKey.Targets });
-    const description = screen.getByRole('textbox', { name: EntityFieldsI18nKey.description });
     expect(targets).toHaveValue('model');
-    expect(description).toHaveValue('Alpha provider');
-    expect(description).toBeDisabled();
+    expect(pluginId).toHaveAccessibleDescription('Alpha provider');
+    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
     expect(pluginId.compareDocumentPosition(targets) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(targets.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test('omits description when the selected provider has none', () => {
+  test('omits the caption when the selected provider has no description', () => {
     renderProperties(providerState, 'beta');
-    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
+    expect(screen.getByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) })).toHaveAccessibleDescription('');
     expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue('router');
   });
 
-  test('omits blank descriptions and retains the targets fallback', () => {
+  test('omits a blank description and retains the targets fallback', () => {
     renderProperties(
       { providers: [{ id: 'empty', targets: [], description: '  ' }], isLoading: false, hasError: false },
       'empty',
     );
-    expect(screen.queryByRole('textbox', { name: EntityFieldsI18nKey.description })).toBeNull();
+    expect(screen.getByRole('combobox', { name: new RegExp(PluginI18nKey.PluginId) })).toHaveAccessibleDescription('');
     expect(screen.getByRole('textbox', { name: PluginI18nKey.Targets })).toHaveValue(PluginI18nKey.NoMetadata);
   });
 

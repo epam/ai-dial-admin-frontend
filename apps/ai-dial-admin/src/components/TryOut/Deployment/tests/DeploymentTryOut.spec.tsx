@@ -333,8 +333,12 @@ describe('DeploymentTryOut', () => {
   });
 
   describe('trace link', () => {
-    test('is shown when the route returned a trace url', async () => {
-      vi.mocked(sendDeploymentTryOut).mockResolvedValue(makeResult({ traceUrl: 'https://grafana.test/x' }));
+    const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736';
+
+    test('is shown with the trace id when the route returned a trace url', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(
+        makeResult({ traceUrl: 'https://grafana.test/x', traceId: TRACE_ID }),
+      );
       const user = await renderPanel();
 
       await typeMessage(user, 'hi');
@@ -345,6 +349,18 @@ describe('DeploymentTryOut', () => {
           name: new RegExp(`${GrafanaLinksI18nKey.OpenTrace}.*${GrafanaLinksI18nKey.OpensInNewTab}`),
         }),
       ).toBeTruthy();
+      expect(screen.getByText(TRACE_ID)).toBeTruthy();
+    });
+
+    test('shows only the trace id when there is no trace url', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(makeResult({ traceId: TRACE_ID }));
+      const user = await renderPanel();
+
+      await typeMessage(user, 'hi');
+      await clickSend(user);
+
+      expect(await screen.findByText(TRACE_ID)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: new RegExp(GrafanaLinksI18nKey.OpenTrace) })).toBeNull();
     });
 
     test('is absent when the route returned none', async () => {
@@ -355,6 +371,7 @@ describe('DeploymentTryOut', () => {
       await screen.findByText(DeploymentTryOutI18nKey.StatusDone);
 
       expect(screen.queryByRole('button', { name: new RegExp(GrafanaLinksI18nKey.OpenTrace) })).toBeNull();
+      expect(screen.queryByRole('group', { name: GrafanaLinksI18nKey.TraceId })).toBeNull();
     });
   });
 

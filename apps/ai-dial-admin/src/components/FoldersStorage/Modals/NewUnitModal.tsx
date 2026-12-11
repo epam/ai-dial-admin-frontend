@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useState } from 'react';
+import { FC, useCallback, useMemo, useState } from 'react';
 
 import { Input, Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 
@@ -12,7 +12,9 @@ import { useI18n } from '@/src/locales/client';
 import { OrgUnit } from '@/src/models/dial/org-unit';
 import { getErrorNotification } from '@/src/utils/notification';
 import { OrgUnitErrorKind, mapOrgUnitError } from '@/src/utils/org-units/errors';
+import { UnitNameErrorKind } from '@/src/utils/org-units/models';
 import { isValidDisplayName } from '@/src/utils/org-units/subjects';
+import { getUnitNameError } from '@/src/utils/org-units/unit-name';
 
 interface Props {
   /** Decoded path of the shared space or of the parent unit, e.g. `public/Acme`. */
@@ -23,6 +25,13 @@ interface Props {
 
 const HTTP_CONFLICT = 409;
 
+const UNIT_NAME_ERROR_KEYS: Record<Exclude<UnitNameErrorKind, UnitNameErrorKind.FORBIDDEN_CHARS>, FoldersI18nKey> = {
+  [UnitNameErrorKind.INVISIBLE_CHARS]: FoldersI18nKey.UnitNameInvisibleChars,
+  [UnitNameErrorKind.EDGE_DOT]: FoldersI18nKey.UnitNameEdgeDot,
+  [UnitNameErrorKind.RESERVED]: FoldersI18nKey.UnitNameReserved,
+  [UnitNameErrorKind.TOO_LONG]: FoldersI18nKey.UnitNameTooLong,
+};
+
 const NewUnitModal: FC<Props> = ({ parentPath, onClose, onCreated }) => {
   const t = useI18n();
   const { showNotification } = useNotification();
@@ -32,6 +41,17 @@ const NewUnitModal: FC<Props> = ({ parentPath, onClose, onCreated }) => {
   const [isSaving, setIsSaving] = useState(false);
 
   const isDisplayNameValid = isValidDisplayName(displayName);
+  const unitNameError = useMemo(() => getUnitNameError(name), [name]);
+  const unitNameErrorText = useMemo(() => {
+    if (!unitNameError) {
+      return undefined;
+    }
+    if (unitNameError.kind === UnitNameErrorKind.FORBIDDEN_CHARS) {
+      return t(ErrorI18nKey.ForbiddenChars, { list: unitNameError.chars?.join(' ') ?? '' });
+    }
+    return t(UNIT_NAME_ERROR_KEYS[unitNameError.kind]);
+  }, [unitNameError, t]);
+  const displayedNameError = nameError ?? unitNameErrorText;
 
   const onSubmit = useCallback(async () => {
     setIsSaving(true);
@@ -67,7 +87,7 @@ const NewUnitModal: FC<Props> = ({ parentPath, onClose, onCreated }) => {
       mainButtons={getFormPopupButtons({
         cancelLabel: t(ButtonsI18nKey.Cancel),
         submitLabel: t(ButtonsI18nKey.Create),
-        isSubmitDisabled: !name.trim() || !isDisplayNameValid || isSaving,
+        isSubmitDisabled: !name.trim() || !!unitNameError || !isDisplayNameValid || isSaving,
         onCancel: onClose,
         onSubmit,
       })}
@@ -79,8 +99,8 @@ const NewUnitModal: FC<Props> = ({ parentPath, onClose, onCreated }) => {
           labelProps={{ label: t(FoldersI18nKey.UnitName), required: true }}
           placeholder={t(FoldersI18nKey.UnitNamePlaceholder)}
           value={name}
-          invalid={!!nameError}
-          error={nameError}
+          invalid={!!displayedNameError}
+          error={displayedNameError}
           onChange={(value) => {
             setName(value ?? '');
             setNameError(undefined);

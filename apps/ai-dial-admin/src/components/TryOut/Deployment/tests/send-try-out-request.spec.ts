@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { TRY_OUT_PROXY_ERROR_HEADER, TRY_OUT_TRACE_URL_HEADER } from '@/src/components/TryOut/Deployment/constants';
+import {
+  TRY_OUT_PROXY_ERROR_HEADER,
+  TRY_OUT_TRACE_ID_HEADER,
+  TRY_OUT_TRACE_URL_HEADER,
+} from '@/src/components/TryOut/Deployment/constants';
 import { sendDeploymentTryOut } from '@/src/components/TryOut/Deployment/send-try-out-request';
 import { ApiRoute } from '@/src/constants/api-routes';
 import { DeploymentInterfaceType } from '@/src/models/dial/interfaces';
@@ -33,14 +37,24 @@ describe('sendDeploymentTryOut', () => {
       vi.fn().mockResolvedValue(
         new Response('', {
           status: 403,
-          headers: { 'content-type': 'text/event-stream', [TRY_OUT_TRACE_URL_HEADER]: 'https://g/x' },
+          headers: {
+            'content-type': 'text/event-stream',
+            [TRY_OUT_TRACE_URL_HEADER]: 'https://g/x',
+            [TRY_OUT_TRACE_ID_HEADER]: 'abc123',
+          },
         }),
       ),
     );
 
     const result = await sendDeploymentTryOut(REQUEST);
 
-    expect(result).toMatchObject({ status: 403, isEventStream: true, isProxyError: false, traceUrl: 'https://g/x' });
+    expect(result).toMatchObject({
+      status: 403,
+      isEventStream: true,
+      isProxyError: false,
+      traceUrl: 'https://g/x',
+      traceId: 'abc123',
+    });
   });
 
   test('flags an answer the route produced itself', async () => {
@@ -51,7 +65,12 @@ describe('sendDeploymentTryOut', () => {
 
     const result = await sendDeploymentTryOut(REQUEST);
 
-    expect(result).toMatchObject({ isProxyError: true, isEventStream: false, traceUrl: undefined });
+    expect(result).toMatchObject({
+      isProxyError: true,
+      isEventStream: false,
+      traceUrl: undefined,
+      traceId: undefined,
+    });
   });
 
   test('rejects when the network fails', async () => {
