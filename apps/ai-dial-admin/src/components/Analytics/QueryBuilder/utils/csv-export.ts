@@ -98,6 +98,10 @@ export const getQueryExportRowCount = (query: StructuredQuery): number => query.
 export const wrapSqlWithRowLimit = (sql: string, rowCount: number): string =>
   `SELECT * FROM (\n${sql.replace(/[\s;]+$/, '')}\n) AS export_rows LIMIT ${rowCount}`;
 
+export const isAllRowsExportOffered = (request: QueryRunRequest): boolean =>
+  request.kind !== QueryRequestKind.Sql ||
+  removeTrailingLimitOffset(request.sql).kind !== SqlRowLimitRemovalKind.Refused;
+
 export const toStreamedExportRequest = (request: QueryRunRequest, choice: CsvExportChoice): QueryRunRequest | null => {
   if (request.kind === QueryRequestKind.Sql) {
     if (choice.scope === CsvExportRowScope.First) {

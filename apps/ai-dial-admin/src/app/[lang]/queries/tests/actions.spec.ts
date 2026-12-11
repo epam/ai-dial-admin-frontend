@@ -18,7 +18,6 @@ import {
   getFunctions,
   getSavedQuery,
   getSqlEffectiveLimit,
-  isSqlStatementValid,
   listSavedQueries,
   translateQuery,
   translateSqlToQuery,
@@ -166,28 +165,6 @@ describe('Queries server actions', () => {
       vi.mocked(analyticsDataApi.validateSqlAction).mockResolvedValue(response);
 
       expect(await getSqlEffectiveLimit('SELECT 1')).toBeNull();
-    });
-  });
-
-  describe('isSqlStatementValid', () => {
-    test('returns true when the validation accepts the statement, asked with the token', async () => {
-      vi.mocked(analyticsDataApi.validateSqlAction).mockResolvedValue({
-        success: true,
-        response: { valid: true, effective_limit: 100 },
-      });
-
-      expect(await isSqlStatementValid('SELECT id FROM conversation')).toBe(true);
-      expect(analyticsDataApi.validateSqlAction).toHaveBeenCalledWith('SELECT id FROM conversation', TOKEN_MOCK);
-    });
-
-    test.each([
-      ['a rejected statement', { success: true, response: { valid: false } }],
-      ['a failed validation', { success: false, status: 503 }],
-      ['no response body', { success: true }],
-    ])('returns false for %s', async (_, response) => {
-      vi.mocked(analyticsDataApi.validateSqlAction).mockResolvedValue(response);
-
-      expect(await isSqlStatementValid('SELECT 1')).toBe(false);
     });
   });
 

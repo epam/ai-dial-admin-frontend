@@ -4,6 +4,7 @@ import {
   countCsvRecords,
   getPartialExportNotice,
   getQueryExportRowCount,
+  isAllRowsExportOffered,
   parseExportRowCount,
   toExportQuery,
   toStreamedExportRequest,
@@ -147,6 +148,34 @@ describe('wrapSqlWithRowLimit', () => {
     expect(wrapSqlWithRowLimit('SELECT 1 -- note', 5)).toBe(
       'SELECT * FROM (\nSELECT 1 -- note\n) AS export_rows LIMIT 5',
     );
+  });
+});
+
+describe('isAllRowsExportOffered', () => {
+  const sqlRequest = (sql: string) => ({ kind: QueryRequestKind.Sql as const, sql });
+
+  test('offers all rows for a structured query', () => {
+    expect(isAllRowsExportOffered({ kind: QueryRequestKind.Structured, query: QUERY })).toBe(true);
+  });
+
+  test.each([
+    ['no LIMIT or OFFSET', 'SELECT trace_id FROM dial_usage_log'],
+    ['a LIMIT in a subquery only', 'SELECT * FROM (SELECT trace_id FROM dial_usage_log LIMIT 5) AS t'],
+    ['a trailing LIMIT', 'SELECT trace_id FROM dial_usage_log LIMIT 500'],
+    ['a trailing LIMIT and OFFSET', 'SELECT trace_id FROM dial_usage_log LIMIT 500 OFFSET 10;'],
+    ['a trailing OFFSET', 'SELECT trace_id FROM dial_usage_log OFFSET 10'],
+  ])('offers all rows for a statement with %s', (_, sql) => {
+    expect(isAllRowsExportOffered(sqlRequest(sql))).toBe(true);
+  });
+
+  test.each([
+    ['a UNION', 'SELECT 1 UNION ALL SELECT 2 LIMIT 5'],
+    ['a CTE', 'WITH x AS (SELECT 1) SELECT * FROM x LIMIT 5'],
+    ['a LIMIT that is not the last clause', 'SELECT 1 LIMIT 5 SETTINGS max_threads = 1'],
+    ['a LIMIT that is not a plain number', 'SELECT 1 LIMIT 2 + 3'],
+    ['unreadable text', "SELECT 'unterminated LIMIT 5"],
+  ])('does not offer all rows for a statement with %s', (_, sql) => {
+    expect(isAllRowsExportOffered(sqlRequest(sql))).toBe(false);
   });
 });
 
