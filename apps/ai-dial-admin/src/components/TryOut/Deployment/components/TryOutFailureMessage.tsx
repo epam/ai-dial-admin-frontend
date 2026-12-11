@@ -22,7 +22,7 @@ interface Props {
 
 const TryOutFailureMessage: FC<Props> = ({ failure }) => {
   const t = useI18n();
-  const message = t(FAILURE_MESSAGES[failure.kind]);
+  const message = failure.message ?? t(FAILURE_MESSAGES[failure.kind]);
 
   return (
     <Notification

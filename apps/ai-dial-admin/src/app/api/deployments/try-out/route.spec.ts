@@ -1,7 +1,11 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { TRY_OUT_PROXY_ERROR_HEADER, TRY_OUT_TRACE_URL_HEADER } from '@/src/components/TryOut/Deployment/constants';
+import {
+  TRY_OUT_PROXY_ERROR_HEADER,
+  TRY_OUT_TRACE_ID_HEADER,
+  TRY_OUT_TRACE_URL_HEADER,
+} from '@/src/components/TryOut/Deployment/constants';
 import { DeploymentInterfaceType } from '@/src/models/dial/interfaces';
 import { getAuthorizationHeader } from '@/src/utils/auth/api-headers';
 import { getUserToken } from '@/src/utils/auth/auth-request';
@@ -220,13 +224,36 @@ describe('POST /api/deployments/try-out', () => {
       expect(res.headers.has(TRY_OUT_TRACE_URL_HEADER)).toBe(false);
     });
 
-    test.each([undefined, 'garbage'])('is absent for traceparent %s', async (traceparent) => {
+    test('carries the trace id alongside the url when Grafana is configured', async () => {
       vi.stubEnv('GRAFANA_TRACES_URL', 'https://grafana.test');
-      answerWithTraceparent(traceparent);
+      answerWithTraceparent(TRACEPARENT);
 
       const res = await POST(makeRequest(CHAT_REQUEST));
 
-      expect(res.headers.has(TRY_OUT_TRACE_URL_HEADER)).toBe(false);
+      expect(res.headers.get(TRY_OUT_TRACE_ID_HEADER)).toBe(TRACE_ID);
+      expect(res.headers.has(TRY_OUT_TRACE_URL_HEADER)).toBe(true);
     });
+
+    test('carries the trace id without a url when Grafana is not configured', async () => {
+      vi.stubEnv('GRAFANA_TRACES_URL', '');
+      answerWithTraceparent(TRACEPARENT);
+
+      const res = await POST(makeRequest(CHAT_REQUEST));
+
+      expect(res.headers.get(TRY_OUT_TRACE_ID_HEADER)).toBe(TRACE_ID);
+    });
+
+    test.each([undefined, 'garbage', `00-${'0'.repeat(32)}-00f067aa0ba902b7-01`])(
+      'is absent for traceparent %s',
+      async (traceparent) => {
+        vi.stubEnv('GRAFANA_TRACES_URL', 'https://grafana.test');
+        answerWithTraceparent(traceparent);
+
+        const res = await POST(makeRequest(CHAT_REQUEST));
+
+        expect(res.headers.has(TRY_OUT_TRACE_URL_HEADER)).toBe(false);
+        expect(res.headers.has(TRY_OUT_TRACE_ID_HEADER)).toBe(false);
+      },
+    );
   });
 });
