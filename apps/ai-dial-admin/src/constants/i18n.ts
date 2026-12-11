@@ -5274,7 +5274,6 @@ export enum SkillExplorerI18nKey {
   FolderNameHint = 'SkillExplorer.FolderNameHint',
   PreviewUnavailable = 'SkillExplorer.PreviewUnavailable',
   PreviewLoadFailed = 'SkillExplorer.PreviewLoadFailed',
-  HtmlPreviewTitle = 'SkillExplorer.HtmlPreviewTitle',
   PickFilesError = 'SkillExplorer.PickFilesError',
   Retry = 'SkillExplorer.Retry',
   UploadDialogTitle = 'SkillExplorer.UploadDialogTitle',

@@ -321,10 +321,6 @@ The system SHALL show, when a file other than `SKILL.md` is selected, a preview 
 - **WHEN** a user selects a saved or staged HTML file
 - **THEN** the detail pane renders the page from its source in a sandboxed frame, without framing the preview route
 
-#### Scenario: Scripts in a previewed HTML file do not run
-- **WHEN** a user selects a saved or staged HTML file that contains a `<script>` or an inline event handler
-- **THEN** the page is shown in a frame with an empty `sandbox` attribute, so none of it runs and the page has an opaque origin, whether the Content-Security-Policy is enforced or report-only
-
 #### Scenario: A staged file can be previewed before Save
 - **WHEN** a user selects a text, HTML, image or PDF file they added and have not saved
 - **THEN** the detail pane shows its content and no request reaches Core

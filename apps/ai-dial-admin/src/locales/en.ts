@@ -5547,7 +5547,6 @@ export default {
     FolderNameHint: 'A folder is saved only if it contains a file. Add a file to it before saving.',
     PreviewUnavailable: 'Preview not available',
     PreviewLoadFailed: 'Could not load the file.',
-    HtmlPreviewTitle: 'HTML file preview',
     PickFilesError: 'Failed to add the selected files',
     Retry: 'Retry',
     UploadDialogTitle: 'Upload files from device',
