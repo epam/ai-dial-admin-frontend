@@ -8,7 +8,12 @@ import { checkWidgetData } from '@/src/server/board-builder/check-data';
 import { TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 
 vi.mock('@/src/app/api/api', () => ({
-  analyticsDataApi: { translateSqlAction: vi.fn(), getEntitySchema: vi.fn(), executeAction: vi.fn() },
+  analyticsDataApi: {
+    translateSqlAction: vi.fn(),
+    getEntitySchema: vi.fn(),
+    executeAction: vi.fn(),
+    executeSqlAction: vi.fn(),
+  },
 }));
 
 const WIDGET: DashboardWidget = {
@@ -24,6 +29,10 @@ const WIDGET: DashboardWidget = {
   layout: { x: 0, y: 0, w: 6, h: 4 },
 };
 
+const HISTORY_SQL =
+  "SELECT count(*) AS people FROM (SELECT user_hash FROM dial_usage_log WHERE request_time >= now() - INTERVAL '90' DAY GROUP BY user_hash) t";
+const HISTORY_WIDGET: DashboardWidget = { ...WIDGET, inline_query: { ...WIDGET.inline_query!, sql: HISTORY_SQL } };
+
 const QUERY = { entity: 'dial_usage_log' } as never;
 const signal = new AbortController().signal;
 
@@ -38,11 +47,16 @@ describe('checkWidgetData', () => {
       success: true,
       response: { rows: [{ model: 'a' }] },
     });
+    vi.mocked(analyticsDataApi.executeSqlAction).mockResolvedValue({
+      success: true,
+      response: { rows: [{ people: 3 }] },
+    });
   });
 
   test('passes a widget whose query translates and returns rows, running it with the row limit and the token', async () => {
     expect(await checkWidgetData(WIDGET, '30d', TOKEN_MOCK, signal)).toBeNull();
     expect(analyticsDataApi.translateSqlAction).toHaveBeenCalledWith(WIDGET.inline_query?.sql, TOKEN_MOCK);
+    expect(analyticsDataApi.executeSqlAction).not.toHaveBeenCalled();
     expect(analyticsDataApi.executeAction).toHaveBeenCalledWith(
       expect.objectContaining({ entity: 'dial_usage_log', page: expect.objectContaining({ limit: 10 }) }),
       TOKEN_MOCK,
@@ -50,15 +64,29 @@ describe('checkWidgetData', () => {
     );
   });
 
-  test('fails a widget whose SQL does not translate', async () => {
+  test('runs SQL that does not translate as written and passes it when it returns rows', async () => {
     vi.mocked(analyticsDataApi.translateSqlAction).mockResolvedValue({ success: false, status: 400 });
-    expect(await checkWidgetData(WIDGET, '30d', TOKEN_MOCK, signal)).toEqual({
+    expect(await checkWidgetData(HISTORY_WIDGET, '30d', TOKEN_MOCK, signal)).toBeNull();
+    expect(analyticsDataApi.executeSqlAction).toHaveBeenCalledWith(HISTORY_SQL, TOKEN_MOCK, signal);
+    expect(analyticsDataApi.executeAction).not.toHaveBeenCalled();
+  });
+
+  test('fails SQL that does not translate when it returns no rows as written', async () => {
+    vi.mocked(analyticsDataApi.translateSqlAction).mockResolvedValue({ success: false, status: 400 });
+    vi.mocked(analyticsDataApi.executeSqlAction).mockResolvedValue({ success: true, response: { rows: [] } });
+    expect(await checkWidgetData(HISTORY_WIDGET, '30d', TOKEN_MOCK, signal)).toEqual({
       target: 'widget:w2',
       rule: BoardCheckRule.Data,
-      detail:
-        "The SQL does not translate to a single structured query, so it cannot follow the board's period and compare.",
+      detail: 'The query returned no data.',
     });
-    expect(analyticsDataApi.executeAction).not.toHaveBeenCalled();
+  });
+
+  test('fails SQL that does not translate when its run as written errors', async () => {
+    vi.mocked(analyticsDataApi.translateSqlAction).mockResolvedValue({ success: false, status: 400 });
+    vi.mocked(analyticsDataApi.executeSqlAction).mockResolvedValue({ success: false, errorMessage: 'bad sql' });
+    expect((await checkWidgetData(HISTORY_WIDGET, '30d', TOKEN_MOCK, signal))?.detail).toBe(
+      'The query failed: bad sql.',
+    );
   });
 
   test('fails a widget whose query returns no rows', async () => {

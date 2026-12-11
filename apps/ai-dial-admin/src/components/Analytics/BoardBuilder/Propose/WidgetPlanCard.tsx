@@ -2,6 +2,8 @@
 
 import { FC } from 'react';
 
+import { Notification, NotificationSurface, NotificationType, NotificationVariant } from '@epam/ai-dial-ui-kit';
+
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import { BOARD_VIEW_LABELS, BOARD_VIEW_SAMPLES } from '@/src/constants/analytics/board-builder-ui';
 import { BoardBuilderI18nKey } from '@/src/constants/i18n';
@@ -11,11 +13,12 @@ import { PlannedWidget } from '@/src/models/analytics/board-builder';
 interface Props {
   widget: PlannedWidget;
   number: number;
+  notes: string[];
   isDisabled: boolean;
   onRemove: () => void;
 }
 
-const WidgetPlanCard: FC<Props> = ({ widget, number, isDisabled, onRemove }) => {
+const WidgetPlanCard: FC<Props> = ({ widget, number, notes, isDisabled, onRemove }) => {
   const t = useI18n();
   const Sample = BOARD_VIEW_SAMPLES[widget.view];
   const details = [
@@ -44,6 +47,17 @@ const WidgetPlanCard: FC<Props> = ({ widget, number, isDisabled, onRemove }) => 
           onClick={onRemove}
         />
       </div>
+      {notes.map((note) => (
+        <Notification
+          key={note}
+          role="note"
+          type={NotificationType.SectionMessage}
+          variant={NotificationVariant.Warning}
+          surface={NotificationSurface.Neutral}
+          title={t(BoardBuilderI18nKey.ReviewNote)}
+          message={note}
+        />
+      ))}
       <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Sample className="h-20 w-full text-accent" aria-hidden />
         <dl className="flex min-w-0 flex-col gap-1 dial-small-text">

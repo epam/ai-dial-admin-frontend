@@ -2,6 +2,8 @@
 
 import { FC } from 'react';
 
+import { Notification, NotificationSurface, NotificationType, NotificationVariant } from '@epam/ai-dial-ui-kit';
+
 import BoardBuilderCard from '@/src/components/Analytics/BoardBuilder/BoardBuilderCard';
 import WidgetPlanCard from '@/src/components/Analytics/BoardBuilder/Propose/WidgetPlanCard';
 import { BoardBuilderI18nKey } from '@/src/constants/i18n';
@@ -16,6 +18,10 @@ interface Props {
 
 const ProposeReview: FC<Props> = ({ result, isDisabled, onRemoveWidget }) => {
   const t = useI18n();
+  const reviewNotes = result.review_notes ?? [];
+  const planNotes = reviewNotes.filter((note) => note.widget_id == null);
+  const getWidgetNotes = (widgetId: string) =>
+    reviewNotes.filter((note) => note.widget_id === widgetId).map((note) => note.detail);
 
   return (
     <div className="flex flex-col gap-4">
@@ -33,12 +39,24 @@ const ProposeReview: FC<Props> = ({ result, isDisabled, onRemoveWidget }) => {
           </p>
         )}
       </section>
+      {planNotes.map((note) => (
+        <Notification
+          key={note.detail}
+          role="note"
+          type={NotificationType.SectionMessage}
+          variant={NotificationVariant.Warning}
+          surface={NotificationSurface.Neutral}
+          title={t(BoardBuilderI18nKey.ReviewNote)}
+          message={note.detail}
+        />
+      ))}
       <ul className="grid gap-4 lg:grid-cols-2">
         {result.widgets.map((widget, index) => (
           <WidgetPlanCard
             key={`${index}-${widget.sub_question}`}
             widget={widget}
             number={index + 1}
+            notes={getWidgetNotes(widget.id)}
             isDisabled={isDisabled}
             onRemove={() => onRemoveWidget(index)}
           />

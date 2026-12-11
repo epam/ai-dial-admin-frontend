@@ -60,7 +60,7 @@ const BoardBuilderView: FC<Props> = ({ stored }) => {
   if (isSaving || step === BoardBuilderUiStep.Build) {
     progressLabel = t(builder.isUpdate ? BoardBuilderI18nKey.SavingBoard : BoardBuilderI18nKey.CreatingBoard);
   } else if (latest) {
-    progressLabel = t(BOARD_PROGRESS_LABELS[latest.step], { attempt: latest.attempt });
+    progressLabel = t(BOARD_PROGRESS_LABELS[latest.step]);
   }
 
   let content: ReactNode = null;

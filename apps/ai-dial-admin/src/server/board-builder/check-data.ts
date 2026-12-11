@@ -2,7 +2,9 @@ import { analyticsDataApi } from '@/src/app/api/api';
 import { Token } from '@/src/models/auth';
 import { BoardCheckFailure, BoardCheckRule } from '@/src/models/analytics/board-builder';
 import { DashboardWidget, WidgetQueryKind } from '@/src/models/analytics/dashboard';
+import { StructuredQueryResult } from '@/src/models/analytics/query';
 import { QueryRequestKind } from '@/src/models/analytics/query-builder';
+import { ServerActionResponse } from '@/src/models/server-action';
 import { buildWidgetRunRequest } from '@/src/utils/analytics/dashboard-widget-query';
 import { getTimeRangeById } from '@/src/utils/time-filter/get-time-range-id';
 
@@ -11,6 +13,17 @@ const dataFailure = (widget: DashboardWidget, detail: string): BoardCheckFailure
   rule: BoardCheckRule.Data,
   detail,
 });
+
+const checkRun = (
+  widget: DashboardWidget,
+  run: ServerActionResponse<StructuredQueryResult>,
+  emptyDetail: string,
+): BoardCheckFailure | null => {
+  if (!run.success || !run.response) {
+    return dataFailure(widget, `The query failed: ${run.errorMessage ?? run.errorHeader ?? 'no details'}.`);
+  }
+  return run.response.rows.length ? null : dataFailure(widget, emptyDetail);
+};
 
 export const checkWidgetData = async (
   widget: DashboardWidget,
@@ -24,10 +37,8 @@ export const checkWidgetData = async (
 
   const translated = await analyticsDataApi.translateSqlAction(inlineQuery.sql, token);
   if (!translated.success || !translated.response) {
-    return dataFailure(
-      widget,
-      "The SQL does not translate to a single structured query, so it cannot follow the board's period and compare.",
-    );
+    const compositeRun = await analyticsDataApi.executeSqlAction(inlineQuery.sql, token, signal);
+    return checkRun(widget, compositeRun, 'The query returned no data.');
   }
   const { query } = translated.response;
 
@@ -47,11 +58,5 @@ export const checkWidgetData = async (
   }
 
   const run = await analyticsDataApi.executeAction(request.query, token, signal);
-  if (!run.success || !run.response) {
-    return dataFailure(widget, `The query failed: ${run.errorMessage ?? run.errorHeader ?? 'no details'}.`);
-  }
-  if (!run.response.rows.length) {
-    return dataFailure(widget, 'The query returned no data for the board period.');
-  }
-  return null;
+  return checkRun(widget, run, 'The query returned no data for the board period.');
 };

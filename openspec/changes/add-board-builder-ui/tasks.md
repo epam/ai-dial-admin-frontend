@@ -71,3 +71,14 @@
 
 - [x] 8.1 Run `npm run lint`, `npm run format`, `npm run typecheck`, `npm run typecheck:specs` and
   `npm run test`; all pass
+
+## 9. Shared prompt field
+
+- [x] 9.1 Move the query builder's AI prompt into `Common/PromptInput` and use it for the board builder's question and message inputs, so Enter sends everywhere
+- [x] 9.2 Show a retry as asking AI again, without the attempt number
+
+## 10. Reviewer notes
+
+- [x] 10.1 Show `review_notes` in the Propose review: a note on the card of the widget it names, a plan note above
+  the cards, both as the kit `Notification` section message; component tests for a note on a card, a plan note
+  and a plan without notes

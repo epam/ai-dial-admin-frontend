@@ -63,7 +63,8 @@ contract version SHALL count as a failed attempt. A successful phase result SHAL
 - Propose: a summary without numbers, the dimensions not split by, the changed paths, and one planned
   widget per sub-question that is already buildable: id, sub-question, view, data, filter, sort, compare,
   what it lets you see, title, description, an inline SQL query (or, for a widget kept from a saved board,
-  its saved query), row limit and value settings. The server adds the sub-questions it dropped.
+  its saved query), row limit and value settings. The server adds the sub-questions it dropped and the
+  critic's notes, each naming the widget it is about or the plan as a whole.
 
 The period SHALL be one of the relative ranges the dashboards offer, and compare one of the dashboards'
 compare options.
@@ -123,14 +124,30 @@ send the phase back to the builder with the failures as reasons.
 
 When the critic is configured, the server SHALL send it the question, the plan's sub-questions and the plan
 after the plan checks pass. The critic's answer SHALL be read as a verdict (`pass` or `fail`) with issues,
-each naming a target, a rule and a detail. A `fail` SHALL send the phase back to the builder with the issues
-as reasons. A critic call that errors, or an answer that cannot be read, SHALL NOT fail the phase: the result
-is returned with a note that the critic did not review it.
+each naming a target, a rule and a detail. The critic advises and never blocks: its first `fail` in a phase
+SHALL send the phase back to the builder once with the issues as reasons, and every later `fail`, or a `fail`
+on the last attempt, SHALL leave the plan as it is and return the issues as notes on the widgets they name
+or on the plan as a whole. A critic issue SHALL NOT remove a widget and SHALL NOT end the phase with an
+error. A critic call that errors, or an answer that cannot be read, SHALL NOT fail the phase: the result is
+returned with a note that the critic did not review it.
 
 #### Scenario: Critic finds a mismatch
 
-- **WHEN** the critic answers `fail` with an issue on widget `w3`
+- **WHEN** the critic answers `fail` with an issue on widget `w3` for the first time in the phase
 - **THEN** the phase is retried with that issue as a reason
+
+#### Scenario: Critic still disagrees after the retry
+
+- **GIVEN** the critic already sent the plan back once
+- **WHEN** it answers `fail` with an issue on widget `w3` again
+- **THEN** the plan is returned with `w3` in it and the issue as a note on `w3`
+- **AND** the builder is not called again for that issue
+
+#### Scenario: Critic disagrees with the plan as a whole
+
+- **GIVEN** the critic already sent the plan back once
+- **WHEN** it answers `fail` with an issue about the plan as a whole
+- **THEN** the plan is returned with the issue as a note on the plan, not as an error
 
 #### Scenario: Critic is down
 
@@ -139,15 +156,23 @@ is returned with a note that the critic did not review it.
 
 ### Requirement: Propose checks every planned widget on real data
 
-For every planned widget with SQL the server SHALL, under the user's token, translate its SQL to the
-structured-query form and run it for the board's period. A widget whose SQL does not translate (so it could
-not follow the board's period and compare), whose run errors, or whose run returns no rows SHALL fail with
-that reason. The plan the user confirms is therefore the board that gets saved.
+For every planned widget with SQL the server SHALL, under the user's token, run it the way the saved board
+will. SQL that translates to the structured-query form SHALL run for the board's period. SQL that does not
+translate (a subquery, a derived table or a join, which carries its own time window) SHALL run as written,
+because that is how the board runs it; needing more history than one period holds is not a reason to reject
+a widget. A widget whose run errors or returns no rows SHALL fail with that reason. The plan the user
+confirms is therefore the board that gets saved.
 
-#### Scenario: SQL that cannot follow the board period
+#### Scenario: SQL with its own time window
 
-- **WHEN** a planned widget's SQL uses a subquery and does not translate
-- **THEN** that widget fails with the reason that it cannot follow the board's period
+- **WHEN** a planned widget's SQL uses a derived table with its own time window and does not translate
+- **THEN** the server runs it as written
+- **AND** the widget passes when the run returns rows
+
+#### Scenario: SQL that does not run as written
+
+- **WHEN** a planned widget's SQL does not translate and its run as written errors
+- **THEN** that widget fails with the error the run returned
 
 #### Scenario: A widget with no rows
 
@@ -157,9 +182,10 @@ that reason. The plan the user confirms is therefore the board that gets saved.
 ### Requirement: Failed phases are retried three times, then reported
 
 A phase SHALL be attempted at most 3 times; each retry SHALL carry the previous attempt's reasons. In Propose,
-a widget still failing after the third attempt SHALL be removed from the plan and listed among the dropped
-sub-questions with its last reason, and the rest of the plan is returned; a failure about the plan as a whole
-SHALL end the phase with an error event carrying the last reasons. In Understand, a third failed attempt
+a widget still failing a plan check or its data check after the third attempt SHALL be removed from the plan
+and listed among the dropped sub-questions with its last reason, and the rest of the plan is returned; a
+plan-check failure about the plan as a whole SHALL end the phase with an error event carrying the last
+reasons. A note the critic left on a removed widget SHALL be removed with it. In Understand, a third failed attempt
 SHALL end the phase with an error event carrying the last reasons.
 
 #### Scenario: One widget keeps failing

@@ -50,6 +50,35 @@ describe('ProposeReview', () => {
     });
   });
 
+  test('shows a reviewer note on the widget it names and a plan note above the cards', () => {
+    render(
+      <ProposeReview
+        result={{
+          ...PROPOSE_FIXTURE,
+          review_notes: [
+            { widget_id: 'w2', detail: 'The query counts something else.' },
+            { widget_id: null, detail: 'Two widgets overlap.' },
+          ],
+        }}
+        isDisabled={false}
+        onRemoveWidget={vi.fn()}
+      />,
+    );
+    const cards = screen.getAllByRole('listitem', { name: BoardBuilderI18nKey.WidgetNumber });
+
+    expect(within(cards[1]).getByRole('note')).toHaveTextContent('The query counts something else.');
+    expect(within(cards[0]).queryByRole('note')).toBeNull();
+    expect(screen.getAllByRole('note')).toHaveLength(2);
+    expect(screen.getByText('Two widgets overlap.')).toBeTruthy();
+  });
+
+  test('shows no reviewer note when the plan has none', () => {
+    renderReview();
+
+    expect(screen.getAllByRole('listitem', { name: BoardBuilderI18nKey.WidgetNumber })).toHaveLength(2);
+    expect(screen.queryByRole('note')).toBeNull();
+  });
+
   test('lists the widgets that could not be built with their reasons', () => {
     render(
       <ProposeReview

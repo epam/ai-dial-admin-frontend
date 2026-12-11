@@ -125,6 +125,22 @@ describe('BoardBuilderView', () => {
     expect(screen.queryByText(BoardBuilderI18nKey.ProgressCheckingPlan)).toBeNull();
   });
 
+  test('shows a retry as asking AI again', () => {
+    use({
+      step: BoardBuilderUiStep.Propose,
+      isRunning: true,
+      status: BoardBuilderStatus.Running,
+      progress: [
+        { step: BoardBuilderStep.Reviewing, attempt: 1 },
+        { step: BoardBuilderStep.Retrying, attempt: 3 },
+      ],
+    });
+    render(<BoardBuilderView />);
+
+    expect(screen.getByText(BoardBuilderI18nKey.ProgressCallingBuilder)).toBeTruthy();
+    expect(screen.queryByText(BoardBuilderI18nKey.ProgressReviewing)).toBeNull();
+  });
+
   test('shows the creating loader without the chat input or Stop while the board is saved', () => {
     use({ step: BoardBuilderUiStep.Build, isRunning: true, isSaving: true, status: BoardBuilderStatus.Running });
     render(<BoardBuilderView />);

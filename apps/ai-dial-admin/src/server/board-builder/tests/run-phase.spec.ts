@@ -169,11 +169,66 @@ describe('runPhase', () => {
 
     expect(outcome?.attempts).toBe(2);
     expect(outcome?.reviewed).toBe(true);
+    expect(outcome?.result).toMatchObject({ review_notes: [] });
     expect(onProgress).toHaveBeenCalledWith({ step: BoardBuilderStep.Retrying, attempt: 2 });
     expect(vi.mocked(boardBuilderApi.chatCompletion).mock.lastCall?.[0].slice(1)).toEqual([
       { role: QueryAssistantRole.Assistant, content: answer(PROPOSE).response.choices[0].message.content },
       { role: QueryAssistantRole.User, content: buildRetryMessage([issue]) },
     ]);
+  });
+
+  test('keeps a widget the critic still disputes after one retry and returns the issue as a note', async () => {
+    vi.stubEnv('DIAL_BOARD_CRITIC_DEPLOYMENT', 'critic');
+    vi.mocked(boardBuilderApi.chatCompletion).mockResolvedValue(answer(PROPOSE));
+    const issue = { target: 'widget:1', rule: BoardCheckRule.Coherence, detail: 'The query counts something else.' };
+    vi.mocked(reviewPhase).mockResolvedValue({ review: { verdict: CriticVerdict.Fail, issues: [issue] } });
+
+    const { promise } = run(request(BoardBuilderPhase.Propose, { understand: UNDERSTAND as never }));
+    const { outcome } = await promise;
+
+    expect(boardBuilderApi.chatCompletion).toHaveBeenCalledTimes(2);
+    expect(reviewPhase).toHaveBeenCalledTimes(2);
+    expect(outcome?.attempts).toBe(2);
+    expect(outcome?.result).toEqual({
+      ...PROPOSE,
+      dropped: [],
+      review_notes: [{ widget_id: 'w1', detail: issue.detail }],
+    });
+  });
+
+  test('returns the plan with a note when the critic keeps an issue about the plan as a whole', async () => {
+    vi.stubEnv('DIAL_BOARD_CRITIC_DEPLOYMENT', 'critic');
+    vi.mocked(boardBuilderApi.chatCompletion).mockResolvedValue(answer(PROPOSE));
+    const issue = { target: 'board', rule: BoardCheckRule.Coherence, detail: 'Two widgets overlap.' };
+    vi.mocked(reviewPhase).mockResolvedValue({ review: { verdict: CriticVerdict.Fail, issues: [issue] } });
+
+    const { promise } = run(request(BoardBuilderPhase.Propose, { understand: UNDERSTAND as never }));
+    const { outcome, error } = await promise;
+
+    expect(error).toBeUndefined();
+    expect(outcome?.result).toMatchObject({
+      widgets: PROPOSE.widgets,
+      review_notes: [{ widget_id: null, detail: issue.detail }],
+    });
+  });
+
+  test('removes the note of a widget that is dropped by its data check', async () => {
+    vi.stubEnv('DIAL_BOARD_CRITIC_DEPLOYMENT', 'critic');
+    vi.mocked(boardBuilderApi.chatCompletion).mockResolvedValue(answer(PROPOSE));
+    const issue = { target: 'widget:w2', rule: BoardCheckRule.Coherence, detail: 'The query counts something else.' };
+    const noData = { target: 'widget:w2', rule: BoardCheckRule.Data, detail: 'The query returned no data.' };
+    vi.mocked(reviewPhase).mockResolvedValue({ review: { verdict: CriticVerdict.Fail, issues: [issue] } });
+    vi.mocked(checkWidgetData).mockImplementation(async (widget) => (widget.id === 'w2' ? noData : null));
+
+    const { promise } = run(request(BoardBuilderPhase.Propose, { understand: UNDERSTAND as never }));
+    const { outcome } = await promise;
+
+    expect(outcome?.result).toEqual({
+      ...PROPOSE,
+      widgets: [PROPOSE.widgets[0]],
+      dropped: [{ sub_question: 'Cost per day', reason: noData.detail }],
+      review_notes: [],
+    });
   });
 
   test('returns the result as not reviewed when the critic gives no verdict', async () => {
@@ -207,6 +262,7 @@ describe('runPhase', () => {
       ...PROPOSE,
       widgets: [PROPOSE.widgets[0]],
       dropped: [{ sub_question: 'Cost per day', reason: noData.detail }],
+      review_notes: [],
     });
   });
 

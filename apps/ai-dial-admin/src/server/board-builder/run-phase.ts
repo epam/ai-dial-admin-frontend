@@ -14,6 +14,7 @@ import {
   DroppedWidget,
   PlannedWidget,
   ProposeResult,
+  ReviewNote,
   UnderstandResult,
 } from '@/src/models/analytics/board-builder';
 import { DashboardWidget, WidgetView } from '@/src/models/analytics/dashboard';
@@ -102,6 +103,12 @@ const criticFailures = (issues: BoardCheckFailure[]): BoardCheckFailure[] =>
     ? issues
     : [failure('board', BoardCheckRule.Coherence, 'The critic rejected the result without naming an issue.')];
 
+const toReviewNotes = (widgets: PlannedWidget[], issues: BoardCheckFailure[]): ReviewNote[] =>
+  issues.map(({ target, detail }) => ({
+    widget_id: widgets.find((widget, index) => widgetTargets(widget, index).includes(target))?.id ?? null,
+    detail,
+  }));
+
 const toDashboardWidget = (widget: PlannedWidget): DashboardWidget => ({
   id: widget.id,
   title: widget.title,
@@ -121,6 +128,7 @@ const evaluateAttempt = async (
   content: string,
   attempt: number,
   usage: BoardBuilderUsage,
+  canCriticSendBack: boolean,
 ): Promise<AttemptEvaluation> => {
   const { request, token, signal, onProgress } = options;
   const parsed = parsePhaseAnswer(request.phase as BoardBuilderPhase.Understand | BoardBuilderPhase.Propose, content);
@@ -131,6 +139,8 @@ const evaluateAttempt = async (
   onProgress({ step: BoardBuilderStep.CheckingPlan, attempt });
   const failures = checkPlan(result);
   let reviewed = false;
+  let isSentBackByCritic = false;
+  let notes: BoardCheckFailure[] = [];
 
   const critic = process.env.DIAL_BOARD_CRITIC_DEPLOYMENT;
   if (!failures.length && critic) {
@@ -143,7 +153,11 @@ const evaluateAttempt = async (
     );
     addUsage(usage, criticUsage);
     reviewed = review != null;
-    if (review?.verdict === CriticVerdict.Fail) failures.push(...criticFailures(review.issues));
+    if (review?.verdict === CriticVerdict.Fail) {
+      isSentBackByCritic = canCriticSendBack;
+      if (canCriticSendBack) failures.push(...criticFailures(review.issues));
+      else notes = review.issues;
+    }
   }
 
   if (!hasBoardFailure(result.widgets, failures)) {
@@ -158,7 +172,12 @@ const evaluateAttempt = async (
     failures.push(...dataFailures.filter((item): item is BoardCheckFailure => item != null));
   }
 
-  return { result, failures, reviewed };
+  return {
+    result: { ...result, review_notes: toReviewNotes(result.widgets, notes) },
+    failures,
+    reviewed,
+    isSentBackByCritic,
+  };
 };
 
 const finishPropose = (
@@ -174,7 +193,10 @@ const finishPropose = (
     else if (kept.has(widget.id)) widgets.push(kept.get(widget.id) as PlannedWidget);
     else dropped.push({ sub_question: widget.sub_question, reason: lastReason(widget, index, failures) });
   });
-  return { ...result, widgets, dropped };
+  const reviewNotes = (result.review_notes ?? []).filter(
+    (note) => note.widget_id == null || widgets.some((widget) => widget.id === note.widget_id),
+  );
+  return { ...result, widgets, dropped, review_notes: reviewNotes };
 };
 
 export const assembleBoard = (request: BoardBuilderRequest): BuildResult => {
@@ -218,6 +240,7 @@ export const runPhase = async (options: RunPhaseOptions): Promise<RunPhaseResult
   const kept = new Map<string, PlannedWidget>();
   let last: AttemptEvaluation = { failures: [], reviewed: false };
   let attempts = 0;
+  let hasCriticSentBack = false;
 
   for (let attempt = 1; attempt <= BOARD_BUILDER_MAX_ATTEMPTS; attempt++) {
     if (signal.aborted) return cancelled();
@@ -242,7 +265,9 @@ export const runPhase = async (options: RunPhaseOptions): Promise<RunPhaseResult
     addUsage(usage, response.response.usage);
     const content = response.response.choices?.[0]?.message?.content ?? '';
 
-    last = await evaluateAttempt(options, content, attempt, usage);
+    const canCriticSendBack = !hasCriticSentBack && attempt < BOARD_BUILDER_MAX_ATTEMPTS;
+    last = await evaluateAttempt(options, content, attempt, usage, canCriticSendBack);
+    hasCriticSentBack ||= Boolean(last.isSentBackByCritic);
     if (signal.aborted) return cancelled();
     if (last.result && !last.failures.length) {
       return { outcome: { result: last.result, reviewed: last.reviewed, attempts, usage } };

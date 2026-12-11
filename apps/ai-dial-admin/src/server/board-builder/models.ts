@@ -45,4 +45,5 @@ export interface AttemptEvaluation {
   result?: UnderstandResult | ProposeResult;
   failures: BoardCheckFailure[];
   reviewed: boolean;
+  isSentBackByCritic?: boolean;
 }

@@ -24,12 +24,19 @@ rendered and the builder page SHALL answer as not found.
 
 The builder SHALL open on Start: a heading asking what the board should answer, one question input with a
 **Start** control, and three example questions that fill the input when chosen. Start SHALL be unavailable
-while the input is blank. Starting SHALL run Understand with the question.
+while the input is blank. Starting SHALL run Understand with the question. The question input and the message
+input of the later steps SHALL be the same prompt field as the query builder's AI prompt: the send control sits
+inside the field, Enter sends and Shift+Enter starts a new line.
 
 #### Scenario: An example fills the input
 
 - **WHEN** the user chooses an example question
 - **THEN** the input holds that question and Start becomes available
+
+#### Scenario: Enter starts
+
+- **WHEN** the user types a question and presses Enter
+- **THEN** Understand runs with that question, and Shift+Enter only adds a line
 
 #### Scenario: Start runs Understand
 
@@ -90,7 +97,9 @@ The Propose review SHALL show the summary and the dimensions not split by in one
 planned widget with its number, view, sub-question with what it lets you see beneath it, a sample picture
 for that view, data, filter, sort and compare. The sample picture SHALL be a fixed coloured picture per view, the same for every
 widget of that view, never the widget's data. Every card is a widget whose query the server already ran on
-real data; sub-questions that could not be built SHALL be listed below the cards with their reasons. A card
+real data; sub-questions that could not be built SHALL be listed below the cards with their reasons. A
+note the reviewer left SHALL be shown on the card of the widget it names, and a note about the plan as a
+whole above the cards; a widget with a note stays in the plan until the user removes or changes it. A card
 SHALL offer **Remove**, which takes the widget out of the plan without a phase call; Next SHALL be
 unavailable while the plan is empty. **Next** SHALL confirm the plan and run Build.
 
@@ -98,6 +107,12 @@ unavailable while the plan is empty. **Next** SHALL confirm the plan and run Bui
 
 - **GIVEN** Propose dropped "When did costs change?" because its query returned no data
 - **THEN** the review lists that sub-question with the reason below the cards
+
+#### Scenario: A reviewer note stays with its widget
+
+- **GIVEN** Propose returned widget 2 with the note "The query counts something else."
+- **THEN** the card of widget 2 shows that note and the other cards show none
+- **AND** Next is available
 
 #### Scenario: Removing a widget changes only the plan
 
@@ -160,8 +175,9 @@ the period and compare controls SHALL be hidden and only the board name stays.
 
 When a phase starts, the stepper SHALL move to the step it produces at once, and that step SHALL show one
 loader in place of its review: the server's current progress step in plain words (calling the builder,
-checking the plan, reviewing, checking data, retrying with the attempt number) above a spinner. Only the
-latest progress step SHALL be shown. While it runs the chat input SHALL be blocked and a **Stop** control
+checking the plan, reviewing, checking data) above a spinner. Only the
+latest progress step SHALL be shown. A retry SHALL read as calling the builder again: the attempt number is
+not shown. While it runs the chat input SHALL be blocked and a **Stop** control
 SHALL take the place of the primary control. Stop SHALL cancel the request and return to the review that was shown before,
 unchanged. A failed phase SHALL show its reasons in plain words with
 **Retry**, which sends the same request again; the earlier review SHALL stay reachable.
@@ -170,6 +186,11 @@ unchanged. A failed phase SHALL show its reasons in plain words with
 
 - **WHEN** the server reports that it is checking data
 - **THEN** that step is shown and announced to assistive technology
+
+#### Scenario: A retry shows no attempt number
+
+- **WHEN** the server reports a retry
+- **THEN** the loader reads as asking AI and no attempt number is shown
 
 #### Scenario: Next shows the next step loading
 

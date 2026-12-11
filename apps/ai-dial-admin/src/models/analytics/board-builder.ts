@@ -111,6 +111,11 @@ export interface DroppedWidget {
   reason: string;
 }
 
+export interface ReviewNote {
+  widget_id: string | null;
+  detail: string;
+}
+
 export interface ProposeResult {
   contract_version: string;
   phase: BoardBuilderPhase.Propose;
@@ -118,6 +123,7 @@ export interface ProposeResult {
   not_split_by: string[];
   widgets: PlannedWidget[];
   dropped: DroppedWidget[];
+  review_notes?: ReviewNote[];
   changed: string[];
 }
 

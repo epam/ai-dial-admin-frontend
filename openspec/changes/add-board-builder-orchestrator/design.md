@@ -77,11 +77,19 @@ D6 is the authoritative SQL check.
 
 ### D6. Data checks reuse the dashboard's own path
 
-For each planned widget with SQL: `translateSqlAction` (fails → "cannot follow the board's period"), then run the
-translated structured query with the board's period and the widget's `row_limit`, through the same helper
-the custom dashboard uses to apply a range to a widget query. Running the raw SQL without a range was
-rejected: it would scan all history and would not prove the widget works the way the board will run it.
-Widgets are checked in parallel; one widget's failure does not block the others.
+For each planned widget with SQL: `translateSqlAction`, then run the translated structured query with the
+board's period and the widget's `row_limit`, through the same helper the custom dashboard uses to apply a
+range to a widget query. Running translatable SQL raw, without a range, was rejected: it would scan all
+history and would not prove the widget works the way the board will run it. Widgets are checked in parallel;
+one widget's failure does not block the others.
+
+SQL that does not translate runs as written (`executeSqlAction`), which is what the custom dashboard does
+with such a widget. The first version failed it with "cannot follow the board's period". That turned every
+request that needs history into a refusal: who came back, what is no longer called, last month's people
+still active are all answerable from the usage log, but only with a derived table that sets its own time
+window. The cost is accepted: such a widget ignores the period picker and has no compare, the dashboard
+marks it with a hint, and the builder states the window in the widget's wording. Invalid SQL still fails
+here, now with the service's own error instead of a generic reason, which gives the retry something to fix.
 
 ### D7. Retries and drops
 
@@ -89,6 +97,19 @@ Up to three attempts per phase (`BOARD_BUILDER_MAX_ATTEMPTS`). In Propose, a ret
 widgets' reasons, and the passing widgets from the best attempt are kept; after the last attempt failing
 widgets move to `dropped`. A critic error is not a failure (spec: the critic reviews what checks cannot see),
 so a down critic never blocks a board.
+
+### D7b. The critic advises, it does not gate
+
+The critic may send a plan back once per phase. After that, or on the last attempt, its issues travel with
+the plan as `review_notes` and the user decides in the Propose review. Only plan checks and data checks can
+drop a widget or fail the phase: they are deterministic, the critic is a model's opinion. Trial runs showed
+why: of the plans the critic sent back, few held a real mismatch between a query and its wording, most were
+disputes about a view or a stand-in, and a critic that kept disagreeing removed the widget that answered the
+question while the overview cards stayed. The one thing only the critic sees, a query that does not compute
+what the description says, still reaches the builder once and the user after that.
+
+Alternatives: remove the critic (the user confirms wording, never SQL, so that mismatch would go unseen);
+notes with no retry (the cheapest, but a real mismatch would then need a user comment to fix).
 
 ### D7a. SQL is written and checked in Propose; Build has no model
 

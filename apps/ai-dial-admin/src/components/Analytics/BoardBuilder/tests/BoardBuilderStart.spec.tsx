@@ -42,6 +42,19 @@ describe('BoardBuilderStart', () => {
     expect(onStart).toHaveBeenCalledWith('Why did costs go up?');
   });
 
+  test('starts on Enter and keeps a line break on Shift+Enter', async () => {
+    const user = userEvent.setup();
+    const onStart = renderStart();
+
+    await user.type(
+      screen.getByRole('textbox', { name: BoardBuilderI18nKey.Question }),
+      'Why{Shift>}{Enter}{/Shift}costs{Enter}',
+    );
+
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onStart).toHaveBeenCalledWith('Why\ncosts');
+  });
+
   test('blocks Start while a phase runs', () => {
     renderStart(true);
 

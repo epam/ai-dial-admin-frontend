@@ -63,5 +63,5 @@ export const BOARD_PROGRESS_LABELS: Record<BoardBuilderStep, BoardBuilderI18nKey
   [BoardBuilderStep.CheckingPlan]: BoardBuilderI18nKey.ProgressCheckingPlan,
   [BoardBuilderStep.Reviewing]: BoardBuilderI18nKey.ProgressReviewing,
   [BoardBuilderStep.CheckingData]: BoardBuilderI18nKey.ProgressCheckingData,
-  [BoardBuilderStep.Retrying]: BoardBuilderI18nKey.ProgressRetrying,
+  [BoardBuilderStep.Retrying]: BoardBuilderI18nKey.ProgressCallingBuilder,
 };

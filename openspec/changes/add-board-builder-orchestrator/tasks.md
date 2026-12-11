@@ -67,3 +67,19 @@ script's output, never UI state. The interface and its verification belong to `a
 
 - [x] 7.1 Run `npm run lint`, `npm run format`, `npm run typecheck`, `npm run typecheck:specs` and `npm run test`,
       and fix what they report.
+
+## 8. Critic as an advisor
+
+- [x] 8.1 In `run-phase.ts` let the critic send a Propose plan back once per phase; return its later issues, and
+      any issue on the last attempt, as `review_notes` on the result (`ReviewNote`: widget id or `null` for the
+      plan, and the detail); never drop a widget or fail the phase on a critic issue; drop the notes of a widget
+      removed by its data check.
+- [x] 8.2 Unit tests in `run-phase.spec.ts`: a widget the critic still disputes is kept with a note after one
+      retry, an issue about the whole plan returns the plan with a note, a dropped widget loses its note.
+
+## 9. History queries in the data check
+
+- [x] 9.1 In `check-data.ts` run SQL that does not translate as written (`executeSqlAction`) instead of
+      failing it; fail the widget only when that run errors or returns no rows.
+- [x] 9.2 Unit tests in `check-data.spec.ts`: untranslatable SQL that returns rows passes without a
+      structured run, returns no rows fails, errors fails with the run's message.
