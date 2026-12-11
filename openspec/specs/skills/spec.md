@@ -10,7 +10,9 @@ folder-of-files resource (rooted at a `SKILL.md` manifest). The list is scoped t
 listing endpoint returns; the detail view edits `SKILL.md`'s description and body in place and stages every
 change until Save — created by archiving change `add-assets-skills`; creation added by archiving change
 `add-skill-creation`; the file explorer by `skill-details-file-explorer`.
+
 ## Requirements
+
 ### Requirement: Assets > Skills menu entry
 The system SHALL add a `Skills` menu item to the Assets section of the admin menu, directly after `Files`
 (the last existing Assets entry), linking to the `/skills` route.
@@ -402,7 +404,7 @@ The system SHALL show in the Files panel header the number of files and an Add m
 - **THEN** nothing is listed or staged
 
 ### Requirement: Skill asset upload popup checks each file and resolves clashes
-The system SHALL list each file in the upload popup with its path, size and any problem, and SHALL let the user remove a row. A file named with a forbidden character (`%`, `;`, `\`) or longer than the name limit, a second file with the same path, and a `SKILL.md` at the root SHALL be flagged and keep Add disabled. A file whose path already holds a file SHALL ask whether to replace it or keep both under a numbered name.
+The system SHALL list each file in the upload popup with its path, size and any problem, and SHALL let the user remove a row. A file named with a forbidden character (`%`, `;`, `\`) or longer than the name limit, a second file with the same path, a `SKILL.md` at the root, and a file larger than 1 MiB (the per-file limit of Core) SHALL be flagged and keep Add disabled. The popup SHALL state the maximum file size under the drop zone. A file whose path already holds a file SHALL ask whether to replace it or keep both under a numbered name.
 
 #### Scenario: A listed file shows its size and can be removed
 - **WHEN** a user lists a file in the upload popup
@@ -411,6 +413,18 @@ The system SHALL list each file in the upload popup with its path, size and any 
 #### Scenario: A forbidden name is flagged
 - **WHEN** a user lists a file whose name contains a forbidden character
 - **THEN** the row shows an error and Add is disabled
+
+#### Scenario: The maximum file size is shown
+- **WHEN** a user opens the upload popup
+- **THEN** the maximum file size of 1 MB is shown under the drop zone
+
+#### Scenario: A file over the size limit is flagged
+- **WHEN** a user lists a file larger than 1 MiB, by the drop zone, by dropping it on the explorer, or from DIAL files
+- **THEN** its row shows "Size of file is more than 1 MB", other rows are unaffected, and Add is disabled until the row is removed
+
+#### Scenario: A file of exactly the limit is accepted
+- **WHEN** a user lists a file of exactly 1048576 bytes
+- **THEN** its row shows no error
 
 #### Scenario: The root manifest cannot be uploaded
 - **WHEN** a user lists a file named `SKILL.md` for the skill root

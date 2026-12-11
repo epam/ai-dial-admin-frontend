@@ -6,7 +6,7 @@ import {
   getRunFileExtensionSpec,
   RunFilePreviewKind,
 } from '@/src/components/Runs/Details/RowDetails/utils/run-file-extensions';
-import { SKILL_CODE_EXTENSIONS, SKILL_MANIFEST_PATH, SKILL_ROOT_PATH } from './constants';
+import { SKILL_CODE_EXTENSIONS, SKILL_MANIFEST_PATH, SKILL_ROOT_PATH, SKILL_UPLOAD_MAX_FILE_BYTES } from './constants';
 import { FORBIDDEN_NAME_SYMBOLS } from '@/src/constants/validation';
 import { FolderNameError, SkillEntry, SkillEntryKind, UploadCandidate, UploadError } from './models';
 
@@ -205,7 +205,7 @@ export const validateUploadCandidates = (candidates: UploadCandidate[]): Map<str
   const errors = new Map<string, UploadError>();
   const seen = new Set<string>();
 
-  candidates.forEach(({ id, path }) => {
+  candidates.forEach(({ id, path, file }) => {
     const segments = path.split('/');
     if (path === SKILL_MANIFEST_PATH) {
       errors.set(id, UploadError.Manifest);
@@ -213,6 +213,8 @@ export const validateUploadCandidates = (candidates: UploadCandidate[]): Map<str
       errors.set(id, UploadError.InvalidName);
     } else if (segments.some((segment) => segment.length > FILE_NAME_MAX_LENGTH)) {
       errors.set(id, UploadError.NameTooLong);
+    } else if (file.size > SKILL_UPLOAD_MAX_FILE_BYTES) {
+      errors.set(id, UploadError.TooLarge);
     } else if (seen.has(path)) {
       errors.set(id, UploadError.DuplicateInBatch);
     }

@@ -5283,6 +5283,7 @@ export enum SkillExplorerI18nKey {
   UploadErrorNameTooLong = 'SkillExplorer.UploadErrorNameTooLong',
   UploadErrorManifest = 'SkillExplorer.UploadErrorManifest',
   UploadErrorDuplicate = 'SkillExplorer.UploadErrorDuplicate',
+  UploadMaxFileSize = 'SkillExplorer.UploadMaxFileSize',
   ConflictTitle = 'SkillExplorer.ConflictTitle',
   ConflictMessage = 'SkillExplorer.ConflictMessage',
   ConflictReplace = 'SkillExplorer.ConflictReplace',

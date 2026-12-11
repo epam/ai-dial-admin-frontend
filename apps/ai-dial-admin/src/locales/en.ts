@@ -5556,6 +5556,7 @@ export default {
     UploadErrorNameTooLong: 'The name is too long.',
     UploadErrorManifest: 'SKILL.md is edited in the form, not uploaded.',
     UploadErrorDuplicate: 'Another file in this upload has the same path.',
+    UploadMaxFileSize: 'Maximum file size: {size} MB',
     ConflictTitle: 'Replace or duplicate it?',
     ConflictMessage: 'Item with the same name "{path}" already exists.',
     ConflictReplace: 'Replace',
