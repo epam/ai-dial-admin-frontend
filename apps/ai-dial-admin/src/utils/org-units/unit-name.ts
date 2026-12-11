@@ -1,9 +1,5 @@
-import {
-  UNIT_NAME_FORBIDDEN_CHARS,
-  UNIT_NAME_INVISIBLE_CHARS,
-  UNIT_NAME_MAX_BYTES,
-  UNIT_RESERVED_NAMES,
-} from '@/src/utils/org-units/constants';
+import { CREATE_FOLDER_FORBIDDEN_CHARS } from '@/src/components/Common/FileManager/constants';
+import { UNIT_NAME_INVISIBLE_CHARS, UNIT_NAME_MAX_BYTES, UNIT_RESERVED_NAMES } from '@/src/utils/org-units/constants';
 import { UnitNameError, UnitNameErrorKind } from '@/src/utils/org-units/models';
 
 const encoder = new TextEncoder();
@@ -18,7 +14,8 @@ export const getUnitNameError = (rawName: string): UnitNameError | null => {
     return null;
   }
 
-  const forbidden = [...new Set(name.match(UNIT_NAME_FORBIDDEN_CHARS) ?? [])];
+  // A fresh global copy of the folder set, so every offending character can be listed.
+  const forbidden = [...new Set(name.match(new RegExp(CREATE_FOLDER_FORBIDDEN_CHARS.source, 'g')) ?? [])];
   if (forbidden.length) {
     return { kind: UnitNameErrorKind.FORBIDDEN_CHARS, chars: forbidden };
   }

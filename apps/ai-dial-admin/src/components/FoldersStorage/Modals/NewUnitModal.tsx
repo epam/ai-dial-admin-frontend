@@ -41,8 +41,8 @@ const NewUnitModal: FC<Props> = ({ parentPath, onClose, onCreated }) => {
   const [isSaving, setIsSaving] = useState(false);
 
   const isDisplayNameValid = isValidDisplayName(displayName);
-  const unitNameError = useMemo(() => getUnitNameError(name), [name]);
   const unitNameErrorText = useMemo(() => {
+    const unitNameError = getUnitNameError(name);
     if (!unitNameError) {
       return undefined;
     }
@@ -50,7 +50,7 @@ const NewUnitModal: FC<Props> = ({ parentPath, onClose, onCreated }) => {
       return t(ErrorI18nKey.ForbiddenChars, { list: unitNameError.chars?.join(' ') ?? '' });
     }
     return t(UNIT_NAME_ERROR_KEYS[unitNameError.kind]);
-  }, [unitNameError, t]);
+  }, [name, t]);
   const displayedNameError = nameError ?? unitNameErrorText;
 
   const onSubmit = useCallback(async () => {
@@ -87,7 +87,7 @@ const NewUnitModal: FC<Props> = ({ parentPath, onClose, onCreated }) => {
       mainButtons={getFormPopupButtons({
         cancelLabel: t(ButtonsI18nKey.Cancel),
         submitLabel: t(ButtonsI18nKey.Create),
-        isSubmitDisabled: !name.trim() || !!unitNameError || !isDisplayNameValid || isSaving,
+        isSubmitDisabled: !name.trim() || !!unitNameErrorText || !isDisplayNameValid || isSaving,
         onCancel: onClose,
         onSubmit,
       })}

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
@@ -38,14 +38,13 @@ describe('TryOutTraceLink', () => {
     expect(open).toHaveBeenCalledWith(URL, '_blank', 'noopener,noreferrer');
   });
 
-  test('shows the trace id after the button, in a group named for it', () => {
+  test('shows the trace id after the button', () => {
     render(<TryOutTraceLink url={URL} traceId={TRACE_ID} />);
 
-    const group = screen.getByRole('group', { name: GrafanaLinksI18nKey.TraceId });
+    const traceId = screen.getByText(TRACE_ID);
     const button = screen.getByRole('button', { name: new RegExp(GrafanaLinksI18nKey.OpenTrace) });
 
-    expect(within(group).getByText(TRACE_ID)).toBeInTheDocument();
-    expect(button.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.compareDocumentPosition(traceId) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test('shows the trace id without a button when there is no url', () => {

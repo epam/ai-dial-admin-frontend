@@ -399,7 +399,7 @@ describe('DeploymentTryOut', () => {
       await screen.findByText(DeploymentTryOutI18nKey.StatusDone);
 
       expect(screen.queryByRole('button', { name: new RegExp(GrafanaLinksI18nKey.OpenTrace) })).toBeNull();
-      expect(screen.queryByRole('group', { name: GrafanaLinksI18nKey.TraceId })).toBeNull();
+      expect(screen.queryByRole('button', { name: `copy ${GrafanaLinksI18nKey.TraceId}` })).toBeNull();
     });
   });
 

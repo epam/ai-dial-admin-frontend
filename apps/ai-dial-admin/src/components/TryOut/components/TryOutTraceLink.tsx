@@ -2,6 +2,8 @@
 
 import { FC } from 'react';
 
+import classNames from 'classnames';
+
 import { ElementSize, OutlinedButton } from '@epam/ai-dial-ui-kit';
 
 import CopyableText from '@/src/components/Common/CopyableText/CopyableText';
@@ -26,7 +28,7 @@ const TryOutTraceLink: FC<Props> = ({ url, traceId }) => {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <div className={classNames('flex flex-wrap items-center gap-x-3 gap-y-2', { 'justify-between': !!url })}>
       {url && (
         <OutlinedButton
           size={ElementSize.Small}
@@ -41,7 +43,7 @@ const TryOutTraceLink: FC<Props> = ({ url, traceId }) => {
           onClick={() => window.open(url, '_blank', OPEN_IN_NEW_TAB_FEATURES)}
         />
       )}
-      <div role="group" aria-label={t(GrafanaLinksI18nKey.TraceId)} className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <CopyableText value={traceId} copyLabel={t(GrafanaLinksI18nKey.TraceId)} textClassName="dial-code-text" />
       </div>
     </div>
