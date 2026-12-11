@@ -39,6 +39,7 @@ Thumbs.db
 # Next.js
 .next
 out
+next-env.d.ts
 
 # local env files
 .env*.local

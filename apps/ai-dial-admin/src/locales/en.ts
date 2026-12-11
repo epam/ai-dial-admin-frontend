@@ -878,6 +878,7 @@ export default {
     ErrorTraces: 'Errors only',
     OpensInNewTab: 'opens in a new tab',
     OpenTrace: 'Open trace',
+    TraceId: 'Trace ID',
   },
   DeploymentTryOut: {
     Mode: 'Mode',
@@ -1529,6 +1530,10 @@ export default {
       UnitDisplayNamePlaceholder: 'Enter display name',
       UnitDisplayNameTooLong: 'Display name can have at most 128 characters.',
       UnitNameExists: 'A unit with this name already exists in this location',
+      UnitNameInvisibleChars: 'Unit name must not contain control or invisible direction characters.',
+      UnitNameEdgeDot: 'Unit name must not start or end with a dot.',
+      UnitNameReserved: 'This name is reserved. Choose another name.',
+      UnitNameTooLong: 'Unit name can have at most 255 bytes.',
       NewUnitBlockedNotUnit: 'Units can only be created at the top of the shared space or in another unit.',
       NewUnitBlockedDepth: 'Units can be at most 4 levels deep.',
       RenameUnit: 'Rename unit',

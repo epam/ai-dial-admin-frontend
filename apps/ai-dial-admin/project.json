@@ -60,7 +60,7 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "apps/ai-dial-admin",
-        "command": "tsc -p tsconfig.app.json --noEmit"
+        "command": "next typegen && tsc -p tsconfig.app.json --noEmit"
       }
     },
     "typecheck-specs": {
