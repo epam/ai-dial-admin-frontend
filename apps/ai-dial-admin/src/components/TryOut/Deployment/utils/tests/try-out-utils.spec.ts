@@ -7,6 +7,7 @@ import {
 } from '@/src/components/TryOut/Deployment/models';
 import { buildTryOutBody } from '@/src/components/TryOut/Deployment/utils/build-request-body';
 import { classifyTryOutFailure } from '@/src/components/TryOut/Deployment/utils/classify-failure';
+import { getCoreFailureMessage } from '@/src/components/TryOut/Deployment/utils/get-core-failure-message';
 import { getSupportedTryOutInterfaces } from '@/src/components/TryOut/Deployment/utils/get-supported-interfaces';
 import { resolveTryOutLookup } from '@/src/components/TryOut/Deployment/utils/resolve-lookup';
 import {
@@ -109,6 +110,26 @@ describe('buildTryOutBody', () => {
       messages: [{ role: 'user', content: 'hi' }],
       stream: true,
     });
+  });
+});
+
+describe('getCoreFailureMessage', () => {
+  test('reads a string display_message', () => {
+    expect(getCoreFailureMessage({ code: 'no_budget', display_message: 'You have no budget for this model' })).toBe(
+      'You have no budget for this model',
+    );
+  });
+
+  test.each([
+    ['a missing field', { code: 'x' }],
+    ['a blank string', { display_message: '  ' }],
+    ['a non-string', { display_message: 5 }],
+    ['a nested error', { error: { message: 'x' } }],
+    ['plain text', 'oops'],
+    ['null', null],
+    ['undefined', undefined],
+  ])('returns nothing for %s', (_label, body) => {
+    expect(getCoreFailureMessage(body)).toBeUndefined();
   });
 });
 

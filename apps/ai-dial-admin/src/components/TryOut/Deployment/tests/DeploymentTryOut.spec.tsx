@@ -321,6 +321,34 @@ describe('DeploymentTryOut', () => {
       expect(screen.getByText(/body:.*"error"/)).toBeTruthy();
     });
 
+    test('shows the display_message of a refused request instead of the no-access message', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(
+        makeResult({
+          status: 403,
+          body: '{"code":"no_budget","display_message":"You have no budget for this model"}',
+        }),
+      );
+      const user = await renderPanel();
+
+      await typeMessage(user, 'hi');
+      await clickSend(user);
+
+      expect(await screen.findByText('You have no budget for this model (403)')).toBeTruthy();
+      expect(screen.queryByText(`${DeploymentTryOutI18nKey.NoAccess} (403)`)).toBeNull();
+    });
+
+    test('keeps the fixed message for a route answer even when its body has a display_message', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(
+        makeResult({ status: 502, isProxyError: true, body: '{"display_message":"x"}' }),
+      );
+      const user = await renderPanel();
+
+      await typeMessage(user, 'hi');
+      await clickSend(user);
+
+      expect(await screen.findByText(`${DeploymentTryOutI18nKey.NetworkFailure} (502)`)).toBeTruthy();
+    });
+
     test('reports a generic failure when the request cannot be sent', async () => {
       vi.mocked(sendDeploymentTryOut).mockRejectedValue(new TypeError('Failed to fetch'));
       const user = await renderPanel();

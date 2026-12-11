@@ -16,6 +16,7 @@ import { resolveSelectedBudget } from '@/src/components/TryOut/Deployment/utils/
 import { buildTryOutBody } from '@/src/components/TryOut/Deployment/utils/build-request-body';
 import { classifyTryOutFailure } from '@/src/components/TryOut/Deployment/utils/classify-failure';
 import { extractStreamText } from '@/src/components/TryOut/Deployment/utils/extract-stream-text';
+import { getCoreFailureMessage } from '@/src/components/TryOut/Deployment/utils/get-core-failure-message';
 import { hasBudgetHeader, resolveBudgetHeaders } from '@/src/components/TryOut/Deployment/utils/resolve-budget-header';
 import { LOADING_LOOKUP, resolveTryOutLookup } from '@/src/components/TryOut/Deployment/utils/resolve-lookup';
 import { parseBodyText, toTryOutRequest } from '@/src/components/TryOut/Deployment/utils/to-try-out-request';
@@ -203,8 +204,12 @@ export const useDeploymentTryOut = (deployment: string) => {
       setTraceId(result.traceId ?? null);
 
       if (!result.response.ok) {
-        setResponse({ body: await readJson(result.response) });
-        setFailure(classifyTryOutFailure(result.status, result.isProxyError));
+        const body = await readJson(result.response);
+        setResponse({ body });
+        setFailure({
+          ...classifyTryOutFailure(result.status, result.isProxyError),
+          message: result.isProxyError ? void 0 : getCoreFailureMessage(body),
+        });
         setStatus(TryOutStatus.Failed);
         return;
       }
