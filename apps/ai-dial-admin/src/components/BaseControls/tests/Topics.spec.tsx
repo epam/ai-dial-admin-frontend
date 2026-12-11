@@ -56,4 +56,24 @@ describe('TopicsControl :: no catalogue fetch', () => {
     expect(props.allItems).toEqual(['existing']);
     expect(props.addTitle).toBeDefined();
   });
+
+  test.each([
+    { view: ApplicationRoute.AssetsAliases, field: 'descriptionKeywords' },
+    { view: ApplicationRoute.PlatformModels, field: 'descriptionKeywords' },
+    { view: ApplicationRoute.PlatformInterceptors, field: 'descriptionKeywords' },
+    { view: ApplicationRoute.AssetsApplications, field: 'description_keywords' },
+    { view: ApplicationRoute.AssetsToolsets, field: 'description_keywords' },
+    { view: ApplicationRoute.Models, field: 'topics' },
+  ])('reads and updates $field for $view', ({ view, field }) => {
+    const onChange = vi.fn();
+    const entity = { topics: ['topic'], descriptionKeywords: ['camel'], description_keywords: ['snake'] };
+    render(<TopicsControl entity={entity} view={view} onChange={onChange} />);
+    const props = recordedProps[recordedProps.length - 1];
+
+    expect(props.selectedItems).toEqual(entity[field as keyof typeof entity]);
+    (props.onChangeItems as (items: string[]) => void)(['new']);
+    expect(onChange).toHaveBeenCalledWith({ ...entity, [field]: ['new'] });
+    (props.onChangeItems as (items: string[]) => void)([]);
+    expect(onChange).toHaveBeenCalledWith({ ...entity, [field]: [] });
+  });
 });
