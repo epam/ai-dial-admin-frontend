@@ -79,11 +79,62 @@ describe('NewUnitModal', () => {
     const onCreated = vi.fn();
     renderModal(onCreated);
 
-    await enterName(user, 'roles');
+    await enterName(user, 'Risk');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
     expect(await screen.findByText(message)).toBeTruthy();
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['R&D', ErrorI18nKey.ForbiddenChars],
+    ['A:B', ErrorI18nKey.ForbiddenChars],
+    ['A\tB', FoldersI18nKey.UnitNameInvisibleChars],
+    ['.hidden', FoldersI18nKey.UnitNameEdgeDot],
+    ['Archive.', FoldersI18nKey.UnitNameEdgeDot],
+    ['Roles', FoldersI18nKey.UnitNameReserved],
+    ['a'.repeat(256), FoldersI18nKey.UnitNameTooLong],
+  ])('blocks the name %j before sending it', async (name, message) => {
+    const user = userEvent.setup();
+    renderModal();
+
+    await enterName(user, name);
+
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
+    expect(createOrgUnit).not.toHaveBeenCalled();
+  });
+
+  test('shows no name error before anything is typed', () => {
+    renderModal();
+
+    expect(screen.queryByText(ErrorI18nKey.ForbiddenChars)).toBeNull();
+    expect(screen.queryByText(FoldersI18nKey.UnitNameReserved)).toBeNull();
+  });
+
+  test('trims the name before checking and sending it', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createOrgUnit).mockResolvedValue({ success: true, response: { ...unit, name: 'US Risk' } });
+    renderModal();
+
+    await enterName(user, '  US Risk  ');
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
+
+    await vi.waitFor(() => expect(createOrgUnit).toHaveBeenCalledWith('public/Acme', { name: 'US Risk' }));
+  });
+
+  test('re-enables Create once a forbidden character is removed', async () => {
+    const user = userEvent.setup();
+    renderModal();
+
+    await enterName(user, 'R&D');
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeDisabled();
+    await user.click(screen.getByRole('textbox', { name: new RegExp(FoldersI18nKey.UnitName) }));
+    await user.keyboard('{Backspace}{Backspace}');
+    await user.paste('D');
+
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeEnabled());
+    expect(screen.queryByText(ErrorI18nKey.ForbiddenChars)).toBeNull();
   });
 
   test('disables Create for a too long display name', async () => {

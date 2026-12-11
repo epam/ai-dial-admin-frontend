@@ -1,7 +1,11 @@
 import { cookies, headers } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
-import { TRY_OUT_PROXY_ERROR_HEADER, TRY_OUT_TRACE_URL_HEADER } from '@/src/components/TryOut/Deployment/constants';
+import {
+  TRY_OUT_PROXY_ERROR_HEADER,
+  TRY_OUT_TRACE_ID_HEADER,
+  TRY_OUT_TRACE_URL_HEADER,
+} from '@/src/components/TryOut/Deployment/constants';
 import { DeploymentTryOutRequest } from '@/src/components/TryOut/Deployment/models';
 import { APPLICATION_JSON_TYPE, SSE_STREAM_TYPE } from '@/src/constants/request-headers';
 import { buildQueryString, filterRequestHeaders, getCorePath } from '@/src/server/try-out/build-core-request';
@@ -83,8 +87,11 @@ export async function POST(req: NextRequest) {
 
     const grafanaConfig = getGrafanaConfig(process.env);
     const traceId = parseTraceparent(coreResponse.headers.get('traceparent'));
-    if (grafanaConfig && traceId) {
-      responseHeaders.set(TRY_OUT_TRACE_URL_HEADER, buildTraceUrl(grafanaConfig, traceId));
+    if (traceId) {
+      responseHeaders.set(TRY_OUT_TRACE_ID_HEADER, traceId);
+      if (grafanaConfig) {
+        responseHeaders.set(TRY_OUT_TRACE_URL_HEADER, buildTraceUrl(grafanaConfig, traceId));
+      }
     }
 
     if (!coreResponse.body) {

@@ -321,6 +321,34 @@ describe('DeploymentTryOut', () => {
       expect(screen.getByText(/body:.*"error"/)).toBeTruthy();
     });
 
+    test('shows the display_message of a refused request instead of the no-access message', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(
+        makeResult({
+          status: 403,
+          body: '{"code":"no_budget","display_message":"You have no budget for this model"}',
+        }),
+      );
+      const user = await renderPanel();
+
+      await typeMessage(user, 'hi');
+      await clickSend(user);
+
+      expect(await screen.findByText('You have no budget for this model (403)')).toBeTruthy();
+      expect(screen.queryByText(`${DeploymentTryOutI18nKey.NoAccess} (403)`)).toBeNull();
+    });
+
+    test('keeps the fixed message for a route answer even when its body has a display_message', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(
+        makeResult({ status: 502, isProxyError: true, body: '{"display_message":"x"}' }),
+      );
+      const user = await renderPanel();
+
+      await typeMessage(user, 'hi');
+      await clickSend(user);
+
+      expect(await screen.findByText(`${DeploymentTryOutI18nKey.NetworkFailure} (502)`)).toBeTruthy();
+    });
+
     test('reports a generic failure when the request cannot be sent', async () => {
       vi.mocked(sendDeploymentTryOut).mockRejectedValue(new TypeError('Failed to fetch'));
       const user = await renderPanel();
@@ -333,8 +361,12 @@ describe('DeploymentTryOut', () => {
   });
 
   describe('trace link', () => {
-    test('is shown when the route returned a trace url', async () => {
-      vi.mocked(sendDeploymentTryOut).mockResolvedValue(makeResult({ traceUrl: 'https://grafana.test/x' }));
+    const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736';
+
+    test('is shown with the trace id when the route returned a trace url', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(
+        makeResult({ traceUrl: 'https://grafana.test/x', traceId: TRACE_ID }),
+      );
       const user = await renderPanel();
 
       await typeMessage(user, 'hi');
@@ -345,6 +377,18 @@ describe('DeploymentTryOut', () => {
           name: new RegExp(`${GrafanaLinksI18nKey.OpenTrace}.*${GrafanaLinksI18nKey.OpensInNewTab}`),
         }),
       ).toBeTruthy();
+      expect(screen.getByText(TRACE_ID)).toBeTruthy();
+    });
+
+    test('shows only the trace id when there is no trace url', async () => {
+      vi.mocked(sendDeploymentTryOut).mockResolvedValue(makeResult({ traceId: TRACE_ID }));
+      const user = await renderPanel();
+
+      await typeMessage(user, 'hi');
+      await clickSend(user);
+
+      expect(await screen.findByText(TRACE_ID)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: new RegExp(GrafanaLinksI18nKey.OpenTrace) })).toBeNull();
     });
 
     test('is absent when the route returned none', async () => {
@@ -355,6 +399,7 @@ describe('DeploymentTryOut', () => {
       await screen.findByText(DeploymentTryOutI18nKey.StatusDone);
 
       expect(screen.queryByRole('button', { name: new RegExp(GrafanaLinksI18nKey.OpenTrace) })).toBeNull();
+      expect(screen.queryByRole('button', { name: `copy ${GrafanaLinksI18nKey.TraceId}` })).toBeNull();
     });
   });
 

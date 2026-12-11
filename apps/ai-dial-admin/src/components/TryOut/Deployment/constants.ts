@@ -47,5 +47,7 @@ export const NO_BUDGET_OPTION_VALUE = '__no-budget__';
 
 /** Set on a route response that carries Core's answer and a Grafana link to its trace. */
 export const TRY_OUT_TRACE_URL_HEADER = 'x-try-out-trace-url';
+/** Set on a route response whose Core answer carried a valid `traceparent`, whether or not Grafana is configured. */
+export const TRY_OUT_TRACE_ID_HEADER = 'x-try-out-trace-id';
 /** Set on a route response the route produced itself, so it is not mistaken for Core's own status. */
 export const TRY_OUT_PROXY_ERROR_HEADER = 'x-try-out-proxy-error';

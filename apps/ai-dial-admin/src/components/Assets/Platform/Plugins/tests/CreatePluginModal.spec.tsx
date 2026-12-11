@@ -88,7 +88,7 @@ describe('CreatePluginModal', () => {
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Back }));
     await user.click(screen.getByRole('combobox', { name: /Plugin.PluginId, alpha/ }));
     await user.click(within(screen.getByRole('listbox')).getByText('beta'));
-    expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.description })).toHaveValue('Beta');
+    expect(screen.getByRole('combobox', { name: /Plugin.PluginId, beta/ })).toHaveAccessibleDescription('Beta');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Next }));
     expect(screen.getByRole('textbox', { name: 'JSON editor' })).toHaveValue('{"unknown":true}');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));

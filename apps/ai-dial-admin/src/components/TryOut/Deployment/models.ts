@@ -61,6 +61,8 @@ export interface TryOutFailure {
   kind: TryOutFailureKind;
   /** Core's status, absent for a failure that never reached a response. */
   status?: number;
+  /** Core's own reason for the refusal; shown in place of the fixed message for `kind`. */
+  message?: string;
 }
 
 export interface TryOutBudget {
