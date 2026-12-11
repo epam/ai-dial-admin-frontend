@@ -74,6 +74,12 @@ export async function getSqlEffectiveLimit(sql: string): Promise<number | null> 
   return typeof limit === 'number' && limit > 0 ? limit : null;
 }
 
+export async function isSqlStatementValid(sql: string): Promise<boolean> {
+  const res = await analyticsDataApi.validateSqlAction(sql, await token());
+
+  return res.success && res.response?.valid === true;
+}
+
 export async function generateQuery(
   messages: QueryAssistantMessage[],
 ): Promise<ServerActionResponse<ChatCompletionResponse>> {

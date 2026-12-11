@@ -3107,7 +3107,6 @@ export enum QueryBuilderI18nKey {
   ExportCsvScope = 'QueryBuilder.ExportCsvScope',
   ExportCsvAllRows = 'QueryBuilder.ExportCsvAllRows',
   ExportCsvAllRowsCaption = 'QueryBuilder.ExportCsvAllRowsCaption',
-  ExportCsvAllRowsSqlCaption = 'QueryBuilder.ExportCsvAllRowsSqlCaption',
   ExportCsvLimitRows = 'QueryBuilder.ExportCsvLimitRows',
   ExportCsvRowCount = 'QueryBuilder.ExportCsvRowCount',
   ExportCsvRowCountInvalid = 'QueryBuilder.ExportCsvRowCountInvalid',

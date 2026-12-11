@@ -504,8 +504,9 @@ const QueryBuilder: FC<Props> = ({
 
   const onStreamedExport = (choice: CsvExportChoice) => {
     setIsExportPopupOpen(false);
-    if (lastRequest) {
-      streamedExport.startExport(toStreamedExportRequest(lastRequest, choice));
+    const exportRequest = lastRequest ? toStreamedExportRequest(lastRequest, choice) : null;
+    if (exportRequest) {
+      streamedExport.startExport(exportRequest);
     }
   };
 

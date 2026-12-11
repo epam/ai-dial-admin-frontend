@@ -272,6 +272,36 @@ export type QueryRunRequest =
   | { kind: QueryRequestKind.Structured; query: StructuredQuery }
   | { kind: QueryRequestKind.Sql; sql: string };
 
+export enum SqlTokenKind {
+  Word = 'word',
+  Quoted = 'quoted',
+  Group = 'group',
+  Symbol = 'symbol',
+}
+
+export interface SqlToken {
+  kind: SqlTokenKind;
+  text: string;
+  start: number;
+}
+
+export enum SqlLimitRefusal {
+  Unreadable = 'unreadable',
+  SetOrWith = 'set-or-with',
+  NotTrailing = 'not-trailing',
+}
+
+export enum SqlRowLimitRemovalKind {
+  Unchanged = 'unchanged',
+  Removed = 'removed',
+  Refused = 'refused',
+}
+
+export type SqlRowLimitRemoval =
+  | { kind: SqlRowLimitRemovalKind.Unchanged }
+  | { kind: SqlRowLimitRemovalKind.Removed; sql: string }
+  | { kind: SqlRowLimitRemovalKind.Refused; reason: SqlLimitRefusal };
+
 // The builder's own color language, mirroring how the same query reads in the Monaco JSON view:
 // fields/keys are teal, values blue, grouping brackets purple, keywords yellow, numbers orange.
 export enum QueryBuilderColor {
