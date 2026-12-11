@@ -8,6 +8,7 @@ import DescriptionControl from '@/src/components/BaseControls/Description';
 import DisplayNameControl from '@/src/components/BaseControls/DisplayName';
 import IconControl from '@/src/components/BaseControls/Icon';
 import IntroControl from '@/src/components/BaseControls/Intro';
+import TopicsControl from '@/src/components/BaseControls/Topics';
 import AnalyticsSecuredField from '@/src/components/EntityMainProperties/AnalyticsSecured/AnalyticsSecuredField';
 import {
   AliasI18nKey,
@@ -20,6 +21,7 @@ import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useI18n } from '@/src/locales/client';
 import { DialAliasResource } from '@/src/models/dial/alias';
 import { ConfigHealthSkippedEntity } from '@/src/models/dial/config-health';
+import { ApplicationRoute } from '@/src/types/routes';
 import InvalidAliasBanner from './InvalidAliasBanner';
 
 interface Props {
@@ -67,6 +69,7 @@ const AliasProperties: FC<Props> = ({ asset, healthIssue, onChange }) => {
         <DescriptionControl isFullWidth={false} entity={asset} onChangeEntity={onChange} />
         <IntroControl isFullWidth={false} entity={asset} onChangeEntity={onChange} />
         <IconControl iconUrl={asset.iconUrl} onChange={(iconUrl) => onChange({ ...asset, iconUrl })} />
+        <TopicsControl entity={asset} onChange={onChange} view={ApplicationRoute.AssetsAliases} />
         <AnalyticsSecuredField
           isOn={asset.analyticsSecured}
           hintKey={AnalyticsSecuredI18nKey.HintAlias}
