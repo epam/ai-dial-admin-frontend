@@ -47,10 +47,9 @@ const DuplicatePlatformAsset: FC<Props> = ({ view, isModalOpen, names, entity, o
   const isRunner = view === ApplicationRoute.PlatformAppRunners;
   const isCatalogSchema = view === ApplicationRoute.PlatformCatalogSchemas;
   const isSchemaResource = isRunner || isCatalogSchema;
-  // Applications/Toolsets carry their display name as `display_name` (snake_case, inherited from
-  // `DialResource`), unlike Models/Interceptors' camelCase `displayName` — Core reuses the same
-  // entity class for both buckets, so the field name doesn't change for a platform-bucket row.
+  // Applications and toolsets use snake_case in both buckets; aliases use camelCase.
   const isDualBucketAsset = DUAL_BUCKET_VIEWS.includes(view);
+  const isSnakeCaseDisplayName = isDualBucketAsset && view !== ApplicationRoute.AssetsAliases;
   const hasDisplayName =
     isSchemaResource ||
     view === ApplicationRoute.PlatformModels ||
@@ -127,10 +126,10 @@ const DuplicatePlatformAsset: FC<Props> = ({ view, isModalOpen, names, entity, o
         if (isCatalogSchema) {
           return { ...asset, 'dial:catalogDisplayName': displayName };
         }
-        return isDualBucketAsset ? { ...asset, display_name: displayName } : { ...asset, displayName };
+        return isSnakeCaseDisplayName ? { ...asset, display_name: displayName } : { ...asset, displayName };
       });
     },
-    [isRunner, isCatalogSchema, isDualBucketAsset],
+    [isRunner, isCatalogSchema, isSnakeCaseDisplayName],
   );
 
   const id = isSchemaResource
@@ -144,7 +143,7 @@ const DuplicatePlatformAsset: FC<Props> = ({ view, isModalOpen, names, entity, o
     if (isCatalogSchema) {
       return (clonedAsset as DialCatalogSchemaResource)['dial:catalogDisplayName'];
     }
-    if (isDualBucketAsset) {
+    if (isSnakeCaseDisplayName) {
       return (clonedAsset as DialPlatformApplicationResource | DialPlatformToolsetResource).display_name;
     }
     return (clonedAsset as DialModelResource).displayName;

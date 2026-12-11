@@ -4,6 +4,9 @@ export const SKILL_MANIFEST_PATH = 'SKILL.md';
 /** The explorer's root: the skill bundle itself, as a folder path. */
 export const SKILL_ROOT_PATH = '';
 
+/** The largest file Core accepts into a skill; a larger upload is flagged in the upload popup. */
+export const SKILL_UPLOAD_MAX_FILE_BYTES = 1024 * 1024;
+
 /** A text file larger than this is not fetched for preview. */
 export const TEXT_PREVIEW_MAX_BYTES = 1024 * 1024;
 
