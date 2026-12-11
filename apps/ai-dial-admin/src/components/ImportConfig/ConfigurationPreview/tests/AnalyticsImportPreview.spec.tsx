@@ -35,26 +35,29 @@ describe('AnalyticsImportPreview', () => {
   const onBlockedChange = vi.fn();
   const onChangeReusedNamesAcknowledged = vi.fn();
 
-  const renderPreview = (
+  const importBody = new FormData();
+
+  const getPreview = (
     props: { result?: CatalogImportResult; isReusedNamesAcknowledged?: boolean; isAccessIncluded?: boolean } = {},
-  ) =>
-    render(
-      <AnalyticsImportPreview
-        importBody={new FormData()}
-        policy={CatalogResolutionPolicy.FAIL_IF_EXISTS}
-        isAccessIncluded={props.isAccessIncluded ?? false}
-        result={props.result}
-        isReusedNamesAcknowledged={props.isReusedNamesAcknowledged ?? false}
-        onChangeReusedNamesAcknowledged={onChangeReusedNamesAcknowledged}
-        onBlockedChange={onBlockedChange}
-      />,
-    );
+  ) => (
+    <AnalyticsImportPreview
+      importBody={importBody}
+      policy={CatalogResolutionPolicy.FAIL_IF_EXISTS}
+      isAccessIncluded={props.isAccessIncluded ?? false}
+      result={props.result}
+      isReusedNamesAcknowledged={props.isReusedNamesAcknowledged ?? false}
+      onChangeReusedNamesAcknowledged={onChangeReusedNamesAcknowledged}
+      onBlockedChange={onBlockedChange}
+    />
+  );
+
+  const renderPreview = (props?: Parameters<typeof getPreview>[0]) => render(getPreview(props));
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  test('requests the preview without the confirmation and unblocks a clean bundle', async () => {
+  test('requests the preview unconfirmed and unblocks a clean bundle', async () => {
     vi.mocked(previewAnalyticsImportConfig).mockResolvedValue({ success: true, response: PREVIEW });
     renderPreview();
 
@@ -114,6 +117,37 @@ describe('AnalyticsImportPreview', () => {
     await user.click(checkbox);
 
     expect(onChangeReusedNamesAcknowledged).toHaveBeenCalledWith(true);
+  });
+
+  test('requests the preview again with the confirmation and unblocks the import', async () => {
+    const reusedPipeline = { name: 'usage-enrich', reused_name: true };
+    vi.mocked(previewAnalyticsImportConfig).mockImplementation(async (_body, _policy, isAcknowledged) => ({
+      success: true,
+      response: {
+        ...PREVIEW,
+        pipelines: [
+          {
+            ...reusedPipeline,
+            import_action: isAcknowledged ? CatalogImportAction.CREATE : CatalogImportAction.FAIL,
+          },
+        ],
+      },
+    }));
+    const { rerender } = renderPreview();
+
+    expect(await screen.findByText(ImportI18nKey.AnalyticsReusedNamesConfirm)).toBeInTheDocument();
+    await vi.waitFor(() => expect(onBlockedChange).toHaveBeenLastCalledWith(true));
+
+    rerender(getPreview({ isReusedNamesAcknowledged: true }));
+
+    expect(screen.getByText(ImportI18nKey.AnalyticsReusedNamesConfirm)).toBeInTheDocument();
+    await vi.waitFor(() => expect(onBlockedChange).toHaveBeenLastCalledWith(false));
+    expect(previewAnalyticsImportConfig).toHaveBeenLastCalledWith(
+      expect.any(FormData),
+      CatalogResolutionPolicy.FAIL_IF_EXISTS,
+      true,
+      false,
+    );
   });
 
   test('reports a failed preview in the service words', async () => {
