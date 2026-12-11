@@ -171,14 +171,62 @@ describe('toStreamedExportRequest', () => {
     });
   });
 
-  test('sends a statement unchanged for all rows', () => {
-    expect(toStreamedExportRequest(sql, { scope: CsvExportRowScope.All })).toEqual(sql);
+  test('removes the LIMIT of a statement for all rows', () => {
+    expect(toStreamedExportRequest(sql, { scope: CsvExportRowScope.All })).toEqual({
+      kind: QueryRequestKind.Sql,
+      sql: 'SELECT trace_id FROM dial_usage_log',
+    });
+  });
+
+  test('removes the LIMIT and the OFFSET of a statement for all rows', () => {
+    const paged = {
+      kind: QueryRequestKind.Sql as const,
+      sql: 'SELECT trace_id FROM t ORDER BY id LIMIT 500 OFFSET 100',
+    };
+
+    expect(toStreamedExportRequest(paged, { scope: CsvExportRowScope.All })).toEqual({
+      kind: QueryRequestKind.Sql,
+      sql: 'SELECT trace_id FROM t ORDER BY id',
+    });
+  });
+
+  test('removes the OFFSET of a statement that has no LIMIT for all rows', () => {
+    const offset = { kind: QueryRequestKind.Sql as const, sql: 'SELECT trace_id FROM t ORDER BY id OFFSET 100' };
+
+    expect(toStreamedExportRequest(offset, { scope: CsvExportRowScope.All })).toEqual({
+      kind: QueryRequestKind.Sql,
+      sql: 'SELECT trace_id FROM t ORDER BY id',
+    });
+  });
+
+  test('sends a statement with no top-level LIMIT or OFFSET unchanged for all rows', () => {
+    const nested = {
+      kind: QueryRequestKind.Sql as const,
+      sql: 'SELECT * FROM (SELECT trace_id FROM dial_usage_log LIMIT 5) AS t',
+    };
+
+    expect(toStreamedExportRequest(nested, { scope: CsvExportRowScope.All })).toEqual(nested);
+  });
+
+  test('builds no request for all rows of a statement whose LIMIT cannot be removed', () => {
+    const union = { kind: QueryRequestKind.Sql as const, sql: 'SELECT 1 UNION ALL SELECT 2 LIMIT 5' };
+
+    expect(toStreamedExportRequest(union, { scope: CsvExportRowScope.All })).toBeNull();
   });
 
   test('wraps a statement for the first rows', () => {
     expect(toStreamedExportRequest(sql, { scope: CsvExportRowScope.First, rowCount: 10 })).toEqual({
       kind: QueryRequestKind.Sql,
       sql: wrapSqlWithRowLimit(sql.sql, 10),
+    });
+  });
+
+  test('wraps a statement with a LIMIT that cannot be removed for the first rows', () => {
+    const union = { kind: QueryRequestKind.Sql as const, sql: 'SELECT 1 UNION ALL SELECT 2 LIMIT 5' };
+
+    expect(toStreamedExportRequest(union, { scope: CsvExportRowScope.First, rowCount: 3 })).toEqual({
+      kind: QueryRequestKind.Sql,
+      sql: wrapSqlWithRowLimit(union.sql, 3),
     });
   });
 });

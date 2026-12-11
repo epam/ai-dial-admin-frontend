@@ -1,3 +1,4 @@
+import { removeTrailingLimitOffset } from '@/src/components/Analytics/QueryBuilder/utils/sql-top-level';
 import { DEFAULT_PAGE_LIMIT, EXPORT_ROW_LIMIT } from '@/src/constants/analytics/query-builder';
 import { QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { QueryPage, QueryPageType, StructuredQuery } from '@/src/models/analytics/query';
@@ -7,6 +8,7 @@ import {
   PartialExportNotice,
   QueryRequestKind,
   QueryRunRequest,
+  SqlRowLimitRemovalKind,
 } from '@/src/models/analytics/query-builder';
 
 const toExportPage = (page?: QueryPage): QueryPage => {
@@ -96,12 +98,19 @@ export const getQueryExportRowCount = (query: StructuredQuery): number => query.
 export const wrapSqlWithRowLimit = (sql: string, rowCount: number): string =>
   `SELECT * FROM (\n${sql.replace(/[\s;]+$/, '')}\n) AS export_rows LIMIT ${rowCount}`;
 
-export const toStreamedExportRequest = (request: QueryRunRequest, choice: CsvExportChoice): QueryRunRequest => {
+export const toStreamedExportRequest = (request: QueryRunRequest, choice: CsvExportChoice): QueryRunRequest | null => {
   if (request.kind === QueryRequestKind.Sql) {
-    return {
-      ...request,
-      sql: choice.scope === CsvExportRowScope.First ? wrapSqlWithRowLimit(request.sql, choice.rowCount) : request.sql,
-    };
+    if (choice.scope === CsvExportRowScope.First) {
+      return { ...request, sql: wrapSqlWithRowLimit(request.sql, choice.rowCount) };
+    }
+
+    const removal = removeTrailingLimitOffset(request.sql);
+
+    if (removal.kind === SqlRowLimitRemovalKind.Refused) {
+      return null;
+    }
+
+    return removal.kind === SqlRowLimitRemovalKind.Removed ? { ...request, sql: removal.sql } : request;
   }
 
   const page: QueryPage | undefined =

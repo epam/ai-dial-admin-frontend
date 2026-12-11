@@ -4,16 +4,12 @@ import { FC, useState } from 'react';
 
 import { ButtonVariant, NumberInput, Popup, PopupSize, RadioGroup } from '@epam/ai-dial-ui-kit';
 
+import { useAllRowsAvailability } from '@/src/components/Analytics/QueryBuilder/Modals/use-all-rows-availability';
 import { useExportRowCount } from '@/src/components/Analytics/QueryBuilder/Modals/use-export-row-count';
 import { parseExportRowCount } from '@/src/components/Analytics/QueryBuilder/utils/csv-export';
 import { ButtonsI18nKey, QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
-import {
-  CsvExportChoice,
-  CsvExportRowScope,
-  QueryRequestKind,
-  QueryRunRequest,
-} from '@/src/models/analytics/query-builder';
+import { CsvExportChoice, CsvExportRowScope, QueryRunRequest } from '@/src/models/analytics/query-builder';
 
 interface Props {
   request: QueryRunRequest;
@@ -26,6 +22,7 @@ const ExportCsvPopup: FC<Props> = ({ request, shownRowCount, onExport, onClose }
   const t = useI18n();
   const [scope, setScope] = useState(CsvExportRowScope.First);
   const rowCount = useExportRowCount(request, shownRowCount);
+  const isAllRowsAvailable = useAllRowsAvailability(request);
 
   const parsedRowCount = parseExportRowCount(rowCount.value);
   const isFirstRows = scope === CsvExportRowScope.First;
@@ -52,15 +49,17 @@ const ExportCsvPopup: FC<Props> = ({ request, shownRowCount, onExport, onClose }
     />
   );
 
-  const allRowsCaption = t(
-    request.kind === QueryRequestKind.Sql
-      ? QueryBuilderI18nKey.ExportCsvAllRowsSqlCaption
-      : QueryBuilderI18nKey.ExportCsvAllRowsCaption,
-  );
-
   const items = [
     { value: CsvExportRowScope.First, label: t(QueryBuilderI18nKey.ExportCsvLimitRows), content: rowCountField },
-    { value: CsvExportRowScope.All, label: t(QueryBuilderI18nKey.ExportCsvAllRows), caption: allRowsCaption },
+    ...(isAllRowsAvailable
+      ? [
+          {
+            value: CsvExportRowScope.All,
+            label: t(QueryBuilderI18nKey.ExportCsvAllRows),
+            caption: t(QueryBuilderI18nKey.ExportCsvAllRowsCaption),
+          },
+        ]
+      : []),
   ];
 
   return (
