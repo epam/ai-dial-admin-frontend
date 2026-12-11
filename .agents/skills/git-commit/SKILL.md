@@ -123,27 +123,29 @@ project-setup choice, not something this skill bootstraps).
 ## Step 4 — Generate commit message
 
 Format:
+
 ```
 <type>(<area>): <short description> (Issue #<ticket>)
 ```
 
 **Type selection** — pick the most accurate:
 
-| Type | When to use |
-|------|-------------|
-| `feat` | New feature or capability |
-| `fix` | Bug fix |
+| Type    | When to use                                                                     |
+| ------- | ------------------------------------------------------------------------------- |
+| `feat`  | New feature or capability                                                       |
+| `fix`   | Bug fix                                                                         |
 | `chore` | Maintenance, deps, config, tooling, refactoring, formatting, removing a feature |
-| `docs` | Documentation only |
-| `test` | Tests only |
-| `ci` | CI workflows and pipelines |
+| `docs`  | Documentation only                                                              |
+| `test`  | Tests only                                                                      |
+| `ci`    | CI workflows and pipelines                                                      |
 
 These six are the only types the `pr-title-check` CI job accepts (`epam/ai-dial-ci`). Never use
 `refactor`, `style`, `perf` or any other type: the PR title fails validation. A refactor or a feature
 removal that changes no intended behavior is `chore`; one that corrects unwanted behavior is `fix`.
 
 **Message rules:**
-- Analyze the diff to understand *what* changed and *why*
+
+- Analyze the diff to understand _what_ changed and _why_
 - Keep the description concise and imperative (add, fix, update, remove, extract...)
 - If ticket context is available (e.g. from OpenSpec), use it to improve accuracy
 
@@ -151,6 +153,7 @@ removal that changes no intended behavior is `chore`; one that corrects unwanted
 commit, lowercase, hyphens only, no ticket number.
 
 Example:
+
 - Commit: `feat(Deployments/Images): add image version selector (Issue #42)`
 - Branch: `feat/add-image-version-selector`
 - Commit: `fix(CatalogProperties): keep the schema pick from reverting (Issue #5246)`
@@ -204,7 +207,7 @@ never leave `<SHORT_DESCRIPTION>` or `<TICKET_ID>` unreplaced.
 ```markdown
 **Description:**
 
-<2-4 sentences: what changed and why. Use the diff + ticket context. Explain the *why*, not just the *what*.>
+<2-4 sentences: what changed and why. Use the diff + ticket context. Explain the _why_, not just the _what_.>
 
 Issues:
 
@@ -212,8 +215,8 @@ Issues:
 
 **Key Changes:**
 
-- [path/to/file.tsx](<github-file-link>) — short description
-- [path/to/file.tsx](<github-file-link>) — short description
+- [path/to/file.tsx](github-file-link) — short description
+- [path/to/file.tsx](github-file-link) — short description
 
 **New Components:**
 
@@ -225,7 +228,6 @@ Issues:
 <Describe any breaking changes to APIs, props, or component interfaces.>
 <Omit this section entirely if there are no breaking changes.>
 
-
 **Checklist:**
 
 - [x] the pull request name complies with [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
@@ -233,12 +235,13 @@ Issues:
 ```
 
 Rules for filling the template:
-- **Description**: required — always write a real summary, even for small chores. Explain the *why*,
-  not just the *what*; use ticket title/description for context.
+
+- **Description**: required — always write a real summary, even for small chores. Explain the _why_,
+  not just the _what_; use ticket title/description for context.
 - **Issues**: one `- Issue #<ticket>` line per ticket. If there is genuinely no ticket, **remove the
   whole `Issues:` block** and leave the second checklist item **unchecked** (`[ ]`), since the title
   can't end with `(Issue #…)`.
-- **Summary**: explain the *why*, not just the *what*; use ticket description for context.
+- **Summary**: explain the _why_, not just the _what_; use ticket description for context.
 - **Key Changes**: most impactful files only (max ~10); skip trivial files like formatting-only changes.
 - **New Components**: newly created React components or shared modules only. Omit the section if none.
 - **Breaking Changes**: only if interfaces, props, or contracts changed non-backward-compatibly;
@@ -266,6 +269,7 @@ gh pr create \
 ```
 
 If `gh` CLI is not available — provide the GitHub compare URL for manual PR creation:
+
 ```
 https://github.com/<org>/<repo>/compare/development...<type>/<short-slug>
 ```
