@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { MockInstance, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ApiRoute } from '@/src/constants/api-routes';
 import { SkillExplorerI18nKey } from '@/src/constants/i18n';
@@ -20,18 +20,18 @@ const renderPreview = (path: string, stagedFile?: File) =>
 const findCanvas = () => screen.findByTestId('attachment-canvas-body');
 const getCanvas = () => screen.getByTestId('attachment-canvas-body');
 
-const createObjectUrl = vi.fn(() => 'blob:staged');
-const revokeObjectUrl = vi.fn();
+let createObjectUrl: MockInstance<typeof URL.createObjectURL>;
+let revokeObjectUrl: MockInstance<typeof URL.revokeObjectURL>;
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn());
-  Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: createObjectUrl });
-  Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: revokeObjectUrl });
+  createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:staged');
+  revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
 });
 
 afterEach(() => {
-  Reflect.deleteProperty(URL, 'createObjectURL');
-  Reflect.deleteProperty(URL, 'revokeObjectURL');
+  createObjectUrl.mockRestore();
+  revokeObjectUrl.mockRestore();
 });
 
 describe('SkillFilePreview — saved files', () => {
