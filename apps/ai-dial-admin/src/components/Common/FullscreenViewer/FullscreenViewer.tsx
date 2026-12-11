@@ -6,9 +6,7 @@ import { Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
 
 import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
-import { getEditorTheme } from '@/src/constants/editor';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
-import { useTheme } from '@/src/context/ThemeContext';
 import { useI18n } from '@/src/locales/client';
 import { ViewerContentType } from '@/src/types/evaluation';
 import { formatContent } from '@/src/utils/evaluation/detail-panel';
@@ -24,7 +22,6 @@ interface Props {
 // TODO: review after implement Evaluation design, maybe we can reuse this component for other viewers in Evaluation details page
 const FullscreenViewer: FC<Props> = ({ isOpen, title, content, contentType, onClose }) => {
   const t = useI18n();
-  const { currentTheme } = useTheme();
 
   const formatted = useMemo(() => formatContent(content, contentType), [content, contentType]);
 
@@ -58,10 +55,6 @@ const FullscreenViewer: FC<Props> = ({ isOpen, title, content, contentType, onCl
             height="100%"
             language={language}
             value={formatted}
-            theme={currentTheme}
-            beforeMount={(monaco) => {
-              monaco?.editor?.defineTheme(currentTheme, getEditorTheme(currentTheme));
-            }}
             options={{
               readOnly: true,
               minimap: { enabled: false },

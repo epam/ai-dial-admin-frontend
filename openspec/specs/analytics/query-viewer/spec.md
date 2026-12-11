@@ -512,14 +512,16 @@ The console SHALL read a server-side setting, `ANALYTICS_CSV_STREAMING_ENABLED` 
 While the setting is on, activating Export CSV SHALL open an export dialog instead of starting the export. The dialog SHALL be the same for a result produced from the Builder view and one produced by SQL, and SHALL offer two choices:
 
 - **Limit to a number of rows**, selected when the dialog opens, with a number field. When the dialog opens the field SHALL hold the run's row bound: for a Builder run, the limit of the run's page (the Builder's default page size when the run had no page); for a SQL run, the statement's effective limit as the service's SQL validation (`POST /v1/queries/validate-sql`) reports it — the statement's own `LIMIT`, or the service default when it has none. When that validation cannot be read, the field SHALL hold the number of rows the shown result holds. A plain Export therefore downloads the rows the user's own limit bounds;
-- **All matching rows**, with a caption stating what it does to the run's limit: for a Builder run, that it ignores the limit set in the query; for a SQL run, that the statement's `LIMIT` still applies.
+- **All matching rows**, with the caption "Exports all rows of the query, ignoring its limit." for both kinds of run;
 
 The number field SHALL accept only a whole number of at least 1, with no upper bound. While **Limit to a number of rows** is selected and the field is empty or holds anything else, the dialog SHALL show a validation error under the field and its Export action SHALL be disabled. **All matching rows** SHALL ignore the field. Cancel SHALL close the dialog without exporting.
 
 The export SHALL re-execute the request that produced the shown result, as the capped export does, and SHALL send:
 
-- for **All matching rows**: a Builder query with its page removed and everything else unchanged, through `POST /v1/queries/execute-csv`; a SQL statement unchanged, through `POST /v1/queries/execute-sql-csv`. The console SHALL add no limit, so a SQL statement's own `LIMIT` still bounds the file;
+- for **All matching rows**: a Builder query with its page removed and everything else unchanged, through `POST /v1/queries/execute-csv`; a SQL statement with its top-level `LIMIT` and `OFFSET` removed, through `POST /v1/queries/execute-sql-csv`; a SQL statement that has no top-level `LIMIT` or `OFFSET` unchanged. The console SHALL add no limit;
 - for **Limit to a number of rows** with N: a Builder query with an offset page of offset 0 and limit N and everything else unchanged; a SQL statement wrapped so that the service returns only the first N rows of the statement's result, in the statement's own row order, with the statement text otherwise unchanged. A statement with its own smaller `LIMIT` SHALL still return no more rows than that `LIMIT`.
+
+The text of a SQL statement SHALL NOT change in the editor or in the result: the statement the user runs, and the grid it fills, are as written. The export request alone may differ from that text, in the two ways listed above. Only the top-level `LIMIT` and `OFFSET` are removed: the trailing clauses of the statement, outside parentheses, string literals, quoted identifiers and comments, after any trailing semicolons. A statement whose top level contains `UNION` or `WITH`, or whose top-level `LIMIT` or `OFFSET` is not among the trailing clauses or takes more than a plain number, offers no **All matching rows** choice. A statement with no top-level `LIMIT` and no top-level `OFFSET` at all offers it and is sent unchanged. When the dialog opens, the console SHALL check the statement without its top-level `LIMIT` through `POST /v1/queries/validate-sql`; a statement that does not validate offers no **All matching rows** choice either.
 
 The file SHALL be delivered through the browser's own download, written as it arrives, so that its size is not bounded by the console's or the browser's memory; its progress and any interruption after it starts SHALL show in the browser's download list. The console SHALL pass the service's response on to the browser as it arrives, without holding the whole file, under the file name the service sent and with its bytes unchanged. When the service's transfer ends without completing, the console SHALL end its own response to the browser without completing it as well, so that the browser never takes a cut-off export for a complete file.
 
@@ -556,9 +558,8 @@ The export SHALL run with the signed-in user's own token, as Run does. The conso
 
 #### Scenario: All matching rows says what happens to the run's limit
 
-- **WHEN** the export dialog is open for a Builder run
-- **THEN** the All matching rows choice says it ignores the limit set in the query
-- **AND** for a SQL run it says the statement's `LIMIT` still applies
+- **WHEN** the export dialog is open for a Builder run or for a SQL run
+- **THEN** the All matching rows choice shows the caption "Exports all rows of the query, ignoring its limit."
 
 #### Scenario: An invalid row count blocks the export
 
@@ -578,8 +579,39 @@ The export SHALL run with the signed-in user's own token, as Run does. The conso
 
 #### Scenario: All matching rows of a SQL run sends the statement unchanged
 
-- **WHEN** the shown result came from a SQL run, and the user exports all matching rows
+- **WHEN** the shown result came from a SQL run whose statement has no top-level `LIMIT`, and the user exports all matching rows
 - **THEN** the SQL CSV endpoint is called with the statement exactly as the run sent it
+
+#### Scenario: All matching rows of a SQL run removes the statement's LIMIT
+
+- **WHEN** the shown result came from the statement `SELECT trace_id FROM dial_usage_log LIMIT 500`, and the user exports all matching rows
+- **THEN** the SQL CSV endpoint is called with `SELECT trace_id FROM dial_usage_log`
+- **AND** the editor and the result still show the statement with `LIMIT 500`
+
+#### Scenario: All matching rows of a SQL run removes the statement's OFFSET
+
+- **WHEN** the statement `SELECT trace_id FROM dial_usage_log ORDER BY request_time LIMIT 500 OFFSET 100` is exported as all matching rows
+- **THEN** the SQL CSV endpoint is called with `SELECT trace_id FROM dial_usage_log ORDER BY request_time`
+
+#### Scenario: All matching rows of a SQL run removes an OFFSET without a LIMIT
+
+- **WHEN** the statement `SELECT trace_id FROM dial_usage_log ORDER BY request_time OFFSET 100` is exported as all matching rows
+- **THEN** the SQL CSV endpoint is called with `SELECT trace_id FROM dial_usage_log ORDER BY request_time`
+
+#### Scenario: A LIMIT inside a subquery is not removed
+
+- **WHEN** the statement `SELECT * FROM (SELECT trace_id FROM dial_usage_log LIMIT 5) AS t` is exported as all matching rows
+- **THEN** the SQL CSV endpoint is called with the statement exactly as written, because it has no top-level `LIMIT`
+
+#### Scenario: A statement with UNION offers no All matching rows choice
+
+- **WHEN** the statement `SELECT trace_id FROM a UNION ALL SELECT trace_id FROM b LIMIT 5` is run and the user opens the export dialog
+- **THEN** the dialog offers only **Limit to a number of rows**
+
+#### Scenario: A statement that does not validate without its LIMIT offers no All matching rows choice
+
+- **WHEN** removing the top-level `LIMIT` leaves a statement that `POST /v1/queries/validate-sql` rejects
+- **THEN** the dialog offers only **Limit to a number of rows**
 
 #### Scenario: A row limit on a SQL run keeps its order
 

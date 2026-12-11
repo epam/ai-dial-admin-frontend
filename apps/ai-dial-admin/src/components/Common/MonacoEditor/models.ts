@@ -11,6 +11,11 @@ export interface BundledMonaco extends Monaco {
   json: typeof json;
 }
 
+export interface MonacoThemeBinding {
+  theme: string;
+  onBeforeMount: (monaco: Monaco) => void;
+}
+
 export type MonacoTranslate = (key: string, options?: Record<string, string | number>) => string;
 
 export type JsonMarkerMessage = Pick<editor.IMarker, 'code' | 'message'>;

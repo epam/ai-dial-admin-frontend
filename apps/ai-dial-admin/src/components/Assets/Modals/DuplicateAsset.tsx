@@ -224,7 +224,6 @@ const DuplicateAsset: FC<Props> = ({
           onChange={onChangePath}
           context={context}
           onCreateFolder={onCreateFolder}
-          view={view}
         />
       </div>
     </Popup>

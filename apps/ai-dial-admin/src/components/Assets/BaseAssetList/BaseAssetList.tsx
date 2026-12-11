@@ -548,7 +548,6 @@ const BaseAssetList: FC<Props> = ({ view, runners, translators, isUnsafeImportEn
         selectedPaths={selectedPaths}
         emptyStateTitle={emptyStateContent.title}
         emptyStateDescription={emptyStateContent.description}
-        showHiddenFileSwitcherInDestinationPopup={false}
         movingItems={movingItems}
         movedItems={movedItems}
         folderToRefetch={folderToRefetch}

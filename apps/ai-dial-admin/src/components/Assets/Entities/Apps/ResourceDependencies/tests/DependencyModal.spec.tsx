@@ -211,4 +211,54 @@ describe('DependencyModal', () => {
       expect(onConfirm).toHaveBeenCalledWith({ ...initialValues, path: 'skills/{current-user}/' });
     });
   });
+
+  describe('DependencyModal — star', () => {
+    test('accepts the star with Read and Write and submits it', async () => {
+      renderModal();
+
+      fill('all', '*');
+      await user.click(writeBox());
+
+      expect(screen.queryByText(ResourceDependenciesI18nKey.WriteNotAllowed)).toBeNull();
+      expect(submit()).toBeEnabled();
+      await user.click(submit());
+
+      expect(onConfirm).toHaveBeenCalledWith({
+        linkId: 'all',
+        path: '*',
+        access: [ResourceAccess.Read, ResourceAccess.Write],
+        isRequired: false,
+      });
+    });
+
+    test('shows the note about every calling user while the path is the star, and hides it otherwise', () => {
+      renderModal();
+
+      expect(screen.queryByText(ResourceDependenciesI18nKey.StarNote)).toBeNull();
+
+      setText(pathInput(), '*');
+      expect(screen.getByText(ResourceDependenciesI18nKey.StarNote)).toBeTruthy();
+
+      setText(pathInput(), 'files/public/folder/');
+      expect(screen.queryByText(ResourceDependenciesI18nKey.StarNote)).toBeNull();
+    });
+
+    test('refuses a second star and keeps Add disabled', () => {
+      renderModal({ hasOtherStar: true });
+
+      fill('another', '*');
+
+      expect(screen.getByText(ResourceDependenciesI18nKey.StarDuplicate)).toBeTruthy();
+      expect(submit()).toBeDisabled();
+    });
+
+    test('keeps the wildcard error for a wildcard inside a path', () => {
+      renderModal();
+
+      fill('docs', 'files/public/*');
+
+      expect(screen.getByText(ResourceDependenciesI18nKey.PathWildcard)).toBeTruthy();
+      expect(submit()).toBeDisabled();
+    });
+  });
 });

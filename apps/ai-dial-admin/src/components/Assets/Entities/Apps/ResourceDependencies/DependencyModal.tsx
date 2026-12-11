@@ -20,25 +20,30 @@ import { ResourceAccess } from '@/src/models/dial/resource-dependency';
 import { PERSONAL_PATH_EXAMPLE, SHARED_PATH_EXAMPLE } from './constants';
 import { DependencyFormErrors, DependencyFormValues, ValidationIssue } from './models';
 import { isReadLocked, toggleAccess } from './utils/access';
-import { hasDependencyErrors, validateDependency } from './utils/validate-dependency';
+import { hasDependencyErrors, isStarPath, validateDependency } from './utils/validate-dependency';
 
 interface Props {
   isEdit?: boolean;
   initialValues: DependencyFormValues;
   /** Link IDs the edited dependency must not collide with — every other row of the declaration. */
   otherLinkIds: string[];
+  /** Whether another row of the declaration is already the star; a declaration holds one. */
+  hasOtherStar?: boolean;
   onClose: () => void;
   onConfirm: (values: DependencyFormValues) => void;
 }
 
 type TouchableField = keyof DependencyFormErrors;
 
-const DependencyModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, onClose, onConfirm }) => {
+const DependencyModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, hasOtherStar, onClose, onConfirm }) => {
   const t = useI18n();
   const [values, setValues] = useState(initialValues);
   const [touchedFields, setTouchedFields] = useState<TouchableField[]>([]);
 
-  const errors = useMemo(() => validateDependency(values, otherLinkIds), [values, otherLinkIds]);
+  const errors = useMemo(
+    () => validateDependency(values, otherLinkIds, hasOtherStar),
+    [values, otherLinkIds, hasOtherStar],
+  );
 
   const onChangeValues = (changes: Partial<DependencyFormValues>, field?: TouchableField) => {
     setValues((current) => ({ ...current, ...changes }));
@@ -96,6 +101,11 @@ const DependencyModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, onClo
           invalid={!!pathError}
           onChange={(path) => onChangeValues({ path: path ?? '' }, 'path')}
         />
+        {isStarPath(values.path) && (
+          <p role="note" className="dial-small-text text-secondary">
+            {t(ResourceDependenciesI18nKey.StarNote)}
+          </p>
+        )}
         <fieldset className="flex flex-col gap-2" aria-describedby={accessError ? accessErrorId : undefined}>
           <Label label={t(ResourceDependenciesI18nKey.Access)} />
           <div className="flex flex-row gap-6">

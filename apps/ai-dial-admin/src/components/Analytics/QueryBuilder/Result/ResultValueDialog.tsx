@@ -6,11 +6,9 @@ import { ButtonVariant, Popup, PopupSize } from '@epam/ai-dial-ui-kit';
 import Editor from '@/src/components/Common/MonacoEditor/Editor';
 import { IconCopy } from '@tabler/icons-react';
 
-import { getEditorTheme } from '@/src/constants/editor';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { BasicI18nKey, ButtonsI18nKey, QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { useNotification } from '@/src/context/NotificationContext';
-import { useTheme } from '@/src/context/ThemeContext';
 import { useI18n } from '@/src/locales/client';
 import { beautifyValue } from '@/src/utils/evaluation/detail-panel';
 import { getSuccessNotification } from '@/src/utils/notification';
@@ -49,7 +47,6 @@ const isJsonText = (text: string): boolean => {
 // of a cell the reader is scrolling past.
 const ResultValueDialog: FC<Props> = ({ column, value, onClose }) => {
   const t = useI18n();
-  const { currentTheme } = useTheme();
   const { showNotification } = useNotification();
 
   const text = useMemo(() => beautifyValue(value), [value]);
@@ -82,14 +79,7 @@ const ResultValueDialog: FC<Props> = ({ column, value, onClose }) => {
     >
       <div className="h-full px-6 py-4">
         <div className="h-full overflow-hidden rounded border border-primary">
-          <Editor
-            height="100%"
-            language={language}
-            value={text}
-            theme={currentTheme}
-            beforeMount={(monaco) => monaco?.editor?.defineTheme(currentTheme, getEditorTheme(currentTheme))}
-            options={EDITOR_OPTIONS}
-          />
+          <Editor height="100%" language={language} value={text} options={EDITOR_OPTIONS} />
         </div>
       </div>
     </Popup>

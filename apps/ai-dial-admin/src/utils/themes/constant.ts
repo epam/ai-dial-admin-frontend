@@ -34,6 +34,7 @@ export const fallbackDarkTheme = {
   'text-accent-primary': '#6E8AF7', //7DA4FF
   'text-accent-secondary': '#3EBB8E', //37BABC
   'text-accent-tertiary': '#AF7AFF', //A972FF
+  'text-visual-brown-2': '#D36817',
   'stroke-primary': '#848E9C', //696E7C
   'stroke-secondary': '#404A5E', //242C42
   'stroke-tertiary': '#2E3647', //0C101D
@@ -108,6 +109,7 @@ export const fallbackLightTheme: ThemePalette = {
   'text-accent-primary': '#1D4ED8',
   'text-accent-secondary': '#007274',
   'text-accent-tertiary': '#7C3AED',
+  'text-visual-brown-2': '#B45309',
   'stroke-primary': '#57647A',
   'stroke-secondary': '#D1DBEA',
   'stroke-tertiary': '#E0E6F0',

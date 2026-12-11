@@ -6,6 +6,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DialCopiedItem,
   DialDeletedItem,
+  DialDestinationRequest,
   DialFile,
   DialFileManager,
   DialFileManagerActions,
@@ -47,12 +48,12 @@ import { getFolderName } from '@/src/utils/files/folder';
 import { shouldRestoreFolderHierarchy } from '@/src/utils/files/folder-hierarchy';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { addTrailingSlash } from '@/src/utils/url';
+import MoveDestinationPanel from './MoveDestinationPanel';
 import MoveItemsModal from './MoveItemsModal';
 import { FILE_MANAGER_GRID_PERSISTENCE, MAX_FOLDER_NESTING_DEPTH, MOVE_ITEMS_INDICATOR_DELAY } from './constants';
 import { useShowHiddenFiles } from './use-show-hidden-files';
 import {
   getBulkActionsToolbarOptions,
-  getDestinationFolderPopupOptions,
   getForbiddenSymbolsRegExp,
   getGridOptions,
   getToolbarOptions,
@@ -93,7 +94,6 @@ interface Props {
   selectedPaths?: Set<string>;
   emptyStateTitle?: string;
   emptyStateDescription?: string;
-  showHiddenFileSwitcherInDestinationPopup?: boolean;
   movingItems?: number;
   movedItems?: number;
   folderToRefetch?: string | null;
@@ -132,6 +132,7 @@ const FileManager: FC<Props> = ({
   const { showNotification } = useNotification();
   const { units, ensureUnits, refreshUnits } = useOrgUnits();
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
+  const [destinationRequest, setDestinationRequest] = useState<DialDestinationRequest>();
   const folderContext = getContext();
   const {
     files,
@@ -279,9 +280,8 @@ const FileManager: FC<Props> = ({
   // TODO: move common functions into context files
 
   /**
-   * `isOpenCreatedFolder` is false for the move-destination popup: its own `DialFileManager` reads
-   * the same items, so the refetch is what makes the new folder appear there — but navigating the
-   * list underneath an open modal is not wanted.
+   * `isOpenCreatedFolder` is false for the move-destination panel: the refetch is what makes the new folder
+   * appear there — but navigating the list underneath an open panel is not wanted.
    */
   const createFolder = useCallback(
     async (_: DialUploadFileItem | undefined, folderPath: string, isOpenCreatedFolder: boolean) => {
@@ -363,19 +363,6 @@ const FileManager: FC<Props> = ({
       onPathChange?.(nextPath);
     },
     [expandedFolders, onFetchFolder, loadedPaths, setExpandedFolders, setFilePath, onPathChange],
-  );
-
-  const handleFolderPopupPathChange = useCallback(
-    (nextPath: string | undefined) => {
-      if (!nextPath) return;
-
-      const normalizedPath = nextPath.endsWith('/') ? nextPath : `${nextPath}/`;
-      if (normalizedPath && !loadedPaths.has(normalizedPath)) {
-        setLoadedPaths((prev) => new Set(prev).add(normalizedPath));
-        fetchFiles(normalizedPath);
-      }
-    },
-    [loadedPaths, fetchFiles],
   );
 
   const handleManagePermissions = useCallback((path?: string) => {
@@ -471,6 +458,8 @@ const FileManager: FC<Props> = ({
     [customUploadFileAction],
   );
 
+  const onCloseDestinationPanel = useCallback(() => setDestinationRequest(undefined), []);
+
   const handleMoveModalClose = useCallback(() => {
     setIsMoveModalOpen(false);
   }, []);
@@ -553,7 +542,6 @@ const FileManager: FC<Props> = ({
         toolbarOptions={toolbarOptions}
         showHiddenFiles={isHiddenFilesToggleVisible ? isShowHiddenFiles : undefined}
         onShowHiddenFilesChange={isHiddenFilesToggleVisible ? onShowHiddenFilesChange : undefined}
-        showHiddenFileSwitcherInDestinationPopup={isHiddenFilesToggleVisible ? true : undefined}
         treeOptions={{
           ...getTreeOptions(
             isReadOnly,
@@ -579,18 +567,12 @@ const FileManager: FC<Props> = ({
         onRenameValidate={handleCreateFolderValidate}
         onDeleteFiles={isReadOnly ? undefined : handleDeleteFileNodes}
         onMoveToFiles={isReadOnly || !isMoveSupported ? undefined : handleMoveToFiles}
-        onFolderPopupPathChange={handleFolderPopupPathChange}
         onManagePermissions={isReadOnly ? undefined : handleManagePermissions}
         onPreview={handlePreviewFile}
         onUploadFiles={isReadOnly ? undefined : handleDragAndDropFiles}
         folderCreationValidationMessages={getValidationMessages(t)}
         renameValidationMessages={getValidationMessages(t)}
-        destinationFolderPopupOptions={getDestinationFolderPopupOptions(
-          view,
-          t,
-          handleFolderNestingDepthExceeded,
-          isReadOnly ? undefined : handleDestinationFolderCreate,
-        )}
+        onDestinationRequest={setDestinationRequest}
         isRenameFileAvailable={false}
         isDuplicateFolderAvailable={false}
         previewExtensions={PREVIEW_EXTENSIONS}
@@ -599,6 +581,18 @@ const FileManager: FC<Props> = ({
         onNewFolderDepthExceeded={handleFolderNestingDepthExceeded}
         contentClassName="gap-0 px-0 pb-0"
       />
+      {destinationRequest && (
+        <MoveDestinationPanel
+          request={destinationRequest}
+          files={filteredFiles as DialFile[] | undefined}
+          hasHiddenFolders={isHiddenFilesToggleVisible && isShowHiddenFiles}
+          isFetching={isFetchingFiles}
+          onFetchFolder={onFetchFolder}
+          onCreateFolder={isReadOnly ? undefined : handleDestinationFolderCreate}
+          onNestingDepthExceeded={handleFolderNestingDepthExceeded}
+          onClose={onCloseDestinationPanel}
+        />
+      )}
       <MoveItemsModal
         isModalOpen={isMoveModalOpen}
         onCancel={handleMoveModalClose}

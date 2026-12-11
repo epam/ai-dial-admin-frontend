@@ -8,7 +8,6 @@ import {
   createEmptyFile,
   findFolderByPath,
   getBulkActionsToolbarOptions,
-  getDestinationFolderPopupOptions,
   getEmptyFile,
   getGridOptions,
   getToolbarOptions,
@@ -59,38 +58,6 @@ describe('FileManager', () => {
 
       expect(messages.hiddenItemWarning).toBe(FileManagerI18nKey.CreateFolderValidateFirstSymbol);
       expect(messages.hiddenItemWarning.startsWith('warning__')).toBe(false);
-    });
-
-    test('passes the same validation messages to the destination folder popup', () => {
-      const options = getDestinationFolderPopupOptions(ApplicationRoute.Files, translate, vi.fn());
-
-      expect(options.folderCreationValidationMessages).toEqual(getValidationMessages(translate));
-    });
-
-    test('passes both hidden files toggle labels to the destination folder popup', () => {
-      const options = getDestinationFolderPopupOptions(ApplicationRoute.Files, translate, vi.fn());
-
-      expect(options.hiddenFilesSwitcherLabel).toBe(FileManagerI18nKey.ShowHiddenFiles);
-      expect(options.hideHiddenFilesLabel).toBe(FileManagerI18nKey.HideHiddenFiles);
-    });
-
-    test.each([
-      [ApplicationRoute.Skills, FileManagerI18nKey.Skills],
-      [ApplicationRoute.Projects, FileManagerI18nKey.Projects],
-    ])('names the %s items in the empty move-folder description', (view, itemsKey) => {
-      const t = (key: string, options?: Record<string, string | number>) => (options ? `${key}:${options.items}` : key);
-
-      const options = getDestinationFolderPopupOptions(view, t, vi.fn());
-
-      expect(options.emptyStateDescription).toBe(
-        `${FileManagerI18nKey.EmptyMoveFolderDescription}:${itemsKey.toLowerCase()}`,
-      );
-    });
-
-    test('should hide the sort control in the move popup', () => {
-      const options = getDestinationFolderPopupOptions(ApplicationRoute.Files, translate, vi.fn());
-
-      expect(options.sortOptions).toEqual({ sortable: false });
     });
   });
 

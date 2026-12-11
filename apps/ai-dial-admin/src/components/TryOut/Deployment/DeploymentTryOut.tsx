@@ -44,7 +44,7 @@ interface Props {
 const DeploymentTryOut: FC<Props> = ({ deployment }) => {
   const t = useI18n();
   const tryOut = useDeploymentTryOut(deployment);
-  const { mode, setMode, type, supportedTypes, lookup, status, response, failure, traceUrl } = tryOut;
+  const { mode, setMode, type, supportedTypes, lookup, status, response, failure, traceUrl, traceId } = tryOut;
   const isSending = status === TryOutStatus.Sending;
 
   const modeTabs = useMemo(
@@ -154,7 +154,7 @@ const DeploymentTryOut: FC<Props> = ({ deployment }) => {
       </span>
 
       {failure && <TryOutFailureMessage failure={failure} />}
-      <TryOutTraceLink url={traceUrl} />
+      <TryOutTraceLink url={traceUrl} traceId={traceId} />
       {(response || isSending) && (
         <TryOutResponseBody
           response={response}

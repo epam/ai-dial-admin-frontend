@@ -141,7 +141,10 @@ vi.mock('@/src/context/assets/ProjectFolderContext', () => {
   };
 });
 
-vi.mock('@/src/context/ThemeContext', () => ({ useTheme: vi.fn(() => ({ currentTheme: 'dark' })) }));
+vi.mock('@/src/context/ThemeContext', async () => {
+  const { FALLBACK_THEMES } = await import('@/test-mocks/themes');
+  return { useTheme: vi.fn(() => ({ currentTheme: 'dark', themes: FALLBACK_THEMES })) };
+});
 // Units start out empty and idle, so every page behaves as it does with org units switched off. A spec that needs
 // units overrides `useOrgUnits` with `vi.mocked(useOrgUnits).mockReturnValue(...)`.
 vi.mock('@/src/context/OrgUnitsContext', () => {
@@ -346,9 +349,22 @@ vi.mock('@epam/ai-dial-attachment-canvas', () => ({
   AttachmentCanvasBody: ({
     content,
     fileName,
+    onRetry,
+    loadPdf,
   }: {
-    content: { type: string; url?: string; page?: number; label?: string };
+    content: {
+      type: string;
+      url?: string;
+      page?: number;
+      label?: string;
+      text?: string;
+      language?: string;
+      value?: unknown;
+      srcdoc?: string;
+    };
     fileName?: string;
+    onRetry?: () => void;
+    loadPdf?: (url: string) => Promise<Blob>;
   }) => (
     <div
       data-testid="attachment-canvas-body"
@@ -357,7 +373,25 @@ vi.mock('@epam/ai-dial-attachment-canvas', () => ({
       data-page={content.page}
       data-file-name={fileName}
       data-label={content.label}
-    />
+      data-text={content.text}
+      data-language={content.language}
+      data-srcdoc={content.srcdoc}
+      data-value={content.value === undefined ? undefined : JSON.stringify(content.value)}
+    >
+      {onRetry && <button onClick={onRetry}>canvas-retry</button>}
+      {loadPdf && content.url && (
+        <button
+          onClick={async (event) => {
+            // The synthetic event is reset after an await, so the element is taken first.
+            const button = event.currentTarget;
+            const blob = await loadPdf(content.url as string);
+            button.setAttribute('data-loaded-size', String(blob.size));
+          }}
+        >
+          canvas-load-pdf
+        </button>
+      )}
+    </div>
   ),
 }));
 

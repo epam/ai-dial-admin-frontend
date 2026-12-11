@@ -453,3 +453,43 @@ describe('Server :: Core :: SkillsCoreApi :: deleteSkillFolder', () => {
     expect((init as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'etag-1' });
   });
 });
+
+describe('Server :: Core :: SkillsCoreApi :: nested file paths that need encoding', () => {
+  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const FILE_PATH = 'my scripts/run it.sh';
+  const ENCODED_URL = '/v2/skills/public/my-skill/files/my%20scripts/run%20it.sh';
+
+  beforeEach(() => {
+    fetch.resetMocks();
+  });
+
+  test('uploadSkillFile encodes each segment and keeps the separators', async () => {
+    fetch.mockResponseOnce(jsonResponse({ success: true }));
+
+    await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH, new File(['x'], 'run it.sh'));
+
+    expect(String(fetch.mock.calls[0][0])).toContain(ENCODED_URL);
+  });
+
+  test('deleteSkillFile DELETEs the encoded nested route', async () => {
+    fetch.mockResponseOnce(jsonResponse({ success: true }));
+
+    await instance.deleteSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH);
+
+    const [calledUrl, init] = fetch.mock.calls[0];
+    expect(String(calledUrl)).toContain(ENCODED_URL);
+    expect((init as RequestInit).method).toBe('DELETE');
+  });
+
+  test('previewSkillFile and downloadSkillFile GET the encoded nested route', async () => {
+    fetch.mockResponse('file content');
+
+    await instance.previewSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH);
+    await instance.downloadSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH);
+
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      expect.stringContaining(ENCODED_URL),
+      expect.stringContaining(ENCODED_URL),
+    ]);
+  });
+});

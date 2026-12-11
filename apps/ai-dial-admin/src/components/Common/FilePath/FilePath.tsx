@@ -2,23 +2,27 @@ import { FC, useCallback, useEffect, useState } from 'react';
 
 import { Input, OutlinedButton } from '@epam/ai-dial-ui-kit';
 import {
-  DialDestinationFolderPopup,
   DialFile,
-  DialRootFolder,
   DialUploadFileItem,
+  FolderDestination,
+  FolderDestinationItemIcon,
+  FolderDestinationPanel,
 } from '@epam/ai-dial-react-file-manager';
 import { IconFolderShare } from '@tabler/icons-react';
 
-import { getParentPathByFullPath } from '@/src/components/Assets/utils';
+import { FOLDER_DESTINATION_ROOT_KEY } from '@/src/components/Common/FolderDestination/constants';
+import { useFolderDestination } from '@/src/components/Common/FolderDestination/use-folder-destination';
+import { getEmptyFile, getValidationMessages, validateCreateFolder } from '@/src/components/Common/FileManager/utils';
 import { ROOT_FOLDER } from '@/src/constants/file';
-import { ActionMenuOperationI18nKey } from '@/src/constants/i18n';
+import { ActionMenuOperationI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS, CONTROL_WITH_BUTTON_WIDTH } from '@/src/constants/main-layout';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
+import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
 import { AssetListItem } from '@/src/models/dial/asset-list-item';
 import { ServerActionResponse } from '@/src/models/server-action';
-import { ApplicationRoute } from '@/src/types/routes';
-import { getFilePathGridOptions } from './utils';
+import { getErrorNotification } from '@/src/utils/notification';
+import { addTrailingSlash } from '@/src/utils/url';
 
 interface Props {
   label: string;
@@ -29,9 +33,10 @@ interface Props {
   onChange: (value: string) => void;
   context?: () => AssetsFolderContextReader<AssetListItem>;
   onCreateFolder?: (_: DialUploadFileItem | undefined, folderPath: string) => Promise<ServerActionResponse>;
-  view?: ApplicationRoute;
   shouldAbleToCreateNewFolder?: boolean;
 }
+
+const ROOT_PATH = `${ROOT_FOLDER}/`;
 
 const FilePath: FC<Props> = ({
   label,
@@ -42,24 +47,39 @@ const FilePath: FC<Props> = ({
   onChange,
   context,
   onCreateFolder,
-  view,
   shouldAbleToCreateNewFolder = true,
 }) => {
   const t = useI18n();
+  const { showNotification } = useNotification();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { files, fetchFiles } = context?.() || {};
+  const { files, fetchFiles, isFetchingFiles } = context?.() || {};
   const [loadedPaths, setLoadedPaths] = useState(new Set(['']));
-  const [path, setPath] = useState(`${ROOT_FOLDER}/`);
 
   useEffect(() => {
-    const rootPath = `${ROOT_FOLDER}/`;
-    if (!loadedPaths.has(rootPath) && fetchFiles) {
-      fetchFiles(rootPath);
-      setLoadedPaths(new Set([rootPath]));
+    if (!loadedPaths.has(ROOT_PATH) && fetchFiles) {
+      fetchFiles(ROOT_PATH);
+      setLoadedPaths(new Set([ROOT_PATH]));
     }
   }, [fetchFiles, loadedPaths]);
 
-  useEffect(() => {}, [files]);
+  const onFetchFolder = useCallback(
+    (path: string) => {
+      if (!loadedPaths.has(path)) {
+        setLoadedPaths((prev) => new Set(prev).add(path));
+        fetchFiles?.(path);
+      }
+    },
+    [loadedPaths, fetchFiles],
+  );
+
+  const { root, toFolderPath, toDestinationPath } = useFolderDestination({
+    files: files as DialFile[] | undefined,
+    isFetching: !!isFetchingFiles,
+    onFetchFolder,
+    canCreateFolders: shouldAbleToCreateNewFolder && !!onCreateFolder,
+  });
+
+  const destination: FolderDestination = { rootKey: FOLDER_DESTINATION_ROOT_KEY, path: toDestinationPath(value ?? '') };
 
   const onInputChange = (value?: string) => {
     onChange(value || '');
@@ -73,34 +93,33 @@ const FilePath: FC<Props> = ({
     setIsModalOpen(false);
   }, [setIsModalOpen]);
 
-  const onDestinationFolderChange = useCallback(
-    (path?: string) => {
-      if (!path) return;
+  const onDestinationChange = useCallback(
+    (next: FolderDestination) => onChange(addTrailingSlash(toFolderPath(next.path))),
+    [onChange, toFolderPath],
+  );
 
-      const normalizedPath = path.endsWith('/') ? path : `${path}/`;
-      if (normalizedPath && !loadedPaths.has(normalizedPath)) {
-        setLoadedPaths((prev) => new Set(prev).add(normalizedPath));
-        fetchFiles?.(normalizedPath);
+  const onCreateDestinationFolder = useCallback(
+    async (_rootKey: string, parentPath: string[], name: string) => {
+      try {
+        const result = await onCreateFolder?.(getEmptyFile(), toFolderPath([...parentPath, name]));
+        if (result && !result.success) {
+          showNotification(getErrorNotification(result.errorHeader, result.errorMessage, result.requestId));
+          return;
+        }
+      } catch {
+        showNotification(getErrorNotification());
+        return;
       }
-      setPath(normalizedPath);
-      onChange?.(normalizedPath || '');
+      const parentFolder = addTrailingSlash(toFolderPath(parentPath));
+      fetchFiles?.(parentFolder);
+      setLoadedPaths((prev) => new Set(prev).add(parentFolder));
     },
-    [loadedPaths, onChange, fetchFiles],
+    [fetchFiles, onCreateFolder, showNotification, toFolderPath],
   );
 
-  const handleCreateFolder = useCallback(
-    (_: DialUploadFileItem, folderPath: string) => {
-      const parentPath = getParentPathByFullPath(folderPath) || `${ROOT_FOLDER}/`;
-      const normalizedParentPath = parentPath.replaceAll('//', '/');
-      onCreateFolder?.(_, folderPath).then((res) => {
-        fetchFiles?.(normalizedParentPath);
-        setLoadedPaths((prev) => new Set(prev).add(normalizedParentPath));
+  const onValidateFolderName = useCallback((name: string) => validateCreateFolder(name, t), [t]);
 
-        return res;
-      });
-    },
-    [fetchFiles, onCreateFolder],
-  );
+  const messages = getValidationMessages(t);
 
   return (
     <div className="flex">
@@ -122,25 +141,22 @@ const FilePath: FC<Props> = ({
           iconBefore={<IconFolderShare {...BASE_BUTTON_ICON_PROPS} />}
         />
 
-        <DialDestinationFolderPopup
-          open={isModalOpen}
+        <FolderDestinationPanel
+          isOpen={isModalOpen}
           onClose={onCloseFilePathModal}
-          rootItem={files?.[0] as DialRootFolder}
-          mode="move"
-          items={files as DialFile[]}
-          onFolderPopupPathChange={onDestinationFolderChange}
-          onConfirm={onCloseFilePathModal}
-          header={modalTitle}
-          path={path}
-          defaultPath={`${ROOT_FOLDER}/`}
-          onCreateFolder={handleCreateFolder}
-          gridOptions={getFilePathGridOptions(t, view)}
-          showHiddenFileSwitcher={false}
-          navigationPanelOptions={{
-            searchable: false,
+          item={{ title: label, iconKind: FolderDestinationItemIcon.Folder }}
+          roots={[root]}
+          destination={destination}
+          onDestinationChange={onDestinationChange}
+          onCreateFolder={onCreateDestinationFolder}
+          onValidateFolderName={onValidateFolderName}
+          labels={{ title: modalTitle }}
+          panelLabels={{
+            createFolderEmptyNameError: messages.emptyName,
+            createFolderDuplicateNameError: messages.duplicateName,
+            createFolderHiddenNameWarning: messages.hiddenItemWarning,
           }}
-          showCreateFolderButton={shouldAbleToCreateNewFolder}
-          sortOptions={{ sortable: false }}
+          action={{ label: t(ButtonsI18nKey.Apply), onClick: onCloseFilePathModal }}
         />
       </div>
     </div>

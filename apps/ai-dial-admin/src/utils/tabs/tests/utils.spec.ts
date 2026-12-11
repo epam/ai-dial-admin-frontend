@@ -81,7 +81,6 @@ import {
   budgetTab,
   runsTab,
   getSkillPublicationTabs,
-  skillTab,
   summaryTab,
   testCasesTab,
   testSuiteMethodTab,
@@ -481,8 +480,8 @@ describe('Entities :: tabs', () => {
     expect(tabs).toEqual([propertiesTab(t)]);
   });
 
-  test('returns Properties and Skill tabs for AssetsSkills', () => {
-    expect(getTabsForAsset(t, ApplicationRoute.Skills)).toEqual([propertiesTab(t), skillTab(t)]);
+  test('returns only the Properties tab for AssetsSkills', () => {
+    expect(getTabsForAsset(t, ApplicationRoute.Skills)).toEqual([propertiesTab(t)]);
   });
 
   test('returns Properties and Configuration tabs for AssetsInterceptors', () => {
@@ -905,6 +904,7 @@ describe('Entities :: tabs', () => {
     expect(getApplicationPublicationTabs(t)).toEqual([
       propertiesTab(t),
       parametersTab(t),
+      resourceDependenciesTab(t),
       permissionsTab(t),
       filesTab(t),
     ]);
@@ -915,7 +915,7 @@ describe('Entities :: tabs', () => {
   });
 
   test('returns Properties, Skill, and Permissions tabs for skill publication', () => {
-    expect(getSkillPublicationTabs(t)).toEqual([propertiesTab(t), skillTab(t), permissionsTab(t)]);
+    expect(getSkillPublicationTabs(t)).toEqual([propertiesTab(t), permissionsTab(t)]);
   });
 
   test('returns correct tabs for publication view routes and default', () => {
@@ -927,6 +927,7 @@ describe('Entities :: tabs', () => {
     expect(getPublicationViewTabs(t, ApplicationRoute.ApplicationPublications)).toEqual([
       propertiesTab(t),
       parametersTab(t),
+      resourceDependenciesTab(t),
       permissionsTab(t),
       filesTab(t),
     ]);
@@ -936,6 +937,20 @@ describe('Entities :: tabs', () => {
       permissionsTab(t),
     ]);
     expect(getPublicationViewTabs(t, ApplicationRoute.Home)).toEqual([]);
+  });
+
+  test('only application publications carry the Resource Dependencies tab', () => {
+    const ids = (view: ApplicationRoute) => getPublicationViewTabs(t, view).map((tab) => tab.id);
+
+    expect(ids(ApplicationRoute.ApplicationPublications)).toContain(EntityViewTab.ResourceDependencies);
+    [
+      ApplicationRoute.FilePublications,
+      ApplicationRoute.PromptPublications,
+      ApplicationRoute.ToolsetPublications,
+      ApplicationRoute.ConversationPublications,
+      ApplicationRoute.SkillPublications,
+      ApplicationRoute.ProjectPublications,
+    ].forEach((view) => expect(ids(view)).not.toContain(EntityViewTab.ResourceDependencies));
   });
 
   test('returns correct file select input tabs', () => {

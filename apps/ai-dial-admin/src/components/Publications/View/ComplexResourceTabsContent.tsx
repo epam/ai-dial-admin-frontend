@@ -2,8 +2,8 @@
 
 import { FC } from 'react';
 
-import SkillManifestTab from '@/src/components/Assets/Artifacts/Skills/View/SkillManifestTab';
 import { ProjectStaging } from '@/src/components/Assets/Artifacts/Projects/View/models';
+import { SkillStaging } from '@/src/components/Assets/Artifacts/Skills/Explorer/use-skill-staging';
 import ProjectProperties from '@/src/components/Publications/Properties/ProjectProperties';
 import SkillProperties from '@/src/components/Publications/Properties/SkillProperties';
 import { ProjectFolderProvider } from '@/src/context/assets/ProjectFolderContext';
@@ -14,7 +14,6 @@ import { DialRule } from '@/src/models/dial/rule';
 import { ProjectContextLimits } from '@/src/models/project-context';
 import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
-import { SkillPublicationStaging } from './models';
 import PublicationInfoHeader from './InfoHeader';
 import PublicationPermissions from './Permissions';
 
@@ -25,15 +24,15 @@ interface Props {
   onChange: (publication: Publication) => void;
   isPermissionsChanged: boolean;
   currentRules: DialRule[];
-  skillStaging: SkillPublicationStaging;
+  skillStaging: SkillStaging;
   projectStaging: ProjectStaging;
   projectLimits: ProjectContextLimits;
 }
 
 /**
- * Tab content for Skill and Project publications. Skill keeps `Properties` / `Skill` / `Permissions`; Project has
- * `Properties` (Description, Instructions, Context) and `Permissions`. The other publication types render through
- * the generic `TabsContent`.
+ * Tab content for Skill and Project publications. Skill has `Properties` (the publication fields above the skill
+ * file explorer) and `Permissions`; Project has `Properties` (Description, Instructions, Context) and `Permissions`.
+ * The other publication types render through the generic `TabsContent`.
  */
 const ComplexResourceTabsContent: FC<Props> = ({
   view,
@@ -59,10 +58,7 @@ const ComplexResourceTabsContent: FC<Props> = ({
               <SkillProperties
                 publication={selectedPublication as SkillPublication}
                 onChange={onChange as (p: SkillPublication) => void}
-                addedFiles={skillStaging.addedFiles}
-                setAddedFiles={skillStaging.setAddedFiles}
-                removedFileNames={skillStaging.removedFileNames}
-                setRemovedFileNames={skillStaging.setRemovedFileNames}
+                staging={skillStaging}
                 disabled={isReadOnlyAdmin}
               />
             </SkillFolderProvider>
@@ -80,17 +76,6 @@ const ComplexResourceTabsContent: FC<Props> = ({
             </ProjectFolderProvider>
           )}
         </div>
-      )}
-
-      {activeTab === EntityViewTab.Skill && skillStaging.stagedManifest && (
-        <SkillManifestTab
-          name={skillStaging.stagedManifest.name}
-          description={skillStaging.stagedManifest.description}
-          body={skillStaging.stagedManifest.body}
-          onChangeDescription={skillStaging.onChangeDescription}
-          onChangeBody={skillStaging.onChangeBody}
-          disabled={isReadOnlyAdmin}
-        />
       )}
 
       {activeTab === EntityViewTab.Permissions && (

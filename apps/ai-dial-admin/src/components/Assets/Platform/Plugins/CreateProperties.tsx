@@ -4,7 +4,6 @@ import { Input, Label, Select, Spinner } from '@epam/ai-dial-ui-kit';
 import { FC, useCallback, useEffect, useMemo } from 'react';
 
 import { PluginCreateEntity, PluginProvidersState } from '@/src/components/Assets/Platform/Plugins/models';
-import DescriptionControl from '@/src/components/BaseControls/Description';
 import IdControl from '@/src/components/BaseControls/Id/Id';
 import { BasicI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey, PluginI18nKey } from '@/src/constants/i18n';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -36,6 +35,7 @@ const PluginCreateProperties: FC<Props> = ({
   const providers = useMemo(() => providerState?.providers ?? [], [providerState?.providers]);
   const pluginId = typeof entity.pluginId === 'string' ? entity.pluginId : '';
   const selectedProvider = providers.find((provider) => provider.id === pluginId);
+  const providerDescription = selectedProvider?.description?.trim() || undefined;
   const options = useMemo(() => {
     const loaded = providers.map((provider) => ({ value: provider.id, label: provider.id }));
     if (pluginId && !providers.some((provider) => provider.id === pluginId)) {
@@ -82,6 +82,7 @@ const PluginCreateProperties: FC<Props> = ({
           id="plugin-id"
           labelProps={{ label: t(PluginI18nKey.PluginId), required: true }}
           placeholder={t(PluginI18nKey.SelectProvider)}
+          caption={providerDescription}
           options={options}
           value={pluginId}
           className={controlClassName}
@@ -96,9 +97,6 @@ const PluginCreateProperties: FC<Props> = ({
         containerClassName={controlClassName}
         disabled
       />
-      {selectedProvider?.description?.trim() && (
-        <DescriptionControl entity={selectedProvider} isFullWidth={isModal} disabled />
-      )}
     </div>
   );
 };

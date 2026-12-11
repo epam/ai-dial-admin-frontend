@@ -18,8 +18,8 @@ interface Props {
 }
 
 /**
- * `SKILL.md`'s parsed frontmatter/body, shared between the Assets > Skills detail view and the Skill
- * Publications properties view (same split as `SkillDetails`). `Name` stays disabled — a skill's
+ * `SKILL.md`'s parsed frontmatter/body, shown by the skill file explorer (`SkillDetailPane`) when `SKILL.md` is
+ * selected — in both the Assets > Skills detail view and the Skill Publications properties view. `Name` stays disabled — a skill's
  * identity is its path, not this field — while `Description` and the body are editable and staged by
  * the owning view, matching how every other field on both surfaces stages locally until Save.
  */

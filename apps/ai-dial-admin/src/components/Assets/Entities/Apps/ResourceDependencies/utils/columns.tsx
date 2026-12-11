@@ -6,11 +6,12 @@ import { getDuplicateOperation, getEditOperation, getRemoveOperation } from '@/s
 import { ResourceDependenciesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { ResourceAccess, ResourceDependency } from '@/src/models/dial/resource-dependency';
+import { isStarPath } from './validate-dependency';
 
 interface Params {
   t: ReturnType<typeof useI18n>;
   isReadonly?: boolean;
-  /** Hides Duplicate while the declaration is at Core's limit. */
+  /** Hides Duplicate while the declaration is at Core's limit, and always on the star: a declaration holds one. */
   isLimitReached?: boolean;
   onEdit: (dependency?: ResourceDependency) => void;
   onDuplicate: (dependency?: ResourceDependency) => void;
@@ -76,7 +77,13 @@ export const getDependencyColumns = ({
     columns.push(
       { ...ONE_ACTION_COLUMN(getEditOperation(onEdit)), colId: 'edit', floatingFilter: false },
       {
-        ...ONE_ACTION_COLUMN(getDuplicateOperation(onDuplicate, () => !!isLimitReached)),
+        ...ONE_ACTION_COLUMN(
+          getDuplicateOperation(
+            onDuplicate,
+            (_, node) =>
+              !!isLimitReached || isStarPath((node.data as ResourceDependency | undefined)?.target?.url ?? ''),
+          ),
+        ),
         colId: 'duplicate',
         floatingFilter: false,
       },

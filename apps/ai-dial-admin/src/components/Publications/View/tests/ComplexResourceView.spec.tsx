@@ -5,11 +5,10 @@ import { useRouter } from 'next/navigation';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { getContextLimits, getProjectManifest, uploadProjectFile } from '@/src/app/[lang]/projects/actions';
-import { getSkillManifest, uploadSkillFile } from '@/src/app/[lang]/skills/actions';
+import { getSkillManifest, removeSkillFile, uploadSkillFile } from '@/src/app/[lang]/skills/actions';
 import { updatePublication } from '@/src/app/actions/publications';
 import { ActionType, ProjectPublication, SkillPublication } from '@/src/models/dial/publications';
 import { ApplicationRoute } from '@/src/types/routes';
-import { EntityViewTab } from '@/src/utils/tabs/utils';
 import ComplexResourcePublicationView from '../ComplexResourceView';
 
 vi.mock('@/src/hooks/use-protected-request', () => ({
@@ -38,12 +37,11 @@ vi.mock('@/src/app/[lang]/skills/actions', () => ({
 const { showNotification } = notificationMock;
 
 vi.mock('@/src/components/EntityHeaderControls/PublicationsHeader', () => ({
-  default: ({ isChanged, onSave, onDiscard, onChangeActiveTab }: any) => (
+  default: ({ isChanged, onSave, onDiscard }: any) => (
     <div>
       <span>{isChanged ? 'changed' : 'unchanged'}</span>
       <button onClick={onSave}>save</button>
       <button onClick={onDiscard}>discard</button>
-      <button onClick={() => onChangeActiveTab(EntityViewTab.Skill)}>open-skill-tab</button>
     </div>
   ),
 }));
@@ -71,7 +69,16 @@ vi.mock('../ComplexResourceTabsContent', () => ({
         rewrite-project-path
       </button>
       <button onClick={() => projectStaging.onChangeDescription('changed')}>stage-project-description</button>
-      <button onClick={() => skillStaging.setAddedFiles([new File(['x'], 'a.md')])}>stage-skill-file</button>
+      <button onClick={() => skillStaging.files.addFile('docs/a.md', new File(['x'], 'a.md'))}>stage-skill-file</button>
+      <button onClick={() => skillStaging.files.removeFile('old.md')}>stage-skill-removal</button>
+      <button onClick={() => skillStaging.manifest.onChangeDescription('Changed')}>stage-skill-description</button>
+      <button
+        onClick={() => {
+          skillStaging.files.createFolder('', 'empty');
+        }}
+      >
+        stage-skill-folder
+      </button>
     </div>
   ),
 }));
@@ -133,7 +140,12 @@ const skillPublication = (): SkillPublication =>
         sourceUrl: 'skills/src/my-skill',
         targetUrl: 'skills/public/my-skill',
         reviewUrl: 'skills/review/my-skill',
-        skillResource: { name: 'my-skill', path: 'review/my-skill', folderId: 'review/', files: [] },
+        skillResource: {
+          name: 'my-skill',
+          path: 'review/my-skill',
+          folderId: 'review/',
+          files: [{ name: 'SKILL.md' }, { name: 'old.md' }],
+        },
       },
     ],
   }) as unknown as SkillPublication;
@@ -265,44 +277,108 @@ describe('ComplexResourcePublicationView — Project', () => {
 });
 
 describe('ComplexResourcePublicationView — Skill', () => {
-  test('does not read the project manifest or the skill manifest on mount', async () => {
+  const SKILL_MANIFEST = '---\nname: my-skill\ndescription: D\n---\nBody';
+
+  beforeEach(() => {
+    vi.mocked(getSkillManifest).mockResolvedValue({ success: true, response: SKILL_MANIFEST });
+    vi.mocked(removeSkillFile).mockResolvedValue({ success: true });
+  });
+
+  const renderSkill = () => {
+    const user = userEvent.setup();
     render(
       <ComplexResourcePublicationView view={ApplicationRoute.SkillPublications} publication={skillPublication()} />,
+    );
+    return user;
+  };
+
+  const stageAndSave = async (user: ReturnType<typeof userEvent.setup>, ...stagings: string[]) => {
+    for (const name of stagings) {
+      await user.click(screen.getByRole('button', { name }));
+    }
+    expect(await screen.findByText('changed')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'save' }));
+  };
+
+  test('reads SKILL.md on mount, and not the project manifest', async () => {
+    renderSkill();
+
+    await vi.waitFor(() => expect(getSkillManifest).toHaveBeenCalledWith('review/my-skill'));
+    expect(getProjectManifest).not.toHaveBeenCalled();
+  });
+
+  test('does not read the skill manifest for a project publication', async () => {
+    render(
+      <ComplexResourcePublicationView view={ApplicationRoute.ProjectPublications} publication={projectPublication()} />,
     );
 
     expect(await screen.findByText('unchanged')).toBeTruthy();
-    expect(getProjectManifest).not.toHaveBeenCalled();
     expect(getSkillManifest).not.toHaveBeenCalled();
   });
 
-  test('reads SKILL.md lazily once the Skill tab is opened', async () => {
-    vi.mocked(getSkillManifest).mockResolvedValue({
-      success: true,
-      response: '---\nname: my-skill\ndescription: D\n---\nBody',
-    });
-    const user = userEvent.setup();
-    render(
-      <ComplexResourcePublicationView view={ApplicationRoute.SkillPublications} publication={skillPublication()} />,
-    );
+  test('saves the publication, then uploads the staged skill file at its path', async () => {
+    const user = renderSkill();
 
-    await user.click(screen.getByRole('button', { name: 'open-skill-tab' }));
-
-    await vi.waitFor(() => expect(getSkillManifest).toHaveBeenCalledWith('review/my-skill'));
-  });
-
-  test('saves the publication, then uploads the staged skill file', async () => {
-    const user = userEvent.setup();
-    render(
-      <ComplexResourcePublicationView view={ApplicationRoute.SkillPublications} publication={skillPublication()} />,
-    );
-
-    await user.click(screen.getByRole('button', { name: 'stage-skill-file' }));
-    expect(await screen.findByText('changed')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'save' }));
+    await stageAndSave(user, 'stage-skill-file');
 
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(updatePublication).toHaveBeenCalledOnce();
-    expect(uploadSkillFile).toHaveBeenCalledWith('review/my-skill', 'a.md', expect.any(FormData));
+    expect(uploadSkillFile).toHaveBeenCalledWith('review/my-skill', 'docs/a.md', expect.any(FormData));
+    expect(vi.mocked(updatePublication).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(uploadSkillFile).mock.invocationCallOrder[0],
+    );
     expect(uploadProjectFile).not.toHaveBeenCalled();
+  });
+
+  test('deletes a staged removal from the skill bundle after the publication saves', async () => {
+    const user = renderSkill();
+
+    await stageAndSave(user, 'stage-skill-removal');
+
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(removeSkillFile).toHaveBeenCalledWith('review/my-skill', 'old.md');
+  });
+
+  test('writes a staged SKILL.md edit alongside the other staged changes', async () => {
+    const user = renderSkill();
+    await vi.waitFor(() => expect(getSkillManifest).toHaveBeenCalled());
+
+    await stageAndSave(user, 'stage-skill-description');
+
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(vi.mocked(uploadSkillFile).mock.calls[0].slice(0, 2)).toEqual(['review/my-skill', 'SKILL.md']);
+  });
+
+  test('writes nothing for a folder that holds no file, but still saves the publication', async () => {
+    const user = renderSkill();
+
+    await stageAndSave(user, 'stage-skill-folder');
+
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(updatePublication).toHaveBeenCalledOnce();
+    expect(uploadSkillFile).not.toHaveBeenCalled();
+    expect(removeSkillFile).not.toHaveBeenCalled();
+  });
+
+  test('discarding staged skill changes contacts nothing', async () => {
+    const user = renderSkill();
+
+    await user.click(screen.getByRole('button', { name: 'stage-skill-file' }));
+    expect(await screen.findByText('changed')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'discard' }));
+
+    expect(await screen.findByText('unchanged')).toBeTruthy();
+    expect(updatePublication).not.toHaveBeenCalled();
+    expect(uploadSkillFile).not.toHaveBeenCalled();
+  });
+
+  test('reports a failed file write after the publication saved, and does not refresh', async () => {
+    vi.mocked(uploadSkillFile).mockResolvedValue({ success: false, errorHeader: 'Nope' });
+    const user = renderSkill();
+
+    await stageAndSave(user, 'stage-skill-file');
+
+    await vi.waitFor(() => expect(showNotification).toHaveBeenCalledOnce());
+    expect(refresh).not.toHaveBeenCalled();
   });
 });
