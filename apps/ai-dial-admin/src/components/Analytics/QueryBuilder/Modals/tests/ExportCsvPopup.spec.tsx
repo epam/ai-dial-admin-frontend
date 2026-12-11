@@ -1,8 +1,8 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { getSqlEffectiveLimit, isSqlStatementValid } from '@/src/app/[lang]/queries/actions';
+import { getSqlEffectiveLimit } from '@/src/app/[lang]/queries/actions';
 import ExportCsvPopup from '@/src/components/Analytics/QueryBuilder/Modals/ExportCsvPopup';
 import { ButtonsI18nKey, QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { QueryMode, QueryPageType, StructuredQuery } from '@/src/models/analytics/query';
@@ -25,7 +25,6 @@ describe('ExportCsvPopup', () => {
 
   beforeEach(() => {
     vi.mocked(getSqlEffectiveLimit).mockResolvedValue(null);
-    vi.mocked(isSqlStatementValid).mockResolvedValue(true);
   });
 
   const renderPopup = (request: QueryRunRequest = STRUCTURED, shownRowCount = 25) =>
@@ -61,75 +60,47 @@ describe('ExportCsvPopup', () => {
     expect(screen.getByText(QueryBuilderI18nKey.ExportCsvAllRowsCaption)).toBeTruthy();
   });
 
-  test('shows the same caption under all matching rows for a SQL statement', async () => {
+  test('shows the same caption under all matching rows for a SQL statement', () => {
     renderPopup(SQL, 100);
 
-    expect(await screen.findByText(QueryBuilderI18nKey.ExportCsvAllRowsCaption)).toBeTruthy();
+    expect(screen.getByText(QueryBuilderI18nKey.ExportCsvAllRowsCaption)).toBeTruthy();
   });
 
   describe('all matching rows of a SQL statement', () => {
     const SQL_WITHOUT_LIMIT = 'SELECT trace_id FROM dial_usage_log';
     const sqlRequest = (sql: string): QueryRunRequest => ({ kind: QueryRequestKind.Sql, sql });
 
-    test('is offered once the statement without its LIMIT validates', async () => {
+    test('is offered at once for a statement with a LIMIT the console can remove', () => {
       renderPopup(SQL, 100);
 
-      expect(await screen.findByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows })).toBeTruthy();
-      expect(isSqlStatementValid).toHaveBeenCalledWith(SQL_WITHOUT_LIMIT);
-    });
-
-    test('is not offered while the validation is pending', () => {
-      vi.mocked(isSqlStatementValid).mockReturnValue(new Promise(() => undefined));
-      renderPopup(SQL, 100);
-
-      expect(screen.queryByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows })).toBeNull();
-      expect(screen.getByRole('radio', { name: QueryBuilderI18nKey.ExportCsvLimitRows })).toBeChecked();
-    });
-
-    test('is not offered when the statement without its LIMIT does not validate', async () => {
-      vi.mocked(isSqlStatementValid).mockResolvedValue(false);
-      renderPopup(SQL, 100);
-      await act(async () => {});
-
-      expect(screen.queryByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows })).toBeNull();
-    });
-
-    test('is not offered when the validation cannot be read', async () => {
-      vi.mocked(isSqlStatementValid).mockRejectedValue(new Error('offline'));
-      renderPopup(SQL, 100);
-      await act(async () => {});
-
-      expect(screen.queryByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows })).toBeNull();
+      expect(screen.getByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows })).toBeTruthy();
     });
 
     test.each([
       ['a UNION', 'SELECT 1 UNION ALL SELECT 2 LIMIT 5'],
       ['a CTE', 'WITH x AS (SELECT 1) SELECT * FROM x LIMIT 5'],
       ['a LIMIT that is not the last clause', 'SELECT 1 LIMIT 5 SETTINGS max_threads = 1'],
-    ])('is not offered for a statement with %s, and is not validated', async (_, sql) => {
+    ])('is not offered for a statement with %s', (_, sql) => {
       renderPopup(sqlRequest(sql), 100);
-      await act(async () => {});
 
       expect(screen.queryByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows })).toBeNull();
       expect(screen.getByRole('radio', { name: QueryBuilderI18nKey.ExportCsvLimitRows })).toBeChecked();
-      expect(isSqlStatementValid).not.toHaveBeenCalled();
     });
 
     test.each([
       ['no LIMIT', SQL_WITHOUT_LIMIT],
       ['a LIMIT in a subquery only', 'SELECT * FROM (SELECT trace_id FROM dial_usage_log LIMIT 5) AS t'],
-    ])('is offered at once for a statement with %s, and is not validated again', (_, sql) => {
+    ])('is offered for a statement with %s', (_, sql) => {
       renderPopup(sqlRequest(sql), 100);
 
       expect(screen.getByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows })).toBeTruthy();
-      expect(isSqlStatementValid).not.toHaveBeenCalled();
     });
 
-    test('exports all matching rows once it is offered and chosen', async () => {
+    test('exports all matching rows once chosen', async () => {
       const user = userEvent.setup();
       renderPopup(SQL, 100);
 
-      await user.click(await screen.findByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows }));
+      await user.click(screen.getByRole('radio', { name: QueryBuilderI18nKey.ExportCsvAllRows }));
       await user.click(exportButton());
 
       expect(onExport).toHaveBeenCalledWith({ scope: CsvExportRowScope.All });
