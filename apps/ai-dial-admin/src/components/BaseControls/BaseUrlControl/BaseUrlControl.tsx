@@ -33,6 +33,7 @@ interface Props {
   pluginTarget?: PluginTarget;
   optionsError?: EntitiesI18nKey;
   containerClassName?: string;
+  isPluginPathEnabled?: boolean;
 }
 
 const getSource = (value?: string) => (isPluginUrl(value) ? BaseUrlSource.Plugin : BaseUrlSource.Url);
@@ -49,6 +50,7 @@ const BaseUrlControl = ({
   pluginTarget,
   optionsError,
   containerClassName,
+  isPluginPathEnabled,
 }: Props) => {
   const t = useI18n();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
@@ -83,8 +85,16 @@ const BaseUrlControl = ({
   };
 
   const pluginName = getPluginName(value);
+  const pluginPath = pluginName && value ? value.slice(getPluginReference(pluginName).length) : '';
   const selectedPlugin = pluginName ? getPluginReference(pluginName) : value || '';
   const names = [...new Set(pluginOptions?.options ?? [])];
+  const isMissingPlugin =
+    !!isPluginPathEnabled &&
+    !!pluginName &&
+    !!pluginOptions &&
+    !pluginOptions.error &&
+    !optionsError &&
+    !names.includes(pluginName);
   const hasUnknownCompatibility = !!pluginTarget && names.some((name) => pluginOptions?.targetsByName?.[name] == null);
   const options = names
     .filter((name) => {
@@ -134,18 +144,31 @@ const BaseUrlControl = ({
               onChange={(next) => onChange(next?.trimStart() || undefined)}
             />
           ) : (
-            <Select
-              id={id}
-              labelProps={{ label: t(BasicI18nKey.Plugin), className: 'sr-only' }}
-              placeholder={t(BasicI18nKey.SelectPlugin)}
-              options={options}
-              value={selectedPlugin}
-              error={error?.text}
-              invalid={!isValid}
-              onChange={(next) => {
-                if (next !== selectedPlugin) onChange(next as string);
-              }}
-            />
+            <>
+              <Select
+                id={id}
+                labelProps={{ label: t(BasicI18nKey.Plugin), className: 'sr-only' }}
+                placeholder={t(BasicI18nKey.SelectPlugin)}
+                options={options}
+                value={selectedPlugin}
+                error={error?.text}
+                invalid={!isValid}
+                onChange={(next) => {
+                  if (next !== selectedPlugin) onChange(next as string);
+                }}
+              />
+              {isPluginPathEnabled && pluginName && (
+                <Input
+                  id={`${id}-plugin-path`}
+                  labelProps={{ label: t(BasicI18nKey.PluginPath) }}
+                  value={pluginPath}
+                  onChange={(next) => {
+                    const path = next?.trimStart() || '';
+                    onChange(`${getPluginReference(pluginName)}${path && !path.startsWith('/') ? '/' : ''}${path}`);
+                  }}
+                />
+              )}
+            </>
           )}
         </div>
       )}
@@ -159,6 +182,11 @@ const BaseUrlControl = ({
           {t(BasicI18nKey.PluginCompatibilityUnknown)}
         </p>
       )}
+      <span aria-live="polite">
+        {isMissingPlugin && (
+          <span className="dial-small-text text-secondary">{t(BasicI18nKey.PluginReferenceMissing)}</span>
+        )}
+      </span>
     </div>
   );
 };

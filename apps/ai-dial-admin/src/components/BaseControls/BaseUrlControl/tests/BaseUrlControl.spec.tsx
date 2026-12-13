@@ -9,7 +9,15 @@ import * as validationContext from '@/src/context/SaveValidationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { PluginTarget } from '@/src/models/dial/plugin-provider';
 
-const Controlled = ({ initialValue, onChange }: { initialValue?: string; onChange: (value?: string) => void }) => {
+const Controlled = ({
+  initialValue,
+  onChange,
+  isPluginPathEnabled,
+}: {
+  initialValue?: string;
+  onChange: (value?: string) => void;
+  isPluginPathEnabled?: boolean;
+}) => {
   const [value, setValue] = useState(initialValue);
   return (
     <BaseUrlControl
@@ -17,6 +25,7 @@ const Controlled = ({ initialValue, onChange }: { initialValue?: string; onChang
       label="Base URL"
       value={value}
       pluginOptions={{ options: ['first', 'other'] }}
+      isPluginPathEnabled={isPluginPathEnabled}
       onChange={(next) => {
         setValue(next);
         onChange(next);
@@ -26,6 +35,55 @@ const Controlled = ({ initialValue, onChange }: { initialValue?: string; onChang
 };
 
 describe('BaseUrlControl', () => {
+  test('edits an opted-in plugin path while retaining its selected instance', async () => {
+    const onChange = vi.fn();
+    render(<Controlled initialValue="dial-plugin://first/v2" onChange={onChange} isPluginPathEnabled />);
+
+    const path = screen.getByRole('textbox', { name: BasicI18nKey.PluginPath });
+    expect(path).toHaveValue('/v2');
+    await userEvent.clear(path);
+    await userEvent.type(path, '/v3');
+
+    expect(onChange).toHaveBeenLastCalledWith('dial-plugin://first/v3');
+    expect(screen.getByText('dial-plugin://first')).toBeInTheDocument();
+  });
+
+  test('warns about a missing plugin only when the opted-in option list is complete', () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <BaseUrlControl
+        id="endpoint"
+        label="Base URL"
+        value="dial-plugin://missing/v2"
+        pluginOptions={{ options: ['first'] }}
+        onChange={onChange}
+        isPluginPathEnabled
+      />,
+    );
+
+    expect(screen.getByText(BasicI18nKey.PluginReferenceMissing)).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
+    rerender(
+      <BaseUrlControl
+        id="endpoint"
+        label="Base URL"
+        value="dial-plugin://missing/v2"
+        pluginOptions={{ options: ['first'], error: EntitiesI18nKey.OptionListPartial }}
+        optionsError={EntitiesI18nKey.OptionListPartial}
+        onChange={onChange}
+        isPluginPathEnabled
+      />,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(EntitiesI18nKey.OptionListPartial);
+    expect(screen.queryByText(BasicI18nKey.PluginReferenceMissing)).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('does not expose path editing to controls without opt-in', () => {
+    render(<Controlled initialValue="dial-plugin://first/v2" onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('textbox', { name: BasicI18nKey.PluginPath })).toBeNull();
+  });
   test('filters known incompatible targets and warns while keeping unknown options selectable', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback } from 'react';
 
 import { ErrorText, Input, LiveRegionPoliteness, Select } from '@epam/ai-dial-ui-kit';
 
 import BaseUrlControl from '@/src/components/BaseControls/BaseUrlControl/BaseUrlControl';
-import { isPluginUrl } from '@/src/components/BaseControls/BaseUrlControl/utils';
 import InterfaceDefaultsButton from '@/src/components/BaseControls/InterfacesField/InterfaceDefaultsButton';
 import InterfaceFeaturesButton from '@/src/components/BaseControls/InterfacesField/InterfaceFeaturesButton';
 import {
@@ -15,17 +14,15 @@ import {
 } from '@/src/components/BaseControls/InterfacesField/models';
 import OverridePathsField from '@/src/components/BaseControls/InterfacesField/OverridePathsField';
 import TranslatorField from '@/src/components/BaseControls/InterfacesField/TranslatorField';
+import { useInterfaceRow } from '@/src/components/BaseControls/InterfacesField/use-interface-row';
 import KeyValueGrid from '@/src/components/Common/KeyValueGrid/KeyValueGrid';
 import { EntityFieldsI18nKey, InterfacesI18nKey } from '@/src/constants/i18n';
-import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { DeploymentInterfaceType, InterfaceMode, TranslatorReference } from '@/src/models/dial/interfaces';
 import type { PluginTarget } from '@/src/models/dial/plugin-provider';
-import { FieldError } from '@/src/models/error';
 import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
 import type { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { ApplicationRoute } from '@/src/types/routes';
-import { getUrlError } from '@/src/utils/validation/url-error';
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 
 interface Props<V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue> {
@@ -39,19 +36,14 @@ interface Props<V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue> {
   onChange: (value: V) => void;
   onDelete: () => void;
   view?: ApplicationRoute;
-  // isAsset gates the mode/translator/headers/Defaults/Features richness this change adds — scoped to
-  // Assets → Models and Assets → Applications only (see deployment-interfaces-config's "Interface mode
-  // selector" requirement). Other InterfacesField consumers (entity Models/Applications, Interceptors)
-  // render exactly as before.
+  // Core-backed views expose interface modes, headers and defaults.
   isAsset?: boolean;
   translators?: ResourceInfo[];
   isPluginEnabled?: boolean;
   plugins?: PluginOptions;
   pluginTarget?: PluginTarget;
   // The entity-level base URL Core's passthroughBaseUrl falls back to when this row's base URL is
-  // empty, making the row's own value optional. Absent on surfaces with no such field (entity
-  // Models/Applications/Interceptors, platform Interceptors), where the row stays unconditionally
-  // required.
+  // empty, making the row's own value optional.
   entityBaseUrl?: string;
   // Offers only Passthrough: the owning entity cannot serve this interface through a translator.
   isTranslatorDisabled?: boolean;
@@ -77,61 +69,27 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
   view,
 }: Props<V>) => {
   const t = useI18n();
-  const { dispatch, resetCounter } = useSaveValidationContext();
-
-  const baseUrl = value[baseUrlKey] || '';
-  const effectiveMode = value.mode ?? InterfaceMode.Passthrough;
-  const isPassthrough = !isAsset || effectiveMode === InterfaceMode.Passthrough;
-  const isRequired = !entityBaseUrl;
-  const baseUrlValidationField = `${fieldId}-base-url`;
-  const translatorValidationField = `${fieldId}-translator`;
-  const overridePathsValidationField = `${fieldId}-plugin-override-paths`;
-  const hasPluginOverrideConflict =
-    !!isPluginEnabled &&
-    isPassthrough &&
-    isPluginUrl(baseUrl || entityBaseUrl) &&
-    !!Object.keys(value.overridePaths || {}).length;
-
-  // The plugin-aware control owns its own validation when enabled.
-  const error: FieldError | null = isPassthrough && !isPluginEnabled ? getUrlError(baseUrl, t, isRequired) : null;
-  const isBaseUrlValid = !error;
-  const hasTranslator = !!value.translator;
-
-  // Validity is a pure function of the row's props, so one effect keeps the context in sync. A mode
-  // switch (a router moved to decision mode drops its translators) only changes those props. It also
-  // re-runs on `resetCounter`, because a validation reset clears every registered field.
-  useEffect(() => {
-    dispatch({ type: ValidationActionType.SetField, field: baseUrlValidationField, isValid: isBaseUrlValid });
-    dispatch({
-      type: ValidationActionType.SetField,
-      field: overridePathsValidationField,
-      isValid: !hasPluginOverrideConflict,
-    });
-    dispatch({
-      type: ValidationActionType.SetField,
-      field: translatorValidationField,
-      isValid: isPassthrough || hasTranslator,
-    });
-  }, [
-    baseUrlValidationField,
-    dispatch,
-    hasTranslator,
-    hasPluginOverrideConflict,
-    isBaseUrlValid,
+  const {
+    baseUrl,
+    effectiveMode,
     isPassthrough,
-    overridePathsValidationField,
-    resetCounter,
-    translatorValidationField,
-  ]);
-
-  useEffect(
-    () => () => {
-      dispatch({ type: ValidationActionType.RemoveField, field: baseUrlValidationField });
-      dispatch({ type: ValidationActionType.RemoveField, field: translatorValidationField });
-      dispatch({ type: ValidationActionType.RemoveField, field: overridePathsValidationField });
-    },
-    [baseUrlValidationField, dispatch, overridePathsValidationField, translatorValidationField],
-  );
+    isRequired,
+    hasPluginOverrideConflict,
+    error,
+    isBaseUrlValid,
+    modeOptions,
+    modeCaption,
+  } = useInterfaceRow({
+    fieldId,
+    type,
+    value,
+    baseUrlKey,
+    isAsset,
+    isPluginEnabled,
+    isTranslatorDisabled,
+    entityBaseUrl,
+    view,
+  });
 
   const onChangeBaseUrl = useCallback(
     (newValue?: string) => {
@@ -182,11 +140,6 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
     [value, onChange],
   );
 
-  const modeOptions = [
-    { value: InterfaceMode.Passthrough, label: t(InterfacesI18nKey.ModePassthrough) },
-    ...(isTranslatorDisabled ? [] : [{ value: InterfaceMode.Translator, label: t(InterfacesI18nKey.ModeTranslator) }]),
-  ];
-
   return (
     <div className="flex flex-col gap-y-4">
       <div className="flex items-center gap-x-2">
@@ -215,7 +168,7 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
         <Select
           id={`${fieldId}-mode`}
           labelProps={{ label: t(InterfacesI18nKey.Mode) }}
-          caption={isTranslatorDisabled ? t(InterfacesI18nKey.InfoDecisionMode) : undefined}
+          caption={modeCaption}
           className="max-w-[300px]"
           options={modeOptions}
           value={effectiveMode}
@@ -238,6 +191,7 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
             pluginTarget={pluginTarget}
             optionsError={plugins?.error}
             containerClassName="w-full"
+            isPluginPathEnabled={view === ApplicationRoute.PlatformInterceptors}
           />
         )}
         {isPassthrough && !isPluginEnabled && (
@@ -261,6 +215,7 @@ const InterfaceRow = <V extends BaseUrlInterfaceValue = BaseUrlInterfaceValue>({
             translators={translators || []}
             plugins={plugins}
             isPluginEnabled={isPluginEnabled}
+            isInterceptor={view === ApplicationRoute.PlatformInterceptors}
             disabled={disabled}
             onChange={onChangeTranslator}
           />
