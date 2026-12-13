@@ -6,6 +6,8 @@ import CatalogPropertiesEditor from '@/src/components/CatalogProperties/CatalogP
 import { useCatalogProperties } from '@/src/components/CatalogProperties/use-catalog-properties';
 import { DialInterceptorResource } from '@/src/models/dial/resource';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
+import type { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import InterceptorAssetParameterSchema from './ParameterSchema';
 import InterceptorAssetProperties from './Properties';
@@ -14,10 +16,12 @@ interface Props {
   activeTab: EntityViewTab;
   selectedInterceptor: DialInterceptorResource;
   catalogSchemas?: CatalogSchemaOptions;
+  plugins?: PluginOptions;
+  translators?: ResourceInfo[];
   onChange: (interceptor: DialInterceptorResource) => void;
 }
 
-const TabsContent: FC<Props> = ({ activeTab, selectedInterceptor, catalogSchemas, onChange }) => {
+const TabsContent: FC<Props> = ({ activeTab, selectedInterceptor, catalogSchemas, plugins, translators, onChange }) => {
   const catalogProperties = useCatalogProperties(
     selectedInterceptor.catalogSchemaId,
     selectedInterceptor.catalogProperties,
@@ -41,7 +45,13 @@ const TabsContent: FC<Props> = ({ activeTab, selectedInterceptor, catalogSchemas
   return (
     <>
       {activeTab === EntityViewTab.Properties && (
-        <InterceptorAssetProperties asset={selectedInterceptor} catalogSchemas={catalogSchemas} onChange={onChange} />
+        <InterceptorAssetProperties
+          asset={selectedInterceptor}
+          catalogSchemas={catalogSchemas}
+          plugins={plugins}
+          translators={translators}
+          onChange={onChange}
+        />
       )}
       {activeTab === EntityViewTab.ParameterSchema && (
         <InterceptorAssetParameterSchema

@@ -1,6 +1,7 @@
 import { FC } from 'react';
 
 import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHeader';
+import BaseUrlControl from '@/src/components/BaseControls/BaseUrlControl/BaseUrlControl';
 import DescriptionControl from '@/src/components/BaseControls/Description';
 import DisplayNameControl from '@/src/components/BaseControls/DisplayName';
 import ConfigurationEndpointControl from '@/src/components/BaseControls/Endpoint/ConfigurationEndpointControl';
@@ -16,18 +17,24 @@ import ForwardAuthTokenField from '@/src/components/EntityMainProperties/Forward
 import { CATALOG_SCHEMA_PICKER_ENTITY_TYPE } from '@/src/constants/catalog-schemas';
 import { INTERCEPTOR_INTERFACE_TYPES } from '@/src/constants/deployment-interfaces';
 import { AnalyticsSecuredI18nKey, EntityFieldsI18nKey, EntityPlaceholdersI18nKey } from '@/src/constants/i18n';
+import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
 import { DialInterceptorResource, DialResourceFeatures } from '@/src/models/dial/resource';
+import { PluginTarget } from '@/src/models/dial/plugin-provider';
 import type { CatalogSchemaOptions } from '@/src/server/catalog-schemas/read-options';
+import type { PluginOptions } from '@/src/server/config-entities/read-plugin-options';
+import type { ResourceInfo } from '@/src/server/core/asset-metadata';
 import { ApplicationRoute } from '@/src/types/routes';
 
 interface Props {
   asset: DialInterceptorResource;
   catalogSchemas?: CatalogSchemaOptions;
+  plugins?: PluginOptions;
+  translators?: ResourceInfo[];
   onChange: (asset: DialInterceptorResource) => void;
 }
 
-const InterceptorAssetProperties: FC<Props> = ({ asset, catalogSchemas, onChange }) => {
+const InterceptorAssetProperties: FC<Props> = ({ asset, catalogSchemas, plugins, translators, onChange }) => {
   const t = useI18n();
 
   return (
@@ -42,17 +49,26 @@ const InterceptorAssetProperties: FC<Props> = ({ asset, catalogSchemas, onChange
         />
         <DescriptionControl entity={asset} onChangeEntity={onChange} isFullWidth={false} />
         <OverrideNameControl entity={asset} onChangeEntity={onChange} />
-        <EndpointControl
+        <BaseUrlControl
           id="base_url"
           label={t(EntityFieldsI18nKey.baseUrl)}
           placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
-          endpoint={asset.baseUrl}
+          value={asset.baseUrl}
           onChange={(baseUrl) => onChange({ ...asset, baseUrl })}
+          pluginOptions={plugins}
+          pluginTarget={PluginTarget.Interceptor}
+          optionsError={plugins?.error}
+          containerClassName={STANDARD_CONTROL_WIDTH}
+          isPluginPathEnabled
         />
         <InterfacesField
           interfaces={asset.interfaces}
           onChangeInterfaces={(interfaces) => onChange({ ...asset, interfaces })}
           allowedTypes={INTERCEPTOR_INTERFACE_TYPES}
+          translators={translators}
+          plugins={plugins}
+          pluginTarget={PluginTarget.Interceptor}
+          isPluginEnabled
           entityBaseUrl={asset.baseUrl}
           view={ApplicationRoute.PlatformInterceptors}
           isAsset
@@ -63,6 +79,13 @@ const InterceptorAssetProperties: FC<Props> = ({ asset, catalogSchemas, onChange
           placeholder={t(EntityPlaceholdersI18nKey.Endpoint)}
           endpoint={asset.endpoint}
           onChange={(endpoint) => onChange({ ...asset, endpoint })}
+        />
+        <EndpointControl
+          id="responsesEndpoint"
+          label={t(EntityFieldsI18nKey.responsesEndpoint)}
+          placeholder={t(EntityPlaceholdersI18nKey.ResponsesEndpoint)}
+          endpoint={asset.responsesEndpoint}
+          onChange={(responsesEndpoint) => onChange({ ...asset, responsesEndpoint })}
         />
         <ConfigurationEndpointControl
           endpoint={asset.features?.configuration_endpoint}

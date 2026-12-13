@@ -11,6 +11,7 @@ import { hasInvalidCustomTranslatorUrl } from '@/src/components/BaseControls/Int
 import InterfacesField from '@/src/components/BaseControls/InterfacesField/InterfacesField';
 import { BaseUrlInterfaceValue } from '@/src/components/BaseControls/InterfacesField/models';
 import { BasicI18nKey, EntityFieldsI18nKey, ErrorI18nKey, InterfacesI18nKey } from '@/src/constants/i18n';
+import { INTERCEPTOR_INTERFACE_TYPES } from '@/src/constants/deployment-interfaces';
 import {
   DeploymentInterfaceType,
   InterfaceFieldVariant,
@@ -18,6 +19,7 @@ import {
   TranslatorReference,
 } from '@/src/models/dial/interfaces';
 import { PluginTarget } from '@/src/models/dial/plugin-provider';
+import { ApplicationRoute } from '@/src/types/routes';
 
 describe('hasInvalidCustomTranslatorUrl', () => {
   const t = (key: string) => key;
@@ -88,19 +90,149 @@ vi.mock('@epam/ai-dial-ui-kit', async () => {
   const actual = await vi.importActual<Record<string, unknown>>('@epam/ai-dial-ui-kit');
   return {
     ...actual,
-    Select: ({ id, options, onChange, placeholder }: any) => (
-      <select aria-label={placeholder ?? id} onChange={(e) => onChange(e.target.value)} defaultValue="">
-        <option value="" disabled>
-          {placeholder}
-        </option>
-        {options?.map((o: any) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
+    Select: ({ id, options, onChange, placeholder, caption, disabled }: any) => (
+      <>
+        <select
+          aria-label={placeholder ?? id}
+          onChange={(e) => onChange(e.target.value)}
+          defaultValue=""
+          disabled={disabled}
+        >
+          <option value="" disabled>
+            {placeholder}
           </option>
-        ))}
-      </select>
+          {options?.map((o: any) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {caption && <span>{caption}</span>}
+      </>
     ),
   };
+});
+
+describe('InterfacesField — platform interceptor modes', () => {
+  const anthropic = DeploymentInterfaceType.AnthropicMessages;
+
+  test('offers only passthrough for a new Anthropic interface', () => {
+    render(
+      <InterfacesField
+        interfaces={{ [anthropic]: {} }}
+        onChangeInterfaces={vi.fn()}
+        allowedTypes={INTERCEPTOR_INTERFACE_TYPES}
+        view={ApplicationRoute.PlatformInterceptors}
+        entityBaseUrl="https://guard.example"
+        isAsset
+      />,
+    );
+
+    const select = screen.getByRole('combobox', { name: `interface-${anthropic}-mode` });
+    expect(select.querySelector(`option[value="${InterfaceMode.Passthrough}"]`)).toBeInTheDocument();
+    expect(select.querySelector(`option[value="${InterfaceMode.Translator}"]`)).toBeNull();
+    expect(screen.queryByText(ErrorI18nKey.RequiredField)).toBeNull();
+  });
+
+  test('warns without rewriting an existing translated Anthropic interface', () => {
+    const onChangeInterfaces = vi.fn();
+    const interfaces = { [anthropic]: { mode: InterfaceMode.Translator, translator: 'existing' } };
+    render(
+      <InterfacesField
+        interfaces={interfaces}
+        onChangeInterfaces={onChangeInterfaces}
+        allowedTypes={INTERCEPTOR_INTERFACE_TYPES}
+        view={ApplicationRoute.PlatformInterceptors}
+        isAsset
+      />,
+    );
+
+    expect(screen.getByText(InterfacesI18nKey.SkippedAnthropicTranslator)).toBeInTheDocument();
+    expect(onChangeInterfaces).not.toHaveBeenCalled();
+  });
+
+  test('retains and warns about an unavailable named translator', () => {
+    const onChangeInterfaces = vi.fn();
+    render(
+      <InterfacesField
+        interfaces={{
+          [DeploymentInterfaceType.OpenAIResponses]: { mode: InterfaceMode.Translator, translator: 'missing' },
+        }}
+        onChangeInterfaces={onChangeInterfaces}
+        allowedTypes={INTERCEPTOR_INTERFACE_TYPES}
+        view={ApplicationRoute.PlatformInterceptors}
+        isAsset
+      />,
+    );
+
+    expect(screen.getByRole('option', { name: 'missing' })).toBeInTheDocument();
+    expect(screen.getByText(InterfacesI18nKey.TranslatorUnavailable)).toBeInTheDocument();
+    expect(onChangeInterfaces).not.toHaveBeenCalled();
+  });
+
+  test('blocks a platform interceptor interface with paths inherited from a plugin', () => {
+    const onChangeInterfaces = vi.fn();
+    render(
+      <InterfacesField
+        interfaces={{ [anthropic]: { overridePaths: { postAnthropicMessages: '/messages' } } }}
+        onChangeInterfaces={onChangeInterfaces}
+        allowedTypes={INTERCEPTOR_INTERFACE_TYPES}
+        view={ApplicationRoute.PlatformInterceptors}
+        entityBaseUrl="dial-plugin://guard"
+        pluginTarget={PluginTarget.Interceptor}
+        isPluginEnabled
+        isAsset
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(InterfacesI18nKey.PluginOverridePathsError);
+    expect(screen.getByRole('textbox', { name: 'postAnthropicMessages' })).toHaveValue('/messages');
+    expect(onChangeInterfaces).not.toHaveBeenCalled();
+  });
+
+  test('uses the translator target for an inline interceptor translator', async () => {
+    render(
+      <InterfacesField
+        interfaces={{
+          [DeploymentInterfaceType.OpenAIResponses]: {
+            mode: InterfaceMode.Translator,
+            translator: { baseUrl: '', out: DeploymentInterfaceType.OpenAIChatCompletions },
+          },
+        }}
+        onChangeInterfaces={vi.fn()}
+        allowedTypes={INTERCEPTOR_INTERFACE_TYPES}
+        view={ApplicationRoute.PlatformInterceptors}
+        pluginTarget={PluginTarget.Interceptor}
+        plugins={{
+          options: ['translator', 'guard'],
+          targetsByName: { translator: ['translator'], guard: ['interceptor'] },
+        }}
+        isPluginEnabled
+        isAsset
+      />,
+    );
+
+    await userEvent.click(screen.getByRole('radio', { name: BasicI18nKey.Plugin }));
+    expect(screen.getByRole('option', { name: 'dial-plugin://translator' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'dial-plugin://guard' })).toBeNull();
+  });
+
+  test('keeps interceptor routing controls disabled in read-only mode', () => {
+    render(
+      <InterfacesField
+        interfaces={{ [anthropic]: { base_url: 'https://guard.example' } }}
+        onChangeInterfaces={vi.fn()}
+        allowedTypes={INTERCEPTOR_INTERFACE_TYPES}
+        view={ApplicationRoute.PlatformInterceptors}
+        isAsset
+        disabled
+      />,
+    );
+
+    expect(screen.getByRole('combobox', { name: `interface-${anthropic}-mode` })).toBeDisabled();
+    expect(getBaseUrlInput()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Buttons.AddInterface' })).toBeNull();
+  });
 });
 
 const MULTI_TYPES = [

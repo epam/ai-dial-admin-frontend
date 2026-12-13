@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { assetApi, configFileApi, deploymentConfigurationApi } from '@/src/app/api/api';
 import { DialModelResourceStatus } from '@/src/models/dial/resource';
+import { InterfaceMode } from '@/src/models/dial/interfaces';
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { ResourceType } from '@/src/types/resource-type';
 import { getUserToken } from '@/src/utils/auth/auth-request';
@@ -99,6 +100,44 @@ describe('Assets interceptor :: server actions', () => {
       { etag: 'etag' },
     );
     expect(result).toBe(RESPONSE_MOCK);
+  });
+
+  test('preserves legacy endpoints on an unrelated update', async () => {
+    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+    const interceptor = {
+      name: 'redactor',
+      description: 'updated',
+      endpoint: 'https://guard.example/chat',
+      responsesEndpoint: 'https://guard.example/responses',
+    };
+
+    await updateInterceptor(interceptor, 'etag');
+
+    expect(assetApi.put).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.INTERCEPTOR, 'redactor', interceptor, {
+      etag: 'etag',
+    });
+  });
+
+  test('retains per-interface routing and Anthropic token-count overrides on update', async () => {
+    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+    const interceptor = {
+      name: 'redactor',
+      interfaces: {
+        openaiResponses: { mode: InterfaceMode.Translator, translator: 'responses-converter' },
+        anthropicMessages: {
+          base_url: 'https://guard.example',
+          defaults: { system: 'guarded' },
+          defaultHeaders: { 'x-guard': 'enabled' },
+          overridePaths: { postAnthropicMessagesCountTokens: '/v1/count' },
+        },
+      },
+    };
+
+    await updateInterceptor(interceptor, 'etag');
+
+    expect(assetApi.put).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.INTERCEPTOR, 'redactor', interceptor, {
+      etag: 'etag',
+    });
   });
 
   test('Should call removeInterceptor action', async () => {
