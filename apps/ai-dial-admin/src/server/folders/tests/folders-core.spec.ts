@@ -132,6 +132,7 @@ describe('Server :: Folders :: copyFolderCore', () => {
   test('refuses a destination inside the source folder', async () => {
     expect(await copyFolderCore(TOKEN_MOCK, ResourceType.FILE, 'public/src/', 'public/src/sub/')).toMatchObject({
       success: false,
+      errorMessage: FileManagerI18nKey.CopyIntoItselfUnavailable,
     });
     expect(filesCoreApi.getFileMetadata).not.toHaveBeenCalled();
   });

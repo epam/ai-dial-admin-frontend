@@ -145,7 +145,7 @@ The source folder, selected folders and their descendants SHALL be unavailable a
 #### Scenario: Original folder
 
 - **WHEN** the source folder is selected as the destination
-- **THEN** Copy to is disabled and the reason is shown
+- **THEN** Copy to is disabled and a copy-specific reason is shown
 
 #### Scenario: Folder descendant
 
@@ -184,3 +184,8 @@ The system SHALL refresh the destination listing after a copy attempt and report
 
 - **WHEN** a recursive folder listing contains no resource entries to copy
 - **THEN** the system reports a localized error instead of claiming the folder was copied
+
+#### Scenario: A copy request is unavailable
+
+- **WHEN** a copy request reaches the file manager in read-only mode or an unsupported view
+- **THEN** the request is cancelled and a localized error explains why copying is unavailable

@@ -115,7 +115,7 @@ export async function copyFolderCore(
   if (destinationFolder.startsWith(sourceFolder)) {
     return {
       success: false,
-      errorMessage: FileManagerI18nKey.CopyFailed,
+      errorMessage: FileManagerI18nKey.CopyIntoItselfUnavailable,
     };
   }
 

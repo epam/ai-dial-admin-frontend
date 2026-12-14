@@ -485,6 +485,10 @@ const FileManager: FC<Props> = ({
         request.cancel();
         if (restriction) {
           showNotification(getErrorNotification(undefined, restriction));
+        } else if (isReadOnly) {
+          showNotification(getErrorNotification(undefined, t(FileManagerI18nKey.CopyUnavailableReadOnly)));
+        } else if (!resourceType) {
+          showNotification(getErrorNotification(undefined, t(FileManagerI18nKey.CopyUnsupportedView)));
         }
         return;
       }
@@ -507,8 +511,11 @@ const FileManager: FC<Props> = ({
               const failure = results.find((result) => !result.success);
               if (failure) {
                 const message = failure.errorMessage;
+                // Known server action keys need translation; backend error messages pass through unchanged.
                 const description =
-                  message === FileManagerI18nKey.CopyFailed || message === FileManagerI18nKey.CopyEmptyFolder
+                  message === FileManagerI18nKey.CopyFailed ||
+                  message === FileManagerI18nKey.CopyEmptyFolder ||
+                  message === FileManagerI18nKey.CopyIntoItselfUnavailable
                     ? t(message)
                     : message;
                 showNotification(getErrorNotification(failure.errorHeader, description, failure.requestId));

@@ -105,6 +105,11 @@ describe('FileManager', () => {
     [{ success: false, errorMessage: 'No access', status: 403 }, 'error', 'No access'],
     [{ success: false, errorMessage: FileManagerI18nKey.CopyEmptyFolder }, 'error', FileManagerI18nKey.CopyEmptyFolder],
     [{ success: false, errorMessage: FileManagerI18nKey.CopyFailed }, 'error', FileManagerI18nKey.CopyFailed],
+    [
+      { success: false, errorMessage: FileManagerI18nKey.CopyIntoItselfUnavailable },
+      'error',
+      FileManagerI18nKey.CopyIntoItselfUnavailable,
+    ],
   ])('copies to the chosen folder and reports the result', async (result, notificationType, description) => {
     const user = userEvent.setup();
     const copy = vi.spyOn(folderActions, 'copyFolderItems').mockResolvedValue([result]);
@@ -145,6 +150,31 @@ describe('FileManager', () => {
         expect.objectContaining({ type: notificationType, ...(description && { description }) }),
       );
     });
+  });
+
+  test.each([
+    [ApplicationRoute.Files, true, FileManagerI18nKey.CopyUnavailableReadOnly],
+    [ApplicationRoute.PlatformModels, false, FileManagerI18nKey.CopyUnsupportedView],
+  ])('rejects a copy request when unavailable', (view, isReadOnlyAdmin, description) => {
+    appContextMock.use(() => ({ isReadOnlyAdmin, ...unitContext }));
+    const copy = vi.spyOn(folderActions, 'copyFolderItems');
+    renderFileManager(view);
+    const request = {
+      mode: DestinationFolderMode.Copy,
+      items: [{ name: 'file.txt', path: 'public/file.txt', nodeType: 'item' }],
+      sourceFolder: 'public/',
+      confirm: vi.fn(),
+      cancel: vi.fn(),
+    } as unknown as DialDestinationRequest;
+    const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
+
+    act(() => props.onDestinationRequest?.(request));
+
+    expect(request.cancel).toHaveBeenCalledOnce();
+    expect(request.confirm).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+    expect(notificationMock.showNotification).toHaveBeenCalledWith(expect.objectContaining({ description }));
+    expect(screen.queryByRole('button', { name: 'ActionMenuOperation.Copy_to' })).not.toBeInTheDocument();
   });
 
   describe('Create menu', () => {

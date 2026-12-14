@@ -75,7 +75,12 @@ const MoveDestinationPanel: FC<Props> = ({
       if (movedFolders.some((moved) => isSameOrInside(folderPath, moved))) {
         return t(isMove ? FileManagerI18nKey.MoveIntoItselfUnavailable : FileManagerI18nKey.CopyIntoItselfUnavailable);
       }
-      return folderPath === sourceFolder ? t(FileManagerI18nKey.MoveToSourceFolderUnavailable) : undefined;
+      if (folderPath === sourceFolder) {
+        return t(
+          isMove ? FileManagerI18nKey.MoveToSourceFolderUnavailable : FileManagerI18nKey.CopyToSourceFolderUnavailable,
+        );
+      }
+      return undefined;
     },
     [isMove, movedFolders, sourceFolder, t, toFolderPath],
   );

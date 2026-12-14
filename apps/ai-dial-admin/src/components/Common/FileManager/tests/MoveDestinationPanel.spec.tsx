@@ -125,7 +125,7 @@ describe('MoveDestinationPanel', () => {
     renderPanel('copy');
 
     expect(props().action.label).toBe('ActionMenuOperation.Copy_to');
-    expect(props().getDisabledReason({ rootKey: '', path: [] })).toBe('FileManager.MoveToSourceFolderUnavailable');
+    expect(props().getDisabledReason({ rootKey: '', path: [] })).toBe('FileManager.CopyToSourceFolderUnavailable');
     expect(props().getDisabledReason({ rootKey: '', path: ['docs', 'sub'] })).toBe(
       'FileManager.CopyIntoItselfUnavailable',
     );
