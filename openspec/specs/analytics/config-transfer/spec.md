@@ -392,9 +392,10 @@ The Next button SHALL be disabled until a file is chosen.
 
 The Configuration step SHALL request `POST {DIAL_ANALYTICS_API_URL}/v1/catalog/import/preview` as multipart form
 data with the bundle in the `file` part, `resolution_policy` set to the chosen policy, and
-`acknowledge_reused_names=false` — the service reports re-used names either way, and the confirmation travels on
-the import (*Re-used pipeline names*). The preview SHALL be requested again when the file, the policy or the
-Include access box changes. It SHALL show the tabs **Tables**, **Pipelines** and **Required system tables** in that
+`acknowledge_reused_names` set to the state of the re-used names confirmation (*Re-used pipeline names*) — the
+service marks a re-used name on the entry either way, and reports the entry as `Fail` until the confirmation is
+sent. The preview SHALL be requested again when the file, the policy, the Include access box or the confirmation
+changes. It SHALL show the tabs **Tables**, **Pipelines** and **Required system tables** in that
 order, followed by **Access** under *Access section of the Analytics import preview and result*, each listing the
 service's entries:
 
@@ -549,14 +550,18 @@ or when the preview holds a table or a pipeline.
 
 When any preview entry has `reused_name` true, the Configuration step SHALL show a checkbox, unchecked by default,
 stating that the listed pipeline names were used before on this environment and that importing reuses them. Until it
-is checked the Import button SHALL be disabled. Checking it SHALL send `acknowledge_reused_names=true` on the import
-request.
+is checked the Import button SHALL be disabled. Checking or unchecking it SHALL request the preview again with
+`acknowledge_reused_names` set to the new state; while that request is running the notices, the checkbox and the
+current rows SHALL stay in place and the Import button SHALL be disabled. Checking it SHALL send
+`acknowledge_reused_names=true` on the import request.
 
 #### Scenario: Re-used name blocks import until confirmed
 
-- **WHEN** the preview marks a pipeline `reused_name`
+- **WHEN** the preview marks a pipeline `reused_name` and reports it as `Fail`
 - **THEN** the confirmation checkbox is shown unchecked and Import is disabled
 - **WHEN** the user checks it
+- **THEN** the preview is requested again with `acknowledge_reused_names=true`
+- **WHEN** that preview no longer reports the pipeline as `Fail`
 - **THEN** Import is enabled and the import is sent with `acknowledge_reused_names=true`
 
 ### Requirement: Analytics import gate

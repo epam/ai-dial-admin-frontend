@@ -3,6 +3,7 @@ export enum PluginTarget {
   Application = 'application',
   Router = 'router',
   Translator = 'translator',
+  Interceptor = 'interceptor',
 }
 
 export interface PluginProvider {

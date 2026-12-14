@@ -3,9 +3,18 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { AliasI18nKey, AnalyticsSecuredI18nKey } from '@/src/constants/i18n';
+import {
+  AliasI18nKey,
+  AnalyticsSecuredI18nKey,
+  ButtonsI18nKey,
+  EntityPlaceholdersI18nKey,
+  TopicsI18nKey,
+} from '@/src/constants/i18n';
+import { MAX_NAME_SYMBOLS } from '@/src/constants/validation';
+import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { DialAliasResource } from '@/src/models/dial/alias';
 import { AliasHealthReason } from '@/src/models/dial/config-health';
+import { saveValidationMock } from '@/test-mocks/save-validation';
 import AliasProperties from '../Properties';
 
 vi.mock('@/src/components/Assets/Resources/ResourceInfoHeader', () => ({
@@ -69,6 +78,39 @@ describe('AliasProperties', () => {
   });
 
   describe('display fields', () => {
+    test('shows the alias topics and applies added and removed values', async () => {
+      const user = userEvent.setup();
+      renderProperties(alias({ descriptionKeywords: ['hidden'] }));
+
+      expect(screen.getByRole('listitem')).toHaveTextContent('hidden');
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Open }));
+      await user.click(screen.getByRole('checkbox', { name: 'hidden' }));
+      await user.click(screen.getByRole('button', { name: TopicsI18nKey.AddTopic }));
+      fireEvent.change(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.Topic), { target: { value: 'new' } });
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Apply }));
+
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ descriptionKeywords: ['new'] }));
+    });
+
+    test('blocks an invalid topic in the editor', async () => {
+      saveValidationMock.useRealContext();
+      const user = userEvent.setup();
+      render(
+        <SaveValidationContextProvider>
+          <AliasProperties asset={alias()} onChange={onChange} />
+        </SaveValidationContextProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Open }));
+      await user.click(screen.getByRole('button', { name: TopicsI18nKey.AddTopic }));
+      fireEvent.change(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.Topic), {
+        target: { value: 'a'.repeat(MAX_NAME_SYMBOLS + 1) },
+      });
+
+      expect(screen.getByRole('button', { name: ButtonsI18nKey.Apply })).toBeDisabled();
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     test('writes an edited display name', () => {
       renderProperties(alias({ displayName: 'Assistant' }));
 
@@ -130,6 +172,14 @@ describe('AliasProperties', () => {
       renderProperties();
 
       expect(screen.getByRole('textbox', { name: AliasI18nKey.DisplayVersion }).hasAttribute('disabled')).toBe(true);
+    });
+
+    test('shows topics without an edit action', () => {
+      appContextMock.set({ isReadOnlyAdmin: true });
+      renderProperties(alias({ descriptionKeywords: ['hidden'] }));
+
+      expect(screen.getByRole('listitem')).toHaveTextContent('hidden');
+      expect(screen.queryByRole('button', { name: ButtonsI18nKey.Open })).toBeNull();
     });
   });
 });

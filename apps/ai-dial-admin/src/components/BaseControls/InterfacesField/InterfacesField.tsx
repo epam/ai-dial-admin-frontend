@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { Fragment } from 'react';
 
 import { GhostButton, Label, Tooltip, Select } from '@epam/ai-dial-ui-kit';
 import { IconInfoCircle, IconPlus } from '@tabler/icons-react';
@@ -19,6 +19,7 @@ import { ApplicationRoute } from '@/src/types/routes';
 import InterfaceEndpointRow from './InterfaceEndpointRow';
 import InterfaceRow from './InterfaceRow';
 import { BaseUrlInterfaceValue } from './models';
+import { useInterfacesField } from './use-interfaces-field';
 
 type InterfaceValue = BaseUrlInterfaceValue | DialUpstreamInterface;
 
@@ -84,52 +85,23 @@ const InterfacesField = <V extends InterfaceValue>({
   const baseUrlKey = isAsset ? 'base_url' : 'baseUrl';
   const defaultHeadersKey = 'defaultHeaders';
 
-  const [isSelectingType, setIsSelectingType] = useState(false);
-
-  const interfaces = useMemo(() => interfacesProp || {}, [interfacesProp]);
-  const usedTypes = Object.keys(interfaces) as DeploymentInterfaceType[];
-  const availableTypes = allowedTypes.filter((type) => !usedTypes.includes(type));
-
-  // undefined, not '': an untouched row must persist as an entry with no base_url/endpoint field (Core
-  // reads an empty string as a present, broken URL).
-  const createEmptyValue = useCallback(
-    (): V => (isEndpointVariant ? { endpoint: undefined } : { [baseUrlKey]: undefined }) as unknown as V,
-    [isEndpointVariant, baseUrlKey],
-  );
-
-  const onAddType = useCallback(
-    (type: DeploymentInterfaceType) => {
-      onChangeInterfaces({ ...interfaces, [type]: createEmptyValue() });
-      setIsSelectingType(false);
-    },
-    [interfaces, createEmptyValue, onChangeInterfaces],
-  );
-
-  const onAddClick = useCallback(() => {
-    if (allowedTypes.length === 1) {
-      onAddType(allowedTypes[0]);
-    } else {
-      setIsSelectingType(true);
-    }
-  }, [allowedTypes, onAddType]);
-
-  const onChangeValue = useCallback(
-    (type: string, value: V) => {
-      onChangeInterfaces({ ...interfaces, [type]: value });
-    },
-    [interfaces, onChangeInterfaces],
-  );
-
-  const onDeleteType = useCallback(
-    (type: string) => {
-      const updated = { ...interfaces };
-      delete updated[type];
-      onChangeInterfaces(updated);
-    },
-    [interfaces, onChangeInterfaces],
-  );
-
-  const showAddButton = availableTypes.length > 0 && !isSelectingType;
+  const {
+    interfaces,
+    usedTypes,
+    availableTypes,
+    isSelectingType,
+    showAddButton,
+    onAddType,
+    onAddClick,
+    onChangeValue,
+    onDeleteType,
+  } = useInterfacesField({
+    interfaces: interfacesProp,
+    onChangeInterfaces,
+    allowedTypes,
+    isEndpointVariant,
+    baseUrlKey,
+  });
 
   return (
     <div className={classNames('flex flex-col gap-y-2')}>
@@ -182,7 +154,10 @@ const InterfacesField = <V extends InterfaceValue>({
                 plugins={plugins}
                 pluginTarget={pluginTarget}
                 entityBaseUrl={entityBaseUrl}
-                isTranslatorDisabled={isTranslatorDisabled}
+                isTranslatorDisabled={
+                  isTranslatorDisabled ||
+                  (view === ApplicationRoute.PlatformInterceptors && type === DeploymentInterfaceType.AnthropicMessages)
+                }
                 view={view}
               />
             )}
@@ -192,6 +167,7 @@ const InterfacesField = <V extends InterfaceValue>({
         {!isReadonly && isSelectingType && (
           <Select
             id="interfaceType"
+            labelProps={{ label: t(InterfacesI18nKey.SelectType), className: 'sr-only' }}
             className="max-w-[300px]"
             placeholder={t(InterfacesI18nKey.SelectType)}
             options={availableTypes.map((type) => ({ value: type, label: getInterfaceTypeLabel(t, type) }))}

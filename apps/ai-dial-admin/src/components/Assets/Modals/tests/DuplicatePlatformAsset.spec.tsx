@@ -5,9 +5,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getCatalogSchemaById } from '@/src/app/[lang]/platform-catalog-schemas/actions';
 import { getResolvedRunnerSchema } from '@/src/app/[lang]/platform-app-runners/actions';
 import { ButtonsI18nKey, EntityFieldsI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
+import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { UpstreamAuthType } from '@/src/models/dial/model';
 import { PlatformAsset, ToolsetAuthType } from '@/src/models/dial/resource';
 import { ApplicationRoute } from '@/src/types/routes';
+import { saveValidationMock } from '@/test-mocks/save-validation';
 import DuplicatePlatformAsset from '../DuplicatePlatformAsset';
 
 vi.mock('@/src/app/[lang]/platform-catalog-schemas/actions', () => ({
@@ -211,6 +213,63 @@ describe('DuplicatePlatformAsset', () => {
     expect(screen.getAllByRole('textbox')).toHaveLength(1);
   });
 
+  describe.each(['public', 'platform'])('an alias in the %s bucket', (bucket) => {
+    const alias = {
+      name: 'assistant',
+      displayName: 'Original display name',
+      folderId: `${bucket}/`,
+      target: { path: 'models/gpt' },
+      descriptionKeywords: ['hidden'],
+    } as unknown as PlatformAsset;
+
+    test('duplicates the original display name when it is unchanged', async () => {
+      const user = userEvent.setup();
+      const { onDuplicate } = renderModal(ApplicationRoute.AssetsAliases, alias);
+
+      expect(screen.getByRole('textbox', { name: `${EntityFieldsI18nKey.displayName}(required)` })).toHaveValue(
+        'Original display name',
+      );
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
+
+      expect(onDuplicate).toHaveBeenCalledWith({ ...alias, name: 'assistant-copy' });
+    });
+
+    test('duplicates with the edited display name and retains the alias definition', async () => {
+      const user = userEvent.setup();
+      const { onDuplicate } = renderModal(ApplicationRoute.AssetsAliases, alias);
+      const displayName = screen.getByRole('textbox', { name: `${EntityFieldsI18nKey.displayName}(required)` });
+
+      fireEvent.change(displayName, { target: { value: 'New display name' } });
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
+
+      expect(onDuplicate).toHaveBeenCalledWith({ ...alias, name: 'assistant-copy', displayName: 'New display name' });
+    });
+  });
+
+  test('blocks duplicating an alias with an empty display name', async () => {
+    saveValidationMock.useRealContext();
+    const user = userEvent.setup();
+    const onDuplicate = vi.fn();
+    const alias = { name: 'assistant', displayName: 'Assistant' } as unknown as PlatformAsset;
+    render(
+      <SaveValidationContextProvider>
+        <DuplicatePlatformAsset
+          view={ApplicationRoute.AssetsAliases}
+          isModalOpen
+          names={[]}
+          entity={alias}
+          onClose={vi.fn()}
+          onDuplicate={onDuplicate}
+        />
+      </SaveValidationContextProvider>,
+    );
+
+    await user.clear(screen.getByRole('textbox', { name: `${EntityFieldsI18nKey.displayName}(required)` }));
+
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate })).toBeDisabled();
+    expect(onDuplicate).not.toHaveBeenCalled();
+  });
+
   // Regression: platform-bucket applications/toolsets duplicate the flat, unversioned way every
   // other platform entity does (design.md's `platform-applications`/`platform-toolsets`
   // capabilities) — but their display name is `display_name` (snake_case), not `displayName`.
@@ -232,9 +291,15 @@ describe('DuplicatePlatformAsset', () => {
 
       expect(screen.getAllByRole('textbox')[0]).toHaveValue('pl_Ts-copy');
 
+      const displayName = screen.getByRole('textbox', { name: `${EntityFieldsI18nKey.displayName}(required)` });
+      fireEvent.change(displayName, { target: { value: 'Edited display name' } });
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Duplicate }));
 
-      expect(onDuplicate).toHaveBeenCalledWith({ ...platformEntity, name: 'pl_Ts-copy' });
+      expect(onDuplicate).toHaveBeenCalledWith({
+        ...platformEntity,
+        name: 'pl_Ts-copy',
+        display_name: 'Edited display name',
+      });
     });
   });
 

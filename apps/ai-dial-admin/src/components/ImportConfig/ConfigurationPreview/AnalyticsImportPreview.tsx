@@ -47,17 +47,29 @@ const AnalyticsImportPreview: FC<Props> = ({
   const [preview, setPreview] = useState<CatalogImportPreview>();
   const [isLoading, setIsLoading] = useState(true);
 
-  // The confirmation is sent on the import only: the preview reports re-used names either way.
   useEffect(() => {
+    setPreview(undefined);
+  }, [importBody, policy, isAccessIncluded]);
+
+  useEffect(() => {
+    let isStale = false;
+
     const loadPreview = async () => {
       setIsLoading(true);
-      setPreview(undefined);
-      const res = await getReqRef.current(previewAnalyticsImportConfig, importBody, policy, false, isAccessIncluded);
+      const res = await getReqRef.current(
+        previewAnalyticsImportConfig,
+        importBody,
+        policy,
+        isReusedNamesAcknowledged,
+        isAccessIncluded,
+      );
+      if (isStale) return;
       setIsLoading(false);
 
       if (res.success && res.response) {
         setPreview(res.response as CatalogImportPreview);
       } else {
+        setPreview(undefined);
         const message = isUnreachableResponse(res)
           ? tRef.current(ImportI18nKey.AnalyticsPreviewFailed)
           : res.errorMessage;
@@ -68,16 +80,20 @@ const AnalyticsImportPreview: FC<Props> = ({
     };
 
     void loadPreview();
-  }, [importBody, policy, isAccessIncluded]);
+
+    return () => {
+      isStale = true;
+    };
+  }, [importBody, policy, isAccessIncluded, isReusedNamesAcknowledged]);
 
   useEffect(() => {
-    onBlockedChange(!!result || isAnalyticsImportBlocked(preview, isReusedNamesAcknowledged));
-  }, [preview, result, isReusedNamesAcknowledged, onBlockedChange]);
+    onBlockedChange(isLoading || !!result || isAnalyticsImportBlocked(preview, isReusedNamesAcknowledged));
+  }, [isLoading, preview, result, isReusedNamesAcknowledged, onBlockedChange]);
 
   const source = result ?? preview;
   const rows = useMemo(() => (source ? getAnalyticsImportRows(source, t) : undefined), [source, t]);
 
-  if (isLoading) {
+  if (isLoading && !preview) {
     return (
       <div className="flex flex-col size-full justify-center items-center">
         <Spinner size={45} className="h-auto" fullWidth />

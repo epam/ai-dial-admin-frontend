@@ -18,4 +18,8 @@ export const ASSET_APPLICATION_INTERFACE_TYPES: DeploymentInterfaceType[] = [
   DeploymentInterfaceType.OpenAIChatCompletions,
 ];
 
-export const INTERCEPTOR_INTERFACE_TYPES: DeploymentInterfaceType[] = [DeploymentInterfaceType.OpenAIChatCompletions];
+export const INTERCEPTOR_INTERFACE_TYPES: DeploymentInterfaceType[] = [
+  DeploymentInterfaceType.OpenAIChatCompletions,
+  DeploymentInterfaceType.OpenAIResponses,
+  DeploymentInterfaceType.AnthropicMessages,
+];

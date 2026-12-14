@@ -25,6 +25,7 @@ interface Props {
   translators: ResourceInfo[];
   plugins?: PluginOptions;
   isPluginEnabled?: boolean;
+  isInterceptor?: boolean;
   disabled?: boolean;
   onChange: (translator: TranslatorReference) => void;
 }
@@ -39,6 +40,7 @@ const TranslatorField = ({
   translators,
   plugins,
   isPluginEnabled,
+  isInterceptor,
   disabled,
   onChange,
 }: Props) => {
@@ -52,6 +54,14 @@ const TranslatorField = ({
     ...translators.map((tr) => ({ value: tr.name, label: tr.name })),
     { value: CUSTOM_VALUE, label: t(InterfacesI18nKey.Custom) },
   ];
+  const isMissingTranslator =
+    !!isInterceptor &&
+    typeof translator === 'string' &&
+    !!translator &&
+    !translators.some((item) => item.name === translator);
+  if (isMissingTranslator) {
+    options.unshift({ value: translator, label: translator });
+  }
 
   const onChangeSelect = (value: string) => {
     if (value === CUSTOM_VALUE) {
@@ -68,6 +78,7 @@ const TranslatorField = ({
         labelProps={{ label: t(InterfacesI18nKey.Translator) }}
         placeholder={t(InterfacesI18nKey.SelectTranslator)}
         options={options}
+        caption={isMissingTranslator ? t(InterfacesI18nKey.TranslatorUnavailable) : undefined}
         value={selectedValue}
         disabled={disabled}
         onChange={(value) => onChangeSelect(value as string)}
@@ -85,6 +96,7 @@ const TranslatorField = ({
               pluginOptions={plugins}
               pluginTarget={PluginTarget.Translator}
               optionsError={plugins?.error}
+              isPluginPathEnabled={isInterceptor}
               onChange={(baseUrl) => onChange({ ...translator, baseUrl: baseUrl ?? '' })}
             />
           ) : (

@@ -1,12 +1,11 @@
 'use client';
 
-import { FC, useState } from 'react';
+import { FC, useMemo, useState } from 'react';
 
 import { ButtonVariant, NumberInput, Popup, PopupSize, RadioGroup } from '@epam/ai-dial-ui-kit';
 
-import { useAllRowsAvailability } from '@/src/components/Analytics/QueryBuilder/Modals/use-all-rows-availability';
 import { useExportRowCount } from '@/src/components/Analytics/QueryBuilder/Modals/use-export-row-count';
-import { parseExportRowCount } from '@/src/components/Analytics/QueryBuilder/utils/csv-export';
+import { isAllRowsExportOffered, parseExportRowCount } from '@/src/components/Analytics/QueryBuilder/utils/csv-export';
 import { ButtonsI18nKey, QueryBuilderI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { CsvExportChoice, CsvExportRowScope, QueryRunRequest } from '@/src/models/analytics/query-builder';
@@ -22,7 +21,7 @@ const ExportCsvPopup: FC<Props> = ({ request, shownRowCount, onExport, onClose }
   const t = useI18n();
   const [scope, setScope] = useState(CsvExportRowScope.First);
   const rowCount = useExportRowCount(request, shownRowCount);
-  const isAllRowsAvailable = useAllRowsAvailability(request);
+  const isAllRowsAvailable = useMemo(() => isAllRowsExportOffered(request), [request]);
 
   const parsedRowCount = parseExportRowCount(rowCount.value);
   const isFirstRows = scope === CsvExportRowScope.First;

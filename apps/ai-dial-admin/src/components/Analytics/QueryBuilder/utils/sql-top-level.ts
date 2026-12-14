@@ -128,7 +128,7 @@ const isSemicolon = (token: SqlToken): boolean => token.kind === SqlTokenKind.Sy
 
 const isRowLimitKeyword = (token: SqlToken): boolean => isWord(token, 'LIMIT') || isWord(token, 'OFFSET');
 
-const isSetOrWith = (token: SqlToken): boolean => isWord(token, 'UNION') || isWord(token, 'WITH');
+const isUnionOrWith = (token: SqlToken): boolean => isWord(token, 'UNION') || isWord(token, 'WITH');
 
 const isClausePairs = (tokens: SqlToken[], words: string[]): boolean =>
   tokens.length === words.length * 2 &&
@@ -159,8 +159,8 @@ export const removeTrailingLimitOffset = (sql: string): SqlRowLimitRemoval => {
     return { kind: SqlRowLimitRemovalKind.Unchanged };
   }
 
-  if (tokens.some(isSetOrWith)) {
-    return refuse(SqlLimitRefusal.SetOrWith);
+  if (tokens.some(isUnionOrWith)) {
+    return refuse(SqlLimitRefusal.UnionOrWith);
   }
 
   if (!isTrailingClauses(tokens.slice(firstClause))) {

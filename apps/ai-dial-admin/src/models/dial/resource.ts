@@ -288,14 +288,14 @@ export interface DialRouterResource extends CoreDeploymentResource {
  * like `DialModelResource`, and — unlike an app runner's raw-JSON schema resource — a real
  * `Interceptor extends Deployment` entity that Core validates server-side, so this surface adds no
  * client-side meta-schema layer. Scoped to the fields the Properties/Configuration tabs use; fields
- * meaningful for a routing deployment but not for an interceptor (e.g. `maxRetryAttempts`,
- * `responsesEndpoint`) are left off.
+ * meaningful for a routing deployment but not for an interceptor (e.g. `maxRetryAttempts`) are left off.
  */
 export interface DialInterceptorResource extends NamedCoreResource {
   displayName?: LocalizedText;
   description?: LocalizedText;
   iconUrl?: string;
   endpoint?: string | null;
+  responsesEndpoint?: string;
   interfaces?: Record<string, DialResourceInterface>;
   overrideName?: string;
   forwardAuthToken?: boolean;

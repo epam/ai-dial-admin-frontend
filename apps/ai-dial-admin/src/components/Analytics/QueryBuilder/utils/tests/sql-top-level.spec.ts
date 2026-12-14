@@ -105,7 +105,7 @@ describe('removeTrailingLimitOffset', () => {
     ['a UNION', 'SELECT trace_id FROM a UNION ALL SELECT trace_id FROM b LIMIT 5'],
     ['a CTE', 'WITH x AS (SELECT 1) SELECT * FROM x LIMIT 5'],
   ])('refuses a statement with %s and a LIMIT', (_, sql) => {
-    expect(removeTrailingLimitOffset(sql)).toEqual(refused(SqlLimitRefusal.SetOrWith));
+    expect(removeTrailingLimitOffset(sql)).toEqual(refused(SqlLimitRefusal.UnionOrWith));
   });
 
   test.each([

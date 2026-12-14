@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ButtonsI18nKey, SkillExplorerI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, ImportI18nKey, SkillExplorerI18nKey } from '@/src/constants/i18n';
 import SkillUploadDialog from '../SkillUploadDialog';
 
 const FILE_PATHS = ['SKILL.md', 'notes.txt', 'scripts/build.py'];
@@ -67,6 +67,29 @@ describe('SkillUploadDialog', () => {
 
     expect(screen.getByText(SkillExplorerI18nKey.UploadErrorInvalidName)).toBeTruthy();
     expect(addButton().disabled).toBe(true);
+  });
+
+  test('shows the maximum file size', () => {
+    renderDialog();
+
+    expect(screen.getByText(SkillExplorerI18nKey.UploadMaxFileSize)).toBeTruthy();
+  });
+
+  test('flags a file over the size limit, keeps Add disabled, and recovers when it is removed', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const big = new File(['x'], 'big.txt');
+    Object.defineProperty(big, 'size', { value: 1260000 });
+
+    await user.upload(dropzone(), [big, new File(['x'], 'ok.txt')]);
+
+    expect(screen.getAllByText(ImportI18nKey.FileSizeErrorDescription)).toHaveLength(1);
+    expect(addButton().disabled).toBe(true);
+
+    await user.click(screen.getAllByRole('button', { name: SkillExplorerI18nKey.RemoveEntry })[0]);
+
+    expect(screen.queryByText(ImportI18nKey.FileSizeErrorDescription)).toBeNull();
+    expect(addButton().disabled).toBe(false);
   });
 
   test('flags an upload of the root SKILL.md', async () => {

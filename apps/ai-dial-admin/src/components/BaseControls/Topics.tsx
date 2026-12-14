@@ -28,10 +28,13 @@ const TopicsControl = <
 }: Props<T>) => {
   const t = useI18n();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
-  const isAssetModels = view === ApplicationRoute.PlatformModels || view === ApplicationRoute.PlatformInterceptors;
+  const isCamelCaseResource =
+    view === ApplicationRoute.PlatformModels ||
+    view === ApplicationRoute.PlatformInterceptors ||
+    view === ApplicationRoute.AssetsAliases;
   const currentTopics = isDeploymentAsset(view)
     ? entity.description_keywords
-    : isAssetModels
+    : isCamelCaseResource
       ? entity.descriptionKeywords
       : entity.topics;
   const selectedItems = [...(currentTopics || [])]?.sort();
@@ -41,13 +44,13 @@ const TopicsControl = <
     (items: string[]) => {
       if (isDeploymentAsset(view)) {
         onChange?.({ ...entity, description_keywords: items });
-      } else if (isAssetModels) {
+      } else if (isCamelCaseResource) {
         onChange?.({ ...entity, descriptionKeywords: items });
       } else {
         onChange?.({ ...entity, topics: items });
       }
     },
-    [entity, onChange, view, isAssetModels],
+    [entity, onChange, view, isCamelCaseResource],
   );
 
   return (

@@ -7,8 +7,9 @@ import { CaptionText, ErrorText, FileDropzone, FileName, Popup, PopupSize, Radio
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import { getFormPopupButtons } from '@/src/components/Common/FormPopup/utils';
 import { formatBytes } from '@/src/utils/analytics/session-formatting';
-import { ButtonsI18nKey, SkillExplorerI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, ImportI18nKey, SkillExplorerI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
+import { SKILL_UPLOAD_MAX_FILE_BYTES } from './constants';
 import { ConflictResolution, UploadCandidate, UploadError } from './models';
 import { useSkillUploadCandidates } from './use-skill-upload-candidates';
 
@@ -30,6 +31,8 @@ interface Props {
  * and — when a file's path is already taken — a step asking whether to replace the existing file or keep both.
  * Nothing is staged until the user confirms.
  */
+const MAX_FILE_SIZE_MB = SKILL_UPLOAD_MAX_FILE_BYTES / (1024 * 1024);
+
 const SkillUploadDialog: FC<Props> = ({ isOpen, targetFolder, initialFiles, filePaths, onClose, onCommit }) => {
   const t = useI18n();
   const rowErrorIdPrefix = useId();
@@ -58,6 +61,7 @@ const SkillUploadDialog: FC<Props> = ({ isOpen, targetFolder, initialFiles, file
     [UploadError.NameTooLong]: t(SkillExplorerI18nKey.UploadErrorNameTooLong),
     [UploadError.Manifest]: t(SkillExplorerI18nKey.UploadErrorManifest),
     [UploadError.DuplicateInBatch]: t(SkillExplorerI18nKey.UploadErrorDuplicate),
+    [UploadError.TooLarge]: t(ImportI18nKey.FileSizeErrorDescription, { size: MAX_FILE_SIZE_MB }),
   };
 
   if (pendingConflict) {
@@ -113,6 +117,7 @@ const SkillUploadDialog: FC<Props> = ({ isOpen, targetFolder, initialFiles, file
     >
       <div className="flex flex-col gap-4 px-6 py-4">
         <FileDropzone label={t(SkillExplorerI18nKey.UploadDropZoneLabel)} multiple onChange={addFiles} />
+        <CaptionText text={t(SkillExplorerI18nKey.UploadMaxFileSize, { size: MAX_FILE_SIZE_MB })} />
         {candidates.length > 0 && (
           <ul className="flex flex-col gap-2">
             {candidates.map((candidate) => {
