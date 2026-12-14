@@ -1,4 +1,4 @@
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { CORE_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
@@ -8,141 +8,156 @@ import { ToolsetOpsApi } from '../toolset-ops-api';
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
 
-describe('Server :: Core :: ToolsetOpsApi', () => {
-  const instance = new ToolsetOpsApi({ host: TEST_URL });
+const JSON_HEADERS = { 'content-type': 'application/json' };
 
+const instance = new ToolsetOpsApi({ host: CORE_TEST_URL });
+
+const sentRequest = (index = 0): Request => fetch.mock.calls[index][0] as unknown as Request;
+
+/** [label, path, expected id segment]. A platform path is the bare name; any other is prefixed by the caller. */
+const PATHS: Array<[string, string, string]> = [
+  ['a platform item', 'platform/my-toolset', 'my-toolset'],
+  ['a platform item with a space and a non-ASCII letter', 'platform/my tool é', 'my%20tool%20%C3%A9'],
+  ['a custom item', 'public/name__1.0', 'public/name__1.0'],
+  ['a nested custom item', 'public/f/g/x__1', 'public/f/g/x__1'],
+  ['a custom item with a space and non-ASCII', 'public/a b/ключ/x__1', 'public/a%20b/%D0%BA%D0%BB%D1%8E%D1%87/x__1'],
+  ['a custom item with %, + ? and #', 'public/100%/a+b/c?d#e', 'public/100%25/a%2Bb/c%3Fd%23e'],
+  // The SDK builds a `Request`, which resolves dot-segments; a string URL given to `fetch` is resolved the same way.
+  ['a custom item with a dot-segment', 'public/a/./b', 'public/a/b'],
+  ['a custom item with a parent segment', 'public/a/../b', 'public/b'],
+];
+
+describe('Server :: Core :: ToolsetOpsApi', () => {
   beforeEach(() => {
     fetch.resetMocks();
   });
 
-  test('discoveredTools calls GET v1/toolset/{prefixed-path}/tools', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ tools: [] }), { headers: { 'content-type': 'application/json' } });
+  describe('discoveredTools', () => {
+    test.each(PATHS)('sends GET v1/toolset/{id}/tools for %s as a toolset', async (_label, path, id) => {
+      fetch.mockResponseOnce(JSON.stringify({ tools: [] }), { headers: JSON_HEADERS });
+      const isPlatform = path.startsWith('platform/');
 
-    const result = await instance.discoveredTools(TOKEN_MOCK, 'public/name__1.0');
+      const result = await instance.discoveredTools(TOKEN_MOCK, path);
 
-    const [calledUrl, options] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/toolset/toolsets/public/name__1.0/tools');
-    expect(options?.method).toBe('GET');
-    expect(result.success).toBe(true);
-    expect(result.response).toEqual({ tools: [] });
+      const request = sentRequest();
+      expect(request.url).toBe(`${CORE_TEST_URL}v1/toolset/${isPlatform ? '' : 'toolsets/'}${id}/tools`);
+      expect(request.method).toBe('GET');
+      expect(request.headers.get('authorization')).toBe('Bearer access_token_mock');
+      expect(result).toMatchObject({ success: true, response: { tools: [] } });
+    });
+
+    test.each(PATHS)('sends GET v1/toolset/{id}/tools for %s as an application', async (_label, path, id) => {
+      fetch.mockResponseOnce(JSON.stringify({ tools: [] }), { headers: JSON_HEADERS });
+      const isPlatform = path.startsWith('platform/');
+
+      await instance.discoveredTools(TOKEN_MOCK, path, ResourceType.APPLICATION);
+
+      expect(sentRequest().url).toBe(`${CORE_TEST_URL}v1/toolset/${isPlatform ? '' : 'applications/'}${id}/tools`);
+    });
+
+    test.each([
+      [403, 'a forbidden', 'Forbidden'],
+      [404, 'a missing', 'Not found'],
+      [500, 'a failing', 'Boom'],
+    ])('resolves %i (%s deployment) to a failed envelope', async (status, _label, message) => {
+      fetch.mockResponseOnce(JSON.stringify({ error: { code: 'E', message } }), { status, headers: JSON_HEADERS });
+
+      const result = await instance.discoveredTools(TOKEN_MOCK, 'public/x__1');
+
+      expect(result).toMatchObject({ success: false, status, errorHeader: 'E', errorMessage: message });
+    });
+
+    test('resolves an empty 200 to a success', async () => {
+      fetch.mockResponseOnce('', { status: 200 });
+
+      const result = await instance.discoveredTools(TOKEN_MOCK, 'public/x__1');
+
+      expect(result.success).toBe(true);
+    });
   });
 
-  // Regression (Issue #4445): Core's `DeploymentService.findDeployment` resolves a platform-bucket
-  // toolset by bare name via the merged config store — the resource-type prefix and `platform/`
-  // bucket segment must be stripped, not sent, or Core can't find (or is forbidden from) the
-  // deployment.
-  test('discoveredTools calls GET v1/toolset/{name}/tools for a platform-bucket toolset (bare name, no prefix)', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ tools: [] }), { headers: { 'content-type': 'application/json' } });
-
-    const result = await instance.discoveredTools(TOKEN_MOCK, 'platform/my-toolset');
-
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/toolset/my-toolset/tools');
-    expect(calledUrl).not.toContain('toolsets');
-    expect(result.success).toBe(true);
-  });
-
-  test('discoveredTools calls GET v1/toolset/{prefixed-path}/tools for an application', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ tools: [] }), { headers: { 'content-type': 'application/json' } });
-
-    const result = await instance.discoveredTools(TOKEN_MOCK, 'public/name__1.0', ResourceType.APPLICATION);
-
-    const [calledUrl, options] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/toolset/applications/public/name__1.0/tools');
-    expect(options?.method).toBe('GET');
-    expect(result.success).toBe(true);
-    expect(result.response).toEqual({ tools: [] });
-  });
-
-  test('discoveredTools calls GET v1/toolset/{name}/tools for a platform-bucket application (bare name, no prefix)', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ tools: [] }), { headers: { 'content-type': 'application/json' } });
-
-    const result = await instance.discoveredTools(TOKEN_MOCK, 'platform/my-app', ResourceType.APPLICATION);
-
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/toolset/my-app/tools');
-    expect(calledUrl).not.toContain('applications');
-    expect(result.success).toBe(true);
-  });
-
-  test.each([
-    [
-      'public asset',
-      'public/folder name/app & one__1.0',
-      true,
-      'applications/public/folder%20name/app%20%26%20one__1.0',
-    ],
-    ['platform asset', 'platform/my app & one', true, 'my%20app%20%26%20one'],
-    ['config application', 'platform/my app & one', false, 'platform/my%20app%20%26%20one'],
-    ['config name', 'my app & one', false, 'my%20app%20%26%20one'],
-  ])(
-    'allowedApplicationTools resolves the %s identity and returns all definitions',
-    async (_kind, id, isAsset, encodedId) => {
+  describe('allowedApplicationTools', () => {
+    test.each([
+      [
+        'public asset',
+        'public/folder name/app & one__1.0',
+        true,
+        'applications/public/folder%20name/app%20%26%20one__1.0',
+      ],
+      ['platform asset', 'platform/my app & one', true, 'my%20app%20%26%20one'],
+      ['config application', 'platform/my app & one', false, 'platform/my%20app%20%26%20one'],
+      ['config name', 'my app & one', false, 'my%20app%20%26%20one'],
+      ['platform asset with a nested non-ASCII path', 'platform/ключ/x', true, '%D0%BA%D0%BB%D1%8E%D1%87/x'],
+      ['public asset with %, +, ? and #', 'public/100%/a+b/c?d#e', true, 'applications/public/100%25/a%2Bb/c%3Fd%23e'],
+      ['config name with %, +, ? and #', '100%/a+b/c?d#e', false, '100%25/a%2Bb/c%3Fd%23e'],
+      // Dot-segments are resolved by the SDK `Request`, as `fetch` resolves a string URL.
+      ['public asset with a dot-segment', 'public/a/./b', true, 'applications/public/a/b'],
+      ['public asset with a parent segment', 'public/a/../b', true, 'applications/public/b'],
+    ])('resolves the %s identity and returns all definitions', async (_kind, id, isAsset, encodedId) => {
       const tools = {
         tools: [
-          {
-            name: 'first',
-            description: 'First tool',
-            inputSchema: { type: 'object', properties: { query: { type: 'string' } } },
-          },
+          { name: 'first', description: 'First tool', inputSchema: { type: 'object' } },
           { name: 'second', annotations: { readOnlyHint: true }, outputSchema: { type: 'object' } },
         ],
       };
-      fetch.mockResponseOnce(JSON.stringify(tools), { headers: { 'content-type': 'application/json' } });
+      fetch.mockResponseOnce(JSON.stringify(tools), { headers: JSON_HEADERS });
 
       const result = await instance.allowedApplicationTools(TOKEN_MOCK, id, isAsset);
 
       expect(fetch).toHaveBeenCalledOnce();
-      expect(fetch).toHaveBeenCalledWith(
-        `test/v1/toolset/${encodedId}/allowed-tools`,
-        expect.objectContaining({
-          method: 'GET',
-          headers: expect.objectContaining({ authorization: 'Bearer access_token_mock' }),
-        }),
-      );
+      const request = sentRequest();
+      expect(request.url).toBe(`${CORE_TEST_URL}v1/toolset/${encodedId}/allowed-tools`);
+      expect(request.method).toBe('GET');
+      expect(request.headers.get('authorization')).toBe('Bearer access_token_mock');
       expect(result).toMatchObject({ success: true, response: tools });
-    },
-  );
-
-  test('allowedApplicationTools preserves Core failure details without falling back to discovery', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ error: { code: 'DiscoveryFailed', message: 'Tools unavailable' } }), {
-      status: 500,
-      headers: { 'content-type': 'application/json' },
     });
 
-    const result = await instance.allowedApplicationTools(TOKEN_MOCK, 'public/my-app', true);
+    test('preserves Core failure details without falling back to discovery', async () => {
+      fetch.mockResponseOnce(JSON.stringify({ error: { code: 'DiscoveryFailed', message: 'Tools unavailable' } }), {
+        status: 500,
+        headers: JSON_HEADERS,
+      });
 
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(result).toMatchObject({
-      success: false,
-      status: 500,
-      errorHeader: 'DiscoveryFailed',
-      errorMessage: 'Tools unavailable',
+      const result = await instance.allowedApplicationTools(TOKEN_MOCK, 'public/my-app', true);
+
+      expect(fetch).toHaveBeenCalledOnce();
+      expect(result).toMatchObject({
+        success: false,
+        status: 500,
+        errorHeader: 'DiscoveryFailed',
+        errorMessage: 'Tools unavailable',
+      });
+      expect(result.response).toBeUndefined();
     });
-    expect(result.response).toBeUndefined();
   });
 
-  test('signIn calls POST v1/ops/toolset/signin with the given body', async () => {
-    fetch.mockResponseOnce(JSON.stringify({}), { headers: { 'content-type': 'application/json' } });
+  describe.each([
+    ['signIn', 'signin', { url: 'toolsets/public/name__1.0', credentialsLevel: 'user', authenticationType: 'oauth' }],
+    ['signOut', 'signout', { url: 'toolsets/public/name__1.0', credentialsLevel: 'global' }],
+  ] as const)('%s', (method, segment, body) => {
+    test(`sends POST v1/ops/toolset/${segment} with the JSON body and the token`, async () => {
+      fetch.mockResponseOnce(JSON.stringify({}), { headers: JSON_HEADERS });
 
-    const body = { url: 'toolsets/public/name__1.0', credentialsLevel: 'user', authenticationType: 'oauth' };
-    await instance.signIn(TOKEN_MOCK, body);
+      const result = await instance[method](TOKEN_MOCK, { ...body });
 
-    const [calledUrl, options] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/ops/toolset/signin');
-    expect(options?.method).toBe('POST');
-    expect(JSON.parse(options?.body as string)).toEqual(body);
-  });
+      const request = sentRequest();
+      expect(request.url).toBe(`${CORE_TEST_URL}v1/ops/toolset/${segment}`);
+      expect(request.method).toBe('POST');
+      expect(request.headers.get('content-type')).toBe('application/json');
+      expect(request.headers.get('authorization')).toBe('Bearer access_token_mock');
+      expect(await request.clone().text()).toBe(JSON.stringify(body));
+      expect(result.success).toBe(true);
+    });
 
-  test('signOut calls POST v1/ops/toolset/signout with the given body', async () => {
-    fetch.mockResponseOnce(JSON.stringify({}), { headers: { 'content-type': 'application/json' } });
+    test('resolves a Core failure to a failed envelope', async () => {
+      fetch.mockResponseOnce(JSON.stringify({ error: { code: 'Denied', message: 'No access' } }), {
+        status: 403,
+        headers: JSON_HEADERS,
+      });
 
-    const body = { url: 'toolsets/public/name__1.0', credentialsLevel: 'global' };
-    await instance.signOut(TOKEN_MOCK, body);
+      const result = await instance[method](TOKEN_MOCK, { ...body });
 
-    const [calledUrl, options] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v1/ops/toolset/signout');
-    expect(options?.method).toBe('POST');
-    expect(JSON.parse(options?.body as string)).toEqual(body);
+      expect(result).toMatchObject({ success: false, status: 403, errorHeader: 'Denied', errorMessage: 'No access' });
+    });
   });
 });

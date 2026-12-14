@@ -3,15 +3,16 @@ import { ServerActionResponse } from '@/src/models/server-action';
 import { encodeCorePath } from '@/src/server/publications/path';
 import { CoreApi } from './core-api';
 
-const getConsentUrl = (appPath: string, serviceId: string): string =>
-  `v1/applications/${encodeCorePath(appPath)}/external-services/${encodeURIComponent(serviceId)}/consent`;
-
 export class ExternalServiceConsentApi extends CoreApi {
   grant(token: Token, appPath: string, serviceId: string): Promise<ServerActionResponse> {
-    return this.sendActionRequest(getConsentUrl(appPath, serviceId), 'POST', token);
+    return this.sdkAction(token, (init) =>
+      this.sdk.grantExternalServiceConsent(encodeCorePath(appPath), encodeURIComponent(serviceId), init),
+    );
   }
 
   withdraw(token: Token, appPath: string, serviceId: string): Promise<ServerActionResponse> {
-    return this.sendActionRequest(getConsentUrl(appPath, serviceId), 'DELETE', token);
+    return this.sdkDelete(token, (init) =>
+      this.sdk.withdrawExternalServiceConsent(encodeCorePath(appPath), encodeURIComponent(serviceId), init),
+    );
   }
 }
