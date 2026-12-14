@@ -42,6 +42,7 @@ describe('getGridActionLabels', () => {
       const keys = getGridActionLabels(view, false).map((item) => item.key);
 
       expect(keys).toContain('move');
+      expect(keys).toContain('copy');
       expect(keys).toContain('rename');
       expect(keys).not.toContain('preview');
     },
@@ -67,6 +68,7 @@ describe('getTreeActionLabels', () => {
     '%s keeps folder-tree actions',
     (view) => {
       expect(getTreeActionLabels(false, view).length).toBeGreaterThan(0);
+      expect(getTreeActionLabels(false, view).map((item) => item.key)).toContain('copy');
     },
   );
 });

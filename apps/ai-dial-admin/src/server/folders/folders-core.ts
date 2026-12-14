@@ -13,7 +13,7 @@ import { removeTrailingSlash, replacePathPrefix } from '@/src/utils/files/path';
 import { addTrailingSlash } from '@/src/utils/url';
 import { FolderNode, mergeFolderTrees, toFolderTree, withRootOf } from './folder-tree';
 import { ComplexFolderOps } from './models';
-import { fetchAllPages, gatherResourceUrls, WalkableNode } from './resource-walk';
+import { fetchAllPages, gatherResourceUrls, isItemNode, WalkableNode } from './resource-walk';
 
 /**
  * Cross-type folder orchestration, ported from the backend's `FolderService` — which makes
@@ -102,6 +102,67 @@ const folderExists = async (token: Token, type: ResourceType, path: string): Pro
     return false;
   }
 };
+
+export async function copyFolderCore(
+  token: Token,
+  type: ResourceType,
+  sourcePath: string,
+  destinationPath: string,
+): Promise<ServerActionResponse> {
+  const sourceFolder = addTrailingSlash(sourcePath);
+  const destinationFolder = addTrailingSlash(destinationPath);
+  if (destinationFolder.startsWith(sourceFolder)) {
+    return {
+      success: false,
+      errorHeader: 'Error',
+      errorMessage: 'Cannot copy a folder into itself or its descendants',
+    };
+  }
+
+  const read = readRecursiveMetadata(token, type);
+  const prefix = RESOURCE_TYPE_PREFIX[type];
+  const urls: string[] = [];
+  let nextToken: string | undefined;
+  try {
+    do {
+      const node = await read(sourceFolder, nextToken);
+      if (!node) {
+        return { success: false, errorHeader: 'Error', errorMessage: `Cannot read folder ${sourceFolder}` };
+      }
+      for (const item of node.items || []) {
+        if (isItemNode(item)) {
+          if (!item.url?.startsWith(prefix)) {
+            return { success: false, errorHeader: 'Error', errorMessage: 'Invalid resource in folder listing' };
+          }
+          urls.push(item.url);
+        }
+      }
+      nextToken = node.nextToken;
+    } while (nextToken);
+
+    if (!urls.length) {
+      return { success: false, errorHeader: 'Error', errorMessage: `Folder ${sourceFolder} has no resources to copy` };
+    }
+    const resources = urls.map((url) => {
+      const source = decodeCorePath(stripPrefix(url, prefix));
+      const destination = replacePathPrefix(source, sourceFolder, destinationFolder);
+      return { source, destination };
+    });
+    for (const { source, destination } of resources) {
+      const result = await assetApi.copy(token, type, source, destination, true);
+      if (!result.success) {
+        return result;
+      }
+    }
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      errorHeader: 'Error',
+      errorMessage: error instanceof Error ? error.message : 'Copy failed',
+    };
+  }
+}
 
 const stripPublicationsPrefix = (url: string): string => stripPrefix(url, PUBLICATIONS_PREFIX);
 

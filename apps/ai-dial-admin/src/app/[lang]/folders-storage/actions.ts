@@ -2,7 +2,7 @@
 
 import { cookies, headers } from 'next/headers';
 
-import { coreOrgUnitsApi, filesCoreApi } from '@/src/app/api/api';
+import { assetApi, coreOrgUnitsApi, filesCoreApi } from '@/src/app/api/api';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { DialFolder } from '@/src/models/dial/folder';
 import { NewOrgUnit, NewOrgUnitRoleAssignment } from '@/src/models/dial/org-unit';
@@ -14,6 +14,7 @@ import { ResourceType } from '@/src/types/resource-type';
 import { ApplicationRoute } from '@/src/types/routes';
 import {
   changeFolderCore,
+  copyFolderCore,
   getFoldersCore,
   getRulesCore,
   removeFolderCore,
@@ -47,6 +48,25 @@ export async function createFolderWithFiles(body: FormData, _type?: string, _vie
   const file = body.getAll('files')[0] as File;
   const overwrite = config.conflictResolutionStrategy === ConflictResolutionPolicy.OVERRIDE;
   return filesCoreApi.uploadFile(token, `${config.path}${file.name}`, file, { overwrite });
+}
+
+export async function copyFolderItems(
+  resourceType: ResourceType,
+  items: { sourcePath: string; destinationPath: string; isFolder: boolean }[],
+) {
+  const supportedTypes = [ResourceType.FILE, ResourceType.PROMPT, ResourceType.APPLICATION, ResourceType.TOOLSET];
+  if (!supportedTypes.includes(resourceType)) {
+    return [{ success: false, errorHeader: 'Error', errorMessage: 'Unsupported resource type' }];
+  }
+  const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
+  return Promise.all(
+    items.map(({ sourcePath, destinationPath, isFolder }) => {
+      if (isFolder) {
+        return copyFolderCore(token, resourceType, sourcePath, destinationPath);
+      }
+      return assetApi.copy(token, resourceType, sourcePath, destinationPath, true);
+    }),
+  );
 }
 
 export async function removeFolder(path: string, resourceType: ResourceType) {

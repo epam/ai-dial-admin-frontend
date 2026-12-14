@@ -71,12 +71,9 @@ const MoveDestinationPanel: FC<Props> = ({
 
   const getDisabledReason = useCallback(
     ({ path }: FolderDestination) => {
-      if (!isMove) {
-        return undefined;
-      }
       const folderPath = toFolderPath(path);
       if (movedFolders.some((moved) => isSameOrInside(folderPath, moved))) {
-        return t(FileManagerI18nKey.MoveIntoItselfUnavailable);
+        return t(isMove ? FileManagerI18nKey.MoveIntoItselfUnavailable : FileManagerI18nKey.CopyIntoItselfUnavailable);
       }
       return folderPath === sourceFolder ? t(FileManagerI18nKey.MoveToSourceFolderUnavailable) : undefined;
     },
@@ -135,8 +132,8 @@ const MoveDestinationPanel: FC<Props> = ({
       labels={{
         title:
           itemsCount === 1
-            ? t(FileManagerI18nKey.MoveItem, { item: firstItem.name })
-            : t(FileManagerI18nKey.MoveItems, { count: itemsCount }),
+            ? t(isMove ? FileManagerI18nKey.MoveItem : FileManagerI18nKey.CopyItem, { item: firstItem.name })
+            : t(isMove ? FileManagerI18nKey.MoveItems : FileManagerI18nKey.CopyItems, { count: itemsCount }),
       }}
       panelLabels={{
         createFolderEmptyNameError: messages.emptyName,
@@ -144,7 +141,7 @@ const MoveDestinationPanel: FC<Props> = ({
         createFolderHiddenNameWarning: messages.hiddenItemWarning,
       }}
       action={{
-        label: t(ActionMenuOperationI18nKey.Move_to),
+        label: t(isMove ? ActionMenuOperationI18nKey.Move_to : ActionMenuOperationI18nKey.Copy_to),
         isDisabled: isRootlessRootSelected || getDisabledReason(destination) != null,
         onClick: onConfirmDestination,
       }}

@@ -13,11 +13,13 @@ import {
   DialFileNodeType,
   DialRootFolder,
   DialUploadFileItem,
+  DestinationFolderMode,
   FileManagerColumnKey,
   FileManagerGridRow,
 } from '@epam/ai-dial-react-file-manager';
 import { ColDef, GridApi, GridColumnsChangedEvent } from 'ag-grid-community';
 
+import { copyFolderItems } from '@/src/app/[lang]/folders-storage/actions';
 import {
   getDeleteNotificationContent,
   getMoveNotificationContent,
@@ -43,6 +45,7 @@ import { AssetListItem } from '@/src/models/dial/asset-list-item';
 import { AssetWithVersion } from '@/src/models/dial/deployment-asset';
 import { ImportResult } from '@/src/models/import';
 import { ServerActionResponse } from '@/src/models/server-action';
+import { ResourceType } from '@/src/types/resource-type';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getFolderName } from '@/src/utils/files/folder';
 import { shouldRestoreFolderHierarchy } from '@/src/utils/files/folder-hierarchy';
@@ -101,8 +104,16 @@ interface Props {
 
 const ROOT_PATH = `${ROOT_FOLDER}/`;
 
+const COPY_RESOURCE_TYPES: Partial<Record<ApplicationRoute, ResourceType>> = {
+  [ApplicationRoute.Files]: ResourceType.FILE,
+  [ApplicationRoute.Prompts]: ResourceType.PROMPT,
+  [ApplicationRoute.AssetsApplications]: ResourceType.APPLICATION,
+  [ApplicationRoute.AssetsToolsets]: ResourceType.TOOLSET,
+};
+
 const UNIT_PROTECTED_ACTIONS = new Set([
   DialFileManagerActions.Move,
+  DialFileManagerActions.Copy,
   DialFileManagerActions.Rename,
   DialFileManagerActions.Delete,
 ]);
@@ -460,6 +471,61 @@ const FileManager: FC<Props> = ({
 
   const onCloseDestinationPanel = useCallback(() => setDestinationRequest(undefined), []);
 
+  const handleDestinationRequest = useCallback(
+    (request: DialDestinationRequest) => {
+      if (request.mode !== DestinationFolderMode.Copy) {
+        setDestinationRequest(request);
+        return;
+      }
+      const restriction = request.items
+        .map((item) => getItemActionRestriction(item, DialFileManagerActions.Move))
+        .find(Boolean);
+      const resourceType = COPY_RESOURCE_TYPES[view];
+      if (restriction || !resourceType || isReadOnly || !request.items.length) {
+        request.cancel();
+        if (restriction) {
+          showNotification(getErrorNotification(undefined, restriction));
+        }
+        return;
+      }
+      setDestinationRequest({
+        ...request,
+        confirm: (destinationFolder) => {
+          request.cancel();
+          const copyItems = request.items.map((item) => {
+            const sourcePath = item.path.replace(/\/+$/, '');
+            const name = sourcePath.split('/').pop() || '';
+            return {
+              sourcePath,
+              destinationPath: `${addTrailingSlash(destinationFolder)}${name}`,
+              isFolder: item.nodeType === DialFileNodeType.FOLDER,
+            };
+          });
+          void copyFolderItems(resourceType, copyItems)
+            .then((results) => {
+              fetchFiles(destinationFolder);
+              const failure = results.find((result) => !result.success);
+              if (failure) {
+                showNotification(getErrorNotification(failure.errorHeader, failure.errorMessage, failure.requestId));
+              } else {
+                showNotification(
+                  getSuccessNotification(
+                    t(FileManagerI18nKey.CopySuccess),
+                    t(FileManagerI18nKey.CopySuccessDescription, { count: copyItems.length, path: destinationFolder }),
+                  ),
+                );
+              }
+            })
+            .catch((error: unknown) => {
+              fetchFiles(destinationFolder);
+              showNotification(getErrorNotification(undefined, error instanceof Error ? error.message : 'Copy failed'));
+            });
+        },
+      });
+    },
+    [fetchFiles, getItemActionRestriction, isReadOnly, showNotification, t, view],
+  );
+
   const handleMoveModalClose = useCallback(() => {
     setIsMoveModalOpen(false);
   }, []);
@@ -572,7 +638,7 @@ const FileManager: FC<Props> = ({
         onUploadFiles={isReadOnly ? undefined : handleDragAndDropFiles}
         folderCreationValidationMessages={getValidationMessages(t)}
         renameValidationMessages={getValidationMessages(t)}
-        onDestinationRequest={setDestinationRequest}
+        onDestinationRequest={handleDestinationRequest}
         isRenameFileAvailable={false}
         isDuplicateFolderAvailable={false}
         previewExtensions={PREVIEW_EXTENSIONS}

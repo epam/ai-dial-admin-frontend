@@ -7,6 +7,7 @@ import { ResourceType } from '@/src/types/resource-type';
 import { TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import {
   changeFolderCore,
+  copyFolderCore,
   getFoldersCore,
   getRulesCore,
   removeComplexFolderCore,
@@ -20,6 +21,110 @@ vi.mock('@/src/app/api/api');
 
 const folderNode = (url: string, items: unknown[] = []) => ({ url, nodeType: 'FOLDER', items });
 const itemNode = (url: string) => ({ url, nodeType: 'ITEM' });
+
+describe('Server :: Folders :: copyFolderCore', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(assetApi.copy).mockResolvedValue({ success: true });
+  });
+
+  test('copies paginated resources and nested markers with overwrite', async () => {
+    vi.mocked(assetApi.getMetadata)
+      .mockResolvedValueOnce({
+        ...folderNode('prompts/public/src/', [itemNode('prompts/public/src/.dial_folder')]),
+        nextToken: 'next',
+      } as CoreResourceMetadataNode)
+      .mockResolvedValueOnce(
+        folderNode('prompts/public/src/', [itemNode('prompts/public/src/sub/a%20b')]) as CoreResourceMetadataNode,
+      );
+
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.PROMPT, 'public/src/', 'public/dest/src/')).toEqual({
+      success: true,
+    });
+    expect(assetApi.copy).toHaveBeenNthCalledWith(
+      1,
+      TOKEN_MOCK,
+      ResourceType.PROMPT,
+      'public/src/.dial_folder',
+      'public/dest/src/.dial_folder',
+      true,
+    );
+    expect(assetApi.copy).toHaveBeenNthCalledWith(
+      2,
+      TOKEN_MOCK,
+      ResourceType.PROMPT,
+      'public/src/sub/a b',
+      'public/dest/src/sub/a b',
+      true,
+    );
+  });
+
+  test('does not copy an incomplete listing', async () => {
+    vi.mocked(assetApi.getMetadata)
+      .mockResolvedValueOnce({
+        ...folderNode('prompts/public/src/', [itemNode('prompts/public/src/a')]),
+        nextToken: 'next',
+      } as CoreResourceMetadataNode)
+      .mockResolvedValueOnce(null);
+
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.PROMPT, 'public/src/', 'public/dest/src/')).toMatchObject({
+      success: false,
+    });
+    expect(assetApi.copy).not.toHaveBeenCalled();
+  });
+
+  test('validates all listed paths before copying any resources', async () => {
+    vi.mocked(assetApi.getMetadata).mockResolvedValue(
+      folderNode('prompts/public/src/', [
+        itemNode('prompts/public/src/a'),
+        itemNode('prompts/public/other/b'),
+      ]) as CoreResourceMetadataNode,
+    );
+
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.PROMPT, 'public/src/', 'public/dest/src/')).toMatchObject({
+      success: false,
+    });
+    expect(assetApi.copy).not.toHaveBeenCalled();
+  });
+
+  test('stops copying after a later resource fails', async () => {
+    vi.mocked(assetApi.getMetadata).mockResolvedValue(
+      folderNode('prompts/public/src/', [
+        itemNode('prompts/public/src/a'),
+        itemNode('prompts/public/src/b'),
+        itemNode('prompts/public/src/c'),
+      ]) as CoreResourceMetadataNode,
+    );
+    vi.mocked(assetApi.copy)
+      .mockResolvedValueOnce({ success: true })
+      .mockResolvedValueOnce({ success: false, status: 403 });
+
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.PROMPT, 'public/src/', 'public/dest/src/')).toEqual({
+      success: false,
+      status: 403,
+    });
+    expect(assetApi.copy).toHaveBeenCalledTimes(2);
+  });
+
+  test('refuses a destination inside the source folder', async () => {
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.FILE, 'public/src/', 'public/src/sub/')).toMatchObject({
+      success: false,
+    });
+    expect(filesCoreApi.getFileMetadata).not.toHaveBeenCalled();
+  });
+
+  test('propagates a copy failure', async () => {
+    vi.mocked(filesCoreApi.getFileMetadata).mockResolvedValue(
+      folderNode('files/public/src/', [itemNode('files/public/src/a')]) as never,
+    );
+    vi.mocked(assetApi.copy).mockResolvedValue({ success: false, status: 403 });
+
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.FILE, 'public/src/', 'public/dest/src/')).toEqual({
+      success: false,
+      status: 403,
+    });
+  });
+});
 
 describe('Server :: Folders :: folders-core :: getFoldersCore', () => {
   beforeEach(() => {

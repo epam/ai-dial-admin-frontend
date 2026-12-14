@@ -257,7 +257,7 @@ describe('getBulkActionsToolbarOptions', () => {
   test('keeps the full bulk action set for Applications', () => {
     const { actionLabels } = getBulkActionsToolbarOptions(ApplicationRoute.AssetsApplications, translate);
 
-    expect(Object.keys(actionLabels).sort()).toEqual(['delete', 'download', 'move']);
+    expect(Object.keys(actionLabels).sort()).toEqual(['copy', 'delete', 'download', 'move']);
   });
 
   test.each([ApplicationRoute.Skills, ApplicationRoute.Projects, ApplicationRoute.Conversations])(
