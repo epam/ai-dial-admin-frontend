@@ -12,6 +12,7 @@
   --background-color-layer-sunken: var(--bg-layer-sunken, #eef1f7);
   --background-color-layer-base: var(--bg-layer-base, #f5f7fa);
   --background-color-layer-raised: var(--bg-layer-raised, #fcfcfc);
+  --background-color-layer-raised-subtle: var(--bg-layer-raised-subtle, #fcfcfc);
   /* The plate behind an entity's icon image: vendor logos are often a dark glyph on transparency, so a dark theme lightens it. */
   --background-color-entity-icon: var(--bg-entity-icon, var(--bg-layer-sunken, #eef1f7));
   --background-color-error: var(--bg-error, #f3d6d8);
@@ -93,6 +94,7 @@
   --border-color-primary: var(--stroke-primary, #57647a);
   --border-color-secondary: var(--stroke-secondary, #d1dbea);
   --border-color-tertiary: var(--stroke-tertiary, #e0e6f0);
+  --border-color-quaternary: var(--stroke-quaternary, #f5f7fa);
   --border-color-error: var(--stroke-error, #ae2f2f);
   --border-color-warning: var(--stroke-warning, #eec840);
   --border-color-info: var(--stroke-info, #1d4ed8);

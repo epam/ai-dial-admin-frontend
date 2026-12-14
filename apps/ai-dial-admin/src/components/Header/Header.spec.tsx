@@ -29,6 +29,11 @@ describe('Header', () => {
     expect(screen.queryByText(ReadOnlyI18nKey.BadgeLabel)).not.toBeInTheDocument();
   });
 
+  test('hides the global header at the desktop breakpoint', () => {
+    renderHeader();
+    expect(screen.getByRole('banner')).toHaveClass('lg:hidden');
+  });
+
   test('renders read-only badge for read-only admin', () => {
     appContextMock.set({ isReadOnlyAdmin: true });
     renderHeader();

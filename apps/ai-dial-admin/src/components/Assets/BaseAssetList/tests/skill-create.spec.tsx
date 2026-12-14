@@ -11,6 +11,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { createSkill, createSkillFolder } from '@/src/app/[lang]/skills/actions';
 import { ApplicationRoute } from '@/src/types/routes';
+import { FileManagerI18nKey } from '@/src/constants/i18n';
 import BaseAssetList from '../BaseAssetList';
 
 vi.mock('@/src/app/[lang]/skills/actions', async (importOriginal) => ({
@@ -88,6 +89,31 @@ vi.mock('../Modals', () => ({
     </>
   ),
 }));
+
+describe('BaseAssetList page header', () => {
+  const renderPage = (view: keyof typeof AssetFolderContextMap) => {
+    const folder = { fetchedFoldersData: {}, filePath: 'public/', fetchFiles: vi.fn(), setFilePath: vi.fn() };
+    vi.spyOn(AssetFolderContextMap, view).mockReturnValue(folder as never);
+    render(<BaseAssetList view={view} />);
+  };
+
+  test.each([
+    [ApplicationRoute.Prompts, FileManagerI18nKey.Prompts],
+    [ApplicationRoute.Conversations, FileManagerI18nKey.Conversations],
+    [ApplicationRoute.Skills, FileManagerI18nKey.Skills],
+    [ApplicationRoute.Projects, FileManagerI18nKey.Projects],
+  ] as const)('renders one page title for %s', (view, title) => {
+    renderPage(view);
+
+    expect(screen.getAllByRole('heading', { level: 1, name: title })).toHaveLength(1);
+  });
+
+  test('leaves the Applications title to the surrounding tabbed page', () => {
+    renderPage(ApplicationRoute.AssetsApplications);
+
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  });
+});
 
 describe('BaseAssetList :: exact selected public paths', () => {
   const renderPublicList = () => {

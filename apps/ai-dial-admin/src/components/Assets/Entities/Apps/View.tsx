@@ -44,7 +44,7 @@ import { getErrorNotification, getSuccessNotification } from '@/src/utils/notifi
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 import { EntityViewTab, getTabsForAsset, toolsTab, withResourceDependenciesTab } from '@/src/utils/tabs/utils';
 import { addTrailingSlash } from '@/src/utils/url';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   etag: string;
@@ -336,7 +336,7 @@ const AppView: FC<Props> = ({
         <DeploymentTryOutButton deployment={getAssetApplicationDeploymentId(originalApp)} />
       </AssetHeader>
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled && !(activeTab === EntityViewTab.Parameters) ? (
           <EntityJsonEditor
             key={discardKey}

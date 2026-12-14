@@ -21,7 +21,7 @@ import { ButtonsI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
 import {
   BASE_BUTTON_ICON_PROPS,
   ENTITY_VIEW_CLASS_NAME,
-  ENTITY_VIEW_SCROLL_CLASS_NAME,
+  DETAIL_VIEW_SCROLL_CLASS_NAME,
 } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -265,7 +265,7 @@ const TestSuiteView: FC<Props> = ({ originalTestSuite, etag }) => {
           />
         </SimpleEntityHeader>
 
-        <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
           {isEditorEnabled ? (
             <EntityJsonEditor
               key={discardKey}

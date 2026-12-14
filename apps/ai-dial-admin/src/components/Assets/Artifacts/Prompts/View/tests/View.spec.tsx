@@ -2,6 +2,7 @@ import { usePromptFolder } from '@/src/context/assets/PromptFolderContext';
 import { DialPrompt } from '@/src/models/dial/prompt';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, Mock, test, vi } from 'vitest';
+import { navigationMock } from '@/test-mocks/navigation';
 import PromptView from '../View';
 
 // Mock dependencies
@@ -41,9 +42,10 @@ describe('PromptView', () => {
 
   describe('Component rendering and props', () => {
     test('should render the prompt', () => {
+      navigationMock.setPathname('/prompts/prompt-1');
       render(<PromptView originalPrompt={mockOriginalPrompt} etag={mockEtag} />);
 
-      expect(screen.getByText('Test Prompt')).toBeInTheDocument();
+      expect(screen.getByText('prompt-1')).toBeInTheDocument();
     });
   });
 });

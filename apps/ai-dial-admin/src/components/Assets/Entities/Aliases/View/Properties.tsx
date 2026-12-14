@@ -42,7 +42,7 @@ const AliasProperties: FC<Props> = ({ asset, healthIssue, onChange }) => {
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <div className="mt-8 flex flex-col gap-y-8">
+      <div className="detail-body mt-8 flex flex-col gap-y-8">
         <InvalidAliasBanner entity={asset} issue={healthIssue} />
         <Input
           id="alias-name"

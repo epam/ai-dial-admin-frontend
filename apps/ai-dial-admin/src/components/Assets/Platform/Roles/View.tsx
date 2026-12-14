@@ -19,7 +19,7 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { PlatformRoleModelOption } from './models';
 import TabsContent from './TabsContent';
 
@@ -127,7 +127,7 @@ const RoleAssetView: FC<Props> = ({ etag, originalRole, models, optionWarnings, 
         getAssetContext={useRolesFolder}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
           <EntityJsonEditor
             key={discardKey}

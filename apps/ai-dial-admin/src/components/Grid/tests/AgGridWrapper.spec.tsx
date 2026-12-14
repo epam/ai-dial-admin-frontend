@@ -75,6 +75,17 @@ describe('AgGridWrapper', () => {
     expect(mockState.lastProps?.colorScheme).toBe(GridColorScheme.Light);
   });
 
+  test.each([
+    ['dark', GridColorScheme.Dark],
+    ['light', GridColorScheme.Light],
+  ] as const)('keeps the listing grid treatment in the %s theme', (theme, colorScheme) => {
+    vi.mocked(useTheme).mockReturnValueOnce({ currentTheme: theme } as ReturnType<typeof useTheme>);
+    render(<AgGridWrapper columnDefs={[{ field: 'id' }]} rowData={[]} gridClassName="listing-page-grid" />);
+
+    expect(mockState.lastProps?.colorScheme).toBe(colorScheme);
+    expect(mockState.lastProps?.className).toContain('listing-page-grid');
+  });
+
   test('marks the rows static when clicking a row opens nothing', () => {
     render(<AgGridWrapper columnDefs={[{ field: 'id' }]} rowData={[]} />);
 

@@ -148,7 +148,7 @@ const RouteAssetProperties: FC<Props> = ({ asset, originalAsset, onChange }) => 
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <div className="flex flex-col gap-y-8 mt-8">
+      <div className="detail-body flex flex-col gap-y-8 mt-8">
         <Paths
           label={t(EntityFieldsI18nKey.paths)}
           paths={paths}

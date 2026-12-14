@@ -305,6 +305,7 @@ const EvaluationListView = <T extends object>({
   return (
     <>
       <ListEntities
+        isListingPage
         columnDefs={columnDefs}
         additionalGridOptions={gridOptions}
         listLabel={t(listViewTitleMap[route])}

@@ -24,7 +24,7 @@ const TranslatorAssetProperties: FC<Props> = ({ asset, plugins, onChange }) => {
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <div className="mt-8">
+      <div className="detail-body mt-8">
         <TranslatorCreateProperties
           entity={asset}
           names={[]}

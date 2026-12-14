@@ -291,4 +291,14 @@ describe('getGridOptions — row height', () => {
     expect(getRowHeight(ApplicationRoute.Files)).toBe(40);
     expect(getRowHeight(ApplicationRoute.AssetsApplications)).toBe(40);
   });
+
+  test('uses 56px rows for listing contexts without changing pickers', () => {
+    expect(
+      getGridOptions(ApplicationRoute.AssetsApplications, false, [], translate, false, true).additionalGridOptions
+        ?.rowHeight,
+    ).toBe(56);
+    expect(
+      getGridOptions(ApplicationRoute.AssetsApplications, false, [], translate, true).additionalGridOptions?.rowHeight,
+    ).toBe(40);
+  });
 });

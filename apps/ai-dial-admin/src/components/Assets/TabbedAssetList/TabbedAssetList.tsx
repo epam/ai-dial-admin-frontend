@@ -8,10 +8,12 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import BaseAssetList from '@/src/components/Assets/BaseAssetList/BaseAssetList';
-import { getFileManagerLabel } from '@/src/components/Assets/BaseAssetList/utils';
 import FlatAssetGrid from '@/src/components/Assets/FlatAssetGrid/FlatAssetGrid';
 import { FlatAssetGridHandle } from '@/src/components/Assets/FlatAssetGrid/models';
 import CreatePlatformEntity from '@/src/components/Assets/Platform/CreatePlatformEntity';
+import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
+import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
+import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
 import ResetFiltersButton from '@/src/components/ListView/Header/ResetFiltersButton';
 import { listViewTitleMap } from '@/src/components/ListView/constants';
 import { AssetTabsI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
@@ -33,7 +35,6 @@ import {
   AssetSourceCounts,
   getAvailableSources,
   getDefaultSource,
-  getHeaderCount,
   hasFlatPublic,
   hasPublicTree,
   parseSourceParam,
@@ -58,9 +59,8 @@ const TAB_LABEL_KEYS: Record<AssetSource, AssetTabsI18nKey> = {
 };
 
 /**
- * One layout for every platform entity listing, Applications and Toolsets: a header (title, count), a tab row for the sources that exist (with the Create button at its end),
- * a tab row for the sources that exist, and the active source's body. Public is the file manager on the single
- * `public/` root; Platform and config.json are flat grids.
+ * Shared page header, source tabs and active body for platform entities, Applications and Toolsets.
+ * Public uses the single-root file manager; Platform and config.json use flat grids.
  */
 const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUnsafeImportEnabled }) => {
   const t = useI18n();
@@ -124,8 +124,8 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
     [sources, t, counts, view],
   );
 
-  const headerCount = getHeaderCount(view, sources, counts);
   const isFlatPublicActive = activeSource === AssetSource.Public && hasFlatPublic(view);
+  const isPublicTreeActive = activeSource === AssetSource.Public && !hasFlatPublic(view);
   const canCreate = !isReadOnlyAdmin && (activeSource === AssetSource.Platform || isFlatPublicActive);
   const createNames = useMemo(
     () => (isFlatPublicActive ? flatPublic.rows : platform.rows).map((row) => row.name),
@@ -153,7 +153,6 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
     setSelection(null);
   }, [gridApi]);
   const isBulkActionsVisible = canCreate && selectedRows.length > 0;
-  // With a tab row the button ends that row; a listing with a single source has no tab row, so it stays in the header.
   const createButton = canCreate ? (
     <PrimaryButton
       label={isTabletScreen ? '' : t(ButtonsI18nKey.Create)}
@@ -165,22 +164,12 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
 
   return (
     <div className="flex size-full flex-col">
-      <div className="mb-3 flex h-[40px] min-w-0 flex-row items-center justify-between gap-4">
-        <div className="flex shrink-0 items-center gap-3">
-          <h1 className="dial-h1-text">{t(listViewTitleMap[view])}</h1>
-          {headerCount != null && (
-            <span className="dial-small-text text-secondary">
-              {headerCount} {t(getFileManagerLabel(view)).toLowerCase()}
-            </span>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-4">
-          {(activeSource !== AssetSource.Public || hasFlatPublic(view)) && <ResetFiltersButton gridApi={gridApi} />}
-          {!hasTabs && createButton}
-        </div>
-      </div>
+      <PageHeader title={t(listViewTitleMap[view])} help={<HelpButton isPageHeader />}>
+        {(activeSource !== AssetSource.Public || hasFlatPublic(view)) && <ResetFiltersButton gridApi={gridApi} />}
+        {createButton}
+      </PageHeader>
       {hasTabs && (
-        <div className="mb-4 flex min-w-0 items-end justify-between gap-4">
+        <div className="flex h-10 min-w-0 shrink-0 items-end px-6">
           <div className="min-w-0 flex-1">
             <Tabs
               ariaLabel={t(AssetTabsI18nKey.TabsLabel)}
@@ -189,11 +178,11 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
               onTabChange={onChangeTab}
             />
           </div>
-          {createButton}
         </div>
       )}
-      <div
-        className={classNames('relative min-h-0 flex-1', {
+      <ListingSurface
+        isSplit={isPublicTreeActive}
+        className={classNames({
           '[&_.ag-body-viewport]:pb-16': isMobileScreen && isBulkActionsVisible,
         })}
       >
@@ -236,7 +225,7 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
             onDelete={onDeleteSelected}
           />
         )}
-      </div>
+      </ListingSurface>
       {isCreateOpen && (
         <SaveValidationContextProvider>
           <CreatePlatformEntity

@@ -4,8 +4,8 @@ import { ReactNode } from 'react';
 import { TabItem } from '@epam/ai-dial-ui-kit';
 
 import Tabs from '@/src/components/EntityHeaderControls/Tabs/HeaderTabs';
+import DetailHeader from '@/src/components/EntityHeaderControls/DetailHeader';
 import { Publication } from '@/src/models/dial/publications';
-import { getHeaderClassName } from '@/src/utils/entities/view';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import PublicationsButtonsWrapper, { PublicationsButtonsWrapperProps } from './Wrappers/PublicationsButtonsWrapper';
 
@@ -28,9 +28,8 @@ const PublicationsHeader = <T extends Publication>({
 }: Props<T>) => {
   const isEditorEnabled = jsonConfiguration?.isEditorEnabled;
   return (
-    <div className="flex flex-col gap-y-4 mb-8">
-      <div className={getHeaderClassName(isEditorEnabled)}>
-        {!isEditorEnabled && <h1>{props.entity.requestName}</h1>}
+    <div className="flex flex-col">
+      <DetailHeader>
         <div className="flex items-center gap-x-2">
           {children}
           <PublicationsButtonsWrapper
@@ -39,7 +38,7 @@ const PublicationsHeader = <T extends Publication>({
             isOnlyDeleteAvailable={!!warning}
           />
         </div>
-      </div>
+      </DetailHeader>
       {warning ? (
         warning
       ) : (

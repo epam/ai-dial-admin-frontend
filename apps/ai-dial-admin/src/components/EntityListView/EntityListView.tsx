@@ -117,6 +117,7 @@ const BaseEntityList = <T extends object>({
   return (
     <>
       <ListEntities
+        isListingPage
         rowData={data}
         columnDefs={columns}
         listLabel={t(listViewTitleMap[route])}

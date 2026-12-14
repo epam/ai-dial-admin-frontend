@@ -56,6 +56,8 @@ interface ListViewMockProps {
   additionalGridOptions?: GridOptions;
   storageKey?: string;
   onGridReady?: (event: GridReadyEvent) => void;
+  isListingPage?: boolean;
+  isGridUnchanged?: boolean;
 }
 
 const gridApiMock = {
@@ -242,13 +244,25 @@ describe('ActivityAuditList :: view-aware behavior', () => {
     render(<ActivityAuditList />);
 
     expect(screen.getByRole('heading', { name: MenuI18nKey.ActivityAudit })).toBeInTheDocument();
+    expect(listViewPropsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isListingPage: true, isGridUnchanged: false }),
+    );
     expect(screen.getByLabelText('View')).toBeInTheDocument();
+  });
+
+  test('keeps Analytics audit grid styling and sizing unchanged', () => {
+    render(<ActivityAuditList viewMode={ActivityAuditView.Analytics} />);
+
+    expect(listViewPropsMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isListingPage: true, isGridUnchanged: true }),
+    );
   });
 
   test('renders no heading or view select when embedded in an entity, but keeps reset and refresh', () => {
     render(<ActivityAuditList entity={{ name: 'm' } as BaseEntity} entityType={ActivityAuditResourceType.MODEL} />);
 
     expect(screen.queryByRole('heading')).toBeNull();
+    expect(listViewPropsMock).toHaveBeenLastCalledWith(expect.objectContaining({ isListingPage: false }));
     expect(screen.queryByLabelText('View')).toBeNull();
     expect(screen.getByRole('button', { name: 'ResetFilters' })).toBeInTheDocument();
     expect(screen.getByText(ButtonsI18nKey.Refresh)).toBeInTheDocument();

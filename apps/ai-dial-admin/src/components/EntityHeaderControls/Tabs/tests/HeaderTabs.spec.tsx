@@ -16,8 +16,21 @@ describe('HeaderTabs', () => {
   test('renders the tab list when the entity has several tabs', () => {
     renderTabs();
 
-    expect(screen.getByRole('tablist', { name: TabsI18nKey.ListLabel })).toBeInTheDocument();
+    expect(screen.getByRole('tablist', { name: TabsI18nKey.ListLabel })).toHaveClass('h-10');
     expect(screen.getAllByRole('tab')).toHaveLength(2);
+  });
+
+  test('hides tabs in JSON mode', () => {
+    render(
+      <HeaderTabs
+        tabs={[PROPERTIES_TAB, SECOND_TAB]}
+        activeTab={EntityViewTab.Properties}
+        onChangeActiveTab={vi.fn()}
+        isEditorEnabled
+      />,
+    );
+
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 
   test('renders no tab list when the entity has a single tab', () => {

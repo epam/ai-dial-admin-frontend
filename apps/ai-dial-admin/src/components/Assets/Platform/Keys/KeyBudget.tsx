@@ -44,7 +44,7 @@ const KeyBudgetTab: FC<Props> = ({
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <div className={classNames('flex flex-col gap-y-8 mt-8', STANDARD_CONTROL_WIDTH)}>
+      <div className={classNames('detail-body flex flex-col gap-y-8 mt-8', STANDARD_CONTROL_WIDTH)}>
         <KeyBudgetControl
           draft={policy}
           keyName={asset.name ?? asset._metadata?.name ?? ''}

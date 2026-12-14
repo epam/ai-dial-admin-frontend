@@ -12,7 +12,7 @@ import SkillHeader from '@/src/components/EntityHeaderControls/SkillHeader';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { ROOT_FOLDER } from '@/src/constants/file';
 import { ErrorI18nKey } from '@/src/constants/i18n';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useSkillFolder } from '@/src/context/assets/SkillFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
@@ -142,9 +142,11 @@ const SkillView: FC<Props> = ({ skill: originalSkill }) => {
         onRemove={onRemoveSkill}
         getAssetContext={useSkillFolder}
       />
-      <div className={classNames(ENTITY_VIEW_SCROLL_CLASS_NAME, 'flex flex-col gap-y-8')}>
+      <div className={classNames(DETAIL_VIEW_SCROLL_CLASS_NAME, 'flex flex-col')}>
         <SkillAssetProperties skill={selectedSkill} />
-        <SkillExplorer skillPath={originalSkill.path} staging={staging} isReadOnly={isReadOnlyAdmin} />
+        <div className="detail-body flex flex-col flex-1 min-h-0">
+          <SkillExplorer skillPath={originalSkill.path} staging={staging} isReadOnly={isReadOnlyAdmin} />
+        </div>
       </div>
     </div>
   );

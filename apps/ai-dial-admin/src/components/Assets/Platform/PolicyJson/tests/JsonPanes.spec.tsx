@@ -11,6 +11,7 @@ describe('JsonPanes', () => {
 
     expect(screen.getByRole('region', { name: 'Key' }).textContent).toContain('key-editor');
     expect(screen.getByRole('region', { name: 'Policy' }).textContent).toContain('policy-editor');
+    expect(screen.getByRole('region', { name: 'Key' }).parentElement).toHaveClass('detail-page-json-editor');
   });
 
   test('gives the whole width to the only pane', () => {

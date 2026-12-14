@@ -31,14 +31,14 @@ const HeaderTabs: FC<Props> = ({ isEditorEnabled = false, tabs, activeTab, onCha
 
   return (
     showTabs && (
-      <div className="flex-1 min-w-0 mr-3">
+      <div className="flex-1 min-w-0 px-6">
         <Tabs
           tabs={tabs}
           activeTabId={activeTab}
           onTabChange={onChange}
           ariaLabel={t(TabsI18nKey.ListLabel)}
-          tabListClassName="overflow-x-auto"
-          tabClassName="enabled:hover:text-primary disabled:border-transparent"
+          tabListClassName="h-10 overflow-x-auto overflow-y-hidden "
+          tabClassName="h-10 enabled:hover:text-primary disabled:border-transparent"
         />
       </div>
     )

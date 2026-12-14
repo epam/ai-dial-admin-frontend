@@ -20,7 +20,7 @@ const AppRunnerAssetProperties: FC<AppRunnerAssetProps> = ({ runner, onChange })
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={runner} />
-      <div className="mt-8 flex flex-col gap-y-8">
+      <div className="detail-body mt-8 flex flex-col gap-y-8">
         <IdControl
           label={t(EntityFieldsI18nKey.name)}
           inputId="name"
