@@ -306,6 +306,22 @@ export class AssetApi extends CoreApi {
     return this.sdkAction(token, (init) => this.sdk.moveResource({ ...init, body }));
   }
 
+  copy(
+    token: Token,
+    type: ResourceType,
+    sourcePath: string,
+    destinationPath: string,
+    overwrite = false,
+  ): Promise<ServerActionResponse> {
+    const prefix = RESOURCE_TYPE_PREFIX[type];
+    const body = {
+      sourceUrl: encodeCorePath(`${prefix}${sourcePath}`),
+      destinationUrl: encodeCorePath(`${prefix}${destinationPath}`),
+      overwrite,
+    };
+    return this.sdkAction(token, (init) => this.sdk.copyResource({ ...init, body }));
+  }
+
   /**
    * The `ConfigResourceController` prefixes already bake in the `platform` bucket (Core keys are
    * `models/platform/{name}`, `schemas/platform/{name}`), but the shared asset-folder UI passes it

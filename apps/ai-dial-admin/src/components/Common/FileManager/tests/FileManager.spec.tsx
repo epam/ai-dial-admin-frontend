@@ -1,5 +1,10 @@
 import { appContextMock } from '@/test-mocks/app-context';
-import type { DialFileManager } from '@epam/ai-dial-react-file-manager';
+import { notificationMock } from '@/test-mocks/notification';
+import {
+  DestinationFolderMode,
+  type DialDestinationRequest,
+  type DialFileManager,
+} from '@epam/ai-dial-react-file-manager';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ColDef } from 'ag-grid-community';
@@ -7,13 +12,15 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { GRID_COLUMNS_KEY } from '@/src/components/Grid/constants';
-import { ButtonsI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
+import * as folderActions from '@/src/app/[lang]/folders-storage/actions';
+import { ButtonsI18nKey, FileManagerI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
 import { useOrgUnits } from '@/src/context/OrgUnitsContext';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
 import { BucketType } from '@/src/models/dial/asset-list-item';
 import { DialFileNodeType } from '@/src/models/dial/file';
 import { UnitNamespace } from '@/src/models/user-access';
 import { ApplicationRoute } from '@/src/types/routes';
+import { ResourceType } from '@/src/types/resource-type';
 import FileManager from '../FileManager';
 import { SHOW_HIDDEN_FILES_STORAGE_KEY_PREFIX } from '../constants';
 
@@ -57,6 +64,10 @@ describe('FileManager', () => {
     dialFileManagerPropsSpy.mockClear();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   test('fetches only the public root on mount, for the Applications view too', () => {
     const fetchFiles = renderFileManager();
 
@@ -87,6 +98,83 @@ describe('FileManager', () => {
 
     const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as Record<string, unknown>;
     expect(props.onMoveToFiles).toBeInstanceOf(Function);
+  });
+
+  test.each([
+    [{ success: true }, 'success', undefined],
+    [{ success: false, errorMessage: 'No access', status: 403 }, 'error', 'No access'],
+    [{ success: false, errorMessage: FileManagerI18nKey.CopyEmptyFolder }, 'error', FileManagerI18nKey.CopyEmptyFolder],
+    [{ success: false, errorMessage: FileManagerI18nKey.CopyFailed }, 'error', FileManagerI18nKey.CopyFailed],
+    [
+      { success: false, errorMessage: FileManagerI18nKey.CopyIntoItselfUnavailable },
+      'error',
+      FileManagerI18nKey.CopyIntoItselfUnavailable,
+    ],
+  ])('copies to the chosen folder and reports the result', async (result, notificationType, description) => {
+    const user = userEvent.setup();
+    const copy = vi.spyOn(folderActions, 'copyFolderItems').mockResolvedValue([result]);
+    const fetchFiles = vi.fn();
+    const files = [
+      {
+        name: 'public',
+        path: 'public/',
+        nodeType: 'folder',
+        items: [{ name: 'source', path: 'public/source/', nodeType: 'folder', items: [] }],
+      },
+    ];
+    const context = { files, fetchFiles } as unknown as AssetsFolderContextReader;
+    render(<FileManager view={ApplicationRoute.Files} columnDefs={[]} getContext={() => context} />);
+    const request = {
+      mode: DestinationFolderMode.Copy,
+      items: [{ name: 'file.txt', path: 'public/source/file.txt', nodeType: 'item' }],
+      sourceFolder: 'public/source/',
+      confirm: vi.fn(),
+      cancel: vi.fn(),
+    } as unknown as DialDestinationRequest;
+    const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
+    act(() => props.onDestinationRequest?.(request));
+
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await user.click(screen.getByText('public'));
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+    await user.click(screen.getByRole('button', { name: 'ActionMenuOperation.Copy_to' }));
+
+    expect(copy).toHaveBeenCalledWith(ResourceType.FILE, [
+      { sourcePath: 'public/source/file.txt', destinationPath: 'public/file.txt', isFolder: false },
+    ]);
+    expect(request.confirm).not.toHaveBeenCalled();
+    expect(request.cancel).toHaveBeenCalledOnce();
+    await vi.waitFor(() => {
+      expect(fetchFiles).toHaveBeenCalledWith('public/');
+      expect(notificationMock.showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ type: notificationType, ...(description && { description }) }),
+      );
+    });
+  });
+
+  test.each([
+    [ApplicationRoute.Files, true, FileManagerI18nKey.CopyUnavailableReadOnly],
+    [ApplicationRoute.PlatformModels, false, FileManagerI18nKey.CopyUnsupportedView],
+  ])('rejects a copy request when unavailable', (view, isReadOnlyAdmin, description) => {
+    appContextMock.use(() => ({ isReadOnlyAdmin, ...unitContext }));
+    const copy = vi.spyOn(folderActions, 'copyFolderItems');
+    renderFileManager(view);
+    const request = {
+      mode: DestinationFolderMode.Copy,
+      items: [{ name: 'file.txt', path: 'public/file.txt', nodeType: 'item' }],
+      sourceFolder: 'public/',
+      confirm: vi.fn(),
+      cancel: vi.fn(),
+    } as unknown as DialDestinationRequest;
+    const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
+
+    act(() => props.onDestinationRequest?.(request));
+
+    expect(request.cancel).toHaveBeenCalledOnce();
+    expect(request.confirm).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+    expect(notificationMock.showNotification).toHaveBeenCalledWith(expect.objectContaining({ description }));
+    expect(screen.queryByRole('button', { name: 'ActionMenuOperation.Copy_to' })).not.toBeInTheDocument();
   });
 
   describe('Create menu', () => {
@@ -536,6 +624,25 @@ describe('FileManager — org units', () => {
 
   const lastProps = () => dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as Record<string, any>;
 
+  test('rejects copying a protected unit folder before opening the picker', () => {
+    withUnits({ 'public/Acme/': { id: 'u1' } });
+    renderFileManager();
+    const request = {
+      mode: DestinationFolderMode.Copy,
+      items: [{ name: 'Acme', path: 'public/Acme/', nodeType: 'folder' }],
+      sourceFolder: 'public/',
+      cancel: vi.fn(),
+      confirm: vi.fn(),
+    } as unknown as DialDestinationRequest;
+
+    act(() => lastProps().onDestinationRequest(request));
+
+    expect(request.cancel).toHaveBeenCalledOnce();
+    expect(notificationMock.showNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ description: FoldersI18nKey.UnitFolderRestriction }),
+    );
+  });
+
   test('gives the grid the same unit icon as the tree', () => {
     withUnits({ 'public/Acme/': { id: 'u1' } });
     renderFileManager();
@@ -555,11 +662,11 @@ describe('FileManager — org units', () => {
       renderFileManager();
     });
 
-    test.each(['move', 'rename', 'delete'])('blocks %s on a unit folder with the unit reason', (action) => {
+    test.each(['move', 'copy', 'rename', 'delete'])('blocks %s on a unit folder with the unit reason', (action) => {
       expect(restriction(folder('public/Acme/Risk/'), action)).toBe(FoldersI18nKey.UnitFolderRestriction);
     });
 
-    test.each(['move', 'rename', 'delete'])('blocks %s on a folder containing a unit', (action) => {
+    test.each(['move', 'copy', 'rename', 'delete'])('blocks %s on a folder containing a unit', (action) => {
       expect(restriction(folder('public/Acme/'), action)).toBe(FoldersI18nKey.ContainsUnitRestriction);
     });
 
@@ -568,7 +675,6 @@ describe('FileManager — org units', () => {
     });
 
     test('leaves other actions available', () => {
-      expect(restriction(folder('public/Acme/Risk/'), 'copy')).toBeUndefined();
       expect(restriction(folder('public/Acme/'), 'download')).toBeUndefined();
     });
 

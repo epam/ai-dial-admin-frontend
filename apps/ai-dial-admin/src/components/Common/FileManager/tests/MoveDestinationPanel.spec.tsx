@@ -13,7 +13,7 @@ interface PanelStubProps {
     expandedPaths?: Set<string>;
     onExpandedPathsChange?: (paths: Set<string>) => void;
   }[];
-  action: { isDisabled?: boolean; onClick: () => void };
+  action: { isDisabled?: boolean; label?: string; onClick: () => void };
   onClose: () => void;
 }
 
@@ -39,9 +39,9 @@ const files = [
   file('public', 'public/', [file('docs', 'public/docs/', []), file('lazy', 'public/lazy/')]),
 ] as DialFile[];
 
-const renderPanel = () => {
+const renderPanel = (mode = 'move') => {
   const request = {
-    mode: 'move',
+    mode,
     items: [file('docs', 'public/docs/')],
     sourceFolder: 'public/',
     confirm: vi.fn(),
@@ -119,5 +119,15 @@ describe('MoveDestinationPanel', () => {
 
     expect(request.cancel).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  test('uses copy labels and refuses copying a folder into itself', () => {
+    renderPanel('copy');
+
+    expect(props().action.label).toBe('ActionMenuOperation.Copy_to');
+    expect(props().getDisabledReason({ rootKey: '', path: [] })).toBe('FileManager.CopyToSourceFolderUnavailable');
+    expect(props().getDisabledReason({ rootKey: '', path: ['docs', 'sub'] })).toBe(
+      'FileManager.CopyIntoItselfUnavailable',
+    );
   });
 });
