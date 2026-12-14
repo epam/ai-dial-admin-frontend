@@ -36,7 +36,7 @@ import { addTrailingSlash } from '@/src/utils/url';
 import TabsContent from './TabsContent';
 import { getCorrectPublication, getFormDataForPublication } from './utils';
 import { signInToolset, signOutToolset } from '@/src/app/[lang]/assets-toolsets/actions';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props<T> {
   view: ApplicationRoute;
@@ -247,7 +247,7 @@ const PublicationView = <T extends Publication>({ view, publication, application
             />
           )}
       </PublicationsHeader>
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
           <EntityJsonEditor
             key={discardKey}

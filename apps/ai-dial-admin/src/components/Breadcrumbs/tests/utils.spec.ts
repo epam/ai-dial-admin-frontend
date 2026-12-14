@@ -3,6 +3,7 @@ import {
   getBreadcrumbs,
   getEntityFolderPath,
   getFolderContext,
+  isDetailPage,
   shouldEnrichDetailsWithFolderBreadcrumbs,
 } from '@/src/components/Breadcrumbs/utils';
 import { MenuI18nKey, RunsI18nKey } from '@/src/constants/i18n';
@@ -147,6 +148,22 @@ describe('Breadcrumbs :: getBreadcrumbConfig with language in path', () => {
     expect(config.length).toEqual(1);
     expect(config[0].href).toEqual('/en/queries');
     expect(config[0].key).toEqual(MenuI18nKey.Queries);
+  });
+});
+
+describe('Breadcrumbs :: isDetailPage', () => {
+  test('recognizes non-Analytics detail routes with or without a locale', () => {
+    expect(isDetailPage('/en/models/1', 'en')).toBe(true);
+    expect(isDetailPage('/projects/example', 'en')).toBe(true);
+    expect(isDetailPage('/models/1/audit-1', 'en')).toBe(true);
+  });
+
+  test('excludes listings, Analytics, unknown routes and run comparison', () => {
+    expect(isDetailPage('/models', 'en')).toBe(false);
+    expect(isDetailPage('/en/pipelines/1', 'en')).toBe(false);
+    expect(isDetailPage('/dashboards/1', 'en')).toBe(false);
+    expect(isDetailPage('/runs/compare', 'en')).toBe(false);
+    expect(isDetailPage('/unknown/1', 'en')).toBe(false);
   });
 });
 

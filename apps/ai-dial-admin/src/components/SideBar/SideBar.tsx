@@ -86,22 +86,23 @@ const Sidebar: FC<Props> = ({ isSidebarOpen, side, itemComponent }) => {
   }, [sidebarMinWidth]);
 
   const resizeSettings: ResizableProps = useMemo(() => {
+    const currentWidth = isSidebarOpen ? (sidebarWidth ?? sidebarMinWidth) : 64;
     return {
       defaultSize: {
-        width: sidebarWidth ?? sidebarMinWidth,
+        width: currentWidth,
         height: SIDEBAR_HEIGHT,
       },
-      minWidth: sidebarMinWidth,
-      maxWidth,
+      minWidth: isSidebarOpen ? sidebarMinWidth : 64,
+      maxWidth: isSidebarOpen ? maxWidth : 64,
       size: {
-        width: sidebarWidth ?? sidebarMinWidth,
+        width: currentWidth,
         height: SIDEBAR_HEIGHT,
       },
       enable: {
         top: false,
-        right: isLeftSidebar,
+        right: isSidebarOpen && isLeftSidebar,
         bottom: false,
-        left: isRightSidebar,
+        left: isSidebarOpen && isRightSidebar,
         topRight: false,
         bottomRight: false,
         bottomLeft: false,
@@ -123,6 +124,7 @@ const Sidebar: FC<Props> = ({ isSidebarOpen, side, itemComponent }) => {
   }, [
     isLeftSidebar,
     isRightSidebar,
+    isSidebarOpen,
     resizeTriggerClassName,
     onResizeStart,
     onResizeStop,
@@ -151,14 +153,21 @@ const Sidebar: FC<Props> = ({ isSidebarOpen, side, itemComponent }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const menuClassName = 'flex max-w-[95%] border-tertiary md:max-w-[45%] z-[51] absolute lg:relative xl:relative';
+  const menuClassName = classNames(
+    'flex z-[51]',
+    isSidebarOpen
+      ? 'max-w-[95%] border-tertiary md:max-w-[45%] absolute lg:relative xl:relative'
+      : 'relative flex-none',
+  );
 
-  return isSidebarOpen ? (
+  if (!isSidebarOpen && isTablet) {
+    return null;
+  }
+
+  return (
     <Resizable ref={sideBarElementRef} {...resizeSettings} className={menuClassName}>
-      <SidebarContent itemComponent={itemComponent} resizable={true} />
+      <SidebarContent itemComponent={itemComponent} isLeftSidebar={isLeftSidebar} />
     </Resizable>
-  ) : (
-    !isTablet && <SidebarContent itemComponent={itemComponent} />
   );
 };
 
@@ -166,15 +175,15 @@ export default Sidebar;
 
 interface SidebarContentProps {
   itemComponent: ReactNode;
-  resizable?: boolean;
+  isLeftSidebar: boolean;
 }
 
-const SidebarContent: FC<SidebarContentProps> = ({ itemComponent, resizable }) => {
+const SidebarContent: FC<SidebarContentProps> = ({ itemComponent, isLeftSidebar }) => {
   return (
     <div
       className={classNames(
-        'flex flex-none shrink-0 flex-col divide-y divide-tertiary shadow-[inset_-1px_0_0_var(--border-color-tertiary)] bg-layer-base transition-all z-20',
-        resizable ? 'size-full shrink-0' : 'w-16 max-w-16',
+        'flex flex-none shrink-0 flex-col divide-y divide-tertiary shadow-[inset_-1px_0_0_var(--border-color-tertiary)] bg-layer-base transition-all z-20 size-full',
+        isLeftSidebar && 'lg:shadow-none',
       )}
     >
       <div className="h-full min-w-0 grow">{itemComponent}</div>

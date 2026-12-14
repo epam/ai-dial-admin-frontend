@@ -4,8 +4,12 @@ import { FC } from 'react';
 
 import { Button, ButtonVariant, Tabs, TabStatus } from '@epam/ai-dial-ui-kit';
 
-import { ButtonsI18nKey, TabsI18nKey } from '@/src/constants/i18n';
+import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
+import VersionInfo from '@/src/components/Footer/VersionInfo';
+import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
+import { ButtonsI18nKey, MenuI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
+import { useVersionInfo } from '@/src/context/VersionContext';
 import { EntityViewTab, getSystemPropertiesTabs, getTabStatusProps } from '@/src/utils/tabs/utils';
 import ChangedEntityButtons from '../EntityHeaderControls/Buttons/ChangedEntityButtons';
 
@@ -39,6 +43,7 @@ const Header: FC<Props> = ({
   onChangeTab,
 }) => {
   const t = useI18n() as (stringToTranslate: string) => string;
+  const versionInfo = useVersionInfo();
   const tabs = getSystemPropertiesTabs(t, isAnalyticsEnabled).map((tab) => {
     const isInvalid =
       (tab.id === EntityViewTab.RateLimitSchedule && !isScheduleValid) ||
@@ -55,24 +60,25 @@ const Header: FC<Props> = ({
   });
 
   return (
-    <div className="flex flex-row justify-between min-h-[34px]">
-      <div className="min-w-0 mr-3 flex-1">
-        <Tabs tabs={tabs} activeTabId={activeTab} onTabChange={onChangeTab} ariaLabel={t(TabsI18nKey.ListLabel)} />
-      </div>
-      {isChanged &&
-        (isDiscardable ? (
-          <ChangedEntityButtons disableSave={disableSave} onDiscard={onDiscard} onSave={onSave} />
-        ) : (
-          <div className="p-3 lg:p-0">
+    <>
+      <PageHeader title={t(MenuI18nKey.SystemProperties)} help={<HelpButton isPageHeader />}>
+        {versionInfo && <VersionInfo {...versionInfo} />}
+        {isChanged &&
+          (isDiscardable ? (
+            <ChangedEntityButtons disableSave={disableSave} onDiscard={onDiscard} onSave={onSave} />
+          ) : (
             <Button
               variant={ButtonVariant.Primary}
               label={t(ButtonsI18nKey.Save)}
               onClick={onSave}
               disabled={disableSave}
             />
-          </div>
-        ))}
-    </div>
+          ))}
+      </PageHeader>
+      <div className="flex h-10 min-w-0 shrink-0 items-end px-6">
+        <Tabs tabs={tabs} activeTabId={activeTab} onTabChange={onChangeTab} ariaLabel={t(TabsI18nKey.ListLabel)} />
+      </div>
+    </>
   );
 };
 

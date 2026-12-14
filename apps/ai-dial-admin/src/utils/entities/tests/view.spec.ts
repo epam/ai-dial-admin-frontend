@@ -8,7 +8,7 @@ describe('getHeaderClassName', () => {
 
     expect(result).toContain('flex');
     expect(result).toContain('flex-row');
-    expect(result).toContain('min-h-[34px]');
+    expect(result).toContain('h-10');
     expect(result).toContain('gap-x-4');
     expect(result).toContain('justify-between');
     expect(result).not.toContain('justify-end');
@@ -19,7 +19,7 @@ describe('getHeaderClassName', () => {
 
     expect(result).toContain('flex');
     expect(result).toContain('flex-row');
-    expect(result).toContain('min-h-[34px]');
+    expect(result).toContain('h-10');
     expect(result).toContain('gap-x-4');
     expect(result).toContain('justify-end');
     expect(result).not.toContain('justify-between');
@@ -30,7 +30,7 @@ describe('getHeaderClassName', () => {
 
     expect(result).toContain('flex');
     expect(result).toContain('flex-row');
-    expect(result).toContain('min-h-[34px]');
+    expect(result).toContain('h-10');
     expect(result).toContain('gap-x-4');
     expect(result).toContain('justify-between');
     expect(result).not.toContain('justify-end');
@@ -41,7 +41,7 @@ describe('getHeaderClassName', () => {
     const resultFalse = getHeaderClassName(false);
     const resultUndefined = getHeaderClassName();
 
-    const baseClasses = ['flex', 'flex-row', 'min-h-[34px]', 'gap-x-4'];
+    const baseClasses = ['flex', 'flex-row', 'h-10', 'gap-x-4'];
 
     baseClasses.forEach((baseClass) => {
       expect(resultTrue).toContain(baseClass);

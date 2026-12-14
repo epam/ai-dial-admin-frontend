@@ -17,7 +17,7 @@ const RoleAssetProperties: FC<Props> = ({ asset, isSkipRefresh, onChange }) => {
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <div className="flex flex-col gap-y-8 mt-8">
+      <div className="detail-body flex flex-col gap-y-8 mt-8">
         <RoleCostLimit selectedRole={asset} onChangeRole={onChange} />
         <RoleSharing selectedRole={asset} onChangeRole={onChange} isSkipRefresh={isSkipRefresh} />
       </div>

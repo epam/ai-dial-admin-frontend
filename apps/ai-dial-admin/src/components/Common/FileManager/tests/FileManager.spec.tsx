@@ -46,6 +46,7 @@ beforeEach(() => {
 const renderFileManager = (
   view: ApplicationRoute = ApplicationRoute.AssetsApplications,
   onExport?: (files: unknown[]) => Promise<void>,
+  isListing = false,
 ) => {
   const fetchFiles = vi.fn();
   // A stable context object: `files` is what the root-fetch effect keys on, so a fresh literal
@@ -53,7 +54,9 @@ const renderFileManager = (
   const files: never[] = [];
   const context = { files, fetchFiles } as unknown as AssetsFolderContextReader;
 
-  const ui = () => <FileManager view={view} label="label" columnDefs={[]} getContext={() => context} />;
+  const ui = () => (
+    <FileManager view={view} label="label" columnDefs={[]} getContext={() => context} isListing={isListing} />
+  );
   const { rerender } = render(ui());
 
   return Object.assign(fetchFiles, { rerender: () => rerender(ui()) });
@@ -73,6 +76,33 @@ describe('FileManager', () => {
 
     expect(fetchFiles).toHaveBeenCalledOnce();
     expect(fetchFiles).toHaveBeenCalledWith('public/');
+  });
+
+  test('configures separate listing panes and 56px grid rows', () => {
+    renderFileManager(ApplicationRoute.AssetsApplications, undefined, true);
+
+    const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.gridClassName).toBe('gap-px overflow-visible');
+    expect(props.className).toContain('overflow-visible');
+    expect(props.treeOptions?.containerClassName).toContain('w-[360px]');
+    expect(props.treeOptions?.containerClassName).toContain('rounded-tl-xl');
+    expect(props.treeOptions?.containerClassName).toContain('bg-layer-raised-subtle shadow-md');
+    expect(props.contentClassName).toContain('bg-layer-raised-subtle shadow-md');
+    expect(props.contentClassName).not.toContain('rounded-tl-xl');
+    expect(props.gridOptions?.additionalGridOptions?.rowHeight).toBe(56);
+    expect(props.gridOptions?.containerClassName).toContain('file-manager-grid-listing');
+    expect(props.gridOptions?.className).toContain('listing-page-grid');
+  });
+
+  test('leaves the default file-manager styling unchanged outside a listing', () => {
+    renderFileManager();
+
+    const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.gridClassName).toBeUndefined();
+    expect(props.treeOptions?.containerClassName).toBeUndefined();
+    expect(props.gridOptions?.additionalGridOptions?.rowHeight).toBe(40);
+    expect(props.gridOptions?.containerClassName).not.toContain('file-manager-grid-listing');
+    expect(props.gridOptions?.className).toBeUndefined();
   });
 
   // Regression (4.4): conversation rows have no folder concept, so

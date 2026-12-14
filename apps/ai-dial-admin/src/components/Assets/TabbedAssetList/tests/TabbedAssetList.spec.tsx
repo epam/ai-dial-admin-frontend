@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { FlatAssetGridHandle, FlatAssets } from '@/src/components/Assets/FlatAssetGrid/models';
 import { AssetListItem } from '@/src/models/dial/asset-list-item';
-import { AssetTabsI18nKey, BasicI18nKey, ButtonsI18nKey, FileManagerI18nKey, MenuI18nKey } from '@/src/constants/i18n';
+import { AssetTabsI18nKey, BasicI18nKey, ButtonsI18nKey, FileManagerI18nKey } from '@/src/constants/i18n';
 import { useFlatAssets } from '@/src/hooks/use-flat-assets';
 import { AssetSource } from '@/src/models/dial/asset-source';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -66,9 +66,6 @@ vi.mock('@/src/components/Assets/Platform/CreatePlatformEntity', () => ({
       create-platform-entity:{view}:{bucket}:{names.join(',')}
     </div>
   ),
-}));
-vi.mock('@/src/components/Assets/BaseAssetList/utils', () => ({
-  getFileManagerLabel: () => 'FileManager.Models',
 }));
 
 const flat = (count: number | undefined, overrides: Partial<FlatAssets> = {}): FlatAssets => ({
@@ -208,40 +205,24 @@ describe('TabbedAssetList', () => {
     });
   });
 
-  describe('header count', () => {
-    const countLabel = (count: number) => `${count} ${'FileManager.Models'.toLowerCase()}`;
+  describe('page header', () => {
+    test.each([ApplicationRoute.PlatformModels, ApplicationRoute.PlatformKeys, ApplicationRoute.AssetsApplications])(
+      'shows a single title without a count for %s',
+      (view) => {
+        renderList(view);
 
-    test('shows the Platform plus config.json total for an entity without a Public tab', () => {
-      renderList(ApplicationRoute.PlatformModels);
+        const header = screen.getByRole('banner');
+        expect(within(header).getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        expect(within(header).queryByText(/filemanager\.models/i)).toBeNull();
+      },
+    );
 
-      expect(screen.getByRole('heading', { level: 1, name: MenuI18nKey.Models })).toBeInTheDocument();
-      expect(screen.getByText(countLabel(8))).toBeInTheDocument();
-    });
-
-    test('shows the Platform count alone for Keys', () => {
-      renderList(ApplicationRoute.PlatformKeys);
-
-      expect(screen.getByText(countLabel(5))).toBeInTheDocument();
-    });
-
-    test('shows no count for Applications, whose Public tree is not counted', () => {
+    test('renders the source tabs directly after the header', () => {
       renderList(ApplicationRoute.AssetsApplications);
 
-      expect(screen.queryByText(/filemanager\.models/)).not.toBeInTheDocument();
-    });
-
-    test('withholds the total when one source failed to load', () => {
-      counts[AssetSource.ConfigFile] = flat(undefined);
-
-      renderList(ApplicationRoute.PlatformModels);
-
-      expect(screen.queryByText(/filemanager\.models/)).not.toBeInTheDocument();
-    });
-
-    test('keeps the count when another tab is selected', () => {
-      renderList(ApplicationRoute.PlatformModels, 'tab=config');
-
-      expect(screen.getByText(countLabel(8))).toBeInTheDocument();
+      const header = screen.getByRole('banner');
+      expect(header.nextElementSibling).toHaveClass('h-10');
+      expect(header.nextElementSibling).toContainElement(screen.getByRole('tablist'));
     });
   });
 
@@ -338,7 +319,7 @@ describe('TabbedAssetList', () => {
     test('is shown on the Platform tab of Applications', () => {
       renderList(ApplicationRoute.AssetsApplications, 'tab=platform');
 
-      expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeInTheDocument();
+      expect(screen.getByRole('banner')).toContainElement(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
     });
 
     test('is hidden for a read-only admin', () => {
@@ -379,10 +360,10 @@ describe('TabbedAssetList', () => {
       expect(screen.getByRole('tab', { name: new RegExp(`${AssetTabsI18nKey.ConfigFile}.*3`) })).toBeInTheDocument();
     });
 
-    test('sums the three sources in the header', () => {
+    test('does not show the source total in the header', () => {
       renderList(ApplicationRoute.AssetsAliases);
 
-      expect(screen.getByText(`${5 + 2 + 3} filemanager.models`)).toBeInTheDocument();
+      expect(within(screen.getByRole('banner')).queryByText(/filemanager\.models/i)).toBeNull();
     });
 
     test('renders the Public tab as a flat grid, never the file-manager tree', () => {

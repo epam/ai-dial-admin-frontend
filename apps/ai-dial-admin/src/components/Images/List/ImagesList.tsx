@@ -145,6 +145,7 @@ const ImagesList: FC<Props> = ({ route, imagesList }) => {
   return (
     <>
       <ListEntities
+        isListingPage
         rowData={imagesList}
         columnDefs={columnDefs}
         listLabel={t(ImagesI18nKey.ImagesListTitle)}

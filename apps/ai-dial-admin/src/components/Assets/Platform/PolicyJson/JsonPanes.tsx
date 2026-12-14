@@ -24,7 +24,7 @@ const Pane: FC<PaneProps> = ({ title, children }) => (
 
 /** Two records side by side, each in its own labelled pane; a pane left out gives its width to the other. */
 const JsonPanes: FC<Props> = ({ startTitle, start, endTitle, end }) => (
-  <div className={classNames('grid h-full gap-x-4', end ? 'grid-cols-2' : 'grid-cols-1')}>
+  <div className={classNames('detail-page-json-editor grid h-full gap-x-4', end ? 'grid-cols-2' : 'grid-cols-1')}>
     <Pane title={startTitle}>{start}</Pane>
     {end && endTitle && <Pane title={endTitle}>{end}</Pane>}
   </div>

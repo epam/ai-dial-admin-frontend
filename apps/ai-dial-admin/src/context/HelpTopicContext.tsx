@@ -6,6 +6,7 @@ import { ApplicationRoute } from '@/src/types/routes';
 
 interface HelpTopic {
   helpRoute?: ApplicationRoute;
+  docLink?: string;
   setHelpRoute: (route?: ApplicationRoute) => void;
 }
 
@@ -13,11 +14,12 @@ const HelpTopicContext = createContext<HelpTopic>({ setHelpRoute: () => void 0 }
 
 interface Props {
   children: ReactNode;
+  docLink?: string;
 }
 
-export const HelpTopicProvider: FC<Props> = ({ children }) => {
+export const HelpTopicProvider: FC<Props> = ({ children, docLink }) => {
   const [helpRoute, setHelpRoute] = useState<ApplicationRoute>();
-  const value = useMemo(() => ({ helpRoute, setHelpRoute }), [helpRoute]);
+  const value = useMemo(() => ({ helpRoute, setHelpRoute, docLink }), [helpRoute, docLink]);
 
   return <HelpTopicContext.Provider value={value}>{children}</HelpTopicContext.Provider>;
 };

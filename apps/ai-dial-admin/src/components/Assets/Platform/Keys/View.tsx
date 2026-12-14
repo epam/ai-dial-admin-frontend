@@ -15,7 +15,7 @@ import { ButtonsI18nKey, PolicyJsonI18nKey } from '@/src/constants/i18n';
 import {
   BASE_BUTTON_ICON_PROPS,
   ENTITY_VIEW_CLASS_NAME,
-  ENTITY_VIEW_SCROLL_CLASS_NAME,
+  DETAIL_VIEW_SCROLL_CLASS_NAME,
 } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
@@ -248,7 +248,7 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
         {rotateButton}
       </SimpleEntityHeader>
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
           jsonView
         ) : (

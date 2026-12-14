@@ -18,7 +18,7 @@ const PropertiesTabContent: FC<Props> = ({ isSkipRefresh, names, onChange, selec
   return (
     <div className="size-full flex flex-col">
       <EntityInfoHeader id={selectedRole.name} entity={selectedRole} view={ApplicationRoute.Roles} />
-      <div className="flex-1 min-h-0 pt-8">
+      <div className="detail-body flex-1 min-h-0 pt-8">
         <RoleProperties
           selectedRole={selectedRole}
           names={names}

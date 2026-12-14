@@ -11,6 +11,7 @@ import { DialRole } from '@/src/models/dial/role';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, Mock, test, vi } from 'vitest';
+import { navigationMock } from '@/test-mocks/navigation';
 import PlatformApplicationView from '../View';
 
 vi.mock('@/src/components/SourceField/Application/resolve-app-runner');
@@ -69,6 +70,7 @@ describe('PlatformApplicationView', () => {
   });
 
   test('renders the platform application detail view without crashing', () => {
+    navigationMock.setPathname('/assets-applications/platform-app');
     render(
       <PlatformApplicationView
         etag={mockEtag}

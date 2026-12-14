@@ -706,6 +706,8 @@ const ActivityAuditList: FC<Props> = ({
   return (
     <div role="activities" className="flex flex-col flex-1 min-h-0 w-full relative">
       <ListEntities
+        isListingPage={!entity}
+        isGridUnchanged={effectiveViewType === ActivityAuditView.Analytics}
         key={!entity ? effectiveViewType : void 0}
         additionalGridOptions={gridOptions}
         columnDefs={columnDefs}

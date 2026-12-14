@@ -65,6 +65,7 @@ import { DialActivity } from '@/src/models/activity-audit';
 import { ActivityAuditResourceType, ActivityAuditType } from '@/src/types/activity-audit';
 import { CONTAINER_STATUS } from '@/src/types/deployments/containers';
 import { IMAGE_STATUS } from '@/src/types/deployments/images';
+import { navigationMock } from '@/test-mocks/navigation';
 
 const buildActivity = (
   resourceType: ActivityAuditResourceType,
@@ -91,8 +92,28 @@ const renderAuditView = (resourceType: ActivityAuditResourceType, resourceId?: s
 
 describe('AuditView :: Resource Rollback', () => {
   beforeEach(() => {
+    navigationMock.setPathname('/activity-audit/audit-1');
     getDeploymentEntityStateMock.mockReset();
     getDeploymentEntityStateMock.mockResolvedValue(null);
+  });
+
+  test('renders the route breadcrumb and rollback action in the page header', () => {
+    renderAuditView(ActivityAuditResourceType.MODEL);
+
+    expect(screen.getByText('audit-1').closest('header')).toContainElement(rollbackButton());
+  });
+
+  test('does not add a page header to the embedded audit modal', () => {
+    render(
+      <AuditView
+        activity={buildActivity(ActivityAuditResourceType.MODEL)}
+        activityRevision={null}
+        previousRevision={null}
+        isModalView
+      />,
+    );
+
+    expect(screen.queryByRole('banner')).toBeNull();
   });
 
   test('renders Resource Rollback for admin-backend activities', () => {

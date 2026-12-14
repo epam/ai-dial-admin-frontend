@@ -9,7 +9,7 @@ import { isSettingsObject, usePluginSettings } from '@/src/components/Assets/Pla
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { usePluginsFolder } from '@/src/context/assets/PluginsFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -133,7 +133,7 @@ const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }
         getAssetContext={usePluginsFolder}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
           <EntityJsonEditor
             key={discardKey}

@@ -37,78 +37,80 @@ const TabsContent: FC<Props> = ({ entity, loadedSharing, onChange }) => {
   const isAttachedCap = isCap && !!entity.attachedTo;
 
   return (
-    <div className="flex flex-col gap-y-6">
+    <div className="flex flex-col">
       <ResourceInfoHeader entity={entity} />
-      {isShared && (
-        <Notification
-          type={NotificationType.SectionMessage}
-          variant={NotificationVariant.Warning}
-          message={t(PolicyAssignmentsI18nKey.PolicyShared)}
-        />
-      )}
-      <CostObjectField
-        value={entity.costObject}
-        isDisabled={isAttachedCap}
-        containerClassName={STANDARD_CONTROL_WIDTH}
-        onChange={(costObject) => onChange({ ...entity, costObject })}
-      />
-      <Select
-        id="quantity"
-        labelProps={{ label: t(PolicyAssignmentsI18nKey.Quantity), required: true }}
-        className={STANDARD_CONTROL_WIDTH}
-        options={[{ value: entity.quantity, label: t(PolicyAssignmentsI18nKey.QuantityCost) }]}
-        value={entity.quantity}
-        disabled
-      />
-      <LimitsField
-        limits={entity.limits}
-        isDisabled={isShared}
-        className={STANDARD_CONTROL_WIDTH}
-        onChange={(limits) => onChange({ ...entity, limits })}
-      />
-      <Select
-        id="kind"
-        labelProps={{ label: t(PolicyAssignmentsI18nKey.Kind), required: true }}
-        className={STANDARD_CONTROL_WIDTH}
-        options={[{ value: entity.kind, label: t(KIND_LABEL_KEYS[entity.kind]) }]}
-        value={entity.kind}
-        disabled
-      />
-      {isAttachedCap && (
-        <Input
-          id="attachedTo"
-          labelProps={{ label: t(PolicyAssignmentsI18nKey.AttachedTo) }}
+      <div className="detail-body flex flex-col gap-y-6">
+        {isShared && (
+          <Notification
+            type={NotificationType.SectionMessage}
+            variant={NotificationVariant.Warning}
+            message={t(PolicyAssignmentsI18nKey.PolicyShared)}
+          />
+        )}
+        <CostObjectField
+          value={entity.costObject}
+          isDisabled={isAttachedCap}
           containerClassName={STANDARD_CONTROL_WIDTH}
-          value={entity.attachedTo}
+          onChange={(costObject) => onChange({ ...entity, costObject })}
+        />
+        <Select
+          id="quantity"
+          labelProps={{ label: t(PolicyAssignmentsI18nKey.Quantity), required: true }}
+          className={STANDARD_CONTROL_WIDTH}
+          options={[{ value: entity.quantity, label: t(PolicyAssignmentsI18nKey.QuantityCost) }]}
+          value={entity.quantity}
           disabled
         />
-      )}
-      {isCap && <CapHint />}
-      <div className="flex flex-col gap-y-2">
-        <Label label={t(PolicyAssignmentsI18nKey.Subject)} required />
-        <SubjectControl
-          subject={entity.subject}
-          isValidationShown
-          onChange={(subject) => onChange({ ...entity, subject })}
-        />
-      </div>
-      <DeploymentsField
-        deployments={entity.deployments}
-        isDisabled={isShared}
-        className={STANDARD_CONTROL_WIDTH}
-        onChange={(deployments) => onChange({ ...entity, deployments })}
-      />
-      <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
-        <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
-        <Sharing
-          sharing={entity.sharing}
-          isAllModels={entity.deployments.mode === DeploymentsMode.All}
-          loaded={loadedSharing}
+        <LimitsField
+          limits={entity.limits}
           isDisabled={isShared}
-          onChange={(sharing) => onChange({ ...entity, sharing })}
+          className={STANDARD_CONTROL_WIDTH}
+          onChange={(limits) => onChange({ ...entity, limits })}
         />
+        <Select
+          id="kind"
+          labelProps={{ label: t(PolicyAssignmentsI18nKey.Kind), required: true }}
+          className={STANDARD_CONTROL_WIDTH}
+          options={[{ value: entity.kind, label: t(KIND_LABEL_KEYS[entity.kind]) }]}
+          value={entity.kind}
+          disabled
+        />
+        {isAttachedCap && (
+          <Input
+            id="attachedTo"
+            labelProps={{ label: t(PolicyAssignmentsI18nKey.AttachedTo) }}
+            containerClassName={STANDARD_CONTROL_WIDTH}
+            value={entity.attachedTo}
+            disabled
+          />
+        )}
+        {isCap && <CapHint />}
+        <div className="flex flex-col gap-y-2">
+          <Label label={t(PolicyAssignmentsI18nKey.Subject)} required />
+          <SubjectControl
+            subject={entity.subject}
+            isValidationShown
+            onChange={(subject) => onChange({ ...entity, subject })}
+          />
+        </div>
+        <DeploymentsField
+          deployments={entity.deployments}
+          isDisabled={isShared}
+          className={STANDARD_CONTROL_WIDTH}
+          onChange={(deployments) => onChange({ ...entity, deployments })}
+        />
+        <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
+          <Label label={t(PolicyAssignmentsI18nKey.Sharing)} />
+          <Sharing
+            sharing={entity.sharing}
+            isAllModels={entity.deployments.mode === DeploymentsMode.All}
+            loaded={loadedSharing}
+            isDisabled={isShared}
+            onChange={(sharing) => onChange({ ...entity, sharing })}
+          />
+        </div>
+        <PolicyAssignmentProperties entity={entity} onChange={onChange} />
       </div>
-      <PolicyAssignmentProperties entity={entity} onChange={onChange} />
     </div>
   );
 };

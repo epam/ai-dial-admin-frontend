@@ -25,23 +25,25 @@ const TabsContent: FC<Props> = ({ entity, onChange }) => {
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
 
   return (
-    <div className="flex flex-col gap-y-6">
+    <div className="flex flex-col">
       <ResourceInfoHeader entity={entity} />
-      <Input
-        id="description"
-        containerClassName={STANDARD_CONTROL_WIDTH}
-        labelProps={{ label: t(EntityFieldsI18nKey.description) }}
-        placeholder={t(InferencePackagesI18nKey.DescriptionPlaceholder)}
-        value={entity.description ?? ''}
-        disabled={isReadOnlyAdmin}
-        onChange={(description) => onChange({ ...entity, description })}
-      />
-      <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
-        <Label label={t(InferencePackagesI18nKey.Deployments)} required />
-        <PackageDeployments
-          members={Array.isArray(entity.deployments) ? entity.deployments : []}
-          onChange={(deployments) => onChange({ ...entity, deployments })}
+      <div className="detail-body flex flex-col gap-y-6">
+        <Input
+          id="description"
+          containerClassName={STANDARD_CONTROL_WIDTH}
+          labelProps={{ label: t(EntityFieldsI18nKey.description) }}
+          placeholder={t(InferencePackagesI18nKey.DescriptionPlaceholder)}
+          value={entity.description ?? ''}
+          disabled={isReadOnlyAdmin}
+          onChange={(description) => onChange({ ...entity, description })}
         />
+        <div className={`flex flex-col gap-y-2 ${STANDARD_CONTROL_WIDTH}`}>
+          <Label label={t(InferencePackagesI18nKey.Deployments)} required />
+          <PackageDeployments
+            members={Array.isArray(entity.deployments) ? entity.deployments : []}
+            onChange={(deployments) => onChange({ ...entity, deployments })}
+          />
+        </div>
       </div>
     </div>
   );

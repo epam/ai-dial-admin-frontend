@@ -5,7 +5,7 @@ import { IconButton } from '@epam/ai-dial-ui-kit';
 import { IconPencilMinus } from '@tabler/icons-react';
 
 import { useI18n } from '@/src/locales/client';
-import { CoreSyncI18nKey } from '@/src/constants/i18n';
+import { CoreSyncI18nKey, CoreVersionModalI18nKey } from '@/src/constants/i18n';
 import { CoreVersions } from '@/src/models/core-version';
 import VersionModal from './Modals/VersionModal';
 import { setCoreVersion } from '@/src/app/actions';
@@ -17,7 +17,7 @@ interface Props {
   isOnlyFE?: boolean;
 }
 
-const Footer: FC<Props> = ({ beVersion, coreVersions, onChangeCoreVersion, isOnlyFE }) => {
+const VersionInfo: FC<Props> = ({ beVersion, coreVersions, onChangeCoreVersion, isOnlyFE }) => {
   const t = useI18n();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -42,7 +42,7 @@ const Footer: FC<Props> = ({ beVersion, coreVersions, onChangeCoreVersion, isOnl
   );
 
   return (
-    <div className="hidden lg:flex absolute bottom-0 right-0 dial-caption-text text-right pr-6 pb-1 text-secondary dial-tiny-text">
+    <div className="flex shrink-0 items-center whitespace-nowrap text-secondary dial-tiny-text">
       <span className="mr-1">Admin: [FE]{process.env.NEXT_PUBLIC_APP_VERSION}</span>
       {isOnlyFE ? (
         <span className="mr-1 flex flex-row">
@@ -54,12 +54,20 @@ const Footer: FC<Props> = ({ beVersion, coreVersions, onChangeCoreVersion, isOnl
           <span className="inline-block w-px h-[14px] mx-1 bg-control-disable-primary"></span>
           <span className="flex">
             {t(CoreSyncI18nKey.Core)}:
-            <span className="flex flex-row hover:text-accent group/version" onClick={() => setIsModalOpen(true)}>
+            <span className="flex flex-row items-center hover:text-accent group/version">
               {coreVersion}
               <IconButton
                 disabled={!coreVersions}
+                aria-label={t(CoreVersionModalI18nKey.Title)}
                 className="size-auto"
-                icon={<IconPencilMinus size={14} className="text-primary ml-2 group-hover/version:text-accent" />}
+                icon={
+                  <IconPencilMinus
+                    size={14}
+                    className="text-primary ml-2 group-hover/version:text-accent"
+                    aria-hidden
+                  />
+                }
+                onClick={() => setIsModalOpen(true)}
               />
             </span>
           </span>
@@ -79,4 +87,4 @@ const Footer: FC<Props> = ({ beVersion, coreVersions, onChangeCoreVersion, isOnl
   );
 };
 
-export default Footer;
+export default VersionInfo;

@@ -8,7 +8,7 @@ import { isAssetUnavailable } from '@/src/components/EntityView/Roles/utils';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useAliasesFolder } from '@/src/context/assets/AliasesFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -121,7 +121,7 @@ const AliasView: FC<Props> = ({ etag, originalAlias, roles, healthIssue, isConfi
         getAssetContext={useAliasesFolder}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
           <EntityJsonEditor
             key={discardKey}

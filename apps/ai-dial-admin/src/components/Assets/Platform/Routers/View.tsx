@@ -14,7 +14,7 @@ import { useParametersTabGuard } from '@/src/components/EntityView/hooks/use-par
 import EntityViewModals from '@/src/components/EntityView/Modals/EntityViewModals';
 import { isAssetUnavailable } from '@/src/components/EntityView/Roles/utils';
 import { EntitiesI18nKey } from '@/src/constants/i18n';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useRoutersFolder } from '@/src/context/assets/RoutersFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -263,7 +263,7 @@ const RouterView: FC<Props> = ({
         getAssetContext={useRoutersFolder}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled && activeTab !== EntityViewTab.Parameters ? (
           <EntityJsonEditor
             key={discardKey}

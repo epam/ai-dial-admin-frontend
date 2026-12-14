@@ -13,7 +13,7 @@ import JsonPanes from '@/src/components/Assets/Platform/PolicyJson/JsonPanes';
 import JsonRecordPane from '@/src/components/Assets/Platform/PolicyJson/JsonRecordPane';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { PolicyJsonI18nKey } from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -158,7 +158,7 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
         hasValidityBadge={false}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
           <JsonPanes
             startTitle={t(PolicyJsonI18nKey.AssignmentTitle)}

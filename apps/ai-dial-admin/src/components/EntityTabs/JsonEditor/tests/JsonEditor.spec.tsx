@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { useEffect, useId } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
+import { DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { JSONEditorError } from '@/src/types/editor';
 import { JsonEditorOwnedNotification } from '../models';
 import JSONEditor from '../JsonEditor';
@@ -118,6 +119,27 @@ describe('JSONEditor', () => {
   });
 
   describe('controlled text buffer', () => {
+    test('distinguishes a page JSON editor from an embedded editor', () => {
+      const { rerender } = render(
+        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
+          <JSONEditor entity={entity} text="{}" />
+        </div>,
+      );
+
+      const editor = screen.getByRole('application', { name: 'json-editor-base' });
+      const surface = editor.closest('.bg-layer-raised-subtle') as HTMLElement;
+      expect(surface.matches(':has(> .detail-page-json-editor)')).toBe(true);
+
+      rerender(
+        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
+          <div>
+            <JSONEditor entity={entity} text="{}" />
+          </div>
+        </div>,
+      );
+      expect(surface.matches(':has(> .detail-page-json-editor)')).toBe(false);
+    });
+
     test('renders the supplied text instead of the serialized entity', () => {
       render(
         <JSONEditor

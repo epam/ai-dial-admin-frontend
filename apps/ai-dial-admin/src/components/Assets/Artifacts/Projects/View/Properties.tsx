@@ -26,18 +26,20 @@ const ProjectAssetProperties: FC<Props> = ({ project, staging, limits }) => {
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
 
   return (
-    <div className="flex flex-col gap-y-8 flex-1 min-h-0 overflow-auto">
+    <div className="flex flex-col flex-1 min-h-0 overflow-auto">
       <ResourceInfoHeader
         entity={project}
         prefix={<LabelledText label={t(EntityFieldsI18nKey.path)} text={project.path} />}
       />
-      <ProjectDetails
-        name={project.name}
-        projectPath={project.path}
-        staging={staging}
-        limits={limits}
-        disabled={isReadOnlyAdmin}
-      />
+      <div className="detail-body">
+        <ProjectDetails
+          name={project.name}
+          projectPath={project.path}
+          staging={staging}
+          limits={limits}
+          disabled={isReadOnlyAdmin}
+        />
+      </div>
     </div>
   );
 };

@@ -11,7 +11,7 @@ const CatalogSchemaProperties: FC<CatalogSchemaProps> = ({ schema, onChange }) =
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={schema} />
-      <div className="mt-8">
+      <div className="detail-body mt-8">
         <CatalogSchemaCreateProperties
           entity={schema}
           names={[]}

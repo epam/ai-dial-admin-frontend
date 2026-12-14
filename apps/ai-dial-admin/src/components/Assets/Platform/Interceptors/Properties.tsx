@@ -40,7 +40,7 @@ const InterceptorAssetProperties: FC<Props> = ({ asset, catalogSchemas, plugins,
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <div className="flex flex-col gap-y-8 mt-8">
+      <div className="detail-body flex flex-col gap-y-8 mt-8">
         <DisplayNameControl
           displayName={asset.displayName}
           required

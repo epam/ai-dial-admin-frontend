@@ -13,6 +13,13 @@ import { useConversationFolder } from '@/src/context/assets/ConversationsFolderC
 import { RUN_COMPARE_SEGMENT } from '@/src/components/Runs/Compare/constants';
 
 const IGNORE_BREADCRUMBS = [ApplicationRoute.Home];
+const NON_DETAIL_SHELL_ROUTES = [
+  ApplicationRoute.Dashboard,
+  ApplicationRoute.AnalyticsQueries,
+  ApplicationRoute.AnalyticsTables,
+  ApplicationRoute.AnalyticsPipelines,
+  ApplicationRoute.SessionsTrace,
+];
 const TRANSLATE_BREADCRUMBS = {
   [SYSTEM_ROLLBACK_ID]: RollbackI18nKey.Rollback,
   [RUN_COMPARE_SEGMENT]: RunsI18nKey.RunComparison,
@@ -115,6 +122,17 @@ export function getRouteDataByPath(pathname: string, currentLocale: string) {
   const rootSegment = `/${pathSegments[0]}`;
 
   return { view: rootSegment, pathSegments, config: breadcrumbConfig[rootSegment as ApplicationRoute] };
+}
+
+export function isDetailPage(pathname: string, currentLocale: string): boolean {
+  const { view, pathSegments, config } = getRouteDataByPath(pathname, currentLocale);
+
+  return (
+    pathSegments.length > 1 &&
+    !!config &&
+    !NON_DETAIL_SHELL_ROUTES.includes(view as ApplicationRoute) &&
+    !(view === ApplicationRoute.Runs && pathSegments[1] === RUN_COMPARE_SEGMENT)
+  );
 }
 
 export function getFolderContext(pathname: string, currentLocale: string) {

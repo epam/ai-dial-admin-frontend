@@ -32,6 +32,7 @@ const PublicationsList = <T extends Publication>({ data }: Props<T>) => {
 
   return (
     <ListEntities
+      isListingPage
       rowData={data}
       columnDefs={gridColumns}
       listLabel={t(listViewTitleMap[ROUTE])}

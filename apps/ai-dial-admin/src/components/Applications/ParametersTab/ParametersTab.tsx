@@ -5,6 +5,7 @@ import { Dispatch, FC, Ref, SetStateAction, useCallback, useEffect, useMemo, use
 
 import { JsonSchema, NoDataContent, PrimaryButton, SelectOption, Spinner } from '@epam/ai-dial-ui-kit';
 import { IconPlus } from '@tabler/icons-react';
+import classNames from 'classnames';
 
 import {
   convertJsonSchema,
@@ -186,7 +187,7 @@ const ParametersTab: FC<Props> = ({
   );
 
   return (
-    <div className="flex flex-col size-full">
+    <div className={classNames('flex flex-col size-full', isEditorEnabled && 'detail-page-json-editor')}>
       {!isEditorEnabled && (
         <div className="flex flex-row justify-between mb-2">
           <div className="flex flex-row gap-4 items-center">

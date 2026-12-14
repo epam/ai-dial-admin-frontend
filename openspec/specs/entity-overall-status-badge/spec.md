@@ -2,51 +2,44 @@
 
 ## Purpose
 
-Defines the overall status badge shown above the id in an entity's detail header, driven by the
-`status` and `validationWarnings` DIAL Core reports in `_metadata`, and the generic status badge it is
-built on — a variant-driven pill that future statuses (for example run statuses) extend by adding
-variants. Created by archiving change `add-entity-overall-status-badge`.
+Defines the validity badge shown after the breadcrumb copy control in an entity's detail header, using
+the validity and warning data reported for supported entities and the shared status-badge presentation.
 
 ## Requirements
 
 ### Requirement: Overall status badge in the entity header
-The system SHALL render a validity badge in the entity header status row, above the entity id, for every
-entity that reports a validity, from whichever source the entity carries:
+The system SHALL render a validity badge in the entity header status row after the final breadcrumb's copy control, for every entity that reports a validity, from whichever source the entity carries:
 
 - `_metadata.status` of `valid` or `invalid` (Core entities);
 - `validityState.valid` (Applications and Keys);
 - `valid` (test suites only; datasets carry the same field but SHALL NOT show a badge).
 
-`valid` SHALL render a success-toned "Valid" badge and `invalid` an error-toned "Invalid" badge, each with a
-dot. The badge SHALL be rendered by the same header status row in `SimpleEntityHeader` and `AssetHeader`.
-An entity that reports no validity, or a `_metadata.status` other than `valid` / `invalid`, SHALL render no
-badge and no placeholder, so the header layout is unchanged.
+`valid` SHALL render a success-toned "Valid" badge and `invalid` an error-toned "Invalid" badge, each with a dot. The badge SHALL be rendered by the same header status row in `SimpleEntityHeader` and `AssetHeader`. An entity that reports no validity, or a `_metadata.status` other than `valid` / `invalid`, SHALL render no badge and no placeholder.
 
 #### Scenario: Platform entity with a valid status
 - **WHEN** a platform entity's detail view opens and `_metadata.status` is `valid`
-- **THEN** a "Valid" badge is shown in the status row above the id
+- **THEN** a "Valid" badge is shown after Copy
 - **THEN** no info icon is shown
 
 #### Scenario: Platform entity with an invalid status
 - **WHEN** a platform entity's detail view opens and `_metadata.status` is `invalid`
-- **THEN** an "Invalid" badge is shown in the status row above the id
+- **THEN** an "Invalid" badge is shown after Copy
 
 #### Scenario: Application or key
 - **WHEN** an Application or Key detail view opens and `validityState.valid` is `true` or `false`
-- **THEN** a "Valid" or "Invalid" badge is shown above the id
+- **THEN** a "Valid" or "Invalid" badge is shown after Copy
 
 #### Scenario: Test suite
 - **WHEN** a test suite detail view opens and `valid` is `true` or `false`
-- **THEN** a "Valid" or "Invalid" badge is shown above the id
+- **THEN** a "Valid" or "Invalid" badge is shown after Copy
 
 #### Scenario: Dataset
 - **WHEN** a dataset detail view opens, even though the dataset carries a `valid` flag
 - **THEN** no validity badge is rendered
 
 #### Scenario: Entity without a status
-- **WHEN** a detail view opens for an entity that reports none of the sources above (for example a public
-  application, a public toolset or a prompt)
-- **THEN** no validity badge is rendered and the id sits where it did before this change
+- **WHEN** a detail view opens for an entity that reports none of the sources above (for example a public application, a public toolset or a prompt)
+- **THEN** no validity badge is rendered
 
 #### Scenario: Unrecognised status value
 - **WHEN** `_metadata.status` holds a value other than `valid` or `invalid` and no other source applies

@@ -56,12 +56,13 @@ const mockGridApi = {
   }),
 };
 
-const listProps: { columnDefs?: any; additionalGridOptions?: any } = {};
+const listProps: { columnDefs?: any; additionalGridOptions?: any; isListingPage?: boolean } = {};
 
 vi.mock('@/src/components/ListView/List', () => ({
-  default: ({ columnDefs, onGridReady, additionalGridOptions }: any) => {
+  default: ({ columnDefs, onGridReady, additionalGridOptions, isListingPage }: any) => {
     listProps.columnDefs = columnDefs;
     listProps.additionalGridOptions = additionalGridOptions;
+    listProps.isListingPage = isListingPage;
     onGridReady?.({ api: mockGridApi });
     const actionCol = (columnDefs || []).find((col: any) => col.field === 'actionsColumn');
     const items = actionCol?.cellRendererParams?.items ?? [];
@@ -89,6 +90,8 @@ const noopGetData = vi.fn().mockResolvedValue({ content: [], totalElements: 0 })
 describe('EvaluationListView', () => {
   test('shows the Stop action for running and pending rows when route is Runs', () => {
     render(<EvaluationListView route={ApplicationRoute.Runs} baseColumns={[]} getData={noopGetData} />);
+
+    expect(listProps.isListingPage).toBe(true);
 
     expect(screen.getByRole('button', { name: `${ActionMenuOperationI18nKey.Stop}:run-running` })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: `${ActionMenuOperationI18nKey.Stop}:run-pending` })).toBeInTheDocument();
