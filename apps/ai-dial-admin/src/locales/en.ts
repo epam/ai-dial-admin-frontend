@@ -2860,6 +2860,8 @@ export default {
     CopyItems: 'Copy {count} items to',
     CopySuccess: 'Copy completed',
     CopySuccessDescription: 'Copied {count} item(s) to {path}',
+    CopyFailed: 'Unable to copy the selected items.',
+    CopyEmptyFolder: 'This folder contains no resources to copy.',
     CopyIntoItselfUnavailable: "A folder can't be copied into itself or its subfolders",
     MoveToSourceFolderUnavailable: 'Unavailable for the original path. Please select another folder',
     MoveIntoItselfUnavailable: "A folder can't be moved into itself or its subfolders",

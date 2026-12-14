@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { GRID_COLUMNS_KEY } from '@/src/components/Grid/constants';
 import * as folderActions from '@/src/app/[lang]/folders-storage/actions';
-import { ButtonsI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, FileManagerI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
 import { useOrgUnits } from '@/src/context/OrgUnitsContext';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
 import { BucketType } from '@/src/models/dial/asset-list-item';
@@ -101,9 +101,11 @@ describe('FileManager', () => {
   });
 
   test.each([
-    [{ success: true }, 'success'],
-    [{ success: false, errorMessage: 'No access', status: 403 }, 'error'],
-  ])('copies to the chosen folder and reports the result', async (result, notificationType) => {
+    [{ success: true }, 'success', undefined],
+    [{ success: false, errorMessage: 'No access', status: 403 }, 'error', 'No access'],
+    [{ success: false, errorMessage: FileManagerI18nKey.CopyEmptyFolder }, 'error', FileManagerI18nKey.CopyEmptyFolder],
+    [{ success: false, errorMessage: FileManagerI18nKey.CopyFailed }, 'error', FileManagerI18nKey.CopyFailed],
+  ])('copies to the chosen folder and reports the result', async (result, notificationType, description) => {
     const user = userEvent.setup();
     const copy = vi.spyOn(folderActions, 'copyFolderItems').mockResolvedValue([result]);
     const fetchFiles = vi.fn();
@@ -140,7 +142,7 @@ describe('FileManager', () => {
     await vi.waitFor(() => {
       expect(fetchFiles).toHaveBeenCalledWith('public/');
       expect(notificationMock.showNotification).toHaveBeenCalledWith(
-        expect.objectContaining({ type: notificationType }),
+        expect.objectContaining({ type: notificationType, ...(description && { description }) }),
       );
     });
   });

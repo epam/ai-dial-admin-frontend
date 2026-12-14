@@ -2931,6 +2931,8 @@ export enum FileManagerI18nKey {
   CopyItems = 'FileManager.CopyItems',
   CopySuccess = 'FileManager.CopySuccess',
   CopySuccessDescription = 'FileManager.CopySuccessDescription',
+  CopyFailed = 'FileManager.CopyFailed',
+  CopyEmptyFolder = 'FileManager.CopyEmptyFolder',
   CopyIntoItselfUnavailable = 'FileManager.CopyIntoItselfUnavailable',
   ShowHiddenFiles = 'FileManager.ShowHiddenFiles',
   HideHiddenFiles = 'FileManager.HideHiddenFiles',

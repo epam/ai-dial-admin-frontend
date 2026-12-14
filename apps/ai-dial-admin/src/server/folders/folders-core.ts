@@ -1,5 +1,6 @@
 import { assetApi, filesCoreApi, projectsCoreApi, publicationsApi, skillsCoreApi } from '@/src/app/api/api';
 import { PUBLICATIONS_PREFIX, RESOURCE_TYPE_PREFIX } from '@/src/constants/publications-core';
+import { FileManagerI18nKey } from '@/src/constants/i18n';
 import { Token } from '@/src/models/auth';
 import { DialFileNodeType } from '@/src/models/dial/file';
 import { DialRule } from '@/src/models/dial/rule';
@@ -114,8 +115,7 @@ export async function copyFolderCore(
   if (destinationFolder.startsWith(sourceFolder)) {
     return {
       success: false,
-      errorHeader: 'Error',
-      errorMessage: 'Cannot copy a folder into itself or its descendants',
+      errorMessage: FileManagerI18nKey.CopyFailed,
     };
   }
 
@@ -127,12 +127,12 @@ export async function copyFolderCore(
     do {
       const node = await read(sourceFolder, nextToken);
       if (!node) {
-        return { success: false, errorHeader: 'Error', errorMessage: `Cannot read folder ${sourceFolder}` };
+        return { success: false, errorMessage: FileManagerI18nKey.CopyFailed };
       }
       for (const item of node.items || []) {
         if (isItemNode(item)) {
           if (!item.url?.startsWith(prefix)) {
-            return { success: false, errorHeader: 'Error', errorMessage: 'Invalid resource in folder listing' };
+            return { success: false, errorMessage: FileManagerI18nKey.CopyFailed };
           }
           urls.push(item.url);
         }
@@ -141,7 +141,7 @@ export async function copyFolderCore(
     } while (nextToken);
 
     if (!urls.length) {
-      return { success: false, errorHeader: 'Error', errorMessage: `Folder ${sourceFolder} has no resources to copy` };
+      return { success: false, errorMessage: FileManagerI18nKey.CopyEmptyFolder };
     }
     const resources = urls.map((url) => {
       const source = decodeCorePath(stripPrefix(url, prefix));
@@ -155,11 +155,10 @@ export async function copyFolderCore(
       }
     }
     return { success: true };
-  } catch (error) {
+  } catch {
     return {
       success: false,
-      errorHeader: 'Error',
-      errorMessage: error instanceof Error ? error.message : 'Copy failed',
+      errorMessage: FileManagerI18nKey.CopyFailed,
     };
   }
 }

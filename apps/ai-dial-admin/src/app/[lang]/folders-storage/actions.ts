@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers';
 
 import { assetApi, coreOrgUnitsApi, filesCoreApi } from '@/src/app/api/api';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
+import { FileManagerI18nKey } from '@/src/constants/i18n';
 import { DialFolder } from '@/src/models/dial/folder';
 import { NewOrgUnit, NewOrgUnitRoleAssignment } from '@/src/models/dial/org-unit';
 import { DialRule } from '@/src/models/dial/rule';
@@ -56,7 +57,7 @@ export async function copyFolderItems(
 ) {
   const supportedTypes = [ResourceType.FILE, ResourceType.PROMPT, ResourceType.APPLICATION, ResourceType.TOOLSET];
   if (!supportedTypes.includes(resourceType)) {
-    return [{ success: false, errorHeader: 'Error', errorMessage: 'Unsupported resource type' }];
+    return [{ success: false, errorMessage: FileManagerI18nKey.CopyFailed }];
   }
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   return Promise.all(

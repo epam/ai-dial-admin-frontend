@@ -179,3 +179,8 @@ The system SHALL refresh the destination listing after a copy attempt and report
 
 - **WHEN** the copy fails
 - **THEN** an error notification identifies the failure and no success is reported
+
+#### Scenario: A folder has no copyable resources
+
+- **WHEN** a recursive folder listing contains no resource entries to copy
+- **THEN** the system reports a localized error instead of claiming the folder was copied

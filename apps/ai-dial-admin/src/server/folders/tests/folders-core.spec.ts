@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { assetApi, filesCoreApi, projectsCoreApi, publicationsApi, skillsCoreApi } from '@/src/app/api/api';
+import { FileManagerI18nKey } from '@/src/constants/i18n';
 import { DialFileNodeType } from '@/src/models/dial/file';
 import { CoreResourceMetadataNode, ResourceInfo } from '@/src/server/core/asset-metadata';
 import { ResourceType } from '@/src/types/resource-type';
@@ -69,6 +70,28 @@ describe('Server :: Folders :: copyFolderCore', () => {
 
     expect(await copyFolderCore(TOKEN_MOCK, ResourceType.PROMPT, 'public/src/', 'public/dest/src/')).toMatchObject({
       success: false,
+    });
+    expect(assetApi.copy).not.toHaveBeenCalled();
+  });
+
+  test('reports an empty listing without claiming to copy a folder', async () => {
+    vi.mocked(assetApi.getMetadata).mockResolvedValue(
+      folderNode('prompts/public/src/', [folderNode('prompts/public/src/empty/')]) as CoreResourceMetadataNode,
+    );
+
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.PROMPT, 'public/src/', 'public/dest/src/')).toEqual({
+      success: false,
+      errorMessage: FileManagerI18nKey.CopyEmptyFolder,
+    });
+    expect(assetApi.copy).not.toHaveBeenCalled();
+  });
+
+  test('returns a localizable error for a failed listing', async () => {
+    vi.mocked(assetApi.getMetadata).mockRejectedValue(new Error('internal detail'));
+
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.PROMPT, 'public/src/', 'public/dest/src/')).toEqual({
+      success: false,
+      errorMessage: FileManagerI18nKey.CopyFailed,
     });
     expect(assetApi.copy).not.toHaveBeenCalled();
   });

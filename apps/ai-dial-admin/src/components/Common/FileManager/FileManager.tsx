@@ -478,7 +478,7 @@ const FileManager: FC<Props> = ({
         return;
       }
       const restriction = request.items
-        .map((item) => getItemActionRestriction(item, DialFileManagerActions.Move))
+        .map((item) => getItemActionRestriction(item, DialFileManagerActions.Copy))
         .find(Boolean);
       const resourceType = COPY_RESOURCE_TYPES[view];
       if (restriction || !resourceType || isReadOnly || !request.items.length) {
@@ -506,7 +506,12 @@ const FileManager: FC<Props> = ({
               fetchFiles(destinationFolder);
               const failure = results.find((result) => !result.success);
               if (failure) {
-                showNotification(getErrorNotification(failure.errorHeader, failure.errorMessage, failure.requestId));
+                const message = failure.errorMessage;
+                const description =
+                  message === FileManagerI18nKey.CopyFailed || message === FileManagerI18nKey.CopyEmptyFolder
+                    ? t(message)
+                    : message;
+                showNotification(getErrorNotification(failure.errorHeader, description, failure.requestId));
               } else {
                 showNotification(
                   getSuccessNotification(
@@ -516,9 +521,9 @@ const FileManager: FC<Props> = ({
                 );
               }
             })
-            .catch((error: unknown) => {
+            .catch(() => {
               fetchFiles(destinationFolder);
-              showNotification(getErrorNotification(undefined, error instanceof Error ? error.message : 'Copy failed'));
+              showNotification(getErrorNotification(undefined, t(FileManagerI18nKey.CopyFailed)));
             });
         },
       });
