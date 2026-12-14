@@ -17,6 +17,6 @@
 
 ## 4. OpenSpec bookkeeping and gates
 
-- [ ] 4.1 After archive, confirm `core-client` lists the toolset and external-service operations as SDK-backed, names `AdminConsentApi` as hand-written, and has the three new scenarios
+- [x] 4.1 After archive, confirm `core-client` lists the toolset and external-service operations as SDK-backed, names `AdminConsentApi` as hand-written, and has the three new scenarios
 - [x] 4.2 From `apps/ai-dial-admin/`: `npx vitest run src/server/core src/app` for the touched specs, `npm run typecheck`, `npm run typecheck:specs`, `npm run lint`, `npm run lint:specs`, `npx prettier --check` on touched code and `openspec/`; `git ls-files --eol` shows no `w/crlf`, comments ASCII
 - [x] 4.3 `openspec validate core-sdk-toolset-external-service --strict`, and `openspec validate --all --strict` against the baseline recorded on `development` (`asset-list-rows`, `direct-core-version`, `image-create-popup`); then one quiet `npm run test` as the final gate, reading the real `exit code=` and `signal=`

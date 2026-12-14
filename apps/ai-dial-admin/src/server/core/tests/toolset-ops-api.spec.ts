@@ -10,8 +10,6 @@ fetch.enableMocks();
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
 
-const instance = new ToolsetOpsApi({ host: CORE_TEST_URL });
-
 const sentRequest = (index = 0): Request => fetch.mock.calls[index][0] as unknown as Request;
 
 /** [label, path, expected id segment]. A platform path is the bare name; any other is prefixed by the caller. */
@@ -28,6 +26,8 @@ const PATHS: Array<[string, string, string]> = [
 ];
 
 describe('Server :: Core :: ToolsetOpsApi', () => {
+  const instance = new ToolsetOpsApi({ host: CORE_TEST_URL });
+
   beforeEach(() => {
     fetch.resetMocks();
   });
