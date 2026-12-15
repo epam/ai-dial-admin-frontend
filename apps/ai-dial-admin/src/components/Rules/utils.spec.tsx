@@ -2,14 +2,7 @@ import { render } from '@testing-library/react';
 
 import { DialRule, RuleDiffStatus, RuleFunction } from '@/src/models/dial/rule';
 import { describe, expect, test } from 'vitest';
-import {
-  generateRuleDiff,
-  getAttributeItems,
-  getOperationIcon,
-  getOperationItems,
-  getRuleLabel,
-  sortRules,
-} from './utils';
+import { generateRuleDiff, getOperationIcon, getOperationItems, getRuleLabel, sortRules } from './utils';
 import { FoldersI18nKey } from '@/src/constants/i18n';
 
 describe('Rules :: getOperationIcon', () => {
@@ -133,44 +126,6 @@ describe('getOperationItems', () => {
     expect(items[0].icon).toBeTruthy();
     expect(items[1].icon).toBeTruthy();
     expect(items[2].icon).toBeTruthy();
-  });
-});
-
-describe('getAttributeItems', () => {
-  const t = (s: string) => s;
-
-  test('returns translated attribute items for unknown sources (fallback to startCase)', () => {
-    const items = getAttributeItems(t, ['a', 'b']);
-    expect(items).toEqual([
-      { label: 'A', value: 'a' },
-      { label: 'B', value: 'b' },
-    ]);
-  });
-
-  test('returns translated attribute items for known RuleSource values', () => {
-    const items = getAttributeItems(t, ['title', 'role']);
-    expect(items).toEqual([
-      { label: FoldersI18nKey.Title, value: 'title' },
-      { label: FoldersI18nKey.Role, value: 'role' },
-    ]);
-  });
-
-  test('trims whitespace from attribute values', () => {
-    const items = getAttributeItems(t, ['  title  ', ' custom ']);
-    expect(items).toEqual([
-      { label: FoldersI18nKey.Title, value: 'title' },
-      { label: 'Custom', value: 'custom' },
-    ]);
-  });
-
-  test('returns empty array if attributes is undefined', () => {
-    const items = getAttributeItems(t, undefined);
-    expect(items).toEqual([]);
-  });
-
-  test('returns empty array if attributes is empty', () => {
-    const items = getAttributeItems(t, []);
-    expect(items).toEqual([]);
   });
 });
 

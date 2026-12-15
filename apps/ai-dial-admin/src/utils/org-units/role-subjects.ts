@@ -32,12 +32,9 @@ const toOrgUnitSubject = (rule: SubjectRule): OrgUnitSubject => ({
 const isEveryoneSubject = (subject: OrgUnitSubject): boolean =>
   subject.source === SUBJECT_SOURCE_EVERYONE && subject.function === OrgUnitSubjectFunction.TRUE;
 
-/**
- * A role's stored assignments as the Subject control shows them. Everyone wins: a role that holds it is Everyone
- * whatever else is stored, and no assignments mean Nobody. Subjects the control cannot express are shown read-only.
- */
 export const assignmentsToSubject = (assignments: OrgUnitRoleAssignment[]): SubjectDraft => {
   const subjects = assignments.map((assignment) => assignment.subject);
+  if (subjects.length === 0) return { mode: SubjectMode.Specified, tags: [] };
   if (subjects.some(isEveryoneSubject)) return { mode: SubjectMode.Everyone, tags: [] };
   return rulesToSubject(subjects.map(toRule), SubjectMode.Nobody);
 };

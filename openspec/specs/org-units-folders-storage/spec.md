@@ -55,156 +55,154 @@ the rules editor.
 - **THEN** a read-only note names the owning unit and offers to select it, and no rules editor is shown
 
 ### Requirement: Roles card lists roles and holders
-The roles card SHALL list the roles returned by `GET …/roles` in core's order, each with its description, and under each role the Subject control showing that role's holders from `GET …/role-assignments`. A role's holders SHALL be classified by their subjects alone, with no configuration: `TRUE` on `sub` with no targets is **Everyone signed in**; `EQUAL` on `email`, on `roles` or on any other source are the **Emails**, **Roles** and **Claims** assigned to the role, one tag per target. A role with no assignments SHALL show **Nobody**. A role that has an Everyone assignment SHALL show Everyone signed in, whatever else is stored for it. A role that has no Everyone assignment and a subject that is neither `EQUAL` with targets nor Everyone SHALL show the stored subjects read-only. A `403` from either call SHALL hide the card.
+The roles card SHALL list the roles returned by `GET …/roles` in core's order, each with its description, and under each role the Subject control showing that role's holders from `GET …/role-assignments`. Roles present only in assignments SHALL follow returned roles. A role's holders SHALL be classified by their subjects alone, with no configuration: `TRUE` on `sub` with no targets is **Everyone signed in**; `EQUAL` on `email`, on `roles` or on any other source are the **Emails**, **Roles** and **Claims** assigned to the role, one tag per target. A role with no assignments SHALL show an empty specified selection. A role that has an Everyone assignment SHALL show Everyone signed in, whatever else is stored for it. A role that has no Everyone assignment and a subject that is neither `EQUAL` with targets nor Everyone SHALL show the stored subjects read-only. A `403` from either call SHALL hide the card.
 
 #### Scenario: Configured role appears without a panel change
-- **WHEN** core returns a role named `files-reader` after the built-in four
-- **THEN** the card shows a `files-reader` section after `member`
+- **WHEN** Core returns a role named `files-reader` after the built-in four
+- **THEN** the section shows `files-reader` after `member`
+
+#### Scenario: Assignment to a role not returned in roles
+- **WHEN** an assignment refers to a role not returned in the roles list
+- **THEN** that role appears after the returned roles with its assignments
 
 #### Scenario: Person and custom claim chips
-- **WHEN** a role has assignments `EQUAL` on `email` with target `carol@acme.com`, `EQUAL` on `roles` with target `admin` and `EQUAL` on `department` with target `risk`
-- **THEN** the role shows Specified users with `carol@acme.com` in the Emails row, `admin` in the Roles row and `department = risk` in the Claims row
+- **WHEN** a role has email `carol@acme.com`, role `admin`, and claim `department = risk`
+- **THEN** specified users shows each value in its respective Emails, Roles, or Claims row
 
 #### Scenario: Former group assignment
-- **WHEN** an assignment subject is `EQUAL` on `groups` with target `us-risk-analysts`
-- **THEN** it is a Claims tag `groups = us-risk-analysts` and can be removed
+- **WHEN** an assignment is `EQUAL` on `groups` with target `us-risk-analysts`
+- **THEN** it is a removable Claims tag `groups = us-risk-analysts`
 
 #### Scenario: Email-like value on another claim
-- **WHEN** an assignment subject is `EQUAL` on `upn` with target `carol@acme.com`
+- **WHEN** an assignment is `EQUAL` on `upn` with target `carol@acme.com`
 - **THEN** it is a Claims tag `upn = carol@acme.com`, not an Emails tag
 
 #### Scenario: Multiple targets
-- **WHEN** an assignment subject is `EQUAL` on `department` with targets `risk` and `legal`
+- **WHEN** an assignment is `EQUAL` on `department` with targets `risk` and `legal`
 - **THEN** the Claims row shows two tags, `department = risk` and `department = legal`
 
 #### Scenario: Role without assignments
 - **WHEN** a role has no assignments
-- **THEN** the role shows Nobody selected and no "Assigned to" block
+- **THEN** specified users is selected, no Assigned to block appears, and the role displays a red NO ONE badge
 
 #### Scenario: Everyone with other assignments
 - **WHEN** a role has an Everyone assignment and an email assignment
-- **THEN** the role shows Everyone signed in selected and no "Assigned to" block
+- **THEN** everyone signed in is selected, an EVERYONE badge appears, and no Assigned to block appears
 
 #### Scenario: Unrecognised subject
 - **WHEN** a role has only an assignment `TRUE` on `tenant`
-- **THEN** the role shows the stored subject read-only as `tenant TRUE` and offers no Subject radios
+- **THEN** it shows `tenant TRUE` read-only, without subject radios or a misleading status badge
 
 #### Scenario: Card hidden on 403
-- **WHEN** the role-assignments call answers 403
-- **THEN** the roles card is not shown
+- **WHEN** either roles or role-assignments call answers 403
+- **THEN** the roles section is not shown
 
 #### Scenario: Read-only caller
 - **WHEN** the caller cannot write role assignments at the unit
-- **THEN** every radio and input of the Subject control is disabled, no tag has a remove button and Clear all is not shown
+- **THEN** radios and inputs are disabled, no tag has a remove button, and Clear all is not shown
 
 ### Requirement: Role edits are a draft saved with Save and Discard
-Changing a role's mode, adding or removing a tag, or Clear all SHALL change a local draft only. The page SHALL show Save and Discard (`ChangedEntityButtons`) while the draft differs from the stored assignments. Save SHALL write each role as its target set of assignments: Nobody as none, Everyone as the single assignment `TRUE` on `sub`, Specified as one `EQUAL` assignment per claim source with its values as `targets`. It SHALL compare that set with the stored assignments of the role by source, function and values, `POST` (`roleName` and a `claimsPredicate` subject with `source`, `function`, `targets`) each assignment that is new or whose values changed, and `DELETE` each stored assignment that is no longer wanted or whose values changed, sequentially, then reload the assignments from core. A role set to Everyone SHALL delete all its other stored assignments. Discard SHALL restore the stored assignments. Selecting another folder SHALL discard the draft without a prompt.
+Changing a role's mode, adding or removing a tag, or Clear all SHALL change a local draft only. The page SHALL show Save and Discard (`ChangedEntityButtons`) while the draft differs from the stored assignments. Save SHALL write each role as its target set of assignments: empty Specified as none, Everyone as the single assignment `TRUE` on `sub`, Specified with values as one `EQUAL` assignment per claim source with its values as `targets`. It SHALL compare that set with the stored assignments of the role by source, function and values, `POST` (`roleName` and a `claimsPredicate` subject with `source`, `function`, `targets`) each assignment that is new or whose values changed, and `DELETE` each stored assignment that is no longer wanted or whose values changed, sequentially, then reload the assignments from core. A role set to Everyone SHALL delete all its other stored assignments. Discard SHALL restore the stored assignments. Selecting another folder SHALL discard the draft without a prompt.
 
 #### Scenario: Add a holder
-- **WHEN** the user adds custom claim `department` = `risk` to `editor`
-- **THEN** the tag `department = risk` appears, Save and Discard are shown, and nothing has been sent to core
+- **WHEN** the user adds `department = risk` to `editor`
+- **THEN** the tag, Save and Discard appear and no request is sent to Core
 
 #### Scenario: Save sends only the difference
-- **WHEN** the draft adds a new source and removes another source's assignment entirely, and the user clicks Save
-- **THEN** one POST and one DELETE are sent and the card shows the reloaded assignments
+- **WHEN** a draft adds one source and removes another, and the user saves
+- **THEN** one POST and one DELETE are sent and the reloaded assignments appear
 
 #### Scenario: Changed values of one source
-- **WHEN** the stored assignment is `EQUAL` on `email` with target `a@x.com` and the user adds `b@x.com` and saves
-- **THEN** the stored assignment is deleted and one assignment `EQUAL` on `email` with targets `a@x.com` and `b@x.com` is created
+- **WHEN** stored email target `a@x.com` gains `b@x.com` and the user saves
+- **THEN** the old assignment is deleted and a replacement containing both targets is created
 
 #### Scenario: Everyone replaces the rest
-- **WHEN** a role holds an email and a role assignment, the user selects Everyone signed in and saves
-- **THEN** the `TRUE` on `sub` assignment is created and both stored assignments are deleted
+- **WHEN** a role holds email and role assignments, the user selects everyone and saves
+- **THEN** a `TRUE` on `sub` assignment is created and the existing assignments are deleted
 
 #### Scenario: Nobody clears the role
-- **WHEN** a role holds assignments, the user selects Nobody and saves
+- **WHEN** a role holds assignments, the user selects specified users with no values, and saves
 - **THEN** every stored assignment of the role is deleted and none is created
 
 #### Scenario: Clear all
-- **WHEN** the user selects Clear all in a role's "Assigned to" block and saves
-- **THEN** every stored assignment of that role is deleted, no other role changes, and the role reloads as Nobody
+- **WHEN** the user clears all assigned values and saves
+- **THEN** every stored assignment of that role is deleted, no other role changes, and the role reloads with no one assigned
 
 #### Scenario: Specified with nothing added
-- **WHEN** the user selects Specified users on a role and adds nothing
-- **THEN** Specified users stays selected, no error blocks Save, and saving stores no assignments
+- **WHEN** the user selects specified users without adding values
+- **THEN** it stays selected, no error blocks saving, and its desired assignment set is empty
+
+#### Scenario: Empty baseline remains unchanged
+- **WHEN** a role has no stored assignments and its empty specified selection remains unchanged
+- **THEN** Save and Discard do not appear and no assignment request is made
 
 #### Scenario: Partial failure
 - **WHEN** a POST succeeds and the following DELETE fails
-- **THEN** sending stops, the assignments are reloaded from core, and core's error message is shown in a notification
+- **THEN** sending stops, assignments are reloaded, and Core's error message appears in a notification
 
 #### Scenario: Discard
 - **WHEN** the user clicks Discard
-- **THEN** the card shows the stored assignments and Save/Discard disappear
+- **THEN** stored assignments are shown and Save and Discard disappear
 
 #### Scenario: Selection change drops the draft
-- **WHEN** the draft has changes and the user selects another folder
+- **WHEN** a user with a changed draft selects another folder
 - **THEN** the draft is dropped without a prompt
 
 #### Scenario: Invalid holder blocks Save
-- **WHEN** an entered holder value, or the claim name of a custom claim, is blank, longer than 256 characters or reserved
-- **THEN** the Subject control refuses it, so it never enters the draft and Save stays disabled
+- **WHEN** an entered holder value or custom claim name is blank, longer than 256 characters, or reserved
+- **THEN** it is refused, does not enter the draft, and Save stays disabled
 
 ### Requirement: Role holders are edited with the Subject control
-Each role section SHALL edit its holders with the shared Subject control, offering **Nobody**, **Everyone signed in** and **Specified users** in that order, with the control's claim types, "Assigned to" block, validation and tag format. A section SHALL show no holder kind icons and SHALL keep its own state.
+Each role SHALL use the shared subject control with exactly “Grant to everyone signed in” and “Grant to specified users”, in that order. Empty specified selection SHALL represent no one. Claim types, assigned values, validation, tag format, independent role state, and the absence of holder-kind icons SHALL be retained. Other uses of the shared control SHALL keep their existing choices and validation.
 
 #### Scenario: Three choices
-- **WHEN** a role section is shown to a caller who can write
-- **THEN** the radios Nobody, Everyone signed in and Specified users are shown in that order
+- **WHEN** a writable role is shown, replacing the former three-choice control
+- **THEN** only the everyone and specified radio choices are shown with the stated labels and there is no separate Nobody choice
 
 #### Scenario: Roles are independent
 - **WHEN** the user adds an email to `editor`
 - **THEN** the `admin` and `viewer` sections are unchanged
 
 #### Scenario: Control validation applies
-- **WHEN** the user adds the claim name `sub` to a role
+- **WHEN** the user adds the claim name `sub`
 - **THEN** the reserved-name message is shown and Add is disabled
 
+#### Scenario: Other subject controls retain their semantics
+- **WHEN** the control is used in policy assignment creation
+- **THEN** its existing labels and requirement for nonempty specified subjects remain unchanged
+
 ### Requirement: New unit
-The page SHALL offer **New unit** in its header (and in the unit panel header). The dialog SHALL show the
-parent, take `name` and optional `displayName`, and `POST /v1/org-units/public[/…]`. **New unit** SHALL be
-disabled with "Units can only be created at the top of the shared space or in another unit." when the
-selection is a plain folder that is not a direct child of `public`, and with "Units can be at most 4
-levels deep." when the selection is a level-4 unit. The dialog SHALL validate the name before sending it and
-SHALL keep the confirm action disabled while the name is invalid. A name is invalid when it contains any of
-`: ; , = / \ { } % & "`, a control character (tab and null included) or a bidirectional-override character;
-starts with `.`; ends with `.`; is `roles`, `role-assignments` or `rate` in any letter case; or exceeds 255
-UTF-8 bytes. Surrounding whitespace SHALL be trimmed before the check. The error SHALL show next to the name
-field only once a name has been typed, and for forbidden characters SHALL list the ones found. Core's errors
-SHALL show next to the name field: 400 "Unit names can't contain these characters." for invalid characters, a
-leading `.`, or a trailing space or `.`; 400 for reserved `roles`, `role-assignments`, `rate` as `"<name>" is
-reserved. Choose another name.`; 409 for a sibling unit with that name in any case as `<parent> already has a
-unit named <name>.`; 409 for an existing folder or item as `<parent> already has a folder named <name>. Choose
-another name.`. A successful create SHALL reload the units, expand the parent and select the new unit.
+The page SHALL offer **Add unit** with a plus icon in its existing header action under the existing authorization rules. The dialog SHALL show the parent, accept `name` and optional `displayName`, and POST to Core `/v1/org-units/public[/…]`. Existing parent/depth restrictions, name validation, field errors, and creation success behavior SHALL remain as specified below.
+
+The action SHALL be disabled with “Units can only be created at the top of the shared space or in another unit.” for a plain folder not directly under `public`, and with “Units can be at most 4 levels deep.” for a level-4 unit. The dialog SHALL disable confirmation for invalid names: `: ; , = / \ { } % & "`, control or bidirectional-override characters, leading or trailing `.`, reserved names `roles`, `role-assignments`, `rate` case-insensitively, or more than 255 UTF-8 bytes. Surrounding whitespace SHALL be trimmed. Errors appear only after typing, listing forbidden characters. Core 400 SHALL show “Unit names can't contain these characters.” for invalid characters, a leading `.`, or a trailing space or `.`, and `"<name>" is reserved. Choose another name.` for reserved names. Core 409 SHALL show `<parent> already has a unit named <name>.` for a sibling unit, or `<parent> already has a folder named <name>. Choose another name.` for an existing folder or item. Successful creation SHALL reload units, expand the parent, select the unit, and show the existing success notification.
 
 #### Scenario: Create under a unit
-- **WHEN** a unit is selected and the user submits name `US Risk`
-- **THEN** a POST to that unit's path is sent with `{"name": "US Risk"}` and the new unit is selected
+- **WHEN** a unit is selected and the user submits `US Risk`
+- **THEN** a POST to the unit path is sent with `{"name": "US Risk"}` and the new unit is selected
 
 #### Scenario: Create at the top of the shared space
 - **WHEN** `public/` is selected and the user submits a name
 - **THEN** a POST to `/v1/org-units/public` is sent
 
 #### Scenario: Disabled inside a plain folder
-- **WHEN** the selection is `public/Handbook/models/` under no unit
-- **THEN** New unit is disabled and its tooltip states units can only be created at the top of the shared
-  space or in another unit
+- **WHEN** `public/Handbook/models/` under no unit is selected
+- **THEN** Add unit is disabled and its tooltip explains the allowed parents
 
 #### Scenario: Disabled at the deepest level
 - **WHEN** a level-4 unit is selected
-- **THEN** New unit is disabled and its tooltip states units can be at most 4 levels deep
+- **THEN** Add unit is disabled and its tooltip explains the depth limit
 
 #### Scenario: Name already used by a folder
-- **WHEN** core answers 409 for an existing folder named `Policies`
-- **THEN** the name field shows that the parent already has a folder named Policies and the dialog stays
-  open
+- **WHEN** Core answers 409 for an existing folder named `Policies`
+- **THEN** the name field identifies the existing folder and the dialog stays open
 
 #### Scenario: Reserved name
 - **WHEN** the user submits `roles`
-- **THEN** the name field shows that `roles` is reserved
+- **THEN** the name field shows that the name is reserved
 
 #### Scenario: Forbidden character in the name
 - **WHEN** the user types `R&D`
-- **THEN** the name field shows an error that lists `&`, the confirm action is disabled and nothing is sent
+- **THEN** the error lists `&`, confirmation is disabled, and nothing is sent
 
 #### Scenario: Several forbidden characters
 - **WHEN** the user types `A:B=C`
@@ -212,15 +210,15 @@ another name.`. A successful create SHALL reload the units, expand the parent an
 
 #### Scenario: Leading or trailing dot
 - **WHEN** the user types `.hidden` or `Archive.`
-- **THEN** the name field shows an error and the confirm action is disabled
+- **THEN** the name field shows an error and confirmation is disabled
 
 #### Scenario: Reserved name is caught before sending
 - **WHEN** the user types `Roles`
-- **THEN** the name field shows that the name is reserved and nothing is sent
+- **THEN** the name field shows the reserved-name error and nothing is sent
 
 #### Scenario: Name too long
-- **WHEN** the name is longer than 255 UTF-8 bytes
-- **THEN** the name field shows an error and the confirm action is disabled
+- **WHEN** the name exceeds 255 UTF-8 bytes
+- **THEN** the name field shows an error and confirmation is disabled
 
 #### Scenario: Surrounding whitespace is trimmed
 - **WHEN** the user types `  US Risk  `
@@ -228,7 +226,7 @@ another name.`. A successful create SHALL reload the units, expand the parent an
 
 #### Scenario: No error before typing
 - **WHEN** the dialog opens with an empty name
-- **THEN** the name field shows no error and the confirm action is disabled
+- **THEN** no name error is shown and confirmation is disabled
 
 ### Requirement: Rename unit
 **Rename** on a unit SHALL edit only its `displayName` through `PATCH /v1/org-units/public/<unit>` with
@@ -245,14 +243,14 @@ panel title SHALL show the display name after a successful rename.
 - **THEN** the dialog's confirm action is disabled
 
 ### Requirement: Remove unit
-**Remove unit** SHALL open one dialog listing the unit and its sub-units, and on confirm SHALL call
+**Delete** with a trash icon SHALL open one dialog listing the unit and its sub-units, and on confirm SHALL call
 `DELETE /v1/org-units/public/<unit>?recursive=true`. On 409 the dialog SHALL first delete any blocking
 `.dial_folder` markers in the files tree and retry; if other content still blocks, the dialog SHALL stay open
 and list the blocking item names, with a Close-only footer. The panel SHALL NOT delete other content. On success the units SHALL be
-reloaded and the nearest surviving ancestor selected.
+reloaded and the nearest surviving ancestor selected. Existing authorization and read-only restrictions SHALL remain unchanged.
 
 #### Scenario: Remove with sub-units
-- **WHEN** the unit has two sub-units and the user confirms
+- **WHEN** the unit has two sub-units and the user confirms Delete
 - **THEN** the dialog listed both sub-units and one recursive DELETE was sent
 
 #### Scenario: Unit still holds content
@@ -262,6 +260,29 @@ reloaded and the nearest surviving ancestor selected.
 #### Scenario: Unit holds only folder markers
 - **WHEN** core answers 409 naming only files-tree `.dial_folder` markers
 - **THEN** the markers are deleted and the removal is retried without showing a block
+
+#### Scenario: Delete action presentation
+- **WHEN** an authorized user views a unit's actions
+- **THEN** the destructive action is labelled Delete and includes a trash icon
+
+### Requirement: Roles display status badges
+The Roles heading SHALL use uppercase, semi-tiny, secondary styling. Each role SHALL use a capitalized display title without changing its underlying name, followed by a badge, and SHALL have no individual background or rounded card. The badge SHALL reflect the current draft: green EVERYONE, red NO ONE for empty specified, or blue `{n} ASSIGNED` counting all selected claim values.
+
+#### Scenario: Everyone badge
+- **WHEN** a role is set to everyone signed in
+- **THEN** its title is followed by a green EVERYONE badge
+
+#### Scenario: Empty specified badge
+- **WHEN** a role is set to specified users with no values
+- **THEN** its title is followed by a red NO ONE badge
+
+#### Scenario: All claim values are counted
+- **WHEN** a role has one email, one role, and two custom-claim values
+- **THEN** its title is followed by a blue 4 ASSIGNED badge
+
+#### Scenario: Draft and discard update the badge
+- **WHEN** the user changes role subjects or discards the draft
+- **THEN** the badge immediately reflects the displayed subject state
 
 ### Requirement: Structural actions are disabled on unit folders in content pages
 The content-page file managers SHALL load the unit map through the shared org units context and SHALL disable

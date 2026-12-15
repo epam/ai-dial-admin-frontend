@@ -3,16 +3,16 @@
 import { FC, useCallback, useMemo, useState } from 'react';
 
 import { Button, ButtonVariant, EllipsisTooltip, NoDataContent, Spinner } from '@epam/ai-dial-ui-kit';
-import { IconSitemap } from '@tabler/icons-react';
+import { IconTrash } from '@tabler/icons-react';
 
 import ChangedEntityButtons from '@/src/components/EntityHeaderControls/Buttons/ChangedEntityButtons';
-import { LARGE_ICON_SIZE } from '@/src/components/FoldersStorage/constants';
 import RemoveUnitModal from '@/src/components/FoldersStorage/Modals/RemoveUnitModal';
 import RenameUnitModal from '@/src/components/FoldersStorage/Modals/RenameUnitModal';
 import { RolesCardStatus } from '@/src/components/FoldersStorage/models';
 import UnitRolesCard from '@/src/components/FoldersStorage/UnitRolesCard';
 import { useUnitRolesDraft } from '@/src/components/FoldersStorage/use-unit-roles-draft';
 import { ActionMenuOperationI18nKey, ErrorI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useOrgUnits } from '@/src/context/OrgUnitsContext';
@@ -84,7 +84,6 @@ const UnitInfo: FC<Props> = ({ unit, isReadonly }) => {
     <div className="size-full min-w-0 flex flex-col gap-4 overflow-hidden">
       <div className="flex flex-wrap justify-between items-center w-full gap-3">
         <div className="flex flex-1 min-w-0 items-center gap-3">
-          <IconSitemap size={LARGE_ICON_SIZE} className="shrink-0 text-secondary" aria-hidden />
           <div className="flex min-w-0 flex-col">
             <h2 className="min-w-0">
               <EllipsisTooltip contentClassName="truncate" text={unit.name} />
@@ -108,14 +107,17 @@ const UnitInfo: FC<Props> = ({ unit, isReadonly }) => {
               />
               <Button
                 variant={ButtonVariant.Danger}
-                label={t(FoldersI18nKey.RemoveUnit)}
+                label={t(ActionMenuOperationI18nKey.Delete)}
+                iconBefore={<IconTrash {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
                 onClick={() => setIsRemoving(true)}
               />
             </div>
           )
         )}
       </div>
-      {draft.status !== RolesCardStatus.FORBIDDEN && <h3>{t(FoldersI18nKey.UnitRoles)}</h3>}
+      {draft.status !== RolesCardStatus.FORBIDDEN && (
+        <h3 className="dial-tiny-semi-text text-secondary uppercase">{t(FoldersI18nKey.UnitRoles)}</h3>
+      )}
       {draft.status === RolesCardStatus.LOADING && <Spinner size={40} fullWidth />}
       {draft.status === RolesCardStatus.ERROR && <NoDataContent title={t(FoldersI18nKey.UnitRolesLoadError)} />}
       {draft.status === RolesCardStatus.READY && (

@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { SubjectMode } from '@/src/components/Common/SubjectControl/constants';
 import { SubjectDraft } from '@/src/components/Common/SubjectControl/models';
 import { RoleSubjects } from '@/src/components/FoldersStorage/models';
-import { SubjectControlI18nKey } from '@/src/constants/i18n';
+import { FoldersI18nKey, SubjectControlI18nKey } from '@/src/constants/i18n';
 import UnitRolesCard from '@/src/components/FoldersStorage/UnitRolesCard';
 
 const ROLES = [{ name: 'editor', description: 'Edits content' }, { name: 'viewer' }];
@@ -34,16 +34,38 @@ describe('UnitRolesCard', () => {
     expect(screen.getByText('Edits content')).toBeTruthy();
   });
 
-  test('offers Nobody, Everyone signed in and Specified users in that order, with Nobody selected for a new role', () => {
+  test('offers everyone and specified users, with specified selected for a new role', () => {
     renderCard();
     const editor = section('editor');
     const radios = editor.getAllByRole('radio');
 
-    expect(radios).toHaveLength(3);
-    expect(radios[0]).toHaveAccessibleName(SubjectControlI18nKey.Nobody);
-    expect(radios[1]).toHaveAccessibleName(SubjectControlI18nKey.Everyone);
-    expect(radios[2]).toHaveAccessibleName(SubjectControlI18nKey.Specified);
-    expect(radios[0]).toBeChecked();
+    expect(radios).toHaveLength(2);
+    expect(radios[0]).toHaveAccessibleName(FoldersI18nKey.GrantEveryone);
+    expect(radios[1]).toHaveAccessibleName(FoldersI18nKey.GrantSpecified);
+    expect(radios[1]).toBeChecked();
+    expect(editor.getByText(FoldersI18nKey.RoleNoOne)).toBeInTheDocument();
+  });
+
+  test('shows badges for everyone and assigned claims without boxing role sections', () => {
+    renderCard({
+      subjects: {
+        editor: { mode: SubjectMode.Everyone, tags: [] },
+        viewer: specified(['email', 'carol@acme.com'], ['roles', 'admin'], ['department', 'risk']),
+      },
+    });
+
+    expect(section('editor').getByText(FoldersI18nKey.RoleEveryone)).toBeInTheDocument();
+    expect(section('viewer').getByText(FoldersI18nKey.RoleAssigned)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'editor' })).not.toHaveClass('bg-layer-raised', 'rounded-lg');
+  });
+
+  test('uses a red badge for no one instead of the assigned badge color', () => {
+    renderCard({ subjects: { editor: specified(['email', 'carol@acme.com']) } });
+
+    const noOne = section('viewer').getByText(FoldersI18nKey.RoleNoOne).closest('.dial-kit-badge');
+    const assigned = section('editor').getByText(FoldersI18nKey.RoleAssigned).closest('.dial-kit-badge');
+    expect(noOne).toHaveClass('bg-red', 'text-red');
+    expect(assigned).toHaveClass('bg-blue', 'text-blue');
   });
 
   test("groups a role's values by type in its Assigned to block", () => {
@@ -73,7 +95,7 @@ describe('UnitRolesCard', () => {
     const user = userEvent.setup();
     const { onChange } = renderCard();
 
-    await user.click(section('viewer').getByRole('radio', { name: SubjectControlI18nKey.Everyone }));
+    await user.click(section('viewer').getByRole('radio', { name: FoldersI18nKey.GrantEveryone }));
 
     expect(onChange).toHaveBeenCalledWith('viewer', { mode: SubjectMode.Everyone, tags: [] });
   });

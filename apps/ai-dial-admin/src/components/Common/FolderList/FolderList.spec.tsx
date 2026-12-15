@@ -143,7 +143,7 @@ describe('FolderList tree', () => {
     expect(screen.getByRole('treeitem', { name: '.hidden' }).querySelector('svg')).toHaveClass('text-transparent');
   });
 
-  const UNIT_ICON = '.tabler-icon-sitemap';
+  const UNIT_ICON = '.unit-folder-icon';
   const mockUnits = (units: Record<string, unknown>) =>
     vi.mocked(useOrgUnits).mockReturnValue({
       units,

@@ -12,10 +12,10 @@ import { getOperationIcon, getRuleLabel } from '@/src/components/Rules/utils';
 interface Props {
   rule: DialRule;
   ruleDiff?: RuleDiffModel;
-  setLastValueHeight?: Dispatch<SetStateAction<number>>;
+  setLastValueOffset?: Dispatch<SetStateAction<number>>;
 }
 
-const RulesValueReadonly: FC<Props> = ({ rule, ruleDiff, setLastValueHeight }) => {
+const RulesValueReadonly: FC<Props> = ({ rule, ruleDiff, setLastValueOffset }) => {
   const t = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const isRuleError = ruleDiff && ruleDiff.status === RuleDiffStatus.EXCLUDE && !ruleDiff.items;
@@ -26,8 +26,8 @@ const RulesValueReadonly: FC<Props> = ({ rule, ruleDiff, setLastValueHeight }) =
     const observer = new ResizeObserver(() => {
       if (ref.current) {
         const height = ref.current?.offsetHeight;
-        if (height && setLastValueHeight) {
-          setLastValueHeight(height);
+        if (height && setLastValueOffset) {
+          setLastValueOffset(height / 2);
         }
       }
     });
@@ -35,7 +35,7 @@ const RulesValueReadonly: FC<Props> = ({ rule, ruleDiff, setLastValueHeight }) =
       observer.observe(ref.current);
     }
     return () => observer.disconnect();
-  }, [setLastValueHeight]);
+  }, [setLastValueOffset]);
 
   const ruleLabel = useMemo(() => getRuleLabel(rule.source, t), [rule.source, t]);
 

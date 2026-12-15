@@ -1,6 +1,9 @@
+import { ReactNode } from 'react';
+
 export interface AssignedTag {
   key: string;
   label: string;
+  content?: ReactNode;
   removeLabel: string;
 }
 

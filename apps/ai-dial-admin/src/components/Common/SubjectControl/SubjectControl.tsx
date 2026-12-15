@@ -65,6 +65,7 @@ interface Props {
   isFullWidth?: boolean;
   /** Disables the control for a caller that has its own write rule, on top of the read-only administrator. */
   isReadonly?: boolean;
+  modeLabels?: { everyone: string; specified: string };
   onChange: (subject: SubjectDraft) => void;
 }
 
@@ -78,6 +79,7 @@ const SubjectControl: FC<Props> = ({
   isNobodyShown = false,
   isFullWidth = false,
   isReadonly = false,
+  modeLabels,
   onChange,
 }) => {
   const t = useI18n();
@@ -104,10 +106,10 @@ const SubjectControl: FC<Props> = ({
   const modeItems = useMemo(
     () => [
       ...(isNobodyShown ? [{ value: SubjectMode.Nobody, label: t(SubjectControlI18nKey.Nobody) }] : []),
-      { value: SubjectMode.Everyone, label: t(SubjectControlI18nKey.Everyone) },
-      { value: SubjectMode.Specified, label: t(SubjectControlI18nKey.Specified) },
+      { value: SubjectMode.Everyone, label: modeLabels?.everyone ?? t(SubjectControlI18nKey.Everyone) },
+      { value: SubjectMode.Specified, label: modeLabels?.specified ?? t(SubjectControlI18nKey.Specified) },
     ],
-    [t, isNobodyShown],
+    [t, isNobodyShown, modeLabels],
   );
 
   const claimOptions = useMemo(() => CLAIM_TYPES.map((type) => ({ value: type, label: t(CLAIM_LABELS[type]) })), [t]);

@@ -261,7 +261,7 @@ if (typeof document.elementFromPoint !== 'function') {
 // ------------------ Mock ResizeObserver ------------------
 class ResizeObserverMock {
   constructor(public callback: ResizeObserverCallback) {}
-  observe = vi.fn();
+  observe(_target: Element) {}
   unobserve = vi.fn();
   disconnect = vi.fn();
 
