@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useMemo, useState } from 'react';
+import { FC, useCallback, useMemo, useRef, useState } from 'react';
 
 import { NoDataContent } from '@epam/ai-dial-ui-kit';
 
@@ -44,6 +44,9 @@ interface ModalState {
 
 const NEW_DEPENDENCY: DependencyFormValues = { linkId: '', path: '', access: [ResourceAccess.Read], isRequired: false };
 
+const indexOfRequest = (requests: ResourceDependency[], request?: ResourceDependency) =>
+  request ? requests.findIndex((current) => current.link_id === request.link_id) : -1;
+
 const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies, appPath, isReadOnly, onChange }) => {
   const t = useI18n();
   const [modal, setModal] = useState<ModalState | null>(null);
@@ -59,47 +62,48 @@ const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies,
   );
   const isLimitReached = isDeclarationFull(allDependencies);
 
-  const onChangeDependencies = useCallback(
-    (next: ResourceDependency[] = []) => onChange(mergeRequests(allDependencies, next)),
-    [onChange, allDependencies],
-  );
+  const latest = useRef({ dependencies, allDependencies, isLimitReached, onChange });
+  latest.current = { dependencies, allDependencies, isLimitReached, onChange };
+
+  const onChangeDependencies = useCallback((next: ResourceDependency[] = []) => {
+    const { allDependencies: current, onChange: emit } = latest.current;
+    emit(mergeRequests(current, next));
+  }, []);
 
   const onOpenAdd = useCallback(() => setModal({}), []);
   const onCloseModal = useCallback(() => setModal(null), []);
 
-  const onOpenEdit = useCallback(
-    (dependency?: ResourceDependency) => {
-      const index = dependency ? dependencies.indexOf(dependency) : -1;
-      if (index >= 0) {
-        setModal({ index });
-      }
-    },
-    [dependencies],
-  );
+  const onOpenEdit = useCallback((dependency?: ResourceDependency) => {
+    const index = indexOfRequest(latest.current.dependencies, dependency);
+    if (index >= 0) {
+      setModal({ index });
+    }
+  }, []);
 
   const onDuplicate = useCallback(
     (dependency?: ResourceDependency) => {
-      const index = dependency ? dependencies.indexOf(dependency) : -1;
-      if (!dependency || index < 0 || isLimitReached) {
+      const { dependencies: current, allDependencies: all, isLimitReached: isFull } = latest.current;
+      const index = indexOfRequest(current, dependency);
+      if (!dependency || index < 0 || isFull || isStarPath(current[index].target?.url ?? '')) {
         return;
       }
       const linkId = getCopyLinkId(
         dependency.link_id,
-        (allDependencies ?? []).map((current) => current.link_id),
+        (all ?? []).map((item) => item.link_id),
       );
-      onChangeDependencies(insertDependencyAfter(dependencies, index, { ...dependency, link_id: linkId }));
+      onChangeDependencies(insertDependencyAfter(current, index, { ...current[index], link_id: linkId }));
     },
-    [dependencies, isLimitReached, allDependencies, onChangeDependencies],
+    [onChangeDependencies],
   );
 
   const onRemove = useCallback(
     (dependency?: ResourceDependency) => {
-      const index = dependency ? dependencies.indexOf(dependency) : -1;
+      const index = indexOfRequest(latest.current.dependencies, dependency);
       if (index >= 0) {
-        onChangeDependencies(removeDependency(dependencies, index));
+        onChangeDependencies(removeDependency(latest.current.dependencies, index));
       }
     },
-    [dependencies, onChangeDependencies],
+    [onChangeDependencies],
   );
 
   const onConfirmModal = useCallback(

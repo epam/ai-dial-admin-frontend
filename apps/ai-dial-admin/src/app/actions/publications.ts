@@ -11,9 +11,9 @@ export async function declinePublication(path: string, comment = ''): Promise<Se
   return publicationsApi.declinePublication(token, path, comment);
 }
 
-export async function approvePublication(path: string): Promise<ServerActionResponse> {
+export async function approvePublication(path: string, prepareApplication = false): Promise<ServerActionResponse> {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
-  return publicationsApi.approvePublication(token, path);
+  return publicationsApi.approvePublication(token, path, prepareApplication);
 }
 
 export async function deletePublication(path: string): Promise<ServerActionResponse> {
