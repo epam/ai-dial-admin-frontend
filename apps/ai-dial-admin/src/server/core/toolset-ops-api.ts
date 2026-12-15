@@ -6,10 +6,6 @@ import { ResourceType } from '@/src/types/resource-type';
 import { isPlatformBucketPath, PLATFORM_ROOT_FOLDER } from '@/src/utils/files/root-folder';
 import { CoreApi } from './core-api';
 
-const CORE_TOOLSET_TOOLS_URL = 'v1/toolset';
-const CORE_TOOLSET_SIGN_IN_URL = 'v1/ops/toolset/signin';
-const CORE_TOOLSET_SIGN_OUT_URL = 'v1/ops/toolset/signout';
-
 /**
  * Toolset-only DIAL Core operations that don't fit the generic `AssetApi` (which models the
  * shared CRUD/move shape for all four versioned resource types): discovered-tools, sign-in,
@@ -35,8 +31,7 @@ export class ToolsetOpsApi extends CoreApi {
     const id = isPlatformBucketPath(path)
       ? stripPrefix(path, `${PLATFORM_ROOT_FOLDER}/`)
       : `${RESOURCE_TYPE_PREFIX[resourceType]}${path}`;
-    const url = `${CORE_TOOLSET_TOOLS_URL}/${encodeCorePath(id)}/tools`;
-    return this.getAction(url, token);
+    return this.sdkAction(token, (init) => this.sdk.getToolSetTools(encodeCorePath(id), init));
   }
 
   /** Fetches an application's effective discovered tools (`GET v1/toolset/{id}/allowed-tools`). */
@@ -47,16 +42,16 @@ export class ToolsetOpsApi extends CoreApi {
         ? stripPrefix(id, `${PLATFORM_ROOT_FOLDER}/`)
         : `${RESOURCE_TYPE_PREFIX[ResourceType.APPLICATION]}${id}`;
     }
-    return this.getAction(`${CORE_TOOLSET_TOOLS_URL}/${encodeCorePath(deploymentId)}/allowed-tools`, token);
+    return this.sdkAction(token, (init) => this.sdk.getToolSetAllowedTools(encodeCorePath(deploymentId), init));
   }
 
   /** Signs in to a toolset (`POST v1/ops/toolset/signin`). */
   signIn(token: Token, body: Record<string, unknown>): Promise<ServerActionResponse> {
-    return this.postAction(CORE_TOOLSET_SIGN_IN_URL, body, token);
+    return this.sdkAction(token, (init) => this.sdk.toolsetSignin({ ...init, body }));
   }
 
   /** Signs out of a toolset (`POST v1/ops/toolset/signout`). */
   signOut(token: Token, body: Record<string, unknown>): Promise<ServerActionResponse> {
-    return this.postAction(CORE_TOOLSET_SIGN_OUT_URL, body, token);
+    return this.sdkAction(token, (init) => this.sdk.toolSetSignout({ ...init, body }));
   }
 }
