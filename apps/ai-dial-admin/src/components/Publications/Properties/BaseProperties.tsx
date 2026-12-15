@@ -41,16 +41,18 @@ const BaseProperties: FC<Props> = ({ publication, onChange, getContext }) => {
         containerClassName={containerClassName}
         disabled={isReadOnlyAdmin}
       />
-      <FilePath
-        value={publication.folderId}
-        label={t(EntitiesI18nKey.FolderStorage)}
-        modalTitle={t(BasicI18nKey.MoveToFolder)}
-        placeholder={t(EntityPlaceholdersI18nKey.Path)}
-        onChange={(folderId) => onChange?.({ ...publication, folderId })}
-        context={getContext}
-        disabled={isReadOnlyAdmin}
-        shouldAbleToCreateNewFolder={false}
-      />
+      <div className={containerClassName}>
+        <FilePath
+          value={publication.folderId}
+          label={t(EntitiesI18nKey.FolderStorage)}
+          modalTitle={t(BasicI18nKey.MoveToFolder)}
+          placeholder={t(EntityPlaceholdersI18nKey.Path)}
+          onChange={(folderId) => onChange?.({ ...publication, folderId })}
+          context={getContext}
+          disabled={isReadOnlyAdmin}
+          shouldAbleToCreateNewFolder={false}
+        />
+      </div>
     </>
   );
 };

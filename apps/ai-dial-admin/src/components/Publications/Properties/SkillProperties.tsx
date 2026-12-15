@@ -25,7 +25,7 @@ const SkillProperties: FC<Props> = ({ publication, onChange, staging, disabled }
   const skill = publication.skillResources?.[0]?.skillResource;
 
   return (
-    <div className="flex-1 min-h-0 pt-8">
+    <div className="detail-body flex-1 min-h-0">
       <div className="w-full flex flex-col gap-y-8">
         <BaseProperties publication={publication} onChange={onChange} getContext={useSkillFolder} />
         {skill && <SkillExplorer skillPath={skill.path} staging={staging} isReadOnly={disabled} />}

@@ -157,15 +157,7 @@ describe('Publications :: InfoHeader', () => {
     const { container } = setup({ entity, view: ApplicationRoute.PromptPublications });
 
     const headerContainer = container.firstElementChild;
-    expect(headerContainer).toHaveClass(
-      'flex',
-      'flex-col',
-      'sm:flex-row',
-      'gap-8',
-      'pb-8',
-      'border-b',
-      'border-tertiary',
-    );
+    expect(headerContainer).toHaveClass('detail-metadata', 'flex', 'flex-col', 'sm:flex-row', 'gap-8');
   });
 
   test('works with different ApplicationRoute views', () => {
@@ -188,7 +180,7 @@ describe('Publications :: InfoHeader', () => {
 
     const headerContainer = container.firstElementChild;
     expect(headerContainer).toBeInTheDocument();
-    expect(headerContainer).toHaveClass('border-b', 'border-tertiary');
+    expect(headerContainer).toHaveClass('detail-metadata');
 
     expect(screen.queryAllByRole('region', { name: 'labelled-text' })).toHaveLength(0);
   });

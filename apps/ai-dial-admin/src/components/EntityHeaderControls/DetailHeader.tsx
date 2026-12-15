@@ -26,7 +26,7 @@ const DetailHeader: FC<Props> = ({ children, statusBadges }) => {
           </div>
         )}
       </div>
-      <div className="flex min-w-0 shrink-0 items-center gap-4">
+      <div className="flex min-w-0 lg:flex-1 items-center justify-end gap-4">
         {children}
         <HelpButton isPageHeader />
       </div>

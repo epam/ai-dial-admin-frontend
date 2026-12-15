@@ -174,8 +174,15 @@ describe('CompareView', () => {
   test('renders title and both run tags', async () => {
     renderCompareView();
 
-    expect(screen.getByText('Runs.RunComparison')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Runs.RunComparison' }).closest('header')).toHaveClass(
+      'h-16',
+      'px-6',
+    );
     expect(screen.getByRole('button', { name: 'Runs.RunCompareFlip' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Runs.RunCompareFlip' }).closest('.bg-layer-raised-subtle')).toHaveClass(
+      'rounded-tl-xl',
+      'p-6',
+    );
     expect(screen.queryByRole('button', { name: 'Runs.RunCompareAddRun' })).not.toBeInTheDocument();
 
     expect(await screen.findByRole('button', { name: 'Runs.RunComparePrimaryTagAria' })).toBeInTheDocument();

@@ -56,7 +56,9 @@ describe('SystemHealth', () => {
   test('renders the page heading above the key figures, the coverage cards, the chart and the run trends', () => {
     render(<SystemHealth />);
 
-    expect(screen.getByRole('heading', { level: 1, name: MenuI18nKey.SystemHealth })).toBeTruthy();
+    const heading = screen.getByRole('heading', { level: 1, name: MenuI18nKey.SystemHealth });
+    expect(heading.closest('header')).toHaveClass('h-16', 'px-6');
+    expect(screen.getByText('activity cards').closest('.bg-layer-raised-subtle')).toHaveClass('rounded-tl-xl', 'p-6');
     expect(screen.getByText('activity cards')).toBeTruthy();
     expect(screen.getByText('health distribution')).toBeTruthy();
     expect(screen.getByText('run trends')).toBeTruthy();

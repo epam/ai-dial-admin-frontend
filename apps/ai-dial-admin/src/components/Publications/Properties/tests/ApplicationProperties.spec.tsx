@@ -85,6 +85,9 @@ describe('Publications :: ApplicationProperties', () => {
 
     expect(screen.getByRole('region', { name: 'base-properties' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'application-details' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'base-properties' }).closest('.detail-body')).toContainElement(
+      screen.getByRole('region', { name: 'application-details' }),
+    );
   });
 
   test('passes publication to BaseProperties', () => {

@@ -12,6 +12,7 @@ import SectionRows from '@/src/components/Runs/Compare/ExecutionResults/RowCompa
 import {
   ROW_DETAIL_GRID_TEMPLATE_COLUMNS,
   ROW_DETAIL_MINIMAP_COL_WIDTH,
+  ROW_DETAIL_TABLE_MIN_WIDTH,
   ROW_DETAIL_TABLE_SCROLL_PADDING_TOP,
 } from '@/src/components/Runs/Compare/ExecutionResults/RowCompareDetails/constants';
 import { RowDetailRunFilter } from '@/src/components/Runs/Compare/ExecutionResults/RowCompareDetails/models';
@@ -123,10 +124,13 @@ const CompareRowDetailTable: FC<Props> = ({
     <div className="relative flex flex-row flex-1 min-h-0 rounded overflow-hidden gap-2">
       <div
         ref={scrollContainerRef}
-        className="flex-1 min-w-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex-1 min-w-0 overflow-auto"
         style={{ scrollPaddingTop: ROW_DETAIL_TABLE_SCROLL_PADDING_TOP }}
       >
-        <div className="w-full dial-tiny-text grid" style={{ gridTemplateColumns: ROW_DETAIL_GRID_TEMPLATE_COLUMNS }}>
+        <div
+          className="w-full dial-tiny-text grid"
+          style={{ gridTemplateColumns: ROW_DETAIL_GRID_TEMPLATE_COLUMNS, minWidth: ROW_DETAIL_TABLE_MIN_WIDTH }}
+        >
           <div className={classNames(ROW_DETAIL_HEADER_CELL_BASE, 'dial-small-semi-text text-secondary')}>
             {t(RunsI18nKey.FieldColumn)}
           </div>

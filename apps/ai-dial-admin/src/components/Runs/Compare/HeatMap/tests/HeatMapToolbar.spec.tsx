@@ -31,6 +31,9 @@ describe('HeatMapToolbar', () => {
 
     expect(screen.getByText(RunsI18nKey.RunCompareHeatMapMetricsAll)).toBeInTheDocument();
     expect(screen.getByText(RunsI18nKey.RunCompareColorDisplay)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: RunsI18nKey.RunCompareHeatMapMetricsAll }).closest('.flex-wrap'),
+    ).toBeInTheDocument();
   });
 
   test('disables metrics trigger when no groups are available', () => {
