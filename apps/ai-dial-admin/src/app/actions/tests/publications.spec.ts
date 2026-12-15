@@ -22,8 +22,16 @@ describe('Publications :: server actions', () => {
 
     const result = await approvePublication('test');
     expect(getUserToken).toHaveBeenCalled();
-    expect(publicationsApi.approvePublication).toHaveBeenCalledWith(TOKEN_MOCK, 'test');
+    expect(publicationsApi.approvePublication).toHaveBeenCalledWith(TOKEN_MOCK, 'test', false);
     expect(result).toBe(RESPONSE_MOCK);
+  });
+
+  test('passes application preparation to the approval API', async () => {
+    (publicationsApi.approvePublication as any).mockResolvedValue(RESPONSE_MOCK);
+
+    await approvePublication('test', true);
+
+    expect(publicationsApi.approvePublication).toHaveBeenCalledWith(TOKEN_MOCK, 'test', true);
   });
 
   test('Should call declinePublication action', async () => {
