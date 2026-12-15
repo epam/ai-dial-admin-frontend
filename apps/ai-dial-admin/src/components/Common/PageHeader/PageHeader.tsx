@@ -13,7 +13,7 @@ const PageHeader: FC<Props> = ({ title, children, help }) => (
       <EllipsisTooltip contentClassName="truncate" text={title} />
     </h1>
     {(children || help) && (
-      <div className="flex min-w-0 shrink items-center gap-4 overflow-x-auto">
+      <div className="flex h-10 min-w-0 shrink-0 items-center gap-4">
         {children}
         {help}
       </div>

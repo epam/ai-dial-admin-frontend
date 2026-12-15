@@ -13,23 +13,6 @@ import { DialRule, RuleDiffModel, RuleDiffStatus, RuleFunction, RuleSource } fro
 const operations = [RuleFunction.EQUAL, RuleFunction.CONTAIN, RuleFunction.REGEX];
 
 /**
- * Generate and translate dropdown items for attribute selector inside folder rule configuration
- *
- * @param {(t: string) => string} t - function for translate
- * @param {?string[]} [attributes] - list of available attributes
- * @returns {SelectOption[]} - list of translated dropdown items
- */
-export const getAttributeItems = (t: (t: string) => string, attributes?: string[]): SelectOption[] => {
-  return (
-    attributes?.map((a) => {
-      const value = a.trim();
-      const label = getRuleLabel(value, t);
-      return { value, label };
-    }) || []
-  );
-};
-
-/**
  * Generate rule attribute label
  *
  * @param {string} value - attribute value

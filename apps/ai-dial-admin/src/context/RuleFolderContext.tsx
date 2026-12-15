@@ -26,13 +26,12 @@ export interface RuleFolderContextType {
   fetchedFoldersData: Record<string, DialFolder[]>;
   fetchedFoldersRule?: Record<string, Record<string, DialRule[]>>;
   currentFolder?: DialFolder;
-  availableAttributes?: string[];
   isLoading: boolean;
 }
 
 const RuleFolderContext = createContext<RuleFolderContextType | undefined>(undefined);
 
-export const RuleFolderProvider = ({ children, attributes }: { children: ReactNode; attributes?: string }) => {
+export const RuleFolderProvider = ({ children }: { children: ReactNode }) => {
   const { ensureUnits } = useOrgUnits();
   const [files, setFiles] = useState<DialFolder[] | null>(null);
   const [currentFolder, setCurrentFolder] = useState<DialFolder>();
@@ -41,8 +40,6 @@ export const RuleFolderProvider = ({ children, attributes }: { children: ReactNo
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [fetchedFoldersData, setFetchedFoldersData] = useState<Record<string, DialFolder[]>>({});
   const [fetchedFoldersRule, setFetchedFoldersRule] = useState<Record<string, Record<string, DialRule[]>>>({});
-
-  const availableAttributes = attributes?.split(',');
 
   const fetchRules = (path: string) => {
     getRules(path).then((rules) => {
@@ -219,7 +216,6 @@ export const RuleFolderProvider = ({ children, attributes }: { children: ReactNo
     toggleFolder,
     fetchedFoldersData,
     currentFolder,
-    availableAttributes,
     fetchedFoldersRule,
     isLoading,
   };

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { RolesCardStatus } from '@/src/components/FoldersStorage/models';
 import { useUnitRolesDraft } from '@/src/components/FoldersStorage/use-unit-roles-draft';
-import { ActionMenuOperationI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
+import { ActionMenuOperationI18nKey } from '@/src/constants/i18n';
 import { UnitAction, UnitNamespace, UserOrgUnit } from '@/src/models/user-access';
 import UnitInfo from '../UnitInfo';
 
@@ -62,7 +62,7 @@ describe('UnitInfo — unit mode', () => {
 
     expect(useUnitRolesDraft).toHaveBeenCalledWith(UNIT.path, true);
     expect(screen.getByRole('button', { name: ActionMenuOperationI18nKey.Rename })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: FoldersI18nKey.RemoveUnit })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ActionMenuOperationI18nKey.Delete })).toBeInTheDocument();
     expect(screen.getByText('roles-card:editable')).toBeInTheDocument();
   });
 
@@ -86,7 +86,7 @@ describe('UnitInfo — unit mode', () => {
 
     expect(screen.getByText('roles-card:readonly')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ActionMenuOperationI18nKey.Rename })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: FoldersI18nKey.RemoveUnit })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ActionMenuOperationI18nKey.Delete })).not.toBeInTheDocument();
   });
 
   test('allows editing roles and managing the unit with write on both namespaces', () => {

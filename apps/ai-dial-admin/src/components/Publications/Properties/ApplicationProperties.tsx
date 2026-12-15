@@ -14,7 +14,7 @@ interface Props {
 
 const ApplicationProperties: FC<Props> = ({ publication, onChange, applicationSchemes }) => {
   return (
-    <div className="flex-1 min-h-0 pt-8">
+    <div className="detail-body flex-1 min-h-0">
       <div className="w-full flex flex-col gap-y-8">
         <BaseProperties publication={publication} onChange={onChange} getContext={useAppsFolder} />
         <ApplicationDetails publication={publication} onChange={onChange} applicationSchemes={applicationSchemes} />

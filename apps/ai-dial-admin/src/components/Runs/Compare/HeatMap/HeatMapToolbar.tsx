@@ -114,7 +114,7 @@ const HeatMapToolbar: FC<Props> = ({
   const isMetricsDropdownDisabled = availableMetricGroups.length === 0;
 
   return (
-    <div className="flex items-center gap-4 shrink-0">
+    <div className="flex min-w-0 flex-wrap items-center gap-4">
       <Dropdown
         listClassName="w-[280px]"
         disabled={isMetricsDropdownDisabled}

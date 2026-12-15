@@ -117,13 +117,17 @@ const Breadcrumbs: FC<Props> = ({ mobile, isDetail = false }) => {
           : classNames('w-full pr-4', mobile ? 'lg:hidden flex shrink-0 pl-10 md:px-0 pb-2 mb-2' : 'lg:flex hidden'),
       )}
     >
-      <KitBreadcrumbs
-        items={items}
-        size={BreadcrumbsSize.Tiny}
-        itemClassName={isDetail ? 'dial-h1-text' : 'aria-[current=page]:font-normal'}
-      />
+      <div className={classNames(isDetail && 'min-w-0 overflow-hidden')}>
+        <KitBreadcrumbs
+          items={items}
+          size={BreadcrumbsSize.Tiny}
+          itemClassName={isDetail ? 'dial-h1-text' : 'aria-[current=page]:font-normal'}
+        />
+      </div>
       {isDetail && typeof finalLabel === 'string' && !!finalLabel && (
-        <CopyButton value={finalLabel} valueLabel={t(EntityFieldsI18nKey.id)} />
+        <div className="shrink-0">
+          <CopyButton value={finalLabel} valueLabel={t(EntityFieldsI18nKey.id)} />
+        </div>
       )}
     </div>
   );

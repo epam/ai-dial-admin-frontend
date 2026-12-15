@@ -63,7 +63,7 @@ const PublicationPermissions = <T extends Publication>({
           isAlwaysToggled={true}
           folderName={t(FoldersI18nKey.Permissions)}
           folderDescription={selectedPublication.folderId}
-          setLastRuleHeight={() => void 0}
+          setLastRuleOffset={() => void 0}
           onChange={isReadOnlyAdmin ? undefined : handleRulesChange}
           isReadonly={isReadOnlyAdmin}
         >

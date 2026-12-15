@@ -8,6 +8,7 @@ import { RowDetailSection } from '@/src/components/Runs/Details/RowDetails/model
 import { MetricDeltaKind } from '@/src/components/Runs/Compare/ExecutionResults/utils/metric-utils';
 import { scrollPivotToField } from '@/src/components/Runs/Details/RowDetails/utils/scroll-pivot-to-field';
 import { RunsI18nKey } from '@/src/constants/i18n';
+import { ROW_DETAIL_TABLE_MIN_WIDTH } from '@/src/components/Runs/Compare/ExecutionResults/RowCompareDetails/constants';
 
 vi.mock('@/src/components/Runs/Details/RowDetails/utils/scroll-pivot-to-field', () => ({
   scrollPivotToField: vi.fn(),
@@ -49,6 +50,9 @@ describe('CompareRowDetailTable', () => {
 
     expect(document.querySelector('[data-field-key="answer"]')).toBeTruthy();
     await vi.waitFor(() => expect(scrollPivotToField).toHaveBeenCalledWith(expect.any(HTMLElement), 'answer'));
+    const scrollContainer = vi.mocked(scrollPivotToField).mock.calls.at(-1)?.[0];
+    expect(scrollContainer).toHaveClass('overflow-auto');
+    expect(scrollContainer?.firstElementChild).toHaveStyle({ minWidth: `${ROW_DETAIL_TABLE_MIN_WIDTH}px` });
   });
 
   test('re-scrolls when focusRequestId changes for the same field', async () => {

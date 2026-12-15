@@ -47,11 +47,7 @@ const RulesItemHeader: FC<Props> = ({
   return (
     <div
       {...toggleProps}
-      className={classNames(
-        'flex items-center min-w-0',
-        !isCollapsed && 'mb-4',
-        isAlwaysToggled && 'cursor-default justify-between',
-      )}
+      className={classNames('flex items-center min-w-0', isAlwaysToggled && 'cursor-default justify-between')}
     >
       {!isAlwaysToggled &&
         (isCollapsed ? (

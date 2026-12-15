@@ -76,7 +76,7 @@ const SimpleEntityHeader = <T extends Entity>({
         </SimpleButtonsWrapper>
       </DetailHeader>
       {tabs && activeTab && onChangeActiveTab && (
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
           <Tabs
             isEditorEnabled={isEditorEnabled}
             tabs={tabs}

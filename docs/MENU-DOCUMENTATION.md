@@ -152,7 +152,7 @@ Documented per capability under `openspec/specs/analytics/`. Items, in order: Da
   - **Keys**
     - **Key**: `PlatformKeys`
     - **Description**: Navigate to the keys page to manage the project keys Core issues.
-  - **Folder Permissions**
+  - **Permissions**
     - **Key**: `FoldersStorage`
     - **Description**: Manage folder storage and organization for different assets and files.
   - **Interceptors**

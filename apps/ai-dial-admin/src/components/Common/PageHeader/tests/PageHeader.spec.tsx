@@ -29,5 +29,11 @@ describe('PageHeader', () => {
     const buttons = screen.getAllByRole('button');
     expect(buttons.map((button) => button.textContent)).toEqual(['Create', 'Help']);
     expect(screen.getByRole('button', { name: 'Help' }).parentElement).toHaveClass('hidden', 'lg:flex');
+    expect(screen.getByRole('button', { name: 'Create' }).parentElement).toHaveClass(
+      'h-10',
+      'items-center',
+      'shrink-0',
+    );
+    expect(screen.getByRole('button', { name: 'Create' }).parentElement).not.toHaveClass('overflow-x-auto');
   });
 });
