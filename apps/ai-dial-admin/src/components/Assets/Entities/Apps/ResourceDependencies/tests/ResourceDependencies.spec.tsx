@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ComponentProps } from 'react';
+import { ComponentProps, useRef } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
@@ -21,33 +21,57 @@ vi.mock('@/src/app/[lang]/assets-applications/actions', () => ({
   withdrawAdminConsent: vi.fn(),
 }));
 
-vi.mock('../DependenciesGrid', () => ({
-  default: ({
-    dependencies,
-    onAdd,
+vi.mock('../DependenciesGrid', () => {
+  const Row = ({
+    dependency,
     onEdit,
     onDuplicate,
     onRemove,
   }: {
-    dependencies: ResourceDependency[];
-    onAdd: () => void;
+    dependency: ResourceDependency;
     onEdit: (dependency: ResourceDependency) => void;
     onDuplicate: (dependency: ResourceDependency) => void;
     onRemove: (dependency: ResourceDependency) => void;
-  }) => (
-    <div>
-      <button onClick={onAdd}>add</button>
-      {dependencies.map((dependency) => (
-        <div key={dependency.link_id}>
-          <span>{dependency.link_id}</span>
-          <button onClick={() => onEdit(dependency)}>edit {dependency.link_id}</button>
-          <button onClick={() => onDuplicate(dependency)}>duplicate {dependency.link_id}</button>
-          <button onClick={() => onRemove(dependency)}>remove {dependency.link_id}</button>
-        </div>
-      ))}
-    </div>
-  ),
-}));
+  }) => {
+    const initial = useRef({ dependency, onEdit, onDuplicate, onRemove }).current;
+    return (
+      <div>
+        <span>{dependency.link_id}</span>
+        <button onClick={() => initial.onEdit(initial.dependency)}>edit {dependency.link_id}</button>
+        <button onClick={() => initial.onDuplicate(initial.dependency)}>duplicate {dependency.link_id}</button>
+        <button onClick={() => initial.onRemove(initial.dependency)}>remove {dependency.link_id}</button>
+      </div>
+    );
+  };
+  return {
+    default: ({
+      dependencies,
+      onAdd,
+      onEdit,
+      onDuplicate,
+      onRemove,
+    }: {
+      dependencies: ResourceDependency[];
+      onAdd: () => void;
+      onEdit: (dependency: ResourceDependency) => void;
+      onDuplicate: (dependency: ResourceDependency) => void;
+      onRemove: (dependency: ResourceDependency) => void;
+    }) => (
+      <div>
+        <button onClick={onAdd}>add</button>
+        {dependencies.map((dependency) => (
+          <Row
+            key={dependency.link_id}
+            dependency={dependency}
+            onEdit={onEdit}
+            onDuplicate={onDuplicate}
+            onRemove={onRemove}
+          />
+        ))}
+      </div>
+    ),
+  };
+});
 
 vi.mock('../DelegatedLinks', () => ({
   default: ({
@@ -98,7 +122,7 @@ describe('ResourceDependencies', () => {
     saved: ResourceDependency[] | undefined,
     props?: { selected?: ResourceDependency[]; isLinksEnabled?: boolean },
   ) => {
-    const element = (original: AssetApp, selected = props?.selected ?? saved) => (
+    const element = (original: AssetApp, selected = props?.selected ?? original.resource_dependencies) => (
       <ResourceDependencies
         originalApplication={original}
         selectedApplication={{ ...original, resource_dependencies: selected } as DialApplication}
@@ -116,6 +140,54 @@ describe('ResourceDependencies', () => {
   const lastChange = () => onChangeApplication.mock.calls.at(-1)?.[0].resource_dependencies;
   const setText = (name: string, value: string) =>
     fireEvent.change(screen.getByRole('textbox', { name: new RegExp(name) }), { target: { value } });
+
+  describe('retained request row handlers', () => {
+    test('edits a current request after saving with an old row object', async () => {
+      const { rerenderWithSaved } = renderTab([makeDependency('a'), makeDependency('b')]);
+      await screen.findByRole('button', { name: 'edit b' });
+      rerenderWithSaved([makeDependency('a'), makeDependency('b', { target: { url: 'files/public/updated/' } })]);
+      await user.click(screen.getByRole('button', { name: 'edit b' }));
+      expect(screen.getByRole('textbox', { name: new RegExp(ResourceDependenciesI18nKey.TargetPath) })).toHaveValue(
+        'files/public/updated/',
+      );
+    });
+
+    test('duplicates current data and preserves links after saving', async () => {
+      const link = makeDependency('b_copy', { delegate: true });
+      const { rerenderWithSaved } = renderTab([makeDependency('a'), makeDependency('b'), link]);
+      await screen.findByRole('button', { name: 'duplicate b' });
+      const updated = makeDependency('b', { target: { url: 'files/public/updated/' } });
+      rerenderWithSaved([makeDependency('a'), updated, link]);
+      await user.click(screen.getByRole('button', { name: 'duplicate b' }));
+      expect(lastChange()).toEqual([makeDependency('a'), updated, { ...updated, link_id: 'b_copy2' }, link]);
+    });
+
+    test('removes the current request while preserving other entries after saving', async () => {
+      const link = makeDependency('link', { delegate: true });
+      const { rerenderWithSaved } = renderTab([makeDependency('a'), makeDependency('b'), link]);
+      await screen.findByRole('button', { name: 'remove b' });
+      const current = makeDependency('a', { target: { url: 'files/public/current/' } });
+      rerenderWithSaved([current, makeDependency('b'), link]);
+      await user.click(screen.getByRole('button', { name: 'remove b' }));
+      expect(lastChange()).toEqual([current, link]);
+    });
+
+    test('retained duplicate respects a newly reached limit', async () => {
+      const { rerenderWithSaved } = renderTab([makeDependency('a')]);
+      await screen.findByRole('button', { name: 'duplicate a' });
+      rerenderWithSaved(Array.from({ length: 100 }, (_, index) => makeDependency(index === 0 ? 'a' : `item${index}`)));
+      await user.click(screen.getByRole('button', { name: 'duplicate a' }));
+      expect(onChangeApplication).not.toHaveBeenCalled();
+    });
+
+    test('retained duplicate cannot copy a request changed to a star', async () => {
+      const { rerenderWithSaved } = renderTab([makeDependency('a')]);
+      await screen.findByRole('button', { name: 'duplicate a' });
+      rerenderWithSaved([makeDependency('a', { target: { url: '*' } })]);
+      await user.click(screen.getByRole('button', { name: 'duplicate a' }));
+      expect(onChangeApplication).not.toHaveBeenCalled();
+    });
+  });
 
   describe('ResourceDependencies — consent status', () => {
     test('reads the status of the saved application path', async () => {

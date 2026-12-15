@@ -88,6 +88,7 @@ vi.mock('@epam/ai-dial-ui-kit', () => ({
 }));
 
 const push = vi.fn();
+const refresh = vi.fn();
 const basePublication = (action: ActionType, folderId = 'public/'): Publication => ({
   path: 'publications/public/request-path',
   requestName: 'my-request',
@@ -113,7 +114,7 @@ const renderWrapper = (action: ActionType, folderId?: string) =>
 describe('PublicationsButtonsWrapper :: success notifications', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
+    vi.mocked(useRouter).mockReturnValue({ push, refresh } as unknown as ReturnType<typeof useRouter>);
   });
 
   test('publishing an add-action publication shows a publish success notification', async () => {
@@ -124,7 +125,7 @@ describe('PublicationsButtonsWrapper :: success notifications', () => {
     const dialog = screen.getByRole('dialog');
     fireEvent.click(within(dialog).getByRole('button', { name: 'Buttons.Publish' }));
 
-    await vi.waitFor(() => expect(approvePublication).toHaveBeenCalledWith('publications/public/request-path'));
+    await vi.waitFor(() => expect(approvePublication).toHaveBeenCalledWith('publications/public/request-path', true));
     await vi.waitFor(() => expect(showNotification).toHaveBeenCalledOnce());
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith(ApplicationRoute.Publications));
 
@@ -194,7 +195,7 @@ describe('PublicationsButtonsWrapper :: success notifications', () => {
 describe('PublicationsButtonsWrapper :: failure path preserved', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
+    vi.mocked(useRouter).mockReturnValue({ push, refresh } as unknown as ReturnType<typeof useRouter>);
   });
 
   test('a failed approve shows only the existing error notification', async () => {
@@ -214,6 +215,7 @@ describe('PublicationsButtonsWrapper :: failure path preserved', () => {
     expect(notification.title).toBe('Error.Header');
     expect(notification.description).toBe('Error.Message');
     expect(push).not.toHaveBeenCalled();
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   test('a failed decline shows only the existing error notification', async () => {
