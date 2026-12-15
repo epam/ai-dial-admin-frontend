@@ -1,7 +1,15 @@
+import type { components } from '@epam/ai-dial-typescript-sdk';
+
 export enum ResourceAccess {
   Read = 'READ',
   Write = 'WRITE',
 }
+
+/**
+ * Core's access right as the SDK types it (`READ`, `WRITE`, `SHARE`); the SDK exports no named type for it. Approved
+ * resources carry Core's values as is, so a right the `ResourceAccess` enum has no member for still reaches the UI.
+ */
+export type ResourceAccessType = components['schemas']['ResourceAccessType'];
 
 export interface ResourceDependencyTarget {
   url: string;
@@ -19,7 +27,7 @@ export interface ResourceDependency {
 
 export interface ApprovedResource {
   path: string;
-  access: ResourceAccess[];
+  access: ResourceAccessType[];
 }
 
 /**
