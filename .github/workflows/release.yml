@@ -15,19 +15,21 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  packages: write
-  security-events: write
-  id-token: write
+  contents: write # version commit, tag, GitHub release
+  packages: write # image push
+  security-events: write # Trivy SARIF upload
+  id-token: write # npm trusted publishing
 
 jobs:
   release:
-    uses: epam/ai-dial-ci/.github/workflows/node_release.yml@4.13.2
+    uses: epam/ai-dial-ci/.github/workflows/node_release.yml@6.0.1
     with:
       promote: ${{ github.event_name == 'workflow_dispatch' && inputs.promote }}
       node-version: 24
       publish-enabled: false
+      dockerhub-enabled: true
       maximize-build-space: true
       trivy-severity: "CRITICAL,HIGH,MEDIUM,LOW"
       trivy-severity-for-sarif: "CRITICAL,HIGH,MEDIUM,LOW"
+      platforms: "linux/amd64,linux/arm64"
     secrets: inherit

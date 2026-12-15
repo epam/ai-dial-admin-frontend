@@ -9,8 +9,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
-  security-events: write
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
 
 jobs:
   # Structural gate over .claude / .cursor / .github agent configuration: every
@@ -64,10 +64,11 @@ jobs:
           exit "${status:-0}"
 
   run_tests:
-    uses: epam/ai-dial-ci/.github/workflows/node_pr.yml@4.13.2
+    uses: epam/ai-dial-ci/.github/workflows/node_pr.yml@6.0.1
     secrets: inherit
     with:
       node-version: 24
       maximize-build-space: true
       trivy-severity: "CRITICAL,HIGH,MEDIUM,LOW"
       trivy-severity-for-sarif: "CRITICAL,HIGH,MEDIUM,LOW"
+      platforms: "linux/amd64,linux/arm64"
