@@ -55,25 +55,3 @@ export const parseSourceParam = (
   const defaultSource = getDefaultSource(view);
   return sources.includes(defaultSource) ? defaultSource : sources[0];
 };
-
-/**
- * The count shown after the title. A public tree is not counted, so a listing that has one shows no count;
- * otherwise it is the sum of the listing's sources, and a source whose read failed (no count) withholds it
- * rather than showing a partial total.
- */
-export const getHeaderCount = (
-  view: ApplicationRoute,
-  sources: readonly AssetSource[],
-  counts: AssetSourceCounts,
-): number | undefined => {
-  if (hasPublicTree(view)) {
-    return undefined;
-  }
-
-  const values = sources.map((source) => counts[source]);
-  if (values.some((value) => value == null)) {
-    return undefined;
-  }
-
-  return (values as number[]).reduce((sum, value) => sum + value, 0);
-};

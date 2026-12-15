@@ -10,6 +10,7 @@ import {
   RowSelectedEvent,
   SelectionChangedEvent,
 } from 'ag-grid-community';
+import classNames from 'classnames';
 import { FC, Ref, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 
 import { getEmptyStateContent } from '@/src/components/Assets/BaseAssetList/utils';
@@ -19,7 +20,7 @@ import DuplicatePlatformKeyModal from '@/src/components/Assets/Platform/Keys/Dup
 import { isItemOpenable } from '@/src/components/Common/FileManager/utils';
 import RadioNameCellRenderer from '@/src/components/Grid/CellRenderers/RadioNameCellRenderer';
 import GridView from '@/src/components/Grid/GridView/GridView';
-import { ASSETS_ROW_HEIGHT } from '@/src/components/Grid/constants';
+import { ASSETS_ROW_HEIGHT, ICON_ROW_HEIGHT } from '@/src/components/Grid/constants';
 import { MULTI_ROW_SELECTION, SINGLE_ROW_SELECTION_NO_CHECKBOX } from '@/src/constants/ag-grid';
 import { ENTITIES_COLUMNS } from '@/src/constants/grid-columns/grid-columns';
 import { AssetTabsI18nKey, BasicI18nKey, PolicyAssignmentsI18nKey } from '@/src/constants/i18n';
@@ -228,14 +229,19 @@ const FlatAssetGrid: FC<Props> = ({
           getRowId={getRowId}
           isLiveData={canWrite}
           selectionMode={canWrite ? GridSelectionMode.MULTIPLE : undefined}
-          gridClassName={canWrite && hasSelectedRows ? 'dial-kit-grid-selection-visible' : undefined}
+          gridClassName={
+            classNames(
+              !isSelectMode && 'listing-page-grid',
+              canWrite && hasSelectedRows && 'dial-kit-grid-selection-visible',
+            ) || undefined
+          }
           selectRowLabel={canWrite ? getSelectRowLabel : undefined}
           selectAllLabel={canWrite ? t(BasicI18nKey.SelectAll) : undefined}
           getHref={isSelectMode ? undefined : getHref}
           emptyDataProps={{ title: emptyState.title, description: emptyDescription }}
           additionalGridOptions={{
             ...(isSelectMode ? (isSingleSelect ? SINGLE_ROW_SELECTION_NO_CHECKBOX : MULTI_ROW_SELECTION) : {}),
-            rowHeight: ASSETS_ROW_HEIGHT,
+            rowHeight: isSelectMode ? ASSETS_ROW_HEIGHT : ICON_ROW_HEIGHT,
             ...(isSelectMode && isSingleSelect ? { onRowSelected } : {}),
             onSelectionChanged,
           }}

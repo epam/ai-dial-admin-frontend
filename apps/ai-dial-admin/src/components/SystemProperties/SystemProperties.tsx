@@ -3,16 +3,19 @@
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
+import classNames from 'classnames';
 import { cloneDeep, isEqual } from 'lodash';
 
 import { updateProperties } from '@/src/app/[lang]/system-properties/actions';
 import GlobalInterceptors from '@/src/components/EntityView/Interceptors/GlobalInterceptors';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { EntitiesI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
+import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { DialInterceptor } from '@/src/models/dial/interceptor';
+import { SubjectRule } from '@/src/models/dial/subject';
 import {
   GlobalSettings,
   RateLimitSchedule as RateLimitScheduleModel,
@@ -23,19 +26,17 @@ import { ApplicationRoute } from '@/src/types/routes';
 import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/src/utils/entities/update-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { DEFAULT_SPENDING_LIMITS } from './constants';
+import EnrichmentRoutes from './EnrichmentRoutes';
 import Header from './Header';
 import { useEnrichmentRoutes } from './hooks/use-enrichment-routes';
 import { useSessionsSource } from './hooks/use-sessions-source';
 import RateLimitSchedule from './RateLimitSchedule';
-import EnrichmentRoutes from './EnrichmentRoutes';
 import SecuredSubjects from './SecuredSubjects';
 import SessionsSource from './SessionsSource';
 import SpendingLimits from './SpendingLimits';
 import { isRateLimitScheduleValid } from './utils/rate-limit-schedule';
 import { isDefaultCostObjectValid } from './utils/spending-limits';
-import { SubjectRule } from '@/src/models/dial/subject';
 
 interface Props {
   interceptors: DialInterceptor[];
@@ -196,7 +197,7 @@ const SystemProperties: FC<Props> = ({
         onChangeTab={changeTab}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={classNames(ENTITY_VIEW_SCROLL_CLASS_NAME, 'px-6')}>
         {activeTab === EntityViewTab.GlobalInterceptors && (
           <GlobalInterceptors
             interceptors={interceptors}

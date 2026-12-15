@@ -13,11 +13,13 @@ import {
   DialFileNodeType,
   DialRootFolder,
   DialUploadFileItem,
+  DestinationFolderMode,
   FileManagerColumnKey,
   FileManagerGridRow,
 } from '@epam/ai-dial-react-file-manager';
 import { ColDef, GridApi, GridColumnsChangedEvent } from 'ag-grid-community';
 
+import { copyFolderItems } from '@/src/app/[lang]/folders-storage/actions';
 import {
   getDeleteNotificationContent,
   getMoveNotificationContent,
@@ -43,6 +45,7 @@ import { AssetListItem } from '@/src/models/dial/asset-list-item';
 import { AssetWithVersion } from '@/src/models/dial/deployment-asset';
 import { ImportResult } from '@/src/models/import';
 import { ServerActionResponse } from '@/src/models/server-action';
+import { ResourceType } from '@/src/types/resource-type';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getFolderName } from '@/src/utils/files/folder';
 import { shouldRestoreFolderHierarchy } from '@/src/utils/files/folder-hierarchy';
@@ -65,6 +68,7 @@ import {
 
 interface Props {
   view: ApplicationRoute;
+  isListing?: boolean;
   /** The folder tree's title; omit it where the page already shows its own. */
   label?: string;
   columnDefs: ColDef[];
@@ -101,8 +105,16 @@ interface Props {
 
 const ROOT_PATH = `${ROOT_FOLDER}/`;
 
+const COPY_RESOURCE_TYPES: Partial<Record<ApplicationRoute, ResourceType>> = {
+  [ApplicationRoute.Files]: ResourceType.FILE,
+  [ApplicationRoute.Prompts]: ResourceType.PROMPT,
+  [ApplicationRoute.AssetsApplications]: ResourceType.APPLICATION,
+  [ApplicationRoute.AssetsToolsets]: ResourceType.TOOLSET,
+};
+
 const UNIT_PROTECTED_ACTIONS = new Set([
   DialFileManagerActions.Move,
+  DialFileManagerActions.Copy,
   DialFileManagerActions.Rename,
   DialFileManagerActions.Delete,
 ]);
@@ -111,6 +123,7 @@ const FileManager: FC<Props> = ({
   label,
   columnDefs,
   view,
+  isListing = false,
   getContext,
   onCreateFolder,
   onDeleteItems,
@@ -460,6 +473,73 @@ const FileManager: FC<Props> = ({
 
   const onCloseDestinationPanel = useCallback(() => setDestinationRequest(undefined), []);
 
+  const handleDestinationRequest = useCallback(
+    (request: DialDestinationRequest) => {
+      if (request.mode !== DestinationFolderMode.Copy) {
+        setDestinationRequest(request);
+        return;
+      }
+      const restriction = request.items
+        .map((item) => getItemActionRestriction(item, DialFileManagerActions.Copy))
+        .find(Boolean);
+      const resourceType = COPY_RESOURCE_TYPES[view];
+      if (restriction || !resourceType || isReadOnly || !request.items.length) {
+        request.cancel();
+        if (restriction) {
+          showNotification(getErrorNotification(undefined, restriction));
+        } else if (isReadOnly) {
+          showNotification(getErrorNotification(undefined, t(FileManagerI18nKey.CopyUnavailableReadOnly)));
+        } else if (!resourceType) {
+          showNotification(getErrorNotification(undefined, t(FileManagerI18nKey.CopyUnsupportedView)));
+        }
+        return;
+      }
+      setDestinationRequest({
+        ...request,
+        confirm: (destinationFolder) => {
+          request.cancel();
+          const copyItems = request.items.map((item) => {
+            const sourcePath = item.path.replace(/\/+$/, '');
+            const name = sourcePath.split('/').pop() || '';
+            return {
+              sourcePath,
+              destinationPath: `${addTrailingSlash(destinationFolder)}${name}`,
+              isFolder: item.nodeType === DialFileNodeType.FOLDER,
+            };
+          });
+          void copyFolderItems(resourceType, copyItems)
+            .then((results) => {
+              fetchFiles(destinationFolder);
+              const failure = results.find((result) => !result.success);
+              if (failure) {
+                const message = failure.errorMessage;
+                // Known server action keys need translation; backend error messages pass through unchanged.
+                const description =
+                  message === FileManagerI18nKey.CopyFailed ||
+                  message === FileManagerI18nKey.CopyEmptyFolder ||
+                  message === FileManagerI18nKey.CopyIntoItselfUnavailable
+                    ? t(message)
+                    : message;
+                showNotification(getErrorNotification(failure.errorHeader, description, failure.requestId));
+              } else {
+                showNotification(
+                  getSuccessNotification(
+                    t(FileManagerI18nKey.CopySuccess),
+                    t(FileManagerI18nKey.CopySuccessDescription, { count: copyItems.length, path: destinationFolder }),
+                  ),
+                );
+              }
+            })
+            .catch(() => {
+              fetchFiles(destinationFolder);
+              showNotification(getErrorNotification(undefined, t(FileManagerI18nKey.CopyFailed)));
+            });
+        },
+      });
+    },
+    [fetchFiles, getItemActionRestriction, isReadOnly, showNotification, t, view],
+  );
+
   const handleMoveModalClose = useCallback(() => {
     setIsMoveModalOpen(false);
   }, []);
@@ -479,9 +559,14 @@ const FileManager: FC<Props> = ({
   const onGridColumnsChanged = useCallback((event: GridColumnsChangedEvent) => reapplyState(event.api), [reapplyState]);
 
   const gridOptions = useMemo(() => {
-    const base = getGridOptions(view, isReadOnly, persistedColumnDefs ?? columnDefs, t);
+    const base = getGridOptions(view, isReadOnly, persistedColumnDefs ?? columnDefs, t, false, isListing);
     return {
       ...base,
+      containerClassName: classNames(
+        base.containerClassName,
+        isListing && 'file-manager-grid-listing rounded-none shadow-none',
+      ),
+      className: classNames(base.className, isListing && 'listing-page-grid') || undefined,
       getItemIcon: getUnitIcon,
       additionalGridOptions: {
         ...base.additionalGridOptions,
@@ -497,6 +582,7 @@ const FileManager: FC<Props> = ({
   }, [
     view,
     isReadOnly,
+    isListing,
     getUnitIcon,
     persistedColumnDefs,
     columnDefs,
@@ -528,14 +614,19 @@ const FileManager: FC<Props> = ({
     <>
       <DialFileManager
         // The library pads the tree's bottom only (`pb-6`); without a tree title, give it vertical padding instead.
-        className={classNames('bg-transparent', !label && '[&_div:has(>[role=tree])]:!py-4')}
+        className={classNames(
+          'bg-transparent',
+          isListing && 'overflow-visible',
+          !label && '[&_div:has(>[role=tree])]:!py-4',
+        )}
+        gridClassName={isListing ? 'gap-px overflow-visible' : undefined}
         path={filePath}
         defaultPath={ROOT_PATH}
         items={filteredFiles as []}
         rootItem={filteredFiles?.[0] as DialRootFolder}
         filesLoading={isFetchingFiles}
         showNavigationPanel={hasFolderPath}
-        contentHeaderClassName={classNames('h-[52px] items-start', !hasFolderPath && 'justify-end')}
+        contentHeaderClassName={classNames('px-6 py-4 items-center', !hasFolderPath && 'justify-end')}
         navigationPanelOptions={{ searchable: false, ariaLabel: t(FileManagerI18nKey.FolderPath) }}
         sortOptions={{ sortable: false }}
         bulkActionsToolbarOptions={getBulkActionsToolbarOptions(view, t)}
@@ -553,6 +644,9 @@ const FileManager: FC<Props> = ({
             t,
             label,
           ),
+          ...(isListing && {
+            containerClassName: 'min-h-0 w-[360px] shrink-0 h-full rounded-tl-xl bg-layer-raised-subtle shadow-md',
+          }),
           getItemIcon: getUnitIcon,
         }}
         gridOptions={gridOptions}
@@ -572,14 +666,14 @@ const FileManager: FC<Props> = ({
         onUploadFiles={isReadOnly ? undefined : handleDragAndDropFiles}
         folderCreationValidationMessages={getValidationMessages(t)}
         renameValidationMessages={getValidationMessages(t)}
-        onDestinationRequest={setDestinationRequest}
+        onDestinationRequest={handleDestinationRequest}
         isRenameFileAvailable={false}
         isDuplicateFolderAvailable={false}
         previewExtensions={PREVIEW_EXTENSIONS}
         customUploadFileAction={customUploadFileAction}
         maxNewFolderDepth={MAX_FOLDER_NESTING_DEPTH + 1}
         onNewFolderDepthExceeded={handleFolderNestingDepthExceeded}
-        contentClassName="gap-0 px-0 pb-0"
+        contentClassName={classNames('gap-0 px-0 pb-0', isListing && 'bg-layer-raised-subtle shadow-md')}
       />
       {destinationRequest && (
         <MoveDestinationPanel

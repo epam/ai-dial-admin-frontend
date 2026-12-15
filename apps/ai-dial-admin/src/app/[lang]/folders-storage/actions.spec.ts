@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { coreOrgUnitsApi, filesCoreApi } from '@/src/app/api/api';
+import { assetApi, coreOrgUnitsApi, filesCoreApi } from '@/src/app/api/api';
 import { OrgUnitSubject, OrgUnitSubjectFunction } from '@/src/models/dial/org-unit';
 import * as foldersCore from '@/src/server/folders/folders-core';
 import { ConflictResolutionPolicy } from '@/src/types/import';
@@ -12,6 +12,7 @@ import { RESPONSE_MOCK, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import {
   addOrgUnitAssignment,
   changeFolder,
+  copyFolderItems,
   createFolderWithFiles,
   createOrgUnit,
   deleteOrgUnit,
@@ -37,6 +38,29 @@ describe('Folders storage :: server actions', () => {
     vi.clearAllMocks();
     (getUserToken as any).mockResolvedValue(TOKEN_MOCK);
     (getIsEnableAuthToggle as any).mockReturnValue(true);
+  });
+
+  test('copies files and folders with overwrite using the authenticated token', async () => {
+    vi.mocked(assetApi.copy).mockResolvedValue({ success: true });
+    vi.mocked(foldersCore.copyFolderCore).mockResolvedValue({ success: true });
+    const items = [
+      { sourcePath: 'public/a', destinationPath: 'public/other/a', isFolder: false },
+      { sourcePath: 'public/folder', destinationPath: 'public/other/folder', isFolder: true },
+    ];
+
+    expect(await copyFolderItems(ResourceType.PROMPT, items)).toEqual([{ success: true }, { success: true }]);
+    expect(assetApi.copy).toHaveBeenCalledWith(TOKEN_MOCK, ResourceType.PROMPT, 'public/a', 'public/other/a', true);
+    expect(foldersCore.copyFolderCore).toHaveBeenCalledWith(
+      TOKEN_MOCK,
+      ResourceType.PROMPT,
+      'public/folder',
+      'public/other/folder',
+    );
+  });
+
+  test('rejects unsupported copy resource types', async () => {
+    expect(await copyFolderItems(ResourceType.MODEL, [])).toMatchObject([{ success: false }]);
+    expect(assetApi.copy).not.toHaveBeenCalled();
   });
 
   test("getFolders returns the merged tree's top-level items", async () => {

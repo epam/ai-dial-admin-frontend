@@ -199,6 +199,25 @@ describe('Server :: Core :: AssetApi', () => {
     });
   });
 
+  test.each([
+    [ResourceType.APPLICATION, 'applications/'],
+    [ResourceType.TOOLSET, 'toolsets/'],
+    [ResourceType.PROMPT, 'prompts/'],
+    [ResourceType.FILE, 'files/'],
+  ])('copy sends encoded %s paths with overwrite to Core', async (type, prefix) => {
+    fetch.mockResponseOnce('');
+
+    await sdkInstance.copy(TOKEN_MOCK, type, 'public/source folder/item', 'public/target folder/item', true);
+
+    expect(sentUrl(0)).toBe(`${CORE_TEST_URL}v1/ops/resource/copy`);
+    expect(sentRequest(0).method).toBe('POST');
+    expect(JSON.parse(await sentRequest(0).clone().text())).toEqual({
+      sourceUrl: `${prefix}public/source%20folder/item`,
+      destinationUrl: `${prefix}public/target%20folder/item`,
+      overwrite: true,
+    });
+  });
+
   test('put without an etag or override rejects existing resources (If-None-Match: *)', async () => {
     fetch.mockResponseOnce(JSON.stringify({}));
     await sdkInstance.put(TOKEN_MOCK, ResourceType.TOOLSET, 'folder/t__1', { name: 't' });

@@ -91,6 +91,33 @@
   @apply border border-solid border-tertiary rounded-lg overflow-hidden !shadow-none;
 }
 
+// The listing's content pane owns its surface and shadow; embedded file-manager grids keep the frame.
+.file-manager-grid.file-manager-grid-listing {
+  @apply border-0 rounded-none;
+  box-shadow: none !important;
+}
+
+// Listing grids sit directly on the page's raised surface; embedded grids retain their own frame.
+.listing-page-grid {
+  --ag-background-color: transparent;
+  --ag-header-background-color: transparent;
+  --ag-odd-row-background-color: transparent;
+  background-color: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+
+  .ag-root-wrapper {
+    --ag-background-color: transparent;
+    --ag-header-background-color: transparent;
+    --ag-odd-row-background-color: transparent;
+    background-color: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
 // The file manager grid design draws row dividers at half weight (header divider stays 1px).
 .file-manager-grid .ag-root-wrapper .ag-row {
   border-bottom-width: 0.5px;

@@ -51,6 +51,7 @@ vi.mock('@/src/components/Grid/GridView/GridView', () => ({
     return (
       <div>
         <span>columns:{columnDefs.map((column: any) => column.colId ?? column.field).join(',')}</span>
+        <span>row-height:{additionalGridOptions.rowHeight}</span>
         <span>selection:{additionalGridOptions.rowSelection || selectionMode ? 'on' : 'off'}</span>
         <span>kit-selection:{selectionMode ?? 'none'}</span>
         <span>selection-visibility:{gridClassName ?? 'hover'}</span>
@@ -153,6 +154,14 @@ describe('FlatAssetGrid :: Platform source', () => {
     armActions();
   });
 
+  test.each([AssetSource.Platform, AssetSource.ConfigFile, AssetSource.Public] as const)(
+    'uses 56px rows for a listing from %s',
+    (source) => {
+      renderGrid({ source });
+      expect(screen.getByText('row-height:56')).toBeInTheDocument();
+    },
+  );
+
   test('offers open, duplicate and delete on every row', () => {
     renderGrid();
 
@@ -202,9 +211,11 @@ describe('FlatAssetGrid :: Platform source', () => {
 
     expect(screen.getByText('selection:on')).toBeInTheDocument();
     expect(screen.getByText('kit-selection:MULTIPLE')).toBeInTheDocument();
-    expect(screen.getByText('selection-visibility:hover')).toBeInTheDocument();
+    expect(screen.getByText('selection-visibility:listing-page-grid')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'select-all' }));
-    expect(screen.getByText('selection-visibility:dial-kit-grid-selection-visible')).toBeInTheDocument();
+    expect(
+      screen.getByText('selection-visibility:listing-page-grid dial-kit-grid-selection-visible'),
+    ).toBeInTheDocument();
     expect(onSelectionChange).toHaveBeenCalledWith([row('gpt'), row('claude')]);
   });
 
@@ -340,6 +351,12 @@ describe('FlatAssetGrid :: select mode', () => {
     vi.clearAllMocks();
     appContextMock.set({ isReadOnlyAdmin: false });
     armActions();
+  });
+
+  test('keeps the existing row height in a picker', () => {
+    renderGrid({ isSelectMode: true });
+    expect(screen.getByText('row-height:40')).toBeInTheDocument();
+    expect(screen.getByText('selection-visibility:hover')).toBeInTheDocument();
   });
 
   test.each([AssetSource.Platform, AssetSource.ConfigFile] as const)(

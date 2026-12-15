@@ -81,6 +81,7 @@ describe('ProjectView', () => {
     renderView();
 
     expect(screen.queryByRole('tablist')).toBeNull();
+    expect(descriptionBox().closest('.bg-layer-raised-subtle')).toHaveClass('shadow-md', 'rounded-tl-xl');
   });
 
   test('lists only files under context/, without PROJECT.md or files elsewhere', () => {

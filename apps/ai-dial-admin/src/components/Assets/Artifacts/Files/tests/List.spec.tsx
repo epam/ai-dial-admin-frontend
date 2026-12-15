@@ -29,7 +29,7 @@ vi.mock('@/src/components/Assets/BaseAssetList/Modals', () => ({
 }));
 
 import FilesList from '@/src/components/Assets/Artifacts/Files/List';
-import { ImportI18nKey } from '@/src/constants/i18n';
+import { ImportI18nKey, MenuI18nKey } from '@/src/constants/i18n';
 import { useNotification } from '@/src/context/NotificationContext';
 import { NotificationType } from '@/src/models/notification';
 
@@ -61,6 +61,12 @@ describe('FilesList', () => {
     vi.mocked(removeNotification).mockImplementation(() => {
       events.push('remove');
     });
+  });
+
+  test('renders the Files title once in the page header', () => {
+    render(<FilesList />);
+
+    expect(screen.getAllByRole('heading', { level: 1, name: MenuI18nKey.Files })).toHaveLength(1);
   });
 
   describe('import', () => {

@@ -23,6 +23,7 @@ import DiffLegend from '@/src/components/Common/DiffLegend/DiffLegend';
 import FilterControl from '@/src/components/ActivityAudit/View/DiffReport/FilterControl';
 import { mergeEntityMaps } from '@/src/components/ActivityAudit/View/utils/generate-diffs';
 import JsonView from '@/src/components/Common/JsonView/JsonView';
+import DetailHeader from '@/src/components/EntityHeaderControls/DetailHeader';
 import { ActivityAuditI18nKey, MenuI18nKey, RollbackI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -35,6 +36,7 @@ import { ActivityAuditEntity, ActivityAuditResourceType, DiffView } from '@/src/
 import { getRevisionRouteForAllEntities } from '@/src/utils/audit/get-revision-route';
 import { formatDateTimeToLocalString } from '@/src/utils/formatting/date';
 import { getErrorNotification, getPrepareNotification, getSuccessNotification } from '@/src/utils/notification';
+import classNames from 'classnames';
 
 const SystemRollback: FC = () => {
   const t = useI18n();
@@ -183,17 +185,15 @@ const SystemRollback: FC = () => {
   }, [currentState, diffView, rollbackState, selectedTab]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0">
-      <div className="flex flex-row justify-between mb-4 items-center h-[38x]">
-        <h1>{t(RollbackI18nKey.Rollback)}</h1>
-        <div className="flex flex-row gap-3 items-center">
+    <div className="flex flex-col flex-1 min-h-0 pb-14 lg:pb-0">
+      <DetailHeader>
+        <div className="flex flex-row gap-3 items-center max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:right-0 max-lg:z-10 max-lg:h-[62px] max-lg:overflow-x-auto max-lg:bg-layer-sunken max-lg:px-6">
           <FilterControl diffView={diffView} setDiffView={setDiffView} isResources={true} />
-          <div
-            className={
-              isReadOnlyAdmin
-                ? 'flex flex-row items-center dial-small-text bg-layer-sunken rounded h-6 p-2'
-                : 'flex flex-row items-center dial-small-text bg-layer-sunken rounded h-6 p-2 cursor-pointer'
-            }
+          <button
+            className={classNames(
+              'flex flex-row items-center dial-small-text bg-layer-sunken rounded h-6 p-2',
+              !isReadOnlyAdmin && 'cursor-pointer',
+            )}
             onClick={isReadOnlyAdmin ? undefined : () => setRevisionModalOpen(true)}
             role={isReadOnlyAdmin ? undefined : 'button'}
           >
@@ -204,7 +204,7 @@ const SystemRollback: FC = () => {
                 <OpenPopup />
               </div>
             )}
-          </div>
+          </button>
           {!isReadOnlyAdmin && (
             <PrimaryButton
               iconBefore={<IconRestore {...BASE_BUTTON_ICON_PROPS} />}
@@ -221,54 +221,58 @@ const SystemRollback: FC = () => {
             labelProps={{ label: 'JSON' }}
           />
         </div>
-      </div>
+      </DetailHeader>
       <div className="flex flex-col min-h-0 flex-1 relative">
-        <div className="pt-6 pb-4">
+        <div className="px-6">
           <Tabs
             tabs={tabs}
             activeTabId={selectedTab}
             onTabChange={(tab) => setSelectedTab(tab as ActivityAuditResourceType)}
             ariaLabel={t(TabsI18nKey.ListLabel)}
+            tabListClassName="h-10 overflow-x-auto overflow-y-hidden"
+            tabClassName="h-10"
           />
         </div>
-        <div className="flex-1 min-h-0 flex flex-row w-full mb-4 mt-2 overflow-auto">
-          {isLoading ? (
-            <Spinner size={40} fullWidth />
-          ) : (
-            <div className="flex-1 flex flex-col min-h-0">
-              {isJsonView ? (
-                <JsonView
-                  modified={JSON.stringify(rollbackRows || {}, null, 2)}
-                  original={JSON.stringify(currentRows || {}, null, 2)}
-                />
-              ) : (
-                <div className="flex-1 flex flex-row gap-8">
-                  <div className="flex flex-col flex-1">
-                    <h3 className="mb-4 text-primary">{t(ActivityAuditI18nKey.CurrentState)}</h3>
-                    <AuditEntityGrid
-                      data={currentRows}
-                      columns={columns}
-                      diffView={diffView}
-                      rollbackRows={rollbackRows}
-                      activity={activity}
-                    />
+        <div className="flex-1 min-h-0 flex flex-col bg-layer-raised-subtle shadow-md rounded-tl-xl p-6">
+          <div className="flex-1 min-h-0 flex flex-row w-full overflow-auto">
+            {isLoading ? (
+              <Spinner size={40} fullWidth />
+            ) : (
+              <div className="flex-1 flex flex-col min-h-0">
+                {isJsonView ? (
+                  <JsonView
+                    modified={JSON.stringify(rollbackRows || {}, null, 2)}
+                    original={JSON.stringify(currentRows || {}, null, 2)}
+                  />
+                ) : (
+                  <div className="flex-1 flex flex-row gap-8">
+                    <div className="flex flex-col flex-1">
+                      <h3 className="mb-4 text-primary">{t(ActivityAuditI18nKey.CurrentState)}</h3>
+                      <AuditEntityGrid
+                        data={currentRows}
+                        columns={columns}
+                        diffView={diffView}
+                        rollbackRows={rollbackRows}
+                        activity={activity}
+                      />
+                    </div>
+                    <div className="flex flex-col flex-1">
+                      <h3 className="mb-4 text-primary">{t(RollbackI18nKey.State)}</h3>
+                      <AuditEntityGrid
+                        data={rollbackRows}
+                        columns={columns}
+                        diffView={diffView}
+                        currentRows={currentRows}
+                        activity={activity}
+                      />
+                    </div>
                   </div>
-                  <div className="flex flex-col flex-1">
-                    <h3 className="mb-4 text-primary">{t(RollbackI18nKey.State)}</h3>
-                    <AuditEntityGrid
-                      data={rollbackRows}
-                      columns={columns}
-                      diffView={diffView}
-                      currentRows={currentRows}
-                      activity={activity}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </div>
+            )}
+          </div>
+          <DiffLegend description={true} />
         </div>
-        <DiffLegend description={true} />
       </div>
       {!isReadOnlyAdmin &&
         isRollBackModalOpen &&

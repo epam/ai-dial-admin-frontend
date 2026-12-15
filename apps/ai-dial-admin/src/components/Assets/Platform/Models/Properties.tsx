@@ -68,7 +68,7 @@ const ModelAssetProperties: FC<Props> = ({ asset, translators, plugins, catalogS
           />
         }
       />
-      <div className="flex flex-col gap-y-8 mt-8">
+      <div className="detail-body flex flex-col gap-y-8 mt-8">
         <DisplayNameControl
           displayName={asset.displayName}
           required

@@ -5,6 +5,7 @@ import { AssetToolset } from '@/src/models/dial/deployment-asset';
 import { DialRole } from '@/src/models/dial/role';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, Mock, test, vi } from 'vitest';
+import { navigationMock } from '@/test-mocks/navigation';
 import PlatformToolsetView from '../View';
 
 vi.mock('@/src/context/assets/ToolsetsFolderContext', async (importOriginal) => ({
@@ -59,6 +60,7 @@ describe('PlatformToolsetView', () => {
   });
 
   test('renders the platform toolset detail view without crashing', () => {
+    navigationMock.setPathname('/assets-toolsets/platform-toolset');
     render(<PlatformToolsetView etag={mockEtag} originalToolset={mockOriginalToolset} roles={mockRoles} />);
 
     expect(screen.getByText('platform-toolset')).toBeTruthy();

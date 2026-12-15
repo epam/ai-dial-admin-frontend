@@ -5,7 +5,6 @@ import { ApplicationRoute } from '@/src/types/routes';
 import {
   getAvailableSources,
   getDefaultSource,
-  getHeaderCount,
   hasFlatPublic,
   hasPublicSource,
   hasPublicTree,
@@ -118,66 +117,5 @@ describe('parseSourceParam', () => {
 
     expect(parseSourceParam(ApplicationRoute.AssetsAliases, undefined, aliasSources)).toBe(AssetSource.Public);
     expect(parseSourceParam(ApplicationRoute.AssetsAliases, 'platform', aliasSources)).toBe(AssetSource.Platform);
-  });
-});
-
-describe('getHeaderCount', () => {
-  it('is hidden when the listing has a public tree', () => {
-    expect(
-      getHeaderCount(
-        ApplicationRoute.AssetsApplications,
-        [AssetSource.Public, AssetSource.Platform, AssetSource.ConfigFile],
-        { [AssetSource.Platform]: 4, [AssetSource.ConfigFile]: 2 },
-      ),
-    ).toBeUndefined();
-  });
-
-  it('sums Platform and config.json', () => {
-    expect(
-      getHeaderCount(ApplicationRoute.PlatformModels, [AssetSource.Platform, AssetSource.ConfigFile], {
-        [AssetSource.Platform]: 5,
-        [AssetSource.ConfigFile]: 3,
-      }),
-    ).toBe(8);
-  });
-
-  it('sums all three sources for Aliases, whose Public source is counted', () => {
-    expect(
-      getHeaderCount(
-        ApplicationRoute.AssetsAliases,
-        [AssetSource.Platform, AssetSource.Public, AssetSource.ConfigFile],
-        { [AssetSource.Platform]: 3, [AssetSource.Public]: 2, [AssetSource.ConfigFile]: 1 },
-      ),
-    ).toBe(6);
-  });
-
-  it('is withheld for Aliases while the Public count has not landed', () => {
-    expect(
-      getHeaderCount(
-        ApplicationRoute.AssetsAliases,
-        [AssetSource.Platform, AssetSource.Public, AssetSource.ConfigFile],
-        { [AssetSource.Platform]: 3, [AssetSource.ConfigFile]: 1 },
-      ),
-    ).toBeUndefined();
-  });
-
-  it('is the Platform count alone for a single-source listing', () => {
-    expect(getHeaderCount(ApplicationRoute.PlatformKeys, [AssetSource.Platform], { [AssetSource.Platform]: 6 })).toBe(
-      6,
-    );
-  });
-
-  it('keeps a real zero', () => {
-    expect(getHeaderCount(ApplicationRoute.PlatformKeys, [AssetSource.Platform], { [AssetSource.Platform]: 0 })).toBe(
-      0,
-    );
-  });
-
-  it('is withheld while or when any flat source has no count', () => {
-    expect(
-      getHeaderCount(ApplicationRoute.PlatformModels, [AssetSource.Platform, AssetSource.ConfigFile], {
-        [AssetSource.Platform]: 5,
-      }),
-    ).toBeUndefined();
   });
 });

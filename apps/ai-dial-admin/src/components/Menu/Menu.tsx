@@ -10,6 +10,7 @@ import Sidebar from '@/src/components/SideBar/SideBar';
 
 interface Props {
   disableMenuItems: string[];
+  appName: string;
 }
 const Menu: FC<Props> = ({ ...props }) => {
   const { sidebarOpen } = useAppContext();

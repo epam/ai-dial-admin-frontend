@@ -12,9 +12,9 @@ import CompareControl from '@/src/components/ActivityAudit/View/DiffReport/Compa
 import EntityDiff from '@/src/components/ActivityAudit/View/DiffReport/EntityDiff';
 import FilterControl from '@/src/components/ActivityAudit/View/DiffReport/FilterControl';
 import ViewHeader from '@/src/components/ActivityAudit/View/Header/Header';
-import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
 import JsonView from '@/src/components/Common/JsonView/JsonView';
-import { ButtonsI18nKey, EntityFieldsI18nKey, RollbackI18nKey } from '@/src/constants/i18n';
+import DetailHeader from '@/src/components/EntityHeaderControls/DetailHeader';
+import { ButtonsI18nKey, RollbackI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -206,12 +206,8 @@ const AuditView: FC<Props> = ({
         )}
       >
         {!isModalView && (
-          <div className="flex flex-row flex-wrap justify-between mb-6 gap-3">
-            <h1 className="flex flex-row items-center gap-x-3">
-              <EllipsisTooltip text={activity.activityId} />
-              <CopyButton value={activity.activityId} valueLabel={t(EntityFieldsI18nKey.id)} />
-            </h1>
-            <div className="flex flex-row items-center gap-4 flex-wrap">
+          <DetailHeader>
+            <div className="flex flex-row items-center gap-4 max-lg:fixed max-lg:bottom-0 max-lg:left-0 max-lg:right-0 max-lg:z-10 max-lg:h-[62px] max-lg:overflow-x-auto max-lg:bg-layer-sunken max-lg:px-6">
               <CompareControl compareView={compareView} setCompareView={setCompareView} />
               <FilterControl diffView={diffView} setDiffView={setDiffView} />
               {canRollbackResource && (
@@ -231,10 +227,20 @@ const AuditView: FC<Props> = ({
                 labelProps={{ label: 'JSON' }}
               />
             </div>
-          </div>
+          </DetailHeader>
         )}
-        <div className="flex-1 flex flex-col relative min-h-0">
-          <div className="flex flex-col gap-4 pb-8 border-b border-tertiary">
+        <div
+          className={classNames(
+            'flex-1 flex flex-col relative min-h-0',
+            !isModalView && 'bg-layer-raised-subtle shadow-md rounded-tl-xl',
+          )}
+        >
+          <div
+            className={classNames(
+              'flex flex-col gap-4',
+              isModalView ? 'pb-8 border-b border-tertiary' : 'p-6 border-b-2 border-quaternary',
+            )}
+          >
             <div className="flex flex-row items-center justify-between">
               {isModalView && (
                 <>
@@ -264,25 +270,27 @@ const AuditView: FC<Props> = ({
             </div>
             <ViewHeader activity={activity} />
           </div>
-          {isJsonView ? (
-            <JsonView
-              modified={JSON.stringify(
-                (compareView === CompareView.NEXT ? activityRevision : (entity as ActivityAuditEntity)) || {},
-                null,
-                2,
-              )}
-              original={JSON.stringify(previousRevision || {}, null, 2)}
-              containerClassName="pt-8"
-            />
-          ) : (
-            <EntityDiff
-              currentEntity={before}
-              compareEntity={after}
-              type={activity.resourceType}
-              diffView={diffView}
-              compareView={compareView}
-            />
-          )}
+          <div className={classNames('flex-1 min-h-0', !isModalView && 'p-6 [&_.audit-diff]:pt-0')}>
+            {isJsonView ? (
+              <JsonView
+                modified={JSON.stringify(
+                  (compareView === CompareView.NEXT ? activityRevision : (entity as ActivityAuditEntity)) || {},
+                  null,
+                  2,
+                )}
+                original={JSON.stringify(previousRevision || {}, null, 2)}
+                containerClassName={isModalView ? 'pt-8' : undefined}
+              />
+            ) : (
+              <EntityDiff
+                currentEntity={before}
+                compareEntity={after}
+                type={activity.resourceType}
+                diffView={diffView}
+                compareView={compareView}
+              />
+            )}
+          </div>
         </div>
       </div>
       {isOpenModal &&

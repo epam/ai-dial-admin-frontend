@@ -10,7 +10,7 @@ describe('Menu', () => {
   });
 
   test('renders Sidebar and MenuContent with open state', () => {
-    render(<Menu disableMenuItems={['item1']} />);
+    render(<Menu disableMenuItems={['item1']} appName="DIAL Admin" />);
 
     expect(screen.getByRole('list', { name: MenuI18nKey.AccessManagement })).toBeInTheDocument();
   });

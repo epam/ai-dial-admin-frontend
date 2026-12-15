@@ -5,6 +5,9 @@ import classNames from 'classnames';
 import { usePathname } from 'next/navigation';
 import { FC } from 'react';
 
+import Logo from '@/src/components/Header/Logo';
+import SidebarToggle from '@/src/components/Header/SidebarToggle';
+import UserMenu from '@/src/components/Header/User/UserMenu/UserMenu';
 import { MenuI18nKey } from '@/src/constants/i18n';
 import { MAIN_MENU_ID } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
@@ -21,10 +24,11 @@ import MenuAction from './MenuAction';
 interface Props {
   disableMenuItems: string[];
   isSidebarOpen: boolean;
+  appName: string;
 }
-const MenuContent: FC<Props> = ({ disableMenuItems, isSidebarOpen }) => {
+const MenuContent: FC<Props> = ({ disableMenuItems, isSidebarOpen, appName }) => {
   const t = useI18n();
-  const { featureFlags, isUnitMode, isFullAdmin, canReadNamespace } = useAppContext();
+  const { featureFlags, isUnitMode, isFullAdmin, canReadNamespace, isEnableAuth } = useAppContext();
   const isConfigTransferEnabled = getIsConfigTransferEnabled(featureFlags);
 
   // pathname - /en/models/[id]
@@ -41,8 +45,17 @@ const MenuContent: FC<Props> = ({ disableMenuItems, isSidebarOpen }) => {
   const showSystemProperties = isFullAdmin && !isUnitMode;
 
   return (
-    <div id={MAIN_MENU_ID} className="flex flex-col h-full divide-y divide-tertiary">
+    <div id={MAIN_MENU_ID} className="flex flex-col h-full">
       <MenuIconGradient />
+      <div
+        className={classNames(
+          'hidden h-16 shrink-0 items-center px-3 lg:flex',
+          isSidebarOpen ? 'justify-between gap-2' : 'justify-center',
+        )}
+      >
+        {isSidebarOpen && <Logo appName={appName} />}
+        <SidebarToggle className="shrink-0" isCollapsed={!isSidebarOpen} />
+      </div>
       <nav
         aria-label={t(MenuI18nKey.MainNavigation)}
         className={classNames(
@@ -53,13 +66,13 @@ const MenuContent: FC<Props> = ({ disableMenuItems, isSidebarOpen }) => {
         )}
       >
         <ul>
-          {actualConfig.map((config, i) => (
+          {actualConfig.map((config) => (
             <MenuItem
               key={config.key}
               config={config}
               activeMenuItem={pathname}
               isSidebarOpen={isSidebarOpen}
-              hasDivider={i > 0}
+              hasDivider
             />
           ))}
         </ul>
@@ -67,34 +80,39 @@ const MenuContent: FC<Props> = ({ disableMenuItems, isSidebarOpen }) => {
 
       <div
         className={classNames(
-          'p-2 flex gap-0.5 items-center',
-          isSidebarOpen ? 'flex-row justify-start' : 'flex-col justify-center',
+          'p-2 flex gap-0.5 items-center border-t border-tertiary lg:border-0 lg:shadow-xs',
+          isSidebarOpen ? 'flex-row justify-start lg:justify-between' : 'flex-col justify-center',
         )}
       >
-        {showImportExport && (
-          <>
+        <div className={classNames('flex gap-0.5 items-center', isSidebarOpen ? 'flex-row' : 'flex-col')}>
+          {showImportExport && (
+            <>
+              <MenuAction
+                tooltip={t(MenuI18nKey.ImportConfig)}
+                icon={IconDownload}
+                href={ApplicationRoute.ImportConfig}
+                isActive={pathname === ApplicationRoute.ImportConfig}
+              />
+              <MenuAction
+                tooltip={t(MenuI18nKey.ExportConfig)}
+                icon={IconUpload}
+                href={ApplicationRoute.ExportConfig}
+                isActive={pathname === ApplicationRoute.ExportConfig}
+              />
+            </>
+          )}
+          {showSystemProperties && (
             <MenuAction
-              tooltip={t(MenuI18nKey.ImportConfig)}
-              icon={IconDownload}
-              href={ApplicationRoute.ImportConfig}
-              isActive={pathname === ApplicationRoute.ImportConfig}
+              tooltip={t(MenuI18nKey.SystemProperties)}
+              icon={IconWorldCog}
+              href={ApplicationRoute.SystemProperties}
+              isActive={pathname === ApplicationRoute.SystemProperties}
             />
-            <MenuAction
-              tooltip={t(MenuI18nKey.ExportConfig)}
-              icon={IconUpload}
-              href={ApplicationRoute.ExportConfig}
-              isActive={pathname === ApplicationRoute.ExportConfig}
-            />
-          </>
-        )}
-        {showSystemProperties && (
-          <MenuAction
-            tooltip={t(MenuI18nKey.SystemProperties)}
-            icon={IconWorldCog}
-            href={ApplicationRoute.SystemProperties}
-            isActive={pathname === ApplicationRoute.SystemProperties}
-          />
-        )}
+          )}
+        </div>
+        <div className={classNames('hidden lg:flex', isSidebarOpen && 'lg:order-first')}>
+          <UserMenu isEnableAuth={isEnableAuth} isInSidebar />
+        </div>
       </div>
     </div>
   );

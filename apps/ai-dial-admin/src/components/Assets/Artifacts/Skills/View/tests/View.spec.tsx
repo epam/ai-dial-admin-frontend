@@ -51,6 +51,7 @@ const { refresh, push } = navigationMock.router;
 const MANIFEST = '---\nname: my-skill\ndescription: Does a thing\n---\nBody text.\n';
 
 beforeEach(() => {
+  navigationMock.setPathname('/skills/my-skill');
   vi.mocked(getSkillManifest).mockResolvedValue({ success: true, response: MANIFEST });
   vi.mocked(uploadSkillFile).mockResolvedValue({ success: true });
   vi.mocked(removeSkillFile).mockResolvedValue({ success: true });
@@ -93,6 +94,10 @@ describe('SkillView', () => {
     expect(screen.getByText(EntityFieldsI18nKey.createdAt)).toBeInTheDocument();
     expect(screen.getByText(EntityFieldsI18nKey.updatedAt)).toBeInTheDocument();
     expect(screen.getByText('explorer:public/my-skill:false')).toBeInTheDocument();
+    expect(screen.getByText('explorer:public/my-skill:false').closest('.bg-layer-raised-subtle')).toHaveClass(
+      'shadow-md',
+      'rounded-tl-xl',
+    );
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(screen.queryByRole('tab')).not.toBeInTheDocument();
   });

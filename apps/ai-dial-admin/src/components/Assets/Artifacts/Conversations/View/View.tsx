@@ -10,7 +10,7 @@ import { deleteConversation } from '@/src/app/[lang]/conversations/actions';
 import ConversationHeader from '@/src/components/EntityHeaderControls/ConversationHeader';
 import { useConversationFolder } from '@/src/context/assets/ConversationsFolderContext';
 import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -41,7 +41,7 @@ const ConversationView: FC<Props> = ({ conversation }) => {
         onChangeActiveTab={setActiveTab}
         getAssetContext={useConversationFolder}
       />
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         <TabsContent activeTab={activeTab} selectedConversation={selectedConversation} />
       </div>
     </div>

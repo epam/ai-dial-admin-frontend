@@ -26,7 +26,7 @@ const PluginAssetProperties: FC<Props> = ({ asset, providerState, onChange }) =>
   return (
     <div className="flex flex-col">
       <ResourceInfoHeader entity={asset} />
-      <div className="mt-8">
+      <div className="detail-body mt-8">
         <PluginCreateProperties
           entity={asset}
           names={[]}
@@ -34,13 +34,13 @@ const PluginAssetProperties: FC<Props> = ({ asset, providerState, onChange }) =>
           onChangeEntity={(entity) => onChange(entity as DialPluginResource)}
           isModal={false}
         />
+        {schema && (
+          <section className="mt-8 flex flex-col gap-2" aria-label={t(TabsI18nKey.Schema)}>
+            <Label label={t(TabsI18nKey.Schema)} />
+            <SchemaGrid key={provider?.id} schema={schema as JSONSchema7} onChange={() => {}} isReadonly />
+          </section>
+        )}
       </div>
-      {schema && (
-        <section className="mt-8 flex flex-col gap-2" aria-label={t(TabsI18nKey.Schema)}>
-          <Label label={t(TabsI18nKey.Schema)} />
-          <SchemaGrid key={provider?.id} schema={schema as JSONSchema7} onChange={() => {}} isReadonly />
-        </section>
-      )}
     </div>
   );
 };

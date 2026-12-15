@@ -39,6 +39,8 @@ vi.mock('@/src/locales/server', () => {
 vi.mock('next-auth/react', () => ({
   useSession: vi.fn(() => ({ session: { providerId: 'provider' } })),
   SessionProvider: vi.fn(({ children }: { children: ReactNode }) => children),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 // ------------------ Next.js hooks ------------------

@@ -258,6 +258,7 @@ const ContainersList: FC<Props> = ({ route, containersList, names }) => {
   return (
     <>
       <ListEntities
+        isListingPage
         rowData={containersList}
         columnDefs={columnDefs}
         listLabel={

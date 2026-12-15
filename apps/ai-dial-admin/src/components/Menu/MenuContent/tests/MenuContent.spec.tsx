@@ -1,8 +1,11 @@
 import { appContextMock } from '@/test-mocks/app-context';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { MenuI18nKey } from '@/src/constants/i18n';
+import { HeaderI18nKey, MenuI18nKey } from '@/src/constants/i18n';
+import { MAIN_MENU_ID } from '@/src/constants/main-layout';
+import { useTheme } from '@/src/context/ThemeContext';
 import { UnitNamespace } from '@/src/models/user-access';
 import { navigationMock } from '@/test-mocks/navigation';
 
@@ -25,7 +28,49 @@ beforeEach(() => {
 });
 
 const renderMenu = (isSidebarOpen: boolean) =>
-  render(<MenuContent disableMenuItems={[]} isSidebarOpen={isSidebarOpen} />);
+  render(<MenuContent disableMenuItems={[]} isSidebarOpen={isSidebarOpen} appName="DIAL Admin" />);
+
+describe('MenuContent — desktop header', () => {
+  test('shows the themed home logo and the accessible sidebar toggle when expanded', async () => {
+    vi.mocked(useTheme).mockReturnValueOnce({ currentThemeLogo: 'admin-logo.svg' } as ReturnType<typeof useTheme>);
+    appContextMock.set({ sidebarOpen: true });
+    const user = userEvent.setup();
+    renderMenu(true);
+
+    expect(screen.getByRole('img', { name: 'DIAL Admin' }).closest('a')).toHaveAttribute('href', '/');
+    const toggle = screen.getByRole('button', { name: HeaderI18nKey.ToggleSidebar });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('aria-controls', MAIN_MENU_ID);
+    expect(toggle.parentElement).toHaveClass('h-16', 'hidden', 'lg:flex', 'justify-between');
+    await user.click(toggle);
+    expect(appContextMock.toggleSidebar).toHaveBeenCalledOnce();
+  });
+
+  test('shows only the toggle in the collapsed desktop header', () => {
+    renderMenu(false);
+
+    const toggle = screen.getByRole('button', { name: HeaderI18nKey.ToggleSidebar });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle.parentElement).toHaveClass('justify-center');
+    expect(screen.queryByRole('img', { name: 'DIAL Admin' })).toBeNull();
+  });
+
+  test('toggles the collapsed sidebar with the keyboard', async () => {
+    const user = userEvent.setup();
+    renderMenu(false);
+
+    screen.getByRole('button', { name: HeaderI18nKey.ToggleSidebar }).focus();
+    await user.keyboard('{Enter}');
+    expect(appContextMock.toggleSidebar).toHaveBeenCalledOnce();
+  });
+
+  test('keeps the toggle when the theme has no logo', () => {
+    renderMenu(true);
+
+    expect(screen.queryByRole('img', { name: 'DIAL Admin' })).toBeNull();
+    expect(screen.getByRole('button', { name: HeaderI18nKey.ToggleSidebar })).toBeInTheDocument();
+  });
+});
 
 describe('MenuContent — Import/Export actions', () => {
   beforeEach(() => {
@@ -69,6 +114,39 @@ describe('MenuContent — footer pages', () => {
 
     expect(screen.getByRole('link', { name: MenuI18nKey.ImportConfig })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: MenuI18nKey.ExportConfig })).not.toHaveAttribute('aria-current');
+  });
+
+  test('places the avatar before the actions in the expanded desktop footer', () => {
+    renderMenu(true);
+
+    const footer = screen.getByRole('navigation', { name: MenuI18nKey.MainNavigation }).nextElementSibling;
+    expect(footer).toHaveClass('lg:shadow-xs', 'lg:justify-between');
+    expect(footer?.lastElementChild).toHaveClass('lg:order-first');
+    expect(footer?.lastElementChild).toContainElement(
+      screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }),
+    );
+    expect(footer?.firstElementChild).toContainElement(screen.getByRole('link', { name: MenuI18nKey.ImportConfig }));
+    expect(footer?.firstElementChild).toContainElement(screen.getByRole('link', { name: MenuI18nKey.ExportConfig }));
+    expect(footer?.firstElementChild).toContainElement(
+      screen.getByRole('link', { name: MenuI18nKey.SystemProperties }),
+    );
+  });
+
+  test('places the avatar after the actions in the collapsed desktop footer', () => {
+    renderMenu(false);
+
+    const footer = screen.getByRole('navigation', { name: MenuI18nKey.MainNavigation }).nextElementSibling;
+    expect(footer).toHaveClass('lg:shadow-xs', 'flex-col');
+    expect(footer?.lastElementChild).not.toHaveClass('lg:order-first');
+    expect(footer?.lastElementChild).toContainElement(
+      screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }),
+    );
+    expect(footer?.firstElementChild).toHaveClass('flex-col');
+    expect(
+      within(footer as HTMLElement)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('aria-label')),
+    ).toEqual([MenuI18nKey.ImportConfig, MenuI18nKey.ExportConfig, MenuI18nKey.SystemProperties]);
   });
 
   test('renders a single navigation when collapsed', () => {

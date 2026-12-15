@@ -9,12 +9,14 @@ import { UserIcon } from './UserMenu/UserIcon';
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
   isActive?: boolean;
+  isInSidebar?: boolean;
   tooltip?: string;
 }
 
-const AvatarButton: FC<Props> = ({ isActive, tooltip, ...buttonProps }) => {
+const AvatarButton: FC<Props> = ({ isActive, isInSidebar, tooltip, ...buttonProps }) => {
   const t = useI18n();
   const name = isActive ? t(ButtonsI18nKey.Close) : t(HeaderI18nKey.AccountSettings);
+  const defaultPlacement = isActive ? TooltipPlacement.Left : TOOLTIP_PLACEMENT_BOTTOM_END;
 
   return (
     <IconButton
@@ -22,7 +24,7 @@ const AvatarButton: FC<Props> = ({ isActive, tooltip, ...buttonProps }) => {
       appearance={isActive ? ButtonAppearance.Outlined : ButtonAppearance.Ghost}
       tooltipProps={{
         tooltip: isActive ? name : tooltip || name,
-        placement: isActive ? TooltipPlacement.Left : TOOLTIP_PLACEMENT_BOTTOM_END,
+        placement: isInSidebar ? TooltipPlacement.Right : defaultPlacement,
       }}
       {...buttonProps}
       aria-label={name}
