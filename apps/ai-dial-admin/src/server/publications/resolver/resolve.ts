@@ -69,6 +69,7 @@ const enrichAssetResource = async (
     sourceUrl: resource.sourceUrl ?? '',
     targetUrl: resource.targetUrl ?? '',
     reviewUrl: resource.reviewUrl ?? '',
+    assetPath,
     action: coreActionToActionType(resource.action),
     [config.assetKey]: res.response,
   };

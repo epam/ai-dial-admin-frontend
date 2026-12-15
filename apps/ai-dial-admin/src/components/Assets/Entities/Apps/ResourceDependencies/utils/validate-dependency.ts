@@ -5,6 +5,7 @@ import {
   DECLARABLE_TYPE_ROOTS,
   MAX_DECLARED_DEPENDENCIES,
   PERSONAL_TARGET_FORM,
+  STAR_TARGET,
   WRITE_FORBIDDEN_TYPE_ROOTS,
 } from '../constants';
 import { DependencyFormErrors, DependencyFormValues, ValidationIssue } from '../models';
@@ -76,8 +77,14 @@ export const validateLinkId = (linkId: string, otherLinkIds: string[]): Validati
   return otherLinkIds.includes(trimmed) ? { key: ResourceDependenciesI18nKey.LinkIdDuplicate } : null;
 };
 
+/** The star is not a path: Core takes it as the whole `target.url`, anything around it is a wildcard in a path. */
+export const isStarPath = (path: string): boolean => path.trim() === STAR_TARGET;
+
 export const validatePath = (path: string): ValidationIssue | null => {
   const trimmed = path.trim();
+  if (isStarPath(trimmed)) {
+    return null;
+  }
   const segments = getSegments(trimmed);
   if (!trimmed || segments.length === 0) {
     return { key: ResourceDependenciesI18nKey.PathRequired };
@@ -109,10 +116,17 @@ export const validateAccess = (access: ResourceAccess[], path: string): Validati
   return null;
 };
 
-export const validateDependency = (values: DependencyFormValues, otherLinkIds: string[]): DependencyFormErrors => {
+export const validateDependency = (
+  values: DependencyFormValues,
+  otherLinkIds: string[],
+  hasOtherStar = false,
+): DependencyFormErrors => {
   const errors: DependencyFormErrors = {};
   const linkIdIssue = validateLinkId(values.linkId, otherLinkIds);
-  const pathIssue = validatePath(values.path);
+  const pathIssue =
+    hasOtherStar && isStarPath(values.path)
+      ? { key: ResourceDependenciesI18nKey.StarDuplicate }
+      : validatePath(values.path);
   const accessIssue = validateAccess(values.access, values.path);
   if (linkIdIssue) {
     errors.linkId = linkIdIssue;

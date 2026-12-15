@@ -1,12 +1,26 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
-import { ActionType, FilePublication, PromptPublication, Publication } from '@/src/models/dial/publications';
+import {
+  ActionType,
+  ApplicationPublication,
+  FilePublication,
+  PromptPublication,
+  Publication,
+} from '@/src/models/dial/publications';
 import { DialRule, RuleFunction } from '@/src/models/dial/rule';
 import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import TabsContent from '../TabsContent';
 import { EntityFieldsI18nKey } from '@/src/constants/i18n';
+
+vi.mock('@/src/components/Publications/Assets/Application/ResourceDependencies', () => ({
+  default: ({ publication }: { publication: ApplicationPublication }) => (
+    <div role="region" aria-label="application-resource-dependencies">
+      {publication.applicationResources?.[0]?.assetPath}
+    </div>
+  ),
+}));
 
 vi.mock('../Permissions', () => ({
   default: ({ selectedPublication, onChange, isPermissionsChanged, currentRules }: any) => (
@@ -386,6 +400,42 @@ describe('Publications :: TabsContent', () => {
 
     expect(screen.queryByRole('region', { name: 'file-properties' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'prompt-properties' })).toBeInTheDocument();
+  });
+
+  test('renders the application publication Resource Dependencies tab from the original publication', () => {
+    const original = {
+      ...createMockPublication(),
+      applicationResources: [{ assetPath: 'review-bucket/app__1.0' }],
+    } as unknown as ApplicationPublication;
+    const edited = {
+      ...original,
+      applicationResources: [{ assetPath: 'edited' }],
+    } as unknown as ApplicationPublication;
+
+    setup({
+      view: ApplicationRoute.ApplicationPublications,
+      selectedPublication: edited,
+      originalPublication: original,
+      activeTab: EntityViewTab.ResourceDependencies,
+      isPermissionsChanged: false,
+      currentRules: mockCurrentRules,
+    });
+
+    expect(screen.getByRole('region', { name: 'application-resource-dependencies' })).toHaveTextContent(
+      'review-bucket/app__1.0',
+    );
+  });
+
+  test('renders no Resource Dependencies content on other tabs', () => {
+    setup({
+      view: ApplicationRoute.ApplicationPublications,
+      selectedPublication: createMockPublication(),
+      activeTab: EntityViewTab.Permissions,
+      isPermissionsChanged: false,
+      currentRules: mockCurrentRules,
+    });
+
+    expect(screen.queryByRole('region', { name: 'application-resource-dependencies' })).not.toBeInTheDocument();
   });
 
   test('handles publication with different action types', () => {

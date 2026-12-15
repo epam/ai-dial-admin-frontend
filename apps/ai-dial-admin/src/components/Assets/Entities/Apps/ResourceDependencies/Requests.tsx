@@ -22,6 +22,7 @@ import {
   toFormValues,
 } from './utils/update-dependencies';
 import { getRequests, mergeRequests } from './utils/split-dependencies';
+import { isStarPath } from './utils/validate-dependency';
 import { isDeclarationFull } from './utils/validate-link';
 import { useAdminConsent } from './use-admin-consent';
 
@@ -31,6 +32,8 @@ interface Props {
   savedDependencies?: ResourceDependency[];
   /** The path Core keys the admin consent of the holder by. */
   appPath: string;
+  /** The declaration cannot change here, so it can never differ from the saved one. */
+  isReadOnly?: boolean;
   onChange: (dependencies?: ResourceDependency[]) => void;
 }
 
@@ -41,7 +44,7 @@ interface ModalState {
 
 const NEW_DEPENDENCY: DependencyFormValues = { linkId: '', path: '', access: [ResourceAccess.Read], isRequired: false };
 
-const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies, appPath, onChange }) => {
+const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies, appPath, isReadOnly, onChange }) => {
   const t = useI18n();
   const [modal, setModal] = useState<ModalState | null>(null);
 
@@ -50,7 +53,10 @@ const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies,
   const { status, isLoading, hasFailed, isMutating, approve, revoke } = useAdminConsent(appPath, savedRequests);
 
   const dependencies = useMemo(() => getRequests(allDependencies), [allDependencies]);
-  const isDirty = useMemo(() => isDeclarationDirty(savedRequests, dependencies), [savedRequests, dependencies]);
+  const isDirty = useMemo(
+    () => !isReadOnly && isDeclarationDirty(savedRequests, dependencies),
+    [isReadOnly, savedRequests, dependencies],
+  );
   const isLimitReached = isDeclarationFull(allDependencies);
 
   const onChangeDependencies = useCallback(
@@ -120,6 +126,10 @@ const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies,
     .filter((current) => current !== editedRequest)
     .map((current) => current.link_id);
 
+  const hasOtherStar = dependencies.some(
+    (current) => current !== editedRequest && isStarPath(current.target?.url ?? ''),
+  );
+
   return (
     <div className="flex flex-col h-full min-h-0">
       <AdminConsent
@@ -134,6 +144,7 @@ const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies,
       <DependenciesGrid
         dependencies={dependencies}
         isLimitReached={isLimitReached}
+        isReadOnly={isReadOnly}
         onAdd={onOpenAdd}
         onEdit={onOpenEdit}
         onDuplicate={onDuplicate}
@@ -144,6 +155,7 @@ const Requests: FC<Props> = ({ dependencies: allDependencies, savedDependencies,
           isEdit={editedIndex != null}
           initialValues={editedIndex != null ? toFormValues(dependencies[editedIndex]) : NEW_DEPENDENCY}
           otherLinkIds={otherLinkIds}
+          hasOtherStar={hasOtherStar}
           onClose={onCloseModal}
           onConfirm={onConfirmModal}
         />

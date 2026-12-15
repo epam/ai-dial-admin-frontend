@@ -4,6 +4,7 @@ import { Dispatch, SetStateAction, useCallback } from 'react';
 import ParametersTab from '@/src/components/Applications/ParametersTab/ParametersTab';
 import Conversations from '@/src/components/Assets/Artifacts/Conversations/View/Conversations';
 import FilesDetails from '@/src/components/Publications/Assets/Files/FilesDetails';
+import ApplicationResourceDependencies from '@/src/components/Publications/Assets/Application/ResourceDependencies';
 import ApplicationProperties from '@/src/components/Publications/Properties/ApplicationProperties';
 import ConversationProperties from '@/src/components/Publications/Properties/ConversationProperties';
 import FileProperties from '@/src/components/Publications/Properties/FileProperties';
@@ -130,6 +131,10 @@ const TabsContent = <T extends Publication>({
           view={ApplicationRoute.ApplicationPublications}
           applicationSchemes={applicationSchemes}
         />
+      )}
+
+      {activeTab === EntityViewTab.ResourceDependencies && (
+        <ApplicationResourceDependencies publication={originalPublication as ApplicationPublication} />
       )}
 
       {activeTab === EntityViewTab.Tools && (
