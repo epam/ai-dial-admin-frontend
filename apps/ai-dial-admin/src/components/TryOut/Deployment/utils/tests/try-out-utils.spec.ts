@@ -114,17 +114,38 @@ describe('buildTryOutBody', () => {
 });
 
 describe('getCoreFailureMessage', () => {
+  test('reads the display message from the Core error envelope', () => {
+    expect(
+      getCoreFailureMessage({ error: { code: 'no_budget', display_message: 'You have no budget for this model' } }),
+    ).toBe('You have no budget for this model');
+  });
+
   test('reads a string display_message', () => {
     expect(getCoreFailureMessage({ code: 'no_budget', display_message: 'You have no budget for this model' })).toBe(
       'You have no budget for this model',
     );
   });
 
+  test('prefers the nested message when both are present', () => {
+    expect(getCoreFailureMessage({ error: { display_message: 'nested' }, display_message: 'top-level' })).toBe(
+      'nested',
+    );
+  });
+
+  test.each([null, 'invalid', {}, { display_message: '' }, { display_message: '  ' }, { display_message: 5 }])(
+    'falls back to the top-level message for an unusable error: %s',
+    (error) => {
+      expect(getCoreFailureMessage({ error, display_message: 'top-level' })).toBe('top-level');
+    },
+  );
+
   test.each([
     ['a missing field', { code: 'x' }],
     ['a blank string', { display_message: '  ' }],
     ['a non-string', { display_message: 5 }],
     ['a nested error', { error: { message: 'x' } }],
+    ['a blank nested message', { error: { display_message: '  ' } }],
+    ['a non-string nested message', { error: { display_message: 5 } }],
     ['plain text', 'oops'],
     ['null', null],
     ['undefined', undefined],

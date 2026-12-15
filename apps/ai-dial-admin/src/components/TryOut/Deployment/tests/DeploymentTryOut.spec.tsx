@@ -325,7 +325,7 @@ describe('DeploymentTryOut', () => {
       vi.mocked(sendDeploymentTryOut).mockResolvedValue(
         makeResult({
           status: 403,
-          body: '{"code":"no_budget","display_message":"You have no budget for this model"}',
+          body: '{"error":{"code":"no_budget","display_message":"You have no budget for this model"}}',
         }),
       );
       const user = await renderPanel();
@@ -335,11 +335,12 @@ describe('DeploymentTryOut', () => {
 
       expect(await screen.findByText('You have no budget for this model (403)')).toBeTruthy();
       expect(screen.queryByText(`${DeploymentTryOutI18nKey.NoAccess} (403)`)).toBeNull();
+      expect(screen.getByText(/body:.*"error".*"no_budget"/)).toBeTruthy();
     });
 
     test('keeps the fixed message for a route answer even when its body has a display_message', async () => {
       vi.mocked(sendDeploymentTryOut).mockResolvedValue(
-        makeResult({ status: 502, isProxyError: true, body: '{"display_message":"x"}' }),
+        makeResult({ status: 502, isProxyError: true, body: '{"error":{"display_message":"x"}}' }),
       );
       const user = await renderPanel();
 

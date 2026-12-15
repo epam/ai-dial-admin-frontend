@@ -5112,7 +5112,7 @@ export default {
     StarNote:
       'The star gives the application the data of every user who calls it, with that user’s own rights. It takes effect for a user once they consent, or once an administrator approves the list.',
     StarApproveWarning:
-      'The declaration holds the star (*): the approved application can read and write the data of every user who calls it, with that user’s rights, an administrator’s included. The approval covers all users.',
+      'The declaration holds the star (*): the approved application gets the data of every user who calls it, within the declared access and with that user’s rights, an administrator’s included. The approval covers all users.',
     PathRelative: 'Relative path segments are not allowed',
     AdminConsent: 'Admin consent',
     ReApprove: 'Re-Approve',

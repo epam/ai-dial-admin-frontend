@@ -162,6 +162,18 @@ describe('AdminConsent', () => {
       expect(screen.getByText('* (READ, WRITE)')).toBeTruthy();
     });
 
+    test.each([
+      [NO_RECORD, ButtonsI18nKey.Approve],
+      [STALE, ResourceDependenciesI18nKey.ReApprove],
+    ])('warns with the saved read-only star when approving or re-approving', async (status, action) => {
+      renderConsent({ status, savedDependencies: [makeDependency('*', [ResourceAccess.Read])] });
+
+      await user.click(screen.getByRole('button', { name: action }));
+
+      expect(screen.getByText(ResourceDependenciesI18nKey.StarApproveWarning)).toBeTruthy();
+      expect(screen.getByText('* (READ)')).toBeTruthy();
+    });
+
     test('approve shows no star warning without the star', async () => {
       renderConsent();
 
