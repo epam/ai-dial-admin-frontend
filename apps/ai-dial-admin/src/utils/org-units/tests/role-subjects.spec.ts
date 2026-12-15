@@ -27,8 +27,8 @@ const specified = (...tags: [string, string][]): SubjectDraft => ({
 });
 
 describe('assignmentsToSubject', () => {
-  test('reads no assignments as Nobody', () => {
-    expect(assignmentsToSubject([])).toEqual({ mode: SubjectMode.Nobody, tags: [] });
+  test('reads no assignments as empty Specified', () => {
+    expect(assignmentsToSubject([])).toEqual({ mode: SubjectMode.Specified, tags: [] });
   });
 
   test('flattens multi-target assignments into one tag per target', () => {

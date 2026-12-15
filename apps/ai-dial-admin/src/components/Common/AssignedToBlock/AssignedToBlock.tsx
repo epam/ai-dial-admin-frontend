@@ -37,10 +37,14 @@ const AssignedToBlock: FC<Props> = ({
                   <Tag
                     key={tag.key}
                     label={tag.label}
+                    icon={tag.content}
                     closable={!isReadonly}
                     removeLabel={tag.removeLabel}
                     onRemove={() => onRemove(tag.key)}
-                    className="h-6 rounded-md border border-secondary bg-layer-sunken"
+                    className={classNames(
+                      'h-6 rounded-md border border-secondary bg-layer-sunken',
+                      tag.content ? '[&>span.truncate]:sr-only' : undefined,
+                    )}
                   />
                 ))}
               </div>

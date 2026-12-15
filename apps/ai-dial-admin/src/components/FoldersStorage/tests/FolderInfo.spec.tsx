@@ -67,6 +67,18 @@ describe('FolderInfo', () => {
     expect(screen.queryByText(/unit-body/)).toBeNull();
   });
 
+  test('shows the predefined permissions empty state for the public root only', () => {
+    mockContext('public/');
+    render(<FolderInfo />);
+
+    const title = screen.getByText(FoldersI18nKey.PublicAccessible);
+    const description = screen.getByText(FoldersI18nKey.PublicPermissionsFixed);
+    expect(title).toHaveClass('dial-small-semi-text', 'text-primary');
+    expect(description).toHaveClass('dial-small-text', 'text-secondary');
+    expect(title.parentElement).toHaveClass('gap-2');
+    expect(screen.queryByText('rules-editor')).not.toBeInTheDocument();
+  });
+
   test('shows the unit body for a unit', () => {
     mockContext('public/Acme/Risk/');
     render(<FolderInfo />);

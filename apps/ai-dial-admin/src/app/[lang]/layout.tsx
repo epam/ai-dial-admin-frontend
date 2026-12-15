@@ -103,7 +103,7 @@ export default async function Layout({ children, params }: { children: ReactNode
         >
           <ThemeProvider themesConfiguration={themesConfiguration} themeImages={themesImages}>
             <OrgUnitsProvider>
-              <RuleFolderProvider attributes={process.env.PUBLICATION_FILTERS || 'title,role,dial_roles'}>
+              <RuleFolderProvider>
                 <AssetFolderProviders>
                   <NotificationProvider>
                     <HelpTopicProvider docLink={docLink}>

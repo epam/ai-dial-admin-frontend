@@ -27,7 +27,7 @@ A section is shown when the caller holds `read` on its namespace in any unit.
 | Projects                          | `projects`         |
 | Conversations                     | `conversations`    |
 | Approvals (all publication lists) | `publications`     |
-| Folders Storage                   | `role-assignments` |
+| Permissions                       | `role-assignments` |
 
 Hidden in unit mode: Models, Interceptors, Roles, Keys, Routes, Translators, Plugins, Aliases, Catalog schemas, App runners,
 Entities, Analytics, Import/Export and System properties.

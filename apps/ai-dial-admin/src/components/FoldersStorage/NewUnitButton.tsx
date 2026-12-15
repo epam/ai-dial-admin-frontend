@@ -3,9 +3,11 @@
 import { FC, useCallback, useState } from 'react';
 
 import { Button, ButtonVariant, Tooltip, TooltipPlacement } from '@epam/ai-dial-ui-kit';
+import { IconPlus } from '@tabler/icons-react';
 
 import NewUnitModal from '@/src/components/FoldersStorage/Modals/NewUnitModal';
 import { FoldersI18nKey } from '@/src/constants/i18n';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useOrgUnits } from '@/src/context/OrgUnitsContext';
 import { useRuleFolder } from '@/src/context/RuleFolderContext';
@@ -61,6 +63,7 @@ const NewUnitButton: FC = () => {
         <Button
           variant={ButtonVariant.Neutral}
           label={t(FoldersI18nKey.NewUnit)}
+          iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
           disabled={!!block || !filePath}
           onClick={() => setIsOpen(true)}
         />

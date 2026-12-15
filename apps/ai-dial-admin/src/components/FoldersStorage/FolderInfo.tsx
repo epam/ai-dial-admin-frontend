@@ -4,10 +4,12 @@ import { FC, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Button, ButtonVariant, EllipsisTooltip, Spinner, NoDataContent } from '@epam/ai-dial-ui-kit';
 
+import Locker from '@/public/images/locker.svg';
 import { updateRules } from '@/src/app/[lang]/folders-storage/actions';
 import RulesList from '@/src/components/Rules/RulesList';
 import UnitInfo from '@/src/components/FoldersStorage/UnitInfo';
 import { EntitiesI18nKey, FoldersI18nKey } from '@/src/constants/i18n';
+import { ROOT_FOLDER } from '@/src/constants/file';
 import { useAppContext } from '@/src/context/AppContext';
 import { useOrgUnits } from '@/src/context/OrgUnitsContext';
 import { useRuleFolder } from '@/src/context/RuleFolderContext';
@@ -106,6 +108,21 @@ const FolderInfo: FC<Props> = ({ isReadonly }) => {
             />
           }
         />
+      </div>
+    );
+  }
+
+  if (normalizeFolder(filePath) === `${ROOT_FOLDER}/`) {
+    return (
+      <div className="size-full min-w-0 flex flex-col gap-4 overflow-hidden">
+        <FolderInfoHeader isChanged={false} title={currentFolder.name as string} />
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+          <Locker aria-hidden />
+          <div className="flex flex-col gap-2">
+            <span className="dial-small-semi-text text-primary">{t(FoldersI18nKey.PublicAccessible)}</span>
+            <span className="dial-small-text text-secondary">{t(FoldersI18nKey.PublicPermissionsFixed)}</span>
+          </div>
+        </div>
       </div>
     );
   }

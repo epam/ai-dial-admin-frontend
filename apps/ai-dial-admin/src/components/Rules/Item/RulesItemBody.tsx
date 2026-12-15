@@ -25,21 +25,23 @@ const RulesItemBody: FC<Props> = ({
   isLast,
   onChange,
 }) => {
-  const [lastValueHeight, setLastValueHeight] = useState<number>(0);
+  const [lastValueOffset, setLastValueOffset] = useState<number>(0);
 
   return (
     <>
       <RulesItemOperator folderName={folderName} isEmpty={!rules.length} isReadonly={!isLast} />
       <div className="relative flex flex-row">
         <div
-          style={{ height: `calc(100% - ${isLast ? 19 : lastValueHeight / 2}px)` }}
+          style={{ height: `calc(100% - ${lastValueOffset}px)` }}
+          aria-hidden="true"
+          data-testid="rule-values-connector"
           className="w-px ml-1 bg-control-accent"
         ></div>
         <RulesValueList
           rules={rules}
           rulesToInclude={rulesToInclude}
           rulesToExclude={rulesToExclude}
-          setLastValueHeight={setLastValueHeight}
+          setLastValueOffset={setLastValueOffset}
           isReadonly={isReadonly || !isLast}
           onChange={onChange}
         />
