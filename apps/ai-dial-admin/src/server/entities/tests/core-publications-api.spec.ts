@@ -169,6 +169,93 @@ describe('Server :: CorePublicationsApi', () => {
     expect(await sentBody()).toEqual({ url: 'publications/p/1', comment: 'No good' });
   });
 
+  test('prepares an application review copy before approving the publication', async () => {
+    fetch.mockResponseOnce(
+      JSON.stringify({
+        status: 'PENDING',
+        resourceTypes: ['APPLICATION'],
+        resources: [
+          {
+            action: 'ADD',
+            sourceUrl: 'applications/source/app__1',
+            reviewUrl: 'applications/review/app__1',
+            targetUrl: 'applications/public/app__1',
+          },
+        ],
+      }),
+      JSON_HEADERS,
+    );
+    fetch.mockResponseOnce(JSON.stringify({ success: true }), JSON_HEADERS);
+    vi.mocked(clients.getAsset).mockResolvedValue({
+      success: true,
+      response: { resource_dependencies: [] },
+      etag: 'v1',
+    });
+    vi.mocked(clients.updateAsset).mockResolvedValue({ success: true });
+
+    const result = await instance.approvePublication(TOKEN_MOCK, 'public/request', true);
+
+    expect(result.success).toBe(true);
+    expect(clients.updateAsset).toHaveBeenCalledOnce();
+    expect(sentRequest(0).url).toBe('http://core.test/v1/ops/publication/get');
+    expect(sentRequest(1).url).toBe('http://core.test/v1/ops/publication/approve');
+    expect(vi.mocked(clients.updateAsset).mock.invocationCallOrder[0]).toBeLessThan(fetch.mock.invocationCallOrder[1]);
+  });
+
+  test('does not approve if the review-copy update fails', async () => {
+    fetch.mockResponseOnce(
+      JSON.stringify({
+        status: 'PENDING',
+        resourceTypes: ['APPLICATION'],
+        resources: [
+          {
+            action: 'ADD',
+            sourceUrl: 'applications/source/app__1',
+            reviewUrl: 'applications/review/app__1',
+            targetUrl: 'applications/public/app__1',
+          },
+        ],
+      }),
+      JSON_HEADERS,
+    );
+    vi.mocked(clients.getAsset).mockResolvedValue({ success: true, response: {}, etag: 'v1' });
+    vi.mocked(clients.updateAsset).mockResolvedValue({ success: false, status: 412 });
+
+    expect(await instance.approvePublication(TOKEN_MOCK, 'public/request', true)).toMatchObject({
+      success: false,
+      status: 412,
+    });
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  test('returns the approval failure after the review copy was updated', async () => {
+    fetch.mockResponseOnce(
+      JSON.stringify({
+        status: 'PENDING',
+        resourceTypes: ['APPLICATION'],
+        resources: [
+          {
+            action: 'ADD',
+            sourceUrl: 'applications/source/app__1',
+            reviewUrl: 'applications/review/app__1',
+            targetUrl: 'applications/public/app__1',
+          },
+        ],
+      }),
+      JSON_HEADERS,
+    );
+    fetch.mockResponseOnce('Approval denied', { status: 403, headers: { 'content-type': 'text/plain' } });
+    vi.mocked(clients.getAsset).mockResolvedValue({ success: true, response: {}, etag: 'v1' });
+    vi.mocked(clients.updateAsset).mockResolvedValue({ success: true });
+
+    expect(await instance.approvePublication(TOKEN_MOCK, 'public/request', true)).toMatchObject({
+      success: false,
+      status: 403,
+    });
+    expect(clients.updateAsset).toHaveBeenCalledOnce();
+    expect(sentRequest(1).url).toBe('http://core.test/v1/ops/publication/approve');
+  });
+
   test.each([
     [
       'approvePublication',

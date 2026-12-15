@@ -21,6 +21,7 @@ import {
   SdkPublication,
 } from '@/src/server/publications/models';
 import { encodeFolderPath } from '@/src/server/publications/path';
+import { prepareApplicationPublication } from '@/src/server/publications/prepare-application';
 import { uploadStagedFiles } from '@/src/server/publications/resolver/file-resource';
 import { resolvePublication } from '@/src/server/publications/resolver/resolve';
 import { EnrichmentClients } from '@/src/server/publications/resolver/types';
@@ -111,7 +112,21 @@ export class CorePublicationsApi extends CoreApi {
     );
   }
 
-  approvePublication(token: Token, path: string): Promise<ServerActionResponse> {
+  async approvePublication(token: Token, path: string, prepareApplication = false): Promise<ServerActionResponse> {
+    if (prepareApplication) {
+      const publication = await this.sdkAction<SdkPublication>(token, (init) =>
+        this.sdk.getPublication({ ...init, body: { url: PUBLICATIONS_PREFIX + path } }),
+      );
+      if (!publication.success || !publication.response) {
+        return publication.success
+          ? { success: false, errorMessage: 'The application publication is unavailable.' }
+          : publication;
+      }
+      const preparation = await prepareApplicationPublication(token, publication.response, this.clients);
+      if (!preparation.success) {
+        return preparation;
+      }
+    }
     return this.sdkAction(token, (init) =>
       this.sdk.approvePublication({ ...init, body: { url: PUBLICATIONS_PREFIX + path } }),
     );

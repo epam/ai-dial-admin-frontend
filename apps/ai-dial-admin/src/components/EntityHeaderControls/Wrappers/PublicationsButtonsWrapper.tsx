@@ -108,7 +108,9 @@ const PublicationsButtonsWrapper = <T extends Publication>({
   }, [declineReason, t]);
 
   const onApprove = useCallback(() => {
-    approvePublication(entity.path).then((res) => {
+    const prepareApplication = view === ApplicationRoute.ApplicationPublications && isAddAction(action);
+    const approval = prepareApplication ? approvePublication(entity.path, true) : approvePublication(entity.path);
+    approval.then((res) => {
       if (res.success) {
         const isPublish = isAddAction(action);
         const entityLabel = getPublicationEntityLabel(view, t);
@@ -134,6 +136,9 @@ const PublicationsButtonsWrapper = <T extends Publication>({
         router.push(ApplicationRoute.Publications);
       } else {
         showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
+        if (prepareApplication) {
+          router.refresh();
+        }
       }
     });
   }, [action, entity.path, entity.requestName, getAssetContext, router, showNotification, t, view]);
