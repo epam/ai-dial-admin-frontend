@@ -54,6 +54,9 @@ describe('SkillProperties', () => {
     render(<SkillProperties publication={buildPublication()} staging={STAGING} />);
 
     expect(screen.getByRole('region', { name: 'base-properties' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'base-properties' }).closest('.detail-body')).toContainElement(
+      screen.getByRole('region', { name: 'skill-explorer' }),
+    );
     expect(screen.getByText('review/my-skill')).toBeInTheDocument();
     expect(screen.getByText('editable')).toBeInTheDocument();
   });

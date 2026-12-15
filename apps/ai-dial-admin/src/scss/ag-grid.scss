@@ -116,6 +116,10 @@
     border-radius: 0 !important;
     box-shadow: none !important;
   }
+
+  .ag-menu:has(.ag-filter-wrapper) {
+    @apply bg-layer-raised;
+  }
 }
 
 // The file manager grid design draws row dividers at half weight (header divider stays 1px).

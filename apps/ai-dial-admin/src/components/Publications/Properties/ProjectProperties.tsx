@@ -25,7 +25,7 @@ const ProjectProperties: FC<Props> = ({ publication, staging, limits, disabled, 
   const project = publication.projectResources?.[0]?.projectResource;
 
   return (
-    <div className="flex-1 min-h-0 pt-8">
+    <div className="detail-body flex-1 min-h-0">
       <div className="w-full flex flex-col gap-y-8">
         <BaseProperties publication={publication} onChange={onChange} getContext={useProjectFolder} />
         <ProjectDetails

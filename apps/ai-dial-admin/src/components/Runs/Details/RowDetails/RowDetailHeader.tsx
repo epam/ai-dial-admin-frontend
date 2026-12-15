@@ -36,9 +36,9 @@ const RowDetailHeader: FC<Props> = ({
   const isBottom = position === SidebarPosition.Bottom;
 
   return (
-    <div className="flex items-center justify-between gap-4 shrink-0 px-6 py-4">
-      <h3 className="dial-h3-text text-primary truncate">{title}</h3>
-      <div className="flex items-center gap-4 shrink-0">
+    <div className="flex flex-wrap items-center justify-between gap-4 shrink-0 px-6 py-4">
+      <h3 className="dial-h3-text text-primary min-w-0 truncate">{title}</h3>
+      <div className="flex flex-wrap items-center gap-4 min-w-0">
         {grafanaUrl && (
           <LinkButton
             iconBefore={<Grafana />}

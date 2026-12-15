@@ -9,6 +9,8 @@ import { createPortal } from 'react-dom';
 import { GhostButton, GhostIconButton, Switch, Tabs, ElementSize } from '@epam/ai-dial-ui-kit';
 
 import { getRun } from '@/src/app/[lang]/runs/actions';
+import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
+import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
 import CompareRunTag from '@/src/components/Runs/Compare/CompareRunTag';
 import CompareTabsContent from '@/src/components/Runs/Compare/CompareTabsContent';
 import CompareRowDetailBottomPanel from '@/src/components/Runs/Compare/ExecutionResults/RowCompareDetails/CompareRowDetailBottomPanel';
@@ -408,88 +410,88 @@ const CompareView: FC<Props> = ({ runId, comparedRunId: comparedRunIdProp }) => 
   useEffect(() => () => sidebarRef.current.closeSidebar(), []);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 h-full overflow-hidden gap-4">
-      <h3 className="dial-h3-text text-primary shrink-0">{t(RunsI18nKey.RunComparison)}</h3>
-
-      <div className="flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
-          {runs.map((compareRun, position) => (
-            <Fragment key={compareRun.slot}>
-              {position > 0 && (
-                <GhostIconButton
-                  size={ElementSize.Small}
-                  icon={<IconArrowsLeftRight size={16} aria-hidden />}
-                  aria-label={t(RunsI18nKey.RunCompareFlip)}
-                  title={t(RunsI18nKey.RunCompareFlip)}
-                  onClick={onFlipRuns}
+    <div className="flex flex-col flex-1 min-h-0 min-w-0 h-full overflow-hidden">
+      <PageHeader title={t(RunsI18nKey.RunComparison)} />
+      <ListingSurface className="flex flex-col gap-4 overflow-hidden p-6">
+        <div className="flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 flex-wrap">
+            {runs.map((compareRun, position) => (
+              <Fragment key={compareRun.slot}>
+                {position > 0 && (
+                  <GhostIconButton
+                    size={ElementSize.Small}
+                    icon={<IconArrowsLeftRight size={16} aria-hidden />}
+                    aria-label={t(RunsI18nKey.RunCompareFlip)}
+                    title={t(RunsI18nKey.RunCompareFlip)}
+                    onClick={onFlipRuns}
+                  />
+                )}
+                <CompareRunTag
+                  run={compareRun}
+                  onEdit={() => openSelectRun(compareRun.slot)}
+                  isEditDisabled={isEditDisabledBySlot[compareRun.slot]}
                 />
-              )}
-              <CompareRunTag
-                run={compareRun}
-                onEdit={() => openSelectRun(compareRun.slot)}
-                isEditDisabled={isEditDisabledBySlot[compareRun.slot]}
-              />
-            </Fragment>
-          ))}
+              </Fragment>
+            ))}
+          </div>
+          <Switch
+            id="onlyMatchingTestCases"
+            isOn={onlyMatchingTestCases}
+            labelProps={{ label: t(RunsI18nKey.OnlyMatchingTestCases) }}
+            onChange={setOnlyMatchingTestCases}
+          />
         </div>
-        <Switch
-          id="onlyMatchingTestCases"
-          isOn={onlyMatchingTestCases}
-          labelProps={{ label: t(RunsI18nKey.OnlyMatchingTestCases) }}
-          onChange={setOnlyMatchingTestCases}
-        />
-      </div>
 
-      <div className="flex items-center justify-between gap-4 shrink-0">
-        <Tabs
-          tabs={compareTabs}
-          activeTabId={activeTab}
-          onTabChange={onChangeActiveTab}
-          ariaLabel={t(TabsI18nKey.ListLabel)}
-        />
-        {activeTab === CompareViewTab.HeatMap && (
-          <HeatMapToolbar
-            availableMetricGroups={availableMetricGroups}
-            selectedMetricGroups={selectedMetricGroups}
-            onSelectedMetricGroupsChange={onSelectedMetricGroupsChange}
+        <div className="flex items-center justify-between gap-4 shrink-0">
+          <Tabs
+            tabs={compareTabs}
+            activeTabId={activeTab}
+            onTabChange={onChangeActiveTab}
+            ariaLabel={t(TabsI18nKey.ListLabel)}
+          />
+          {activeTab === CompareViewTab.HeatMap && (
+            <HeatMapToolbar
+              availableMetricGroups={availableMetricGroups}
+              selectedMetricGroups={selectedMetricGroups}
+              onSelectedMetricGroupsChange={onSelectedMetricGroupsChange}
+              colorDisplayMode={colorDisplayMode}
+              onColorDisplayModeChange={onColorDisplayModeChange}
+            />
+          )}
+          {activeTab === CompareViewTab.ExecutionResults && (
+            <GhostButton
+              label={t(RunsI18nKey.RunCompareDisplay)}
+              iconBefore={<IconAdjustmentsHorizontal {...BASE_BUTTON_ICON_PROPS} />}
+              onClick={toggleDisplayPanel}
+            />
+          )}
+        </div>
+
+        <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <CompareTabsContent
+            activeTab={activeTab}
+            primaryRunId={primaryRunId}
+            comparedRunId={comparedRunId}
+            runs={runs}
+            onlyMatchingTestCases={onlyMatchingTestCases}
             colorDisplayMode={colorDisplayMode}
             onColorDisplayModeChange={onColorDisplayModeChange}
+            selectedMetricGroups={selectedMetricGroups}
+            onAvailableMetricGroupsChange={onAvailableMetricGroupsChange}
+            showDisplayPanel={showDisplayPanel}
+            onToggleDisplayPanel={toggleDisplayPanel}
+            selectedRow={selectedRow}
+            onOpenRowDetail={openRowDetail}
+            onCloseRowDetail={closeRowDetail}
+            executionResultsState={tabState.executionResults}
+            setExecutionResultsState={setExecutionResultsState}
+            heatMapState={tabState.heatMap}
+            setHeatMapState={setHeatMapState}
+            summaryState={tabState.summary}
+            setSummaryState={setSummaryState}
           />
-        )}
-        {activeTab === CompareViewTab.ExecutionResults && (
-          <GhostButton
-            label={t(RunsI18nKey.RunCompareDisplay)}
-            iconBefore={<IconAdjustmentsHorizontal {...BASE_BUTTON_ICON_PROPS} />}
-            onClick={toggleDisplayPanel}
-          />
-        )}
-      </div>
-
-      <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-        <CompareTabsContent
-          activeTab={activeTab}
-          primaryRunId={primaryRunId}
-          comparedRunId={comparedRunId}
-          runs={runs}
-          onlyMatchingTestCases={onlyMatchingTestCases}
-          colorDisplayMode={colorDisplayMode}
-          onColorDisplayModeChange={onColorDisplayModeChange}
-          selectedMetricGroups={selectedMetricGroups}
-          onAvailableMetricGroupsChange={onAvailableMetricGroupsChange}
-          showDisplayPanel={showDisplayPanel}
-          onToggleDisplayPanel={toggleDisplayPanel}
-          selectedRow={selectedRow}
-          onOpenRowDetail={openRowDetail}
-          onCloseRowDetail={closeRowDetail}
-          executionResultsState={tabState.executionResults}
-          setExecutionResultsState={setExecutionResultsState}
-          heatMapState={tabState.heatMap}
-          setHeatMapState={setHeatMapState}
-          summaryState={tabState.summary}
-          setSummaryState={setSummaryState}
-        />
-      </div>
-
+        </div>
+      </ListingSurface>
       {selectRunModalConfig &&
         createPortal(
           <SelectCompareRunModal

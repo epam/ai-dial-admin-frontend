@@ -23,6 +23,7 @@ describe('DetailHeader', () => {
     );
 
     const copy = screen.getByRole('button', { name: `copy ${EntityFieldsI18nKey.id}` });
+    expect(copy.parentElement).toHaveClass('shrink-0');
     const badge = screen.getByText('Valid');
     const readOnly = screen.getByText(ReadOnlyI18nKey.BadgeLabel);
     const action = screen.getByRole('button', { name: 'Action' });
@@ -33,6 +34,7 @@ describe('DetailHeader', () => {
     expect(readOnly.closest('.hidden')).toHaveClass('lg:flex');
     expect(help.closest('.hidden')).toHaveClass('lg:flex');
     expect(action.closest('header')).toHaveClass('h-16', 'px-6', 'items-center');
+    expect(action.parentElement).toHaveClass('min-w-0', 'lg:flex-1');
   });
 
   test('omits the read-only status and Help when they do not apply', () => {

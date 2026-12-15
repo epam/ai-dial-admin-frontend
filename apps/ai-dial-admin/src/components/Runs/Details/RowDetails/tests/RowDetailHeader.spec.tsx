@@ -38,4 +38,11 @@ describe('RowDetailHeader', () => {
 
     expect(screen.queryByText('Runs.GrafanaDetails')).not.toBeInTheDocument();
   });
+
+  test('allows the title and controls to wrap in narrow panels', () => {
+    renderHeader(GRAFANA_URL);
+
+    expect(screen.getByRole('heading', { name: 'Row' }).parentElement).toHaveClass('flex-wrap');
+    expect(screen.getByText('Runs.GrafanaDetails').closest('.flex-wrap')).toBeInTheDocument();
+  });
 });
