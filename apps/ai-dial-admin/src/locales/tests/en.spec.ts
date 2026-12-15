@@ -34,6 +34,12 @@ describe('en locale', () => {
     expect(declaredKeys.length).toBeGreaterThan(0);
   });
 
+  test('describes star approval within the declared access', () => {
+    expect(en.ResourceDependencies.StarApproveWarning).toBe(
+      'The declaration holds the star (*): the approved application gets the data of every user who calls it, within the declared access and with that user’s rights, an administrator’s included. The approval covers all users.',
+    );
+  });
+
   test('names auto routers in navigation and entity actions without renaming routes', () => {
     expect(en.Menu.PlatformRouters).toBe('Auto Routers');
     expect(en.Menu.PlatformRoutes).toBe('Routes');
