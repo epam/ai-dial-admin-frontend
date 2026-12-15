@@ -9,8 +9,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
-  security-events: write
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
 
 jobs:
   # Structural gate over .claude / .cursor / .github agent configuration: every
@@ -71,3 +71,4 @@ jobs:
       maximize-build-space: true
       trivy-severity: "CRITICAL,HIGH,MEDIUM,LOW"
       trivy-severity-for-sarif: "CRITICAL,HIGH,MEDIUM,LOW"
+      platforms: "linux/amd64,linux/arm64"
