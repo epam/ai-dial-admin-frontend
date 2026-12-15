@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { MenuI18nKey } from '@/src/constants/i18n';
+import { EntityFieldsI18nKey, MenuI18nKey } from '@/src/constants/i18n';
 import { navigationMock } from '@/test-mocks/navigation';
 import Breadcrumbs from '../Breadcrumbs';
 
@@ -48,6 +48,18 @@ describe('Components - Breadcrumbs', () => {
     render(<Breadcrumbs mobile={true} />);
     expect(screen.getByText(MenuI18nKey.Models)).toBeInTheDocument();
     expect(screen.getByText('1')).toBeInTheDocument();
+  });
+
+  test('copies the decoded final breadcrumb on a detail page', async () => {
+    const user = userEvent.setup();
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    navigationMock.setPathname('/models/foo%40bar');
+
+    render(<Breadcrumbs mobile={false} isDetail />);
+    await user.click(screen.getByRole('button', { name: `copy ${EntityFieldsI18nKey.id}` }));
+
+    expect(screen.getByText('foo@bar')).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith('foo@bar');
   });
 
   describe('Components - Breadcrumbs - folders on the list page', () => {
@@ -99,6 +111,16 @@ describe('Components - Breadcrumbs', () => {
       expect(navigationMock.router.push).toHaveBeenCalledWith('/assets-applications');
     });
 
+    test('keeps folder navigation in the detail header', async () => {
+      const user = userEvent.setup();
+      render(<Breadcrumbs mobile={false} isDetail />);
+
+      await user.click(screen.getByRole('button', { name: 'team' }));
+
+      expect(appsFolder.setFilePath).toHaveBeenCalledWith('public/team/');
+      expect(navigationMock.router.push).toHaveBeenCalledWith('/assets-applications');
+    });
+
     test('Should load and expand the whole folder chain of the clicked folder', async () => {
       const user = userEvent.setup();
       appsFolder.fetchedFoldersData = { 'public/team/': [] };
@@ -117,6 +139,15 @@ describe('Components - Breadcrumbs', () => {
       expect(screen.getByRole('button', { name: 'Show hidden path segments' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'public' })).toBeNull();
       expect(screen.getByRole('button', { name: 'sub' })).toBeInTheDocument();
+    });
+
+    test('keeps the collapsed middle and final copy control in the detail header', () => {
+      navigationMock.setSearchParams('path=public%2Fteam%2Fsub%2FMyApp__1.0');
+
+      render(<Breadcrumbs mobile={false} isDetail />);
+
+      expect(screen.getByRole('button', { name: 'Show hidden path segments' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: `copy ${EntityFieldsI18nKey.id}` })).toBeInTheDocument();
     });
   });
 });

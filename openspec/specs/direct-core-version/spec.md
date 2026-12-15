@@ -17,15 +17,19 @@ The system SHALL retrieve the current DIAL Core version from authenticated `GET 
 - **THEN** the Core-version action returns no detected Core version and does not substitute an Admin-managed default or manual version
 
 ### Requirement: Footer version display in Core-only deployments
-The system SHALL request the Core version when the shared content layout mounts and at the configured version-refresh interval, including when the Admin API is not configured. In a Core-only deployment, the footer SHALL display the retrieved Core version and SHALL remain display-only.
+The system SHALL request the Core version when the shared content layout mounts and at the configured version-refresh interval, including when the Admin API is not configured. In a Core-only deployment, the System Properties page header SHALL display the retrieved Core version and SHALL remain display-only. The global footer SHALL NOT display versions.
 
 #### Scenario: Core-only footer receives a version
 - **WHEN** the Admin API is not configured and the Core-version action returns a detected version
-- **THEN** the footer displays that Core version without Admin-backend version information or version-edit controls
+- **THEN** the System Properties header displays that Core version without Admin-backend version information or version-edit controls
 
 #### Scenario: Core-only footer refreshes the version
 - **WHEN** the Admin API is not configured and the configured Core-version refresh interval elapses
 - **THEN** the content layout requests the current Core version again
+
+#### Scenario: Versions are not global
+- **WHEN** a page other than System Properties is shown
+- **THEN** the global footer does not display the Core version
 
 ### Requirement: Admin-backed version behavior remains unchanged
 The system SHALL continue to use the Admin backend's Core-version endpoint when `DIAL_ADMIN_API_URL` is configured, preserving its auto-detected, default, and manually-set version state and existing edit controls.

@@ -2,7 +2,7 @@
 
 import { NoDataContent } from '@epam/ai-dial-ui-kit';
 import { ColDef, GridOptions, GridReadyEvent } from 'ag-grid-community';
-import { FC, useCallback, useMemo } from 'react';
+import { FC, ReactNode, useCallback, useMemo } from 'react';
 
 import ListEntities from '@/src/components/ListView/List';
 import { ServerActionResponse } from '@/src/models/server-action';
@@ -24,6 +24,10 @@ interface Props {
 
   getData: (query: TelemetryQuery) => Promise<ServerActionResponse>;
   onGridReady?: (event: GridReadyEvent) => void;
+  isListingPage?: boolean;
+  pageTitle?: string;
+  pageActions?: ReactNode;
+  pageTabs?: ReactNode;
 }
 
 const NoRowsOverlay: FC<{ title: string }> = ({ title }) => <NoDataContent title={title} />;
@@ -38,6 +42,10 @@ const List: FC<Props> = ({
   timeRange,
   entityName,
   onGridReady,
+  isListingPage = false,
+  pageTitle,
+  pageActions,
+  pageTabs,
 }) => {
   const { rowData, onBodyScroll, onSortChanged, onFilterChanged, setGridApi } = useUsageLogData({
     query,
@@ -68,9 +76,11 @@ const List: FC<Props> = ({
 
   return (
     <ListEntities
+      isListingPage={isListingPage}
+      pageTabs={pageTabs}
       columnDefs={columnDefs}
       rowData={rowData}
-      listLabel={listLabel}
+      listLabel={isListingPage ? pageTitle : listLabel}
       emptyDataProps={{ title: emptyDataTitle }}
       storageKey={`${route}/${listLabel}`}
       additionalGridOptions={additionalGridOptions}
@@ -79,7 +89,9 @@ const List: FC<Props> = ({
       getRowId={getRowId}
       isEnableColumnPanel
       isLiveData
-    />
+    >
+      {isListingPage && pageActions}
+    </ListEntities>
   );
 };
 

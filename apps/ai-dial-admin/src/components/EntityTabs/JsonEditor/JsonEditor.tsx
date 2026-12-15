@@ -145,16 +145,18 @@ const EntityJsonEditor = <T extends object>({
   }
 
   return (
-    <JsonEditorBase
-      key={editorInstanceKey}
-      value={isTextControlled ? text : entityModel}
-      onChange={onChangeJSON}
-      onValidateJSON={onValidateJSON}
-      options={{
-        ...(options ?? {}),
-        ...(readonly || isReadOnlyAdmin ? { readOnly: true } : {}),
-      }}
-    />
+    <div className="detail-page-json-editor contents">
+      <JsonEditorBase
+        key={editorInstanceKey}
+        value={isTextControlled ? text : entityModel}
+        onChange={onChangeJSON}
+        onValidateJSON={onValidateJSON}
+        options={{
+          ...(options ?? {}),
+          ...(readonly || isReadOnlyAdmin ? { readOnly: true } : {}),
+        }}
+      />
+    </div>
   );
 };
 

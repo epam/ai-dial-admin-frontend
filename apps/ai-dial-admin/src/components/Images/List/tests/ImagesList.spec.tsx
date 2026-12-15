@@ -20,6 +20,7 @@ describe('ImagesList', () => {
     renderList();
 
     expect(screen.getByRole('heading', { name: ImagesI18nKey.ImagesListTitle })).toBeInTheDocument();
+    expect(screen.getByRole('banner')).toHaveClass('h-16', 'px-6');
     expect(screen.getByRole('button', { name: ButtonsI18nKey.GlobalFirewall })).toBeInTheDocument();
   });
 
@@ -33,6 +34,7 @@ describe('ImagesList', () => {
     renderList([{ id: 'img-1', name: 'img' } as Image]);
 
     expect(await screen.findByRole('link', { name: 'img' })).toHaveAttribute('href');
+    expect(screen.getByRole('region', { name: 'Data grid' })).toHaveClass('listing-page-grid');
   });
 
   test('hides the columns toggle when there are no images', () => {

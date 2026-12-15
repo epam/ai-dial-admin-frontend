@@ -126,6 +126,7 @@ export const getGridOptions = (
   columnDefs: ColDef[],
   t: (key: string) => string,
   isSingleSelection?: boolean,
+  isListing = false,
 ) =>
   ({
     alternateOddRowColors: false,
@@ -134,7 +135,7 @@ export const getGridOptions = (
     selectionMode: getSelectionMode(isReadOnlyAdmin, isSingleSelection),
     actionLabels: getActionLabels(getGridActionLabels(view, isReadOnlyAdmin), t),
     additionalGridOptions: {
-      rowHeight: isCatalogView(view) ? ICON_ROW_HEIGHT : ASSETS_ROW_HEIGHT,
+      rowHeight: isListing || isCatalogView(view) ? ICON_ROW_HEIGHT : ASSETS_ROW_HEIGHT,
       defaultColDef: {
         minWidth: 150,
         floatingFilter: true,

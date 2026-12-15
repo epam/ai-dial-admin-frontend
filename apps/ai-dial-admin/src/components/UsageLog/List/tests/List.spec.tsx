@@ -16,12 +16,22 @@ vi.mock('@/src/components/ListView/List', () => ({
   default: ({
     listLabel,
     onGridReady,
+    children,
+    pageTabs,
   }: {
     listLabel?: string;
     onGridReady?: (event: { api: { setGridOption: typeof setGridOptionSpy } }) => void;
+    children?: React.ReactNode;
+    pageTabs?: React.ReactNode;
   }) => {
     onGridReady?.({ api: { setGridOption: setGridOptionSpy } });
-    return <h1>{listLabel}</h1>;
+    return (
+      <>
+        <h1>{listLabel}</h1>
+        {children}
+        {pageTabs}
+      </>
+    );
   },
 }));
 
@@ -63,6 +73,30 @@ describe('List', () => {
     );
 
     expect(screen.getByRole('heading', { name: TabsI18nKey.Traces })).toBeInTheDocument();
+  });
+
+  test('forwards the page header actions and tabs for the top-level listing', () => {
+    const getData = vi.fn().mockResolvedValue({ success: true, response: { data: [], headers: [] } });
+    render(
+      <List
+        route={ApplicationRoute.UsageLog}
+        getData={getData}
+        query={TRACES_QUERY}
+        columnDefs={USAGE_LOG_TRACES_COLUMNS}
+        listLabel={TabsI18nKey.Traces}
+        emptyDataTitle={TelemetryI18nKey.NoTracesTitle}
+        timeRange={timeRange}
+        entityName={null}
+        isListingPage
+        pageTitle="Usage Log"
+        pageActions={<button>Refresh</button>}
+        pageTabs={<div>Source tabs</div>}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Usage Log' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
+    expect(screen.getByText('Source tabs')).toBeInTheDocument();
   });
 
   test('forwards the grid-ready event to onGridReady', () => {

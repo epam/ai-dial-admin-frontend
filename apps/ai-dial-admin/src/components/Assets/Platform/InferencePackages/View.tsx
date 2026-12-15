@@ -8,7 +8,7 @@ import TabsContent from '@/src/components/Assets/Platform/InferencePackages/Tabs
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { usePackagesFolder } from '@/src/context/assets/PackagesFolderContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -109,7 +109,7 @@ const InferencePackageView: FC<Props> = ({ etag, originalEntity }) => {
         hasValidityBadge={false}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled ? (
           <EntityJsonEditor
             key={discardKey}

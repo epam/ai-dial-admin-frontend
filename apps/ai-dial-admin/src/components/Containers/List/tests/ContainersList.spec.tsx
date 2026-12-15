@@ -73,6 +73,7 @@ describe('ContainersList', () => {
       expect(screen.getByText(EntitiesI18nKey.NoContainers)).toBeInTheDocument();
       expect(screen.queryByText(EntitiesI18nKey.NoContainersType)).not.toBeInTheDocument();
       expect(screen.getByText(MenuI18nKey.Containers)).toBeInTheDocument();
+      expect(screen.getByRole('banner')).toHaveClass('h-16', 'px-6');
     });
   });
 });

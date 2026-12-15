@@ -19,7 +19,7 @@ const PropertiesTabContent = <T extends object>({ children, headerPrefix, header
     <div className="flex flex-col">
       <EntityInfoHeader prefix={headerPrefix} postfix={headerPostfix} {...props} />
 
-      <div className="flex-1 min-h-0 pt-8">{children}</div>
+      <div className="detail-body flex-1 min-h-0 pt-8">{children}</div>
     </div>
   );
 };

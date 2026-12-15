@@ -5,6 +5,7 @@ export const allActionLabels = [
   { key: 'addChild', label: ActionMenuOperationI18nKey.Add_child },
   { key: 'duplicate', label: ActionMenuOperationI18nKey.Duplicate },
   { key: 'move', label: ActionMenuOperationI18nKey.Move_to },
+  { key: 'copy', label: ActionMenuOperationI18nKey.Copy_to },
   { key: 'download', label: ActionMenuOperationI18nKey.Export },
   { key: 'managePermissions', label: ActionMenuOperationI18nKey.Manage_folder },
   { key: 'rename', label: ActionMenuOperationI18nKey.Rename },
@@ -37,6 +38,7 @@ export const baseToolbarOptionLabels = [
 
 export const bulkActionLabels = [
   { key: 'move', label: ActionMenuOperationI18nKey.Move_to },
+  { key: 'copy', label: ActionMenuOperationI18nKey.Copy_to },
   { key: 'download', label: ActionMenuOperationI18nKey.Export },
   { key: 'delete', label: ActionMenuOperationI18nKey.Delete },
 ];

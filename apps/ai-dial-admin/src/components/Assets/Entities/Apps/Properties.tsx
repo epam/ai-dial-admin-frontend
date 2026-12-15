@@ -109,7 +109,7 @@ const ApplicationAssetProperties: FC<Props> = ({
   return (
     <div className="flex flex-col">
       {!isPublication && <ResourceInfoHeader entity={asset} prefix={headerPrefix} postfix={headerPostfix} />}
-      <div className={classNames('flex flex-col gap-y-8', !isPublication && 'mt-8')}>
+      <div className={classNames('detail-body flex flex-col gap-y-8', !isPublication && 'mt-8')}>
         {isPublication && (
           <IdControl entity={asset} onChangeEntity={onChange} checkEmptySymbols={false} isFullWidth={false} />
         )}

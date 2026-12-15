@@ -2,9 +2,9 @@
 
 ## Purpose
 Defines the generic status badge — a tone-driven pill with an optional leading indicator, hint and
-trailing control — and the header status row that lays badges out above an entity's id. It carries no
-knowledge of any particular status (validity, sync, run), so a feature built on it can be removed without
-changing this capability.
+trailing control — and the detail header row that places badges after the breadcrumb copy control. It
+carries no knowledge of any particular status (validity, sync, run), so a feature built on it can be
+removed without changing this capability.
 
 ## Requirements
 
@@ -84,24 +84,19 @@ first.
 - **THEN** the hint icon precedes the trailing element
 
 ### Requirement: Header status row
-The entity header SHALL render the status badges that apply to the entity in one row above the entity id.
-Badges SHALL sit in the row with a 20px gap, the row SHALL have 4px vertical padding, and the row SHALL be
-4px above the id. The row SHALL render nothing — no padding, no placeholder — when no badge applies, so an
-entity with no status badge has the same header layout as before. Each badge SHALL be an independent
-element of the row, so that omitting one does not change how the others render. This SHALL hold for both
-`SimpleEntityHeader` and `AssetHeader`.
+The entity header SHALL render the status badges that apply to the entity in one row after the final breadcrumb's copy control. Badges SHALL sit in the row with a 20px gap. The row SHALL render nothing — no padding, no placeholder — when no badge applies, except for the reserved space required while a supported sync status is loading. Each badge SHALL be an independent element of the row, so that omitting one does not change how the others render. This SHALL hold for both `SimpleEntityHeader` and `AssetHeader`.
 
 #### Scenario: Two badges
 - **WHEN** an entity has a validity badge and a sync badge
-- **THEN** both render in the one row above the id, validity first, 20px apart
+- **THEN** both render after Copy in one row, validity first, 20px apart
 
 #### Scenario: One badge
 - **WHEN** an entity has only one applicable badge
-- **THEN** it renders alone in the row above the id
+- **THEN** it renders alone after Copy
 
 #### Scenario: No badge
 - **WHEN** no badge applies to the entity
-- **THEN** no row is rendered and the id sits where it did before this change
+- **THEN** no badge row is rendered
 
 #### Scenario: Both header types
 - **WHEN** the same badges are supplied to `SimpleEntityHeader` and to `AssetHeader`

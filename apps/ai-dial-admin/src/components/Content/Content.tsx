@@ -3,20 +3,21 @@ import { FC, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 import { getAppProcessStatus, getBeVersion, getCoreVersions } from '@/src/app/actions';
 import Breadcrumbs from '@/src/components/Breadcrumbs/Breadcrumbs';
+import { isDetailPage } from '@/src/components/Breadcrumbs/utils';
 import Blackout from '@/src/components/Common/Blackout/Blackout';
 import Sidebar from '@/src/components/Common/Sidebar/Sidebar';
 import { SidebarPosition } from '@/src/components/Common/Sidebar/models';
-import Footer from '@/src/components/Footer/Footer';
 import { ErrorI18nKey } from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
+import { VersionProvider } from '@/src/context/VersionContext';
 import { useIsTabletScreen } from '@/src/hooks/use-is-tablet-screen';
 import { useProtectedRequest } from '@/src/hooks/use-protected-request';
-import { useI18n } from '@/src/locales/client';
+import { useCurrentLocale, useI18n } from '@/src/locales/client';
 import { AppProcessStatus } from '@/src/models/app-process-status';
 import { CoreVersions } from '@/src/models/core-version';
 import { getErrorNotification } from '@/src/utils/notification';
-import { mergeClasses } from '@/src/utils/merge-classes';
+import { usePathname } from 'next/navigation';
 
 interface Props {
   children: ReactNode;
@@ -27,8 +28,10 @@ const CHECK_STATUS_INTERVAL = 2 * 60 * 1000;
 
 const Content: FC<Props> = ({ children }) => {
   const isTabletScreen = useIsTabletScreen();
-  const { sidebar, featureFlags } = useAppContext();
-  const isBottomSidebarOpen = sidebar.show && sidebar.position === SidebarPosition.Bottom;
+  const pathname = usePathname();
+  const locale = useCurrentLocale();
+  const hasDetailHeader = !!pathname && isDetailPage(pathname, locale);
+  const { featureFlags } = useAppContext();
   const showNotificationRef = useRef(useNotification().showNotification);
   const getReqRef = useRef(useProtectedRequest());
   const statusIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -92,29 +95,24 @@ const Content: FC<Props> = ({ children }) => {
   }, [checkCoreVersion]);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 min-w-0 relative overflow-clip">
-      <Blackout />
-      <div className="flex flex-row flex-1 min-h-0 relative">
-        <div
-          className={mergeClasses(
-            'h-full min-w-0 flex-1 flex flex-col px-4 pt-4 md:px-6 md:pt-6',
-            isBottomSidebarOpen ? 'pb-0' : 'pb-4 md:pb-6',
-          )}
-        >
-          {isTabletScreen && <Breadcrumbs mobile={true} />}
-          <div className="flex-1 min-h-0 flex flex-col">{children}</div>
+    <VersionProvider
+      beVersion={beVersion}
+      coreVersions={coreVersions}
+      onChangeCoreVersion={setCoreVersions}
+      isOnlyFE={!featureFlags.adminApiEnabled}
+    >
+      <div className="flex flex-col flex-1 min-h-0 min-w-0 relative overflow-clip">
+        <Blackout />
+        <div className="flex flex-row flex-1 min-h-0 relative">
+          <div className="h-full min-w-0 flex-1 flex flex-col">
+            {isTabletScreen && !hasDetailHeader && <Breadcrumbs mobile={true} />}
+            <div className="flex-1 min-h-0 flex flex-col">{children}</div>
+          </div>
+          <Sidebar />
         </div>
-        <Sidebar />
+        <Sidebar slot={SidebarPosition.Bottom} />
       </div>
-      <Sidebar slot={SidebarPosition.Bottom} />
-
-      <Footer
-        beVersion={beVersion}
-        coreVersions={coreVersions}
-        onChangeCoreVersion={setCoreVersions}
-        isOnlyFE={!featureFlags.adminApiEnabled}
-      />
-    </div>
+    </VersionProvider>
   );
 };
 

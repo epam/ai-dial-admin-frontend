@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useEffect } from 'react';
+import { ReactNode, useEffect } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { ButtonsI18nKey, TabsI18nKey } from '@/src/constants/i18n';
+import { ButtonsI18nKey, MenuI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import UsageLog from './UsageLog';
@@ -18,10 +18,28 @@ vi.mock('@/src/app/[lang]/dashboards/actions', () => ({
 // gridApiRef is populated and Refresh's purgeInfiniteCache call is observable
 // (jsdom does not actually run ag-Grid).
 vi.mock('@/src/components/UsageLog/List/List', () => ({
-  default: (props: { listLabel?: string; onGridReady?: (event: { api: unknown }) => void }) => {
+  default: (props: {
+    listLabel?: string;
+    isListingPage?: boolean;
+    pageTitle?: string;
+    pageActions?: ReactNode;
+    pageTabs?: ReactNode;
+    onGridReady?: (event: { api: unknown }) => void;
+  }) => {
     useEffect(() => {
       props.onGridReady?.({ api: { purgeInfiniteCache } });
     }, [props]);
+    if (props.isListingPage) {
+      return (
+        <>
+          <header className="h-16 px-6">
+            <h1>{props.pageTitle}</h1>
+            {props.pageActions}
+          </header>
+          {props.pageTabs}
+        </>
+      );
+    }
     return props.listLabel ? <h1>{props.listLabel}</h1> : null;
   },
 }));
@@ -36,6 +54,17 @@ describe('UsageLog', () => {
   test('renders the Refresh button', () => {
     render(<UsageLog route={ApplicationRoute.UsageLog} />);
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Refresh })).toBeInTheDocument();
+  });
+
+  test('shows one page header before the source tabs', () => {
+    render(<UsageLog route={ApplicationRoute.UsageLog} />);
+
+    expect(screen.getAllByRole('heading', { level: 1, name: MenuI18nKey.UsageLog })).toHaveLength(1);
+    const header = screen.getByRole('banner');
+    expect(header).toHaveClass('h-16', 'px-6');
+    expect(header).toContainElement(screen.getByRole('button', { name: ButtonsI18nKey.Refresh }));
+    expect(header.nextElementSibling).toHaveClass('h-10');
+    expect(header.nextElementSibling).toContainElement(screen.getByRole('tablist'));
   });
 
   test('clicking Refresh purges the infinite cache', async () => {

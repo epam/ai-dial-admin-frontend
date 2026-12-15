@@ -97,6 +97,26 @@ describe('HelpButton', () => {
     expect(screen.queryByRole('button', { name: HeaderI18nKey.Help })).not.toBeInTheDocument();
   });
 
+  test('uses the shared documentation link in page headers', async () => {
+    vi.mocked(usePathname).mockReturnValue('/en/deployment-images');
+    const user = userEvent.setup();
+    render(
+      <HelpTopicProvider docLink={DOC_LINK}>
+        <HelpButton isPageHeader />
+      </HelpTopicProvider>,
+    );
+
+    const button = screen.getByRole('button', { name: HeaderI18nKey.Help });
+    expect(button.closest('.hidden')).toHaveClass('lg:flex');
+    await user.click(button);
+    await user.click(await screen.findByText(HELP_DOCUMENTATION_LINKS[ApplicationRoute.Images]?.title as string));
+    expect(window.open).toHaveBeenCalledWith(
+      `${DOC_LINK}${HELP_DOCUMENTATION_LINKS[ApplicationRoute.Images]?.listView}`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
   test('shows its name as a tooltip on hover', async () => {
     const user = userEvent.setup();
     renderButton(ApplicationRoute.AdapterContainers);

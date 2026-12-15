@@ -48,7 +48,7 @@ import {
   toolsTab,
   withResourceDependenciesTab,
 } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   etag: string;
@@ -328,7 +328,7 @@ const PlatformApplicationView: FC<Props> = ({
         <DeploymentTryOutButton deployment={getAssetApplicationDeploymentId(originalApp)} />
       </SimpleEntityHeader>
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled && activeTab !== EntityViewTab.Parameters ? (
           <EntityJsonEditor
             key={discardKey}

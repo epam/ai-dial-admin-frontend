@@ -420,8 +420,9 @@ remembered in the browser across reloads. The handle SHALL carry an accessible n
 value.
 
 The builder SHALL be reachable both through a saved query and as a draft with no stored query behind
-it. On both pages the breadcrumbs SHALL show the Queries section only; a saved query's identifier SHALL
-NOT appear as a breadcrumb. The page SHALL offer no control that switches its source.
+it. Below the `lg` breakpoint, on both pages the route breadcrumbs SHALL show the Queries section only;
+a saved query's identifier SHALL NOT appear as a breadcrumb. At `lg` and wider the route breadcrumbs
+SHALL be temporarily absent. The page SHALL offer no control that switches its source.
 
 Base form controls SHALL come from the DIAL UI Kit and tabular results SHALL be displayed with the
 app's grid stack.
@@ -472,8 +473,13 @@ app's grid stack.
 
 #### Scenario: The breadcrumbs omit the query id
 
-- **WHEN** the user opens a saved query
+- **WHEN** the user opens a saved query below `lg`
 - **THEN** the breadcrumbs show the Queries section and no identifier
+
+#### Scenario: Desktop route breadcrumbs are temporarily absent
+
+- **WHEN** the user opens the draft builder or a saved query at `lg` or wider
+- **THEN** no route breadcrumbs are shown
 
 ### Requirement: Query page actions
 

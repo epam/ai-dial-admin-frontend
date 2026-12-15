@@ -67,6 +67,14 @@ afterEach(() => {
 });
 
 describe('Applications - ApplicationParametersTab', () => {
+  test('marks the parameters surface as JSON mode only while the editor is enabled', () => {
+    const { container, rerender } = render(<ParametersTab application={{}} />);
+    expect(container.firstElementChild).not.toHaveClass('detail-page-json-editor');
+
+    rerender(<ParametersTab application={{}} isEditorEnabled />);
+    expect(container.firstElementChild).toHaveClass('detail-page-json-editor');
+  });
+
   test('Should correctly render notification', async () => {
     render(
       <ParametersTab

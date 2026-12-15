@@ -1,9 +1,10 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { ReactNode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { AppContextProvider, useAppContext } from '@/src/context/AppContext';
 import { FeatureFlags } from '@/src/models/feature-flags';
+import { LOCAL_STORAGE_SIDEBAR_OPEN_KEY } from '@/src/constants/main-layout';
 import { AccessMode, AdminAccess, UnitAction, UnitNamespace, UserAccess, UserOrgUnit } from '@/src/models/user-access';
 
 vi.unmock('@/src/context/AppContext');
@@ -75,5 +76,21 @@ describe('AppContext — access', () => {
     expect(context.isReadOnlyAdmin).toBe(true);
     expect(context.isFullAdmin).toBe(false);
     expect(context.canWriteAt(UnitNamespace.PROMPTS, 'public/Acme/')).toBe(false);
+  });
+});
+
+describe('AppContext — sidebar', () => {
+  test('restores and persists the sidebar open state', () => {
+    localStorage.setItem(LOCAL_STORAGE_SIDEBAR_OPEN_KEY, 'false');
+    const { result } = renderHook(() => useAppContext(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <AppContextProvider featureFlags={featureFlags}>{children}</AppContextProvider>
+      ),
+    });
+
+    expect(result.current.sidebarOpen).toBe(false);
+    act(() => result.current.toggleSidebar());
+    expect(result.current.sidebarOpen).toBe(true);
+    expect(localStorage.getItem(LOCAL_STORAGE_SIDEBAR_OPEN_KEY)).toBe('true');
   });
 });

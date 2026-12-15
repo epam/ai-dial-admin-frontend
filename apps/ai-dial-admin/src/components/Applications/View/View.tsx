@@ -36,7 +36,7 @@ import { getErrorNotification, getSuccessNotification } from '@/src/utils/notifi
 import { EntityViewTab, getApplicationTabs, toolsTab } from '@/src/utils/tabs/utils';
 import TabsContent from './TabsContent';
 import { getAppRunner } from '@/src/components/Applications/ParametersTab/utils';
-import { ENTITY_VIEW_CLASS_NAME, ENTITY_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   etag: string;
@@ -266,7 +266,7 @@ const ApplicationView: FC<Props> = ({ etag, originalApplication, ...props }) => 
         onRemove={removeApplication}
       />
 
-      <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
         {isEditorEnabled && !(activeTab === EntityViewTab.Parameters) ? (
           <EntityJsonEditor
             key={discardKey}

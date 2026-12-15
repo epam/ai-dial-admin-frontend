@@ -65,9 +65,7 @@ show the entity's sync state with the same badge and states as the header, witho
 - **THEN** no diff button is shown
 
 ### Requirement: Sync badge sits beside the validity badge
-The sync badge SHALL render in the header status row, in the same row as the validity badge and after it,
-with the spacing defined by the header status row. It SHALL NOT render on its own row. Where the sync
-badge applies but no validity badge does, it SHALL render alone in the row.
+The sync badge SHALL render in the header status row after the breadcrumb copy control, in the same row as the validity badge and after it, with the spacing defined by the header status row. It SHALL NOT render on its own row. Where the sync badge applies but no validity badge does, it SHALL render alone in the row.
 
 #### Scenario: Beside validity
 - **WHEN** an entity has both a validity badge and a sync status
@@ -75,7 +73,7 @@ badge applies but no validity badge does, it SHALL render alone in the row.
 
 #### Scenario: Without validity
 - **WHEN** an entity has a sync status and no validity badge
-- **THEN** the sync badge renders alone in the row above the id
+- **THEN** the sync badge renders alone after the breadcrumb copy control
 
 ### Requirement: Sync badge availability and refresh
 The sync badge SHALL be shown only when the Admin API is enabled and the entity's view supports a sync

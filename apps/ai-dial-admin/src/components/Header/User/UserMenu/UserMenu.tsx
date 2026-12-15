@@ -8,6 +8,7 @@ import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useTheme } from '@/src/context/ThemeContext';
 import { useLogout } from '@/src/hooks/use-logout';
 import { useI18n } from '@/src/locales/client';
+import { isMediumScreen } from '@/src/utils/mobile';
 import AvatarButton from '@/src/components/Header/User/AvatarButton';
 import { UserIcon } from './UserIcon';
 
@@ -16,11 +17,13 @@ const logoutIcon = <IconLogout {...BASE_BUTTON_ICON_PROPS} aria-hidden />;
 
 interface Props {
   isEnableAuth: boolean;
+  isInSidebar?: boolean;
 }
 
-const UserMenu: FC<Props> = ({ isEnableAuth }) => {
+const UserMenu: FC<Props> = ({ isEnableAuth, isInSidebar = false }) => {
   const t = useI18n();
   const [isOpen, setIsOpen] = useState(false);
+  const [dropdownKey, setDropdownKey] = useState(0);
   const [isLogoutConfirmationOpen, setIsLogoutConfirmationOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const { session, handleLogout } = useLogout();
@@ -55,6 +58,21 @@ const UserMenu: FC<Props> = ({ isEnableAuth }) => {
     return () => window.clearTimeout(timeoutId);
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const isMobile = isMediumScreen();
+    const onResize = () => {
+      if (isMediumScreen() !== isMobile) {
+        setIsOpen(false);
+        setDropdownKey((key) => key + 1);
+      }
+    };
+
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [isOpen]);
+
   const hasSettings = Boolean(themes?.length);
   const settingsLabel = t(SettingsModalI18nKey.Settings);
   const logoutLabel = session ? t(AuthI18nKey.Logout) : t(AuthI18nKey.Login);
@@ -77,8 +95,9 @@ const UserMenu: FC<Props> = ({ isEnableAuth }) => {
   return (
     <>
       <Dropdown
-        listClassName="!w-[280px] mt-2"
-        placement="bottom-end"
+        key={dropdownKey}
+        listClassName={isInSidebar ? '!w-[280px] mb-2' : '!w-[280px] mt-2'}
+        placement={isInSidebar ? 'top-start' : 'bottom-end'}
         onOpenChange={(open) => setIsOpen(open)}
         items={dropdownItems}
         menuHeader={
@@ -94,7 +113,7 @@ const UserMenu: FC<Props> = ({ isEnableAuth }) => {
           </div>
         }
       >
-        <AvatarButton isActive={isOpen} tooltip={session?.user?.name ?? undefined} />
+        <AvatarButton isActive={isOpen} isInSidebar={isInSidebar} tooltip={session?.user?.name ?? undefined} />
       </Dropdown>
       {isLogoutConfirmationOpen && (
         <ConfirmationPopup

@@ -16,22 +16,24 @@ import { useI18n } from '@/src/locales/client';
 
 interface Props {
   docLink?: string;
+  isPageHeader?: boolean;
 }
-const HelpButton: FC<Props> = ({ docLink }) => {
+const HelpButton: FC<Props> = ({ docLink, isPageHeader = false }) => {
   const pathname = usePathname();
   const { featureFlags } = useAppContext();
-  const { helpRoute } = useHelpTopic();
+  const { helpRoute, docLink: configuredDocLink } = useHelpTopic();
+  const documentationLink = docLink ?? configuredDocLink;
   const t = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   // A page that knows its own topic (a container's type) overrides the URL-derived one.
   const helpUrl = helpRoute ? HELP_DOCUMENTATION_LINKS[helpRoute] : getHelpUrl(pathname ?? '', featureFlags);
-  const hasHelpLink = Boolean(helpUrl && docLink);
+  const hasHelpLink = Boolean(helpUrl && documentationLink);
 
   const onClick = useCallback(() => {
     const isList = isListView(pathname ?? '');
     const url = isList ? helpUrl?.listView : helpUrl?.selectedView || helpUrl?.listView;
-    window.open(`${docLink}${url}`, '_blank', 'noopener,noreferrer');
-  }, [docLink, helpUrl?.listView, helpUrl?.selectedView, pathname]);
+    window.open(`${documentationLink}${url}`, '_blank', 'noopener,noreferrer');
+  }, [documentationLink, helpUrl?.listView, helpUrl?.selectedView, pathname]);
 
   if (!hasHelpLink) {
     return null;
@@ -39,7 +41,7 @@ const HelpButton: FC<Props> = ({ docLink }) => {
 
   const dropdownItems: DropdownItem[] = [{ key: 'help-link', label: helpUrl?.title || 'View documentation', onClick }];
 
-  return (
+  const button = (
     <Dropdown items={dropdownItems} allowedPlacements={['bottom-end']} onOpenChange={setIsOpen} listClassName="mt-2">
       <GhostIconButton
         aria-label={t(HeaderI18nKey.Help)}
@@ -52,6 +54,8 @@ const HelpButton: FC<Props> = ({ docLink }) => {
       />
     </Dropdown>
   );
+
+  return isPageHeader ? <div className="hidden lg:flex">{button}</div> : button;
 };
 
 export default HelpButton;

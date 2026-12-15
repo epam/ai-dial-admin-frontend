@@ -9,6 +9,7 @@ import { updateProperties } from '@/src/app/[lang]/system-properties/actions';
 import SystemProperties from '@/src/components/SystemProperties/SystemProperties';
 import {
   ButtonsI18nKey,
+  MenuI18nKey,
   EntitiesI18nKey,
   ErrorI18nKey,
   SystemPropertiesI18nKey,
@@ -162,6 +163,19 @@ describe('SystemProperties', () => {
     vi.clearAllMocks();
     validationContext.isUsingRealSchedule = false;
     validationContext.isUsingRealSpendingLimits = false;
+  });
+
+  test('places the page title and edit actions in the new header', async () => {
+    const user = userEvent.setup();
+    renderSystemProperties({ globalSettings: { globalInterceptors: [] } });
+
+    const header = screen.getByRole('banner');
+    expect(header).toHaveClass('h-16', 'px-6');
+    expect(screen.getByRole('heading', { level: 1, name: MenuI18nKey.SystemProperties })).toBeInTheDocument();
+    expect(header.nextElementSibling).toHaveClass('h-10');
+    await user.click(screen.getByText('change-interceptors'));
+    expect(header).toContainElement(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+    expect(header).toContainElement(screen.getByRole('button', { name: ButtonsI18nKey.Discard }));
   });
 
   test('saves with an undefined etag when no settings blob exists yet', async () => {

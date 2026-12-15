@@ -257,7 +257,7 @@ describe('getBulkActionsToolbarOptions', () => {
   test('keeps the full bulk action set for Applications', () => {
     const { actionLabels } = getBulkActionsToolbarOptions(ApplicationRoute.AssetsApplications, translate);
 
-    expect(Object.keys(actionLabels).sort()).toEqual(['delete', 'download', 'move']);
+    expect(Object.keys(actionLabels).sort()).toEqual(['copy', 'delete', 'download', 'move']);
   });
 
   test.each([ApplicationRoute.Skills, ApplicationRoute.Projects, ApplicationRoute.Conversations])(
@@ -290,5 +290,15 @@ describe('getGridOptions — row height', () => {
   test('keeps the 40px row height for Assets lists', () => {
     expect(getRowHeight(ApplicationRoute.Files)).toBe(40);
     expect(getRowHeight(ApplicationRoute.AssetsApplications)).toBe(40);
+  });
+
+  test('uses 56px rows for listing contexts without changing pickers', () => {
+    expect(
+      getGridOptions(ApplicationRoute.AssetsApplications, false, [], translate, false, true).additionalGridOptions
+        ?.rowHeight,
+    ).toBe(56);
+    expect(
+      getGridOptions(ApplicationRoute.AssetsApplications, false, [], translate, true).additionalGridOptions?.rowHeight,
+    ).toBe(40);
   });
 });

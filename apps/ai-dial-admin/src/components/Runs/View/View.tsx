@@ -22,7 +22,7 @@ import {
   BASE_BUTTON_ICON_PROPS,
   BASE_BUTTON_ICON_SIZE,
   ENTITY_VIEW_CLASS_NAME,
-  ENTITY_VIEW_SCROLL_CLASS_NAME,
+  DETAIL_VIEW_SCROLL_CLASS_NAME,
 } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
 import { Run, RunStatus } from '@/src/models/evaluation/run';
@@ -218,7 +218,7 @@ const RunView: FC<Props> = ({ run, onRemove }) => {
           statusBadges={<RunStatusBadge run={selectedRun} />}
         />
 
-        <div className={ENTITY_VIEW_SCROLL_CLASS_NAME}>
+        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
           <TabsContent activeTab={activeTab} run={selectedRun} tabState={tabState} />
         </div>
       </div>

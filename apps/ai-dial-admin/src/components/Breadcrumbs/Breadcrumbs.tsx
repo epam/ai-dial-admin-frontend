@@ -12,14 +12,17 @@ import {
   shouldEnrichDetailsWithFolderBreadcrumbs,
 } from '@/src/components/Breadcrumbs/utils';
 import { Breadcrumb } from '@/src/components/Breadcrumbs/models';
+import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
+import { EntityFieldsI18nKey } from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { Breadcrumbs as KitBreadcrumbs, BreadcrumbsItem, BreadcrumbsSize } from '@epam/ai-dial-ui-kit';
 
 interface Props {
   mobile: boolean;
+  isDetail?: boolean;
 }
 
-const Breadcrumbs: FC<Props> = ({ mobile }) => {
+const Breadcrumbs: FC<Props> = ({ mobile, isDetail = false }) => {
   const pathname = usePathname();
   const router = useRouter();
   const entityPath = useSearchParams()?.get('path');
@@ -99,6 +102,7 @@ const Breadcrumbs: FC<Props> = ({ mobile }) => {
       }),
     [breadcrumbs, router, t],
   );
+  const finalLabel = items.at(-1)?.label;
 
   if (!pathname) {
     return null;
@@ -107,11 +111,20 @@ const Breadcrumbs: FC<Props> = ({ mobile }) => {
   return (
     <div
       className={classNames(
-        'w-full min-w-0 flex-row items-center pr-4',
-        mobile ? 'lg:hidden flex shrink-0 pl-10 md:px-0 pb-2 mb-2' : 'lg:flex hidden',
+        'min-w-0 flex-row items-center',
+        isDetail
+          ? 'flex gap-3 [&_svg]:size-5'
+          : classNames('w-full pr-4', mobile ? 'lg:hidden flex shrink-0 pl-10 md:px-0 pb-2 mb-2' : 'lg:flex hidden'),
       )}
     >
-      <KitBreadcrumbs items={items} size={BreadcrumbsSize.Tiny} itemClassName="aria-[current=page]:font-normal" />
+      <KitBreadcrumbs
+        items={items}
+        size={BreadcrumbsSize.Tiny}
+        itemClassName={isDetail ? 'dial-h1-text' : 'aria-[current=page]:font-normal'}
+      />
+      {isDetail && typeof finalLabel === 'string' && !!finalLabel && (
+        <CopyButton value={finalLabel} valueLabel={t(EntityFieldsI18nKey.id)} />
+      )}
     </div>
   );
 };

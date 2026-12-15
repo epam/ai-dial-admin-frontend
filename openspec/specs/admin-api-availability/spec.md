@@ -67,19 +67,19 @@ The Menu content SHALL render the "Import config" and "Export config" actions (i
 
 ### Requirement: Footer and its polling are suppressed without the admin API
 
-The `Content` component SHALL NOT render the `Footer`, and SHALL NOT start the `checkAppStatus` / `checkCoreVersion` polling intervals (nor issue their initial calls), when `featureFlags.adminApiEnabled` is `false`. Both actions call the admin backend, which is unreachable without `DIAL_ADMIN_API_URL`.
+The global Footer SHALL NOT render on any page. `Content` SHALL NOT start `checkAppStatus` polling or issue its initial call when `featureFlags.adminApiEnabled` is false; it SHALL retain status polling when that flag is true. Core-version retrieval SHALL continue in both modes as specified by `direct-core-version`, without contacting the Admin backend in Core-only mode. Version information SHALL appear in the System Properties header, with editing available only in the existing admin-backed mode.
 
 #### Scenario: Admin API disabled hides Footer and stops polling
 
 - **WHEN** `featureFlags.adminApiEnabled` is `false`
-- **THEN** the Footer is absent from the page
-- **AND** `getAppProcessStatus` and `getCoreVersions` are never called
+- **THEN** the global Footer is absent and `getAppProcessStatus` is not called
+- **AND** Core-version retrieval uses the direct Core path specified by `direct-core-version`
 
 #### Scenario: Admin API enabled renders Footer and polling as today
 
 - **WHEN** `featureFlags.adminApiEnabled` is `true`
-- **THEN** the Footer renders
-- **AND** `checkAppStatus` and `checkCoreVersion` run on mount and on their existing intervals
+- **THEN** the global Footer is absent and status and Core-version polling continue
+- **AND** the System Properties header offers the existing admin-backed version display and editing
 
 ### Requirement: Direct navigation to admin-API-only routes redirects home
 
