@@ -68,7 +68,7 @@ An SDK-backed method that returns a value (not an envelope) SHALL resolve to the
 - **THEN** the method resolves to `null`
 
 ### Requirement: Calls the SDK cannot express stay on the hand-written client
-Core calls the SDK cannot express SHALL stay on the hand-written Core client: multipart uploads, file streaming, `text/plain` reads, `v2/skills`, the MCP client, and streamed chat completion. The SDK-backed calls are `BucketApi.getBucket`, `CoreUtilityApi.getUserInfo`, the deployment lookups `CoreUtilityApi.checkDeploymentByName` and `CoreUtilityApi.getDeploymentById`, the global-settings read and write on `SettingsApi`, the eight publication operations of `CorePublicationsApi` (list, get, create, rule list, approve, reject, delete, update), the content get, metadata get, save and delete of `AssetApi` for the model, router, role, route, project key, interceptor, translator, plugin, application-type-schema, catalog-schema, policy, policy-assignment, package, prompt, conversation, alias, application and toolset resource types, and the resource move of `AssetApi` for every resource type, the toolset and external-service operations (`ToolsetOpsApi` discovered tools, allowed tools, sign-in and sign-out; `ExternalServiceOpsApi` sign-in and sign-out; `ExternalServiceConsentApi` grant and withdraw). The admin-consent calls of `AdminConsentApi` stay hand-written until a later phase. The per-resource enrichment calls a publication makes (asset get and put, file, skill and project metadata, file upload) are not publication operations and stay on their own clients.
+Core calls the SDK cannot express SHALL stay on the hand-written Core client: multipart uploads, file streaming, `text/plain` reads, `v2/skills`, the MCP client, and streamed chat completion. The SDK-backed calls are `BucketApi.getBucket`, `CoreUtilityApi.getUserInfo`, the deployment lookups `CoreUtilityApi.checkDeploymentByName` and `CoreUtilityApi.getDeploymentById`, the global-settings read and write on `SettingsApi`, the eight publication operations of `CorePublicationsApi` (list, get, create, rule list, approve, reject, delete, update), the content get, metadata get, save and delete of `AssetApi` for the model, router, role, route, project key, interceptor, translator, plugin, application-type-schema, catalog-schema, policy, policy-assignment, package, prompt, conversation, alias, application and toolset resource types, and the resource move of `AssetApi` for every resource type, the toolset and external-service operations (`ToolsetOpsApi` discovered tools, allowed tools, sign-in and sign-out; `ExternalServiceOpsApi` sign-in and sign-out; `ExternalServiceConsentApi` grant and withdraw). The admin-consent status read, grant and withdraw of `AdminConsentApi` are SDK-backed as well. The per-resource enrichment calls a publication makes (asset get and put, file, skill and project metadata, file upload) are not publication operations and stay on their own clients.
 
 #### Scenario: The plain-text Core version read is unchanged
 - **WHEN** the current Core version is requested
@@ -122,9 +122,17 @@ Core calls the SDK cannot express SHALL stay on the hand-written Core client: mu
 - **WHEN** an external service is signed in to or out of, or consent for an application's external service is granted or withdrawn
 - **THEN** it is sent by the SDK to the Core host with the caller's token, to the same method, path and body the hand-written client used, with each path segment of the application path encoded once and `/` kept, not by the hand-written client
 
-#### Scenario: Admin consent stays hand-written
-- **WHEN** the admin-consent status is read, granted or withdrawn for an application
-- **THEN** it is sent by the hand-written client, unchanged
+#### Scenario: Admin-consent operations are SDK-backed
+- **WHEN** an application's admin-consent status is read, granted or withdrawn
+- **THEN** it is sent by the SDK to the Core host with the caller's token, to the same method, path and body the hand-written client used, not by the hand-written client; a platform application is addressed by its bare name and any other by `applications/{path}`, with each path segment encoded once and `/` kept, and a grant body of `{ resources: [{ url, access }] }` sent as `application/json`; two exceptions are accepted: the bodiless status read and withdraw carry no `Content-Type`, where the hand-written client sent `application/json`, and a dot-segment in the path is resolved before sending (`applications/public/a/./b` is sent as `applications/public/a/b`, `applications/public/a/../b` as `applications/public/b`), as a `fetch` of the same string URL resolves it
+
+#### Scenario: A consent status without a record reads as not consented
+- **WHEN** Core answers the admin-consent status read without a `consented` value
+- **THEN** the status the caller receives has `consented: false`
+
+#### Scenario: A granted resource without a url or access keeps its entry
+- **WHEN** Core answers the admin-consent status read with a granted resource that has no `url` or no `access`
+- **THEN** the caller receives that resource with an empty path or an empty access list, in Core's order, and every access value Core sent, including `SHARE`, is passed through unchanged
 
 ### Requirement: Callers can add request headers without losing authorization
 An SDK-backed method SHALL be able to send extra request headers, such as `If-Match` or `If-None-Match`, alongside the caller's `authorization` header. Extra headers SHALL be added to the request and SHALL NOT remove, replace, or supply `authorization`, whatever their casing. A header the method does not set SHALL NOT be sent.

@@ -34,6 +34,11 @@ export type SdkCatalogSchema = components['schemas']['CatalogSchema'];
 export type SdkTranslator = components['schemas']['Translator'];
 export type SdkConversation = Conversation;
 
+/** Core's admin-consent read; `toAdminConsentStatus` maps it onto the admin model. */
+export type SdkAdminConsentStatus = components['schemas']['AdminConsentStatus'];
+/** Body of an admin-consent grant. */
+export type SdkGrantAdminConsentRequest = components['schemas']['GrantAdminConsentRequest'];
+
 /** A path split into the SDK's `bucket` and the rest. */
 export interface BucketPath {
   bucket: string;
