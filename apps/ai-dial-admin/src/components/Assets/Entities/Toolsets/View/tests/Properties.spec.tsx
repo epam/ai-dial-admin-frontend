@@ -34,6 +34,22 @@ describe('ToolsetAssetProperties', () => {
     vi.clearAllMocks();
   });
 
+  test('uses the publication content inset without adding a nested detail body', () => {
+    const { container } = render(
+      <div className="detail-body">
+        <ToolsetAssetProperties selectedToolset={baseToolset} onChange={vi.fn()} isPublication />
+      </div>,
+    );
+
+    expect(container.querySelectorAll('.detail-body')).toHaveLength(1);
+  });
+
+  test('retains the detail body for a standalone toolset', () => {
+    const { container } = render(<ToolsetAssetProperties selectedToolset={baseToolset} onChange={vi.fn()} />);
+
+    expect(container.querySelectorAll('.detail-body')).toHaveLength(1);
+  });
+
   test('places read-only Version before Maintainer in the metadata row', () => {
     const toolset = {
       ...baseToolset,
