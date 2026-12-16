@@ -1,4 +1,3 @@
-import { CORE_SKILLS_METADATA_URL, CORE_SKILLS_URL } from '@/src/constants/publications-core';
 import { Token } from '@/src/models/auth';
 import { DialSkillFile, DialSkillResource } from '@/src/models/dial/resource';
 import { ServerActionResponse } from '@/src/models/server-action';
@@ -6,6 +5,7 @@ import { BaseApiConfig } from '@/src/server/base-api';
 import { ResourceType } from '@/src/types/resource-type';
 import { CoreResourceMetadataNode } from './asset-metadata';
 import { ComplexResourceCoreApi } from './complex-resource-core-api';
+import { SKILL_SDK_OPS } from './complex-resource-sdk-ops';
 
 /** Core's mandatory manifest filename — a skill has no meaning without it (the file explorer lists it first and never offers to remove it). */
 const SKILL_MANIFEST_FILE = 'SKILL.md';
@@ -22,9 +22,8 @@ export class SkillsCoreApi extends ComplexResourceCoreApi {
   constructor(config: BaseApiConfig) {
     super(config, {
       type: ResourceType.SKILL,
-      contentUrl: CORE_SKILLS_URL,
-      metadataUrl: CORE_SKILLS_METADATA_URL,
       manifestFile: SKILL_MANIFEST_FILE,
+      sdkOps: SKILL_SDK_OPS,
     });
   }
 

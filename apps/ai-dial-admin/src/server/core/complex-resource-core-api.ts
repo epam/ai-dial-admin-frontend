@@ -4,15 +4,14 @@ import { Token } from '@/src/models/auth';
 import { DialComplexResource, DialComplexResourceFile } from '@/src/models/dial/resource';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { decodeCorePath, encodeCorePath, stripPrefix } from '@/src/server/publications/path';
-import { sendRequest } from '@/src/utils/api/send-request';
-import { getError, getErrorMessage } from '@/src/utils/api/error';
-import { getApiHeaders } from '@/src/utils/auth/api-headers';
 import { removeTrailingSlash } from '@/src/utils/files/path';
 import { BaseApiConfig } from '@/src/server/base-api';
 import { ResourceType } from '@/src/types/resource-type';
 import { createHeadersForCreate, createIfMatchHeaders } from './asset-headers';
 import { CoreResourceMetadataNode } from './asset-metadata';
 import { CoreApi } from './core-api';
+import { ComplexResourceListQuery, ComplexResourceSdkOps, SdkMetadataBase } from './models';
+import { asSdkMultipartBody } from './sdk-multipart';
 
 /**
  * Binds the shared client to one of Core's "complex resource" groups: versioned multi-file resources
@@ -20,20 +19,10 @@ import { CoreApi } from './core-api';
  */
 export interface ComplexResourceGroup {
   type: ResourceType;
-  contentUrl: string;
-  metadataUrl: string;
   /** Mandatory manifest filename at the resource root (`SKILL.md`, `PROJECT.md`). */
   manifestFile: string;
-}
-
-interface CoreComplexResourceMetadataItem {
-  name: string;
-  url?: string;
-  nodeType?: string;
-}
-
-interface CoreComplexResourceFilesMetadata {
-  items?: CoreComplexResourceMetadataItem[];
+  /** The group's SDK operations; every call of this client goes through them. */
+  sdkOps: ComplexResourceSdkOps;
 }
 
 /**
@@ -63,7 +52,9 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
   protected async getResourceMetadata(token: Token, path: string): Promise<DialComplexResource | null> {
     const [files, node] = await Promise.all([
       this.getResourceFiles(token, path),
-      this.get<CoreResourceMetadataNode>(`${this.group.metadataUrl}/${encodeCorePath(path)}`, token),
+      this.sdkGet<CoreResourceMetadataNode>(token, (init) =>
+        this.group.sdkOps.listMetadata(this.sdk, encodeCorePath(path), undefined, init),
+      ),
     ]);
 
     if (node?.nodeType !== 'ITEM') {
@@ -98,9 +89,11 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
    * report a file's size on this listing, so the row carries none.
    */
   protected async getResourceFiles(token: Token, path: string): Promise<DialComplexResourceFile[]> {
-    const params = new URLSearchParams({ recursive: 'true' });
-    const url = `${this.group.metadataUrl}/${encodeCorePath(path)}/files?${params.toString()}`;
-    const res = await this.get<CoreComplexResourceFilesMetadata>(url, token);
+    const res = await this.sdkGet<SdkMetadataBase>(token, (init) =>
+      this.group.sdkOps.listFileMetadata(this.sdk, encodeCorePath(path), init),
+    );
+    // `sdkGet` hands back a non-JSON body as its raw string, so only an object can carry `items`.
+    const items = res && typeof res === 'object' && 'items' in res ? (res.items ?? []) : [];
     // The listing's own `url` is rooted under the resource's internal `files/` sub-namespace
     // (`{group}/{bucket}/{path}/files/...`), not its bare path — the prefix to strip must include that
     // segment, or every name comes back with a stray leading `files/`. `item.url` comes back encoded
@@ -108,11 +101,15 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     // encoded path too — comparing it against the raw `path` silently failed to strip whenever the path
     // needed encoding (e.g. a folder name with a space).
     const prefix = `${RESOURCE_TYPE_PREFIX[this.group.type]}${encodeCorePath(path)}/files/`;
-    return (res?.items ?? [])
+    // A row with neither `url` nor `name` has nothing to show; it is skipped rather than listed as a blank file.
+    return items
       .filter((item) => (item.nodeType ?? 'ITEM').toUpperCase() !== 'FOLDER')
-      .map((item) => ({
-        name: item.url ? decodeCorePath(stripPrefix(item.url, prefix)) : item.name,
-      }));
+      .flatMap((item) => {
+        if (item.url) {
+          return [{ name: decodeCorePath(stripPrefix(item.url, prefix)) }];
+        }
+        return item.name ? [{ name: item.name }] : [];
+      });
   }
 
   /**
@@ -131,8 +128,18 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     form.append('file', file);
     const overwrite = options.overwrite ?? true;
     const headers = createHeadersForCreate(overwrite);
-    const url = `${this.group.contentUrl}/${encodeCorePath(path)}/files/${encodeCorePath(filePath)}`;
-    return this.postFiles(url, form, token, 'PUT', headers);
+    return this.sdkAction(
+      token,
+      (init) =>
+        this.group.sdkOps.uploadFile(
+          this.sdk,
+          encodeCorePath(path),
+          encodeCorePath(filePath),
+          asSdkMultipartBody(form),
+          init,
+        ),
+      headers,
+    );
   }
 
   /**
@@ -148,8 +155,11 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     const form = new FormData();
     form.append('file', manifest);
     const headers = createHeadersForCreate(false);
-    const url = `${this.group.contentUrl}/${encodeCorePath(path)}`;
-    return this.postFiles(url, form, token, 'PUT', headers);
+    return this.sdkAction(
+      token,
+      (init) => this.group.sdkOps.uploadFolder(this.sdk, encodeCorePath(path), asSdkMultipartBody(form), init),
+      headers,
+    );
   }
 
   /**
@@ -160,50 +170,41 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     // `path` isn't reliably trailing-slash-free from every caller (e.g. a folder row's own path carries
     // one) — normalizing here, rather than trusting each call site, keeps this route's own
     // one-appended-slash contract from ever producing a `//` Core doesn't resolve.
-    const url = `${this.group.contentUrl}/${encodeCorePath(removeTrailingSlash(path))}/`;
-    return this.sendActionRequest(url, 'PUT', token);
+    return this.sdkAction(token, (init) =>
+      this.group.sdkOps.createGroupingFolder(this.sdk, encodeCorePath(removeTrailingSlash(path)), init),
+    );
   }
 
   /**
-   * Reads the manifest's raw content as text (`GET /v2/{group}/{bucket}/{path}/files/{manifest}`).
-   * Deliberately bypasses `getAction`/`get`: `BaseApi`'s shared response parsing assumes a body is either
-   * JSON or `text/plain` and falls back to `res.json().catch(() => res.text().catch(...))` for anything
-   * else — but a `Response` body can only be read once, so when Core returns the manifest with its own
-   * content type (e.g. `text/markdown`, whatever it was uploaded as), the failed `res.json()` already
-   * consumes the stream and the fallback `res.text()` comes back empty. Reading `res.text()` directly,
-   * once, sidesteps that. Not the download/preview methods either: those return a streamed `Response`
-   * meant to be piped straight to the browser, not read as a string server-side.
+   * Reads the manifest's raw content as text (`GET /v2/{group}/{bucket}/{path}/files/{manifest}`). Goes through
+   * `sdkText`, not `sdkAction`: the manifest is markdown served with its own content type (e.g. `text/markdown`),
+   * and one that happens to be valid JSON would come back from `sdkAction` as a parsed object. Not the download or
+   * preview methods either: those return a streamed `Response` meant to be piped straight to the browser, not read as
+   * a string server-side.
    */
-  protected async getManifestContent(token: Token, path: string): Promise<ServerActionResponse> {
-    const url = `${this.config.host || ''}${this.group.contentUrl}/${encodeCorePath(path)}/files/${this.group.manifestFile}`;
-    const res = await sendRequest(url, 'GET', getApiHeaders(token));
-    const etag = res.headers.get('etag') || undefined;
-    const content = await res.text();
-
-    if (!(res.status >= 200 && res.status < 300)) {
-      const errObject = this.parseErrorBody(content, res.status);
-      return {
-        success: false,
-        errorMessage: getErrorMessage(errObject, res.status),
-        errorHeader: getError(errObject),
-        status: res.status,
-        etag,
-      };
-    }
-
-    return { success: true, response: content, etag };
+  protected getManifestContent(token: Token, path: string): Promise<ServerActionResponse> {
+    return this.sdkText(token, (init) =>
+      this.group.sdkOps.downloadFile(this.sdk, encodeCorePath(path), this.group.manifestFile, init),
+    );
   }
 
   /** Streams a single file's content from a resource's bundle for download. */
   protected downloadResourceFile(token: Token, path: string, filePath: string): Promise<Response> {
-    const url = `${this.group.contentUrl}/${encodeCorePath(path)}/files/${encodeCorePath(filePath)}`;
-    return this.streamRequest(url, filePath.split('/').pop() || filePath, token);
+    return this.streamResourceFile(token, path, filePath, false);
   }
 
   /** Streams a single file's content from a resource's bundle for inline preview. */
   protected previewResourceFile(token: Token, path: string, filePath: string): Promise<Response> {
-    const url = `${this.group.contentUrl}/${encodeCorePath(path)}/files/${encodeCorePath(filePath)}`;
-    return this.streamRequest(url, filePath.split('/').pop() || filePath, token, true);
+    return this.streamResourceFile(token, path, filePath, true);
+  }
+
+  private streamResourceFile(token: Token, path: string, filePath: string, isPreview: boolean): Promise<Response> {
+    return this.sdkStream(
+      token,
+      (init) => this.group.sdkOps.downloadFile(this.sdk, encodeCorePath(path), encodeCorePath(filePath), init),
+      filePath.split('/').pop() || filePath,
+      isPreview,
+    );
   }
 
   /**
@@ -217,8 +218,11 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     filePath: string,
     etag?: string,
   ): Promise<ServerActionResponse> {
-    const url = `${this.group.contentUrl}/${encodeCorePath(path)}/files/${encodeCorePath(filePath)}`;
-    return this.sendActionRequest(url, 'DELETE', token, undefined, etag ? createIfMatchHeaders(etag) : undefined);
+    return this.sdkDelete(
+      token,
+      (init) => this.group.sdkOps.deleteFile(this.sdk, encodeCorePath(path), encodeCorePath(filePath), init),
+      etag ? createIfMatchHeaders(etag) : undefined,
+    );
   }
 
   /**
@@ -232,14 +236,15 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     path: string,
     options: { nextToken?: string; limit?: number; recursive?: boolean } = {},
   ): Promise<CoreResourceMetadataNode | null> {
-    const params = new URLSearchParams();
-    params.set('recursive', String(options.recursive ?? false));
-    if (options.nextToken) {
-      params.set('token', options.nextToken);
-    }
-    params.set('limit', String(options.limit ?? DEFAULT_LIST_LIMIT));
-    const url = `${this.group.metadataUrl}/${encodeCorePath(path)}?${params.toString()}`;
-    return this.get<CoreResourceMetadataNode>(url, token);
+    // Key order is the query order: `recursive`, then `token` only when paging, then `limit`.
+    const query: ComplexResourceListQuery = {
+      recursive: options.recursive ?? false,
+      ...(options.nextToken && { token: options.nextToken }),
+      limit: options.limit ?? DEFAULT_LIST_LIMIT,
+    };
+    return this.sdkGet<CoreResourceMetadataNode>(token, (init) =>
+      this.group.sdkOps.listMetadata(this.sdk, encodeCorePath(path), query, init),
+    );
   }
 
   /**
@@ -255,8 +260,11 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
         ),
       );
     }
-    const url = `${this.group.contentUrl}/${encodeCorePath(path)}`;
-    return this.sendActionRequest(url, 'DELETE', token, undefined, createIfMatchHeaders(etag));
+    return this.sdkDelete(
+      token,
+      (init) => this.group.sdkOps.deleteFolder(this.sdk, encodeCorePath(path), init),
+      createIfMatchHeaders(etag),
+    );
   }
 
   /**
@@ -275,7 +283,10 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
     }
     // Same normalization as `createResourceFolder` — a folder row's own path may already carry a trailing
     // slash, and this route appends its own.
-    const url = `${this.group.contentUrl}/${encodeCorePath(removeTrailingSlash(path))}/`;
-    return this.sendActionRequest(url, 'DELETE', token, undefined, createIfMatchHeaders(etag));
+    return this.sdkDelete(
+      token,
+      (init) => this.group.sdkOps.deleteGroupingFolder(this.sdk, encodeCorePath(removeTrailingSlash(path)), init),
+      createIfMatchHeaders(etag),
+    );
   }
 }

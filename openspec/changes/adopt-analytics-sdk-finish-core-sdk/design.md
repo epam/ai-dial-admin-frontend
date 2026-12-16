@@ -139,6 +139,8 @@ they are proposed; every other phase changes no UI.
   editor, the existing line under it, or both?
 - C4 / C6: the console has one generic "resource of any type" request where the SDK has one operation per type.
   Branch by type, or keep the generic request hand-written as #5636 already says for generic metadata?
+  Answered for C6 by change `core-sdk-files-skills`: one SDK operation table per complex-resource group (skills,
+  projects), in the shape of `ASSET_SDK_OPS`, chosen once when the group's client is built.
 - C7: whether the SDK's streaming path is usable is for Phase 7 to decide; until then streamed answers stay
   hand-written.
 - Order of the tracks: analytics first, or the epic's Core phases first.

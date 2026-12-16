@@ -4,6 +4,7 @@ import createFetchMock from 'vitest-fetch-mock';
 
 import { ResourceType } from '@/src/types/resource-type';
 import { AssetApi } from '../asset-api';
+import { splitBucketPath } from '@/src/server/core/asset-sdk-ops';
 
 const fetch = createFetchMock(vi);
 fetch.enableMocks();
@@ -132,5 +133,26 @@ describe('Server :: Core :: AssetApi :: a 304 on a conditional read', () => {
     fetch.mockResolvedValueOnce(notModified());
 
     expect(await instance.getContent(TOKEN_MOCK, type, path, '"e1"')).toBeNull();
+  });
+});
+
+describe('splitBucketPath', () => {
+  test('splits a nested path at its first segment, keeping the rest whole', () => {
+    expect(splitBucketPath('public/a%20b/c/d.txt', ResourceType.FILE)).toEqual({
+      bucket: 'public',
+      path: 'a%20b/c/d.txt',
+    });
+  });
+
+  test('keeps a trailing slash on the rest of a folder path', () => {
+    expect(splitBucketPath('bucket-a/folder/', ResourceType.SKILL)).toEqual({ bucket: 'bucket-a', path: 'folder/' });
+  });
+
+  test('gives an empty path for a path that is only a bucket', () => {
+    expect(splitBucketPath('public', ResourceType.PROJECT)).toEqual({ bucket: 'public', path: '' });
+  });
+
+  test('rejects an empty path naming the resource type', () => {
+    expect(() => splitBucketPath('', ResourceType.FILE)).toThrow('No bucket in path for resource type: FILE');
   });
 });

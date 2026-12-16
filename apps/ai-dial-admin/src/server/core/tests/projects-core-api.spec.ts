@@ -1,5 +1,5 @@
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { CORE_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
 import { IF_NONE_MATCH } from '@/src/constants/api-headers';
@@ -16,12 +16,25 @@ fetch.enableMocks();
 
 const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
 
+const PROJECTS = `${CORE_TEST_URL}v2/projects/`;
+const PROJECTS_METADATA = `${CORE_TEST_URL}v2/metadata/projects/`;
+
+/** SDK-backed calls hand `fetch` a `Request`; the hand-written archive read hands it the URL string. */
+const callUrl = (input: unknown): string => (input instanceof Request ? input.url : String(input));
+
 describe('Server :: Core :: ProjectsCoreApi', () => {
-  const instance = new ProjectsCoreApi({ host: TEST_URL });
+  const instance = new ProjectsCoreApi({ host: CORE_TEST_URL });
+  let append: MockInstance<FormData['append']>;
 
   beforeEach(() => {
     fetch.resetMocks();
     vi.mocked(readArchiveFileSizes).mockReset();
+    // jsdom's `File` does not serialize through undici, so the parts are read where the client builds the form.
+    append = vi.spyOn(FormData.prototype, 'append');
+  });
+
+  afterEach(() => {
+    append.mockRestore();
   });
 
   test('createProject PUTs a manifest-only bundle with the chat-compatible PROJECT.md', async () => {
@@ -29,13 +42,15 @@ describe('Server :: Core :: ProjectsCoreApi', () => {
 
     await instance.createProject(TOKEN_MOCK, 'public/my-project', 'my-project', 'A description');
 
-    const [url, init] = fetch.mock.calls[0];
-    expect(url).toContain('/v2/projects/public/my-project');
-    expect((init as RequestInit).method).toBe('PUT');
-    expect((init as RequestInit).headers).toMatchObject({ [IF_NONE_MATCH]: '*' });
-    const form = (init as RequestInit).body as FormData;
-    expect(form.getAll('file')).toHaveLength(1);
-    const file = form.get('file') as File;
+    const request = fetch.mock.calls[0][0] as unknown as Request;
+    const headers = new Headers(fetch.mock.calls[0][1]?.headers);
+    expect(request.url).toBe(`${PROJECTS}public/my-project`);
+    expect(request.method).toBe('PUT');
+    expect(headers.get(IF_NONE_MATCH)).toBe('*');
+    expect(headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/);
+    expect(append).toHaveBeenCalledOnce();
+    const [field, file] = append.mock.calls[0] as [string, File];
+    expect(field).toBe('file');
     expect(file.name).toBe('PROJECT.md');
     expect(await file.text()).toBe('---\nname: my-project\ndescription: A description\n---\n\n');
   });
@@ -59,12 +74,13 @@ describe('Server :: Core :: ProjectsCoreApi', () => {
 
     const project = await instance.getProjectMetadata(TOKEN_MOCK, 'public/p');
 
-    const urls = fetch.mock.calls.map((c) => String(c[0]));
-    const archiveUrls = urls.filter((u) => !u.includes('/v2/metadata/'));
+    const urls = fetch.mock.calls.map((c) => callUrl(c[0]));
     // The item node and the files listing come from the metadata routes; the only other request is the archive.
-    expect(urls.filter((u) => u.includes('/v2/metadata/projects/'))).toHaveLength(2);
-    expect(archiveUrls).toHaveLength(1);
-    expect(archiveUrls[0]).toContain('/v2/projects/public/p');
+    expect(urls.sort()).toEqual([
+      `${PROJECTS_METADATA}public/p`,
+      `${PROJECTS_METADATA}public/p/files/?recursive=true`,
+      `${PROJECTS}public/p`,
+    ]);
     expect(project).toMatchObject({
       name: 'p',
       folderId: 'public/',
@@ -112,8 +128,8 @@ describe('Server :: Core :: ProjectsCoreApi', () => {
 
       const project = await instance.getProjectMetadata(TOKEN_MOCK, 'public/p');
 
-      const archiveCall = fetch.mock.calls.find(([url]) => !String(url).includes('/metadata/'));
-      expect(String(archiveCall?.[0])).toContain('/v2/projects/public/p');
+      const archiveCall = fetch.mock.calls.find(([url]) => !callUrl(url).includes('/metadata/'));
+      expect(callUrl(archiveCall?.[0])).toBe(`${PROJECTS}public/p`);
       expect(project?.files).toEqual([
         { name: 'PROJECT.md', size: 40 },
         { name: 'context/a.csv', size: 1234 },
@@ -126,7 +142,7 @@ describe('Server :: Core :: ProjectsCoreApi', () => {
 
       await instance.getProjectMetadata(TOKEN_MOCK, 'public/p');
 
-      const archiveCall = fetch.mock.calls.find(([url]) => !String(url).includes('/metadata/'));
+      const archiveCall = fetch.mock.calls.find(([url]) => !callUrl(url).includes('/metadata/'));
       expect((archiveCall?.[1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
     });
 
@@ -180,7 +196,7 @@ describe('Server :: Core :: ProjectsCoreApi', () => {
 
       await instance.getProjectMetadata(TOKEN_MOCK, 'public/p');
 
-      expect(fetch.mock.calls.every(([url]) => String(url).includes('/v2/metadata/'))).toBe(true);
+      expect(fetch.mock.calls.every(([url]) => callUrl(url).includes('/v2/metadata/'))).toBe(true);
     });
 
     test('requests the archive only after the metadata has answered', async () => {
@@ -189,7 +205,7 @@ describe('Server :: Core :: ProjectsCoreApi', () => {
 
       await instance.getProjectMetadata(TOKEN_MOCK, 'public/p');
 
-      const urls = fetch.mock.calls.map(([url]) => String(url));
+      const urls = fetch.mock.calls.map(([url]) => callUrl(url));
       const archiveIndex = urls.findIndex((url) => !url.includes('/v2/metadata/'));
       expect(archiveIndex).toBe(urls.length - 1);
     });
