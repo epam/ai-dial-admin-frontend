@@ -55,7 +55,13 @@ export async function copyFolderItems(
   resourceType: ResourceType,
   items: { sourcePath: string; destinationPath: string; isFolder: boolean }[],
 ) {
-  const supportedTypes = [ResourceType.FILE, ResourceType.PROMPT, ResourceType.APPLICATION, ResourceType.TOOLSET];
+  const supportedTypes = [
+    ResourceType.FILE,
+    ResourceType.PROMPT,
+    ResourceType.APPLICATION,
+    ResourceType.TOOLSET,
+    ResourceType.SKILL,
+  ];
   if (!supportedTypes.includes(resourceType)) {
     return [{ success: false, errorMessage: FileManagerI18nKey.CopyFailed }];
   }

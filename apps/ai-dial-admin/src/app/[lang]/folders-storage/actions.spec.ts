@@ -63,6 +63,22 @@ describe('Folders storage :: server actions', () => {
     expect(assetApi.copy).not.toHaveBeenCalled();
   });
 
+  test('copies a skill as a whole resource into a unit', async () => {
+    vi.mocked(assetApi.copy).mockResolvedValueOnce({ success: true });
+    expect(
+      await copyFolderItems(ResourceType.SKILL, [
+        { sourcePath: 'public/source/skill', destinationPath: 'public/unit/skill', isFolder: false },
+      ]),
+    ).toEqual([{ success: true }]);
+    expect(assetApi.copy).toHaveBeenCalledWith(
+      TOKEN_MOCK,
+      ResourceType.SKILL,
+      'public/source/skill',
+      'public/unit/skill',
+      true,
+    );
+  });
+
   test("getFolders returns the merged tree's top-level items", async () => {
     (foldersCore.getFoldersCore as any).mockResolvedValue({ name: 'public', items: [{ name: 'sub' }] });
 

@@ -29,6 +29,57 @@ describe('Server :: Folders :: copyFolderCore', () => {
     vi.mocked(assetApi.copy).mockResolvedValue({ success: true });
   });
 
+  test('copies all pages of whole skills while preserving nested paths', async () => {
+    vi.mocked(skillsCoreApi.listSkillMetadata)
+      .mockResolvedValueOnce({
+        ...folderNode('skills/public/src/', [itemNode('skills/public/src/one/')]),
+        nextToken: 'next',
+      } as CoreResourceMetadataNode)
+      .mockResolvedValueOnce(
+        folderNode('skills/public/src/', [itemNode('skills/public/src/nested/two/')]) as CoreResourceMetadataNode,
+      );
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.SKILL, 'public/src/', 'public/unit/src/')).toEqual({
+      success: true,
+    });
+    expect(skillsCoreApi.listSkillMetadata).toHaveBeenNthCalledWith(2, TOKEN_MOCK, 'public/src/', {
+      recursive: true,
+      nextToken: 'next',
+    });
+    expect(assetApi.copy).toHaveBeenNthCalledWith(
+      1,
+      TOKEN_MOCK,
+      ResourceType.SKILL,
+      'public/src/one',
+      'public/unit/src/one',
+      true,
+    );
+    expect(assetApi.copy).toHaveBeenNthCalledWith(
+      2,
+      TOKEN_MOCK,
+      ResourceType.SKILL,
+      'public/src/nested/two',
+      'public/unit/src/nested/two',
+      true,
+    );
+  });
+
+  test('returns a failure after an earlier skill copy succeeds', async () => {
+    vi.mocked(skillsCoreApi.listSkillMetadata).mockResolvedValueOnce(
+      folderNode('skills/public/src/', [
+        itemNode('skills/public/src/one'),
+        itemNode('skills/public/src/two'),
+      ]) as CoreResourceMetadataNode,
+    );
+    vi.mocked(assetApi.copy)
+      .mockResolvedValueOnce({ success: true })
+      .mockResolvedValueOnce({ success: false, errorMessage: 'denied' });
+    expect(await copyFolderCore(TOKEN_MOCK, ResourceType.SKILL, 'public/src/', 'public/unit/src/')).toMatchObject({
+      success: false,
+      errorMessage: 'denied',
+    });
+    expect(assetApi.copy).toHaveBeenCalledTimes(2);
+  });
+
   test('copies paginated resources and nested markers with overwrite', async () => {
     vi.mocked(assetApi.getMetadata)
       .mockResolvedValueOnce({

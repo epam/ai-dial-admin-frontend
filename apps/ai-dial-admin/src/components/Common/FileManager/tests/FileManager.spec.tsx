@@ -182,6 +182,42 @@ describe('FileManager', () => {
     });
   });
 
+  test('copies a whole skill to an organization-unit destination', async () => {
+    const user = userEvent.setup();
+    const copy = vi.spyOn(folderActions, 'copyFolderItems').mockResolvedValue([{ success: true }]);
+    const fetchFiles = vi.fn();
+    const files = [
+      {
+        name: 'public',
+        path: 'public/',
+        nodeType: 'folder',
+        items: [
+          { name: 'source', path: 'public/source/', nodeType: 'folder', items: [] },
+          { name: 'unit', path: 'public/unit/', nodeType: 'folder', items: [] },
+        ],
+      },
+    ];
+    const context = { files, fetchFiles } as unknown as AssetsFolderContextReader;
+    render(<FileManager view={ApplicationRoute.Skills} columnDefs={[]} getContext={() => context} />);
+    const request = {
+      mode: DestinationFolderMode.Copy,
+      items: [{ name: 'skill', path: 'public/source/skill', nodeType: 'item' }],
+      sourceFolder: 'public/source/',
+      confirm: vi.fn(),
+      cancel: vi.fn(),
+    } as unknown as DialDestinationRequest;
+    const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
+    act(() => props.onDestinationRequest?.(request));
+    await user.click(screen.getByRole('button', { name: 'Change' }));
+    await user.click(screen.getByText('unit'));
+    await user.click(screen.getByRole('button', { name: 'Select' }));
+    await user.click(screen.getByRole('button', { name: 'ActionMenuOperation.Copy_to' }));
+    expect(copy).toHaveBeenCalledWith(ResourceType.SKILL, [
+      { sourcePath: 'public/source/skill', destinationPath: 'public/unit/skill', isFolder: false },
+    ]);
+    await vi.waitFor(() => expect(fetchFiles).toHaveBeenCalledWith('public/unit/'));
+  });
+
   test.each([
     [ApplicationRoute.Files, true, FileManagerI18nKey.CopyUnavailableReadOnly],
     [ApplicationRoute.PlatformModels, false, FileManagerI18nKey.CopyUnsupportedView],

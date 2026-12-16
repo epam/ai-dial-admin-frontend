@@ -204,6 +204,7 @@ describe('Server :: Core :: AssetApi', () => {
     [ResourceType.TOOLSET, 'toolsets/'],
     [ResourceType.PROMPT, 'prompts/'],
     [ResourceType.FILE, 'files/'],
+    [ResourceType.SKILL, 'skills/'],
   ])('copy sends encoded %s paths with overwrite to Core', async (type, prefix) => {
     fetch.mockResponseOnce('');
 

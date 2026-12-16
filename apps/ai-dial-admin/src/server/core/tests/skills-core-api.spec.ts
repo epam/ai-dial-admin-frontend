@@ -206,6 +206,16 @@ describe('Server :: Core :: SkillsCoreApi :: listSkillMetadata', () => {
     const [calledUrl] = fetch.mock.calls[0];
     expect(calledUrl).toContain('token=page-2');
   });
+
+  test('supports recursive skill metadata for folder copies', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ name: 'public', nodeType: 'FOLDER', items: [] }), {
+      headers: { 'content-type': 'application/json' },
+    });
+    await instance.listSkillMetadata(TOKEN_MOCK, 'public/', { recursive: true, nextToken: 'page-2' });
+    const [calledUrl] = fetch.mock.calls[0];
+    expect(calledUrl).toContain('recursive=true');
+    expect(calledUrl).toContain('token=page-2');
+  });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: uploadSkillFile', () => {

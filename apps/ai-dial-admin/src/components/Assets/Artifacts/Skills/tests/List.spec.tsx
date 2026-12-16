@@ -33,6 +33,7 @@ describe('SkillsList :: list affordances', () => {
     expect(actions.map((action) => action.key)).toEqual([
       'addSibling',
       'addChild',
+      'copy',
       'managePermissions',
       'delete',
       'openInNewTab',
@@ -47,6 +48,7 @@ describe('SkillsList :: list affordances', () => {
     expect(getTreeActionLabels(false, ApplicationRoute.Skills).map((action) => action.key)).toEqual([
       'addSibling',
       'addChild',
+      'copy',
       'managePermissions',
       'delete',
     ]);

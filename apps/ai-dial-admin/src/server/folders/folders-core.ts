@@ -119,7 +119,11 @@ export async function copyFolderCore(
     };
   }
 
-  const read = readRecursiveMetadata(token, type);
+  const read =
+    type === ResourceType.SKILL
+      ? (path: string, nextToken?: string) =>
+          skillsCoreApi.listSkillMetadata(token, path, { recursive: true, nextToken })
+      : readRecursiveMetadata(token, type);
   const prefix = RESOURCE_TYPE_PREFIX[type];
   const urls: string[] = [];
   let nextToken: string | undefined;
@@ -134,6 +138,9 @@ export async function copyFolderCore(
           if (!item.url?.startsWith(prefix)) {
             return { success: false, errorMessage: FileManagerI18nKey.CopyFailed };
           }
+          if (type === ResourceType.SKILL && !decodeCorePath(stripPrefix(item.url, prefix)).startsWith(sourceFolder)) {
+            return { success: false, errorMessage: FileManagerI18nKey.CopyFailed };
+          }
           urls.push(item.url);
         }
       }
@@ -144,7 +151,8 @@ export async function copyFolderCore(
       return { success: false, errorMessage: FileManagerI18nKey.CopyEmptyFolder };
     }
     const resources = urls.map((url) => {
-      const source = decodeCorePath(stripPrefix(url, prefix));
+      const decoded = decodeCorePath(stripPrefix(url, prefix));
+      const source = type === ResourceType.SKILL ? removeTrailingSlash(decoded) : decoded;
       const destination = replacePathPrefix(source, sourceFolder, destinationFolder);
       return { source, destination };
     });

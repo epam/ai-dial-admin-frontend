@@ -993,7 +993,11 @@ describe.each([ApplicationRoute.Skills, ApplicationRoute.Projects])('%s folder a
   test('getTreeActionLabels offers add sibling, add child, manage permissions, and delete', () => {
     const keys = getTreeActionLabels(false, view).map((item) => item.key);
 
-    expect(keys).toEqual(['addSibling', 'addChild', 'managePermissions', 'delete']);
+    expect(keys).toEqual(
+      view === ApplicationRoute.Skills
+        ? ['addSibling', 'addChild', 'copy', 'managePermissions', 'delete']
+        : ['addSibling', 'addChild', 'managePermissions', 'delete'],
+    );
   });
 
   test('getTreeActionLabels offers neither rename nor move', () => {
@@ -1010,7 +1014,11 @@ describe.each([ApplicationRoute.Skills, ApplicationRoute.Projects])('%s folder a
   test('getGridActionLabels adds the folder actions to the item actions', () => {
     const keys = getGridActionLabels(view, false).map((item) => item.key);
 
-    expect(keys).toEqual(['addSibling', 'addChild', 'managePermissions', 'delete', 'openInNewTab']);
+    expect(keys).toEqual(
+      view === ApplicationRoute.Skills
+        ? ['addSibling', 'addChild', 'copy', 'managePermissions', 'delete', 'openInNewTab']
+        : ['addSibling', 'addChild', 'managePermissions', 'delete', 'openInNewTab'],
+    );
   });
 
   test('getGridActionLabels returns no options for a read-only admin', () => {

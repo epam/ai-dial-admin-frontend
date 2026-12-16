@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import { ChangeEvent, FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { DropdownItem } from '@epam/ai-dial-ui-kit';
 import { IconTrashX } from '@tabler/icons-react';
@@ -8,10 +8,13 @@ import { IconTrashX } from '@tabler/icons-react';
 import StoredFilesPicker from '@/src/components/Common/StoredFilesPicker/StoredFilesPicker';
 import { ButtonsI18nKey, SkillExplorerI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
+import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
+import { getErrorNotification } from '@/src/utils/notification';
 import { getAddMenuItems } from './add-menu-items';
 import { SKILL_MANIFEST_PATH } from './constants';
-import { SkillEntryKind, UploadCandidate } from './models';
+import { SkillEntryKind, StagedFile, UploadCandidate } from './models';
+import { extractSkillArchive } from './skill-archive';
 import SkillAddMenu from './SkillAddMenu';
 import SkillCreateFolderModal from './SkillCreateFolderModal';
 import SkillDetailPane from './SkillDetailPane';
@@ -40,6 +43,7 @@ interface UploadRequest {
   targetFolder: string;
   /** Files to list in the popup as soon as it opens. */
   files?: File[];
+  entries?: StagedFile[];
 }
 
 /**
@@ -49,6 +53,9 @@ interface UploadRequest {
  */
 const SkillExplorer: FC<Props> = ({ skillPath, staging, isReadOnly }) => {
   const t = useI18n();
+  const { showNotification } = useNotification();
+  const archiveInput = useRef<HTMLInputElement>(null);
+  const archiveTarget = useRef('');
   const { filePaths, draftFolders, addFile, removeFile, removeFolder, createFolder } = staging.files;
 
   const [selectedPath, setSelectedPath] = useState(SKILL_MANIFEST_PATH);
@@ -97,6 +104,27 @@ const SkillExplorer: FC<Props> = ({ skillPath, staging, isReadOnly }) => {
 
   const onOpenUpload = useCallback((targetFolder: string) => setUploadRequest({ targetFolder }), []);
 
+  const onOpenArchive = useCallback((targetFolder: string) => {
+    archiveTarget.current = targetFolder;
+    archiveInput.current?.click();
+  }, []);
+
+  const onArchiveSelected = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const archive = event.target.files?.[0];
+      event.target.value = '';
+      if (!archive || isReadOnly) return;
+      const targetFolder = archiveTarget.current;
+      try {
+        const entries = await extractSkillArchive(archive);
+        setUploadRequest({ targetFolder, entries });
+      } catch {
+        showNotification(getErrorNotification(undefined, t(SkillExplorerI18nKey.ImportArchiveError)));
+      }
+    },
+    [isReadOnly, showNotification, t],
+  );
+
   const onPick = useCallback(
     (files: File[]) => setUploadRequest({ targetFolder: pickerTarget ?? getTarget(), files }),
     [getTarget, pickerTarget],
@@ -137,6 +165,7 @@ const SkillExplorer: FC<Props> = ({ skillPath, staging, isReadOnly }) => {
         onCreateFolder: () => setCreateFolderParent(folderPath),
         onUploadFromDevice: () => onOpenUpload(folderPath),
         onAddFromDialFiles: () => setPickerTarget(folderPath),
+        onImportArchive: () => onOpenArchive(folderPath),
       }),
       {
         key: 'remove',
@@ -146,7 +175,7 @@ const SkillExplorer: FC<Props> = ({ skillPath, staging, isReadOnly }) => {
         onClick: () => onRemove(folderPath, SkillEntryKind.Folder),
       },
     ],
-    [onOpenUpload, onRemove, t],
+    [onOpenArchive, onOpenUpload, onRemove, t],
   );
 
   const onFilesDropped = useCallback(
@@ -164,6 +193,7 @@ const SkillExplorer: FC<Props> = ({ skillPath, staging, isReadOnly }) => {
       className="relative flex min-h-[480px] flex-1 flex-col gap-6 lg:min-h-0 lg:flex-row"
       {...(isReadOnly ? undefined : dropZoneHandlers)}
     >
+      <input ref={archiveInput} type="file" accept=".zip,application/zip" hidden onChange={onArchiveSelected} />
       <SkillFileDropOverlay isVisible={isDragActive && uploadRequest == null} />
       <SkillFilesPanel
         filePaths={filePaths}
@@ -176,6 +206,7 @@ const SkillExplorer: FC<Props> = ({ skillPath, staging, isReadOnly }) => {
             onCreateFolder={() => setCreateFolderParent(getTarget())}
             onUploadFromDevice={() => onOpenUpload(getTarget())}
             onAddFromDialFiles={() => setPickerTarget(getTarget())}
+            onImportArchive={() => onOpenArchive(getTarget())}
           />
         }
         onSelect={onSelect}
@@ -209,6 +240,7 @@ const SkillExplorer: FC<Props> = ({ skillPath, staging, isReadOnly }) => {
         isOpen={uploadRequest != null}
         targetFolder={uploadRequest?.targetFolder ?? ''}
         initialFiles={uploadRequest?.files}
+        initialEntries={uploadRequest?.entries}
         filePaths={filePaths}
         onClose={() => setUploadRequest(undefined)}
         onCommit={onCommitUpload}

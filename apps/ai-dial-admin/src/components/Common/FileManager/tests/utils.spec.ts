@@ -260,7 +260,12 @@ describe('getBulkActionsToolbarOptions', () => {
     expect(Object.keys(actionLabels).sort()).toEqual(['copy', 'delete', 'download', 'move']);
   });
 
-  test.each([ApplicationRoute.Skills, ApplicationRoute.Projects, ApplicationRoute.Conversations])(
+  test('offers copy and delete for Skills', () => {
+    const { actionLabels } = getBulkActionsToolbarOptions(ApplicationRoute.Skills, translate);
+    expect(Object.keys(actionLabels).sort()).toEqual(['copy', 'delete']);
+  });
+
+  test.each([ApplicationRoute.Projects, ApplicationRoute.Conversations])(
     'offers only delete for the %s view',
     (view) => {
       const { actionLabels } = getBulkActionsToolbarOptions(view, translate);

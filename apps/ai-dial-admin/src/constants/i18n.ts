@@ -5291,6 +5291,8 @@ export enum SkillExplorerI18nKey {
   CreateFolder = 'SkillExplorer.CreateFolder',
   UploadFromDevice = 'SkillExplorer.UploadFromDevice',
   AddFromDialFiles = 'SkillExplorer.AddFromDialFiles',
+  ImportArchive = 'SkillExplorer.ImportArchive',
+  ImportArchiveError = 'SkillExplorer.ImportArchiveError',
   CreateFolderTitle = 'SkillExplorer.CreateFolderTitle',
   FolderNameLabel = 'SkillExplorer.FolderNameLabel',
   FolderNameEmpty = 'SkillExplorer.FolderNameEmpty',
