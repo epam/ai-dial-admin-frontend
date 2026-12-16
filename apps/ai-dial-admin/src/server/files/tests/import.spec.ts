@@ -7,6 +7,14 @@ import { importPlainFiles, importZipFile, InvalidImportZipError } from '../impor
 const file = (name: string, content = 'data') => new File([content], name, { type: 'text/plain' });
 
 describe('Server :: Files :: import :: importPlainFiles', () => {
+  test('uploads directly to the nested unit root', async () => {
+    const upload = vi.fn().mockResolvedValue({ success: true } as ServerActionResponse);
+
+    await importPlainFiles([file('a.txt')], 'public/Acme/Risk/', upload, 5);
+
+    expect(upload).toHaveBeenCalledWith('public/Acme/Risk/a.txt', expect.any(File));
+  });
+
   test('uploads every file and reports success', async () => {
     const upload = vi.fn().mockResolvedValue({ success: true } as ServerActionResponse);
 
@@ -72,6 +80,18 @@ describe('Server :: Files :: import :: importZipFile', () => {
     const buffer = await zip.toArrayBuffer();
     return new File([buffer], 'archive.zip', { type: 'application/zip' });
   };
+
+  test.each([
+    [true, 'public/Acme/Risk/report.pdf'],
+    [false, 'public/Acme/Risk/sub/report.pdf'],
+  ])('preserves nested unit destination with flatImport=%s', async (isFlatImport, expected) => {
+    const upload = vi.fn().mockResolvedValue({ success: true } as ServerActionResponse);
+    const zipFile = await buildZip({ 'files/sub/report.pdf': 'pdf-bytes' });
+
+    await importZipFile(zipFile, 'public/Acme/Risk/', upload, 5, isFlatImport);
+
+    expect(upload).toHaveBeenCalledWith(expected, expect.any(File));
+  });
 
   test('uploads only entries under files/, inferring content type from filename', async () => {
     const upload = vi.fn().mockResolvedValue({ success: true } as ServerActionResponse);
