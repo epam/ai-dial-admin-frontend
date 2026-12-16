@@ -117,7 +117,8 @@
     box-shadow: none !important;
   }
 
-  .ag-menu:has(.ag-filter-wrapper) {
+  .ag-menu:has(.ag-filter-wrapper),
+  .ag-select-list {
     @apply bg-layer-raised;
   }
 }
