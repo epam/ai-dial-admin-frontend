@@ -11,6 +11,12 @@ const renderCandidates = (targetFolder = '') =>
   renderHook(() => useSkillUploadCandidates({ targetFolder, filePaths: FILE_PATHS }));
 
 describe('useSkillUploadCandidates', () => {
+  test('preserves archive paths under the target folder', () => {
+    const { result } = renderCandidates('docs');
+    act(() => result.current.reset([], [{ path: 'lib/a.md', file: file('a.md') }]));
+    expect(result.current.candidates.map(({ path }) => path)).toEqual(['docs/lib/a.md']);
+  });
+
   test('lists added files under the target folder', () => {
     const { result } = renderCandidates('docs');
 

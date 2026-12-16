@@ -230,10 +230,10 @@ export abstract class ComplexResourceCoreApi extends CoreApi {
   protected async listResourceMetadata(
     token: Token,
     path: string,
-    options: { nextToken?: string; limit?: number } = {},
+    options: { nextToken?: string; limit?: number; recursive?: boolean } = {},
   ): Promise<CoreResourceMetadataNode | null> {
     const params = new URLSearchParams();
-    params.set('recursive', 'false');
+    params.set('recursive', String(options.recursive ?? false));
     if (options.nextToken) {
       params.set('token', options.nextToken);
     }

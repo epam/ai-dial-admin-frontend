@@ -12,15 +12,16 @@ interface Props {
   onCreateFolder: () => void;
   onUploadFromDevice: () => void;
   onAddFromDialFiles: () => void;
+  onImportArchive: () => void;
 }
 
 /** The Files header's Add menu. Where the action lands (selected folder or root) is the caller's to decide. */
-const SkillAddMenu: FC<Props> = ({ onCreateFolder, onUploadFromDevice, onAddFromDialFiles }) => {
+const SkillAddMenu: FC<Props> = ({ onCreateFolder, onUploadFromDevice, onAddFromDialFiles, onImportArchive }) => {
   const t = useI18n();
 
   const items = useMemo(
-    () => getAddMenuItems(t, { onCreateFolder, onUploadFromDevice, onAddFromDialFiles }),
-    [onCreateFolder, onUploadFromDevice, onAddFromDialFiles, t],
+    () => getAddMenuItems(t, { onCreateFolder, onUploadFromDevice, onAddFromDialFiles, onImportArchive }),
+    [onCreateFolder, onUploadFromDevice, onAddFromDialFiles, onImportArchive, t],
   );
 
   return (

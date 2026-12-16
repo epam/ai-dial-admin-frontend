@@ -6,7 +6,12 @@ import { SkillExplorerI18nKey } from '@/src/constants/i18n';
 import SkillAddMenu from '../SkillAddMenu';
 
 const renderMenu = () => {
-  const handlers = { onCreateFolder: vi.fn(), onUploadFromDevice: vi.fn(), onAddFromDialFiles: vi.fn() };
+  const handlers = {
+    onCreateFolder: vi.fn(),
+    onUploadFromDevice: vi.fn(),
+    onAddFromDialFiles: vi.fn(),
+    onImportArchive: vi.fn(),
+  };
   render(<SkillAddMenu {...handlers} />);
   return handlers;
 };
@@ -21,12 +26,14 @@ describe('SkillAddMenu', () => {
     expect(await screen.findByRole('menuitem', { name: SkillExplorerI18nKey.CreateFolder })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: SkillExplorerI18nKey.UploadFromDevice })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: SkillExplorerI18nKey.AddFromDialFiles })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: SkillExplorerI18nKey.ImportArchive })).toBeTruthy();
   });
 
   test.each([
     [SkillExplorerI18nKey.CreateFolder, 'onCreateFolder'],
     [SkillExplorerI18nKey.UploadFromDevice, 'onUploadFromDevice'],
     [SkillExplorerI18nKey.AddFromDialFiles, 'onAddFromDialFiles'],
+    [SkillExplorerI18nKey.ImportArchive, 'onImportArchive'],
   ] as const)('runs the matching callback for %s', async (label, handler) => {
     const user = userEvent.setup();
     const handlers = renderMenu();

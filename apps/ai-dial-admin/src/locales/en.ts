@@ -5564,6 +5564,8 @@ export default {
     CreateFolder: 'Create folder',
     UploadFromDevice: 'Upload files from device',
     AddFromDialFiles: 'Add from DIAL files',
+    ImportArchive: 'Import archive',
+    ImportArchiveError: 'Could not import the archive. Check that it is a valid, safe ZIP file within the size limits.',
     CreateFolderTitle: 'Create folder',
     FolderNameLabel: 'Folder name',
     FolderNameEmpty: 'Enter a folder name.',

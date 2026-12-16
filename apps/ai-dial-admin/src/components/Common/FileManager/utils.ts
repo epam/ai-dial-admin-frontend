@@ -189,7 +189,11 @@ export const getBulkActionsToolbarOptions = (view: ApplicationRoute, t: (key: st
   const isFlatBulkView =
     view === ApplicationRoute.Conversations || view === ApplicationRoute.Skills || view === ApplicationRoute.Projects;
 
-  const actionLabels = isFlatBulkView ? bulkActionLabels.filter((action) => action.key === 'delete') : bulkActionLabels;
+  const actionLabels = isFlatBulkView
+    ? bulkActionLabels.filter(
+        (action) => action.key === 'delete' || (view === ApplicationRoute.Skills && action.key === 'copy'),
+      )
+    : bulkActionLabels;
 
   return {
     getSelectionLabel: () => t(FileManagerI18nKey.SelectedItems),

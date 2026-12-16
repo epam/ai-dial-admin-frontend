@@ -110,6 +110,7 @@ const COPY_RESOURCE_TYPES: Partial<Record<ApplicationRoute, ResourceType>> = {
   [ApplicationRoute.Prompts]: ResourceType.PROMPT,
   [ApplicationRoute.AssetsApplications]: ResourceType.APPLICATION,
   [ApplicationRoute.AssetsToolsets]: ResourceType.TOOLSET,
+  [ApplicationRoute.Skills]: ResourceType.SKILL,
 };
 
 const UNIT_PROTECTED_ACTIONS = new Set([

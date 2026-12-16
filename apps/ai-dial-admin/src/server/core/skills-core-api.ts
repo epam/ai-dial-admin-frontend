@@ -73,7 +73,7 @@ export class SkillsCoreApi extends ComplexResourceCoreApi {
   listSkillMetadata(
     token: Token,
     path: string,
-    options: { nextToken?: string; limit?: number } = {},
+    options: { nextToken?: string; limit?: number; recursive?: boolean } = {},
   ): Promise<CoreResourceMetadataNode | null> {
     return this.listResourceMetadata(token, path, options);
   }

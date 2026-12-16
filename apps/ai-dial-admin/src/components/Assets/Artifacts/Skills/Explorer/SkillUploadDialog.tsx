@@ -10,7 +10,7 @@ import { formatBytes } from '@/src/utils/analytics/session-formatting';
 import { ButtonsI18nKey, ImportI18nKey, SkillExplorerI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { SKILL_UPLOAD_MAX_FILE_BYTES } from './constants';
-import { ConflictResolution, UploadCandidate, UploadError } from './models';
+import { ConflictResolution, StagedFile, UploadCandidate, UploadError } from './models';
 import { useSkillUploadCandidates } from './use-skill-upload-candidates';
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
   targetFolder: string;
   /** Files to list as soon as the popup opens, e.g. ones dropped on the explorer or picked from DIAL files. */
   initialFiles?: File[];
+  initialEntries?: StagedFile[];
   /** Paths already in the tree, saved and staged. */
   filePaths: string[];
   onClose: () => void;
@@ -33,7 +34,15 @@ interface Props {
  */
 const MAX_FILE_SIZE_MB = SKILL_UPLOAD_MAX_FILE_BYTES / (1024 * 1024);
 
-const SkillUploadDialog: FC<Props> = ({ isOpen, targetFolder, initialFiles, filePaths, onClose, onCommit }) => {
+const SkillUploadDialog: FC<Props> = ({
+  isOpen,
+  targetFolder,
+  initialFiles,
+  initialEntries,
+  filePaths,
+  onClose,
+  onCommit,
+}) => {
   const t = useI18n();
   const rowErrorIdPrefix = useId();
   const {
@@ -51,7 +60,7 @@ const SkillUploadDialog: FC<Props> = ({ isOpen, targetFolder, initialFiles, file
   // Starts a fresh list each time the popup opens, with whatever it was opened with.
   useEffect(() => {
     if (isOpen) {
-      reset(initialFiles);
+      reset(initialFiles, initialEntries);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once per open, not on every identity change
   }, [isOpen]);

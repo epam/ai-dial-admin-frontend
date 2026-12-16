@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { SKILL_MANIFEST_PATH } from './constants';
-import { ConflictResolution, UploadCandidate } from './models';
+import { ConflictResolution, StagedFile, UploadCandidate } from './models';
 import { buildDuplicatePath, joinPath, resolveCandidatePath, validateUploadCandidates } from './utils';
 
 interface Params {
@@ -50,8 +50,14 @@ export const useSkillUploadCandidates = ({ targetFolder, filePaths }: Params) =>
 
   /** Starts over with `files`, e.g. when the popup opens. */
   const reset = useCallback(
-    (files: File[] = []) => {
-      const initial = files.map((file) => toCandidate(file, targetFolder));
+    (files: File[] = [], entries: StagedFile[] = []) => {
+      const initial = [
+        ...files.map((file) => toCandidate(file, targetFolder)),
+        ...entries.map(({ file, path }) => ({
+          ...toCandidate(file, targetFolder),
+          path: joinPath(targetFolder, path),
+        })),
+      ];
       setCandidates(initial.filter((candidate) => !isConflicting(candidate)));
       setPendingConflicts(initial.filter(isConflicting));
       setResolution(ConflictResolution.Replace);

@@ -117,6 +117,9 @@ export const getGridActionLabels = (view: ApplicationRoute, isReadOnlyAdmin: boo
         ? []
         : allActionLabels.filter((item) => item.key === 'delete' || item.key === 'openInNewTab');
     case ApplicationRoute.Skills:
+      return isReadOnlyAdmin
+        ? []
+        : allActionLabels.filter((item) => SKILL_PROJECT_ROW_ACTIONS.has(item.key) || item.key === 'copy');
     case ApplicationRoute.Projects:
       // One label set serves every row; the file manager shows the folder entries on folder rows only and
       // `openInNewTab` on item rows only.
@@ -130,7 +133,12 @@ export const getTreeActionLabels = (isReadOnlyAdmin: boolean, view: ApplicationR
   // No rename or move here: Core-backed folder rename/move doesn't cover these types. Folder delete
   // runs through its own recursive endpoints (`removeSkillFolder` / `removeProjectFolder`).
   if (view === ApplicationRoute.Skills || view === ApplicationRoute.Projects) {
-    return isReadOnlyAdmin ? [] : allActionLabels.filter((item) => SKILL_PROJECT_FOLDER_ACTIONS.has(item.key));
+    return isReadOnlyAdmin
+      ? []
+      : allActionLabels.filter(
+          (item) =>
+            SKILL_PROJECT_FOLDER_ACTIONS.has(item.key) || (view === ApplicationRoute.Skills && item.key === 'copy'),
+        );
   }
 
   if (view === ApplicationRoute.Conversations) {

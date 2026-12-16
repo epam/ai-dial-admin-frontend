@@ -1,5 +1,5 @@
 import { DropdownItem } from '@epam/ai-dial-ui-kit';
-import { IconDatabase, IconFolderPlus, IconUpload } from '@tabler/icons-react';
+import { IconArchive, IconDatabase, IconFolderPlus, IconUpload } from '@tabler/icons-react';
 
 import { SkillExplorerI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
@@ -8,9 +8,9 @@ interface AddMenuHandlers {
   onCreateFolder: () => void;
   onUploadFromDevice: () => void;
   onAddFromDialFiles: () => void;
+  onImportArchive: () => void;
 }
 
-/** The three ways to add to a skill, as menu items — shared by the Files header's Add menu and a folder's own menu. */
 export const getAddMenuItems = (t: (key: string) => string, handlers: AddMenuHandlers): DropdownItem[] => [
   {
     key: 'create-folder',
@@ -29,5 +29,11 @@ export const getAddMenuItems = (t: (key: string) => string, handlers: AddMenuHan
     label: t(SkillExplorerI18nKey.AddFromDialFiles),
     icon: <IconDatabase {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
     onClick: handlers.onAddFromDialFiles,
+  },
+  {
+    key: 'import-archive',
+    label: t(SkillExplorerI18nKey.ImportArchive),
+    icon: <IconArchive {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+    onClick: handlers.onImportArchive,
   },
 ];

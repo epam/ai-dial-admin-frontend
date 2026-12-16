@@ -49,6 +49,18 @@ describe('SkillUploadDialog', () => {
     expect(addButton().disabled).toBe(false);
   });
 
+  test('lists extracted archive paths beneath the target', () => {
+    renderDialog({ targetFolder: 'docs', initialEntries: [{ path: 'lib/a.md', file: new File(['x'], 'a.md') }] });
+    expect(screen.getByText('docs/lib/a.md')).toBeTruthy();
+    expect(addButton().disabled).toBe(false);
+  });
+
+  test('rejects an extracted root manifest in the review', () => {
+    renderDialog({ initialEntries: [{ path: 'SKILL.md', file: new File(['x'], 'SKILL.md') }] });
+    expect(screen.getByText(SkillExplorerI18nKey.UploadErrorManifest)).toBeTruthy();
+    expect(addButton().disabled).toBe(true);
+  });
+
   test('removes a listed file', async () => {
     const user = userEvent.setup();
     renderDialog({ initialFiles: [new File(['x'], 'dropped.md')] });
