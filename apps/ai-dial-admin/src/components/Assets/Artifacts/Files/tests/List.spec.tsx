@@ -12,8 +12,14 @@ vi.mock('@/src/components/EntityListView/HeaderButtons/utils', () => ({
 }));
 
 vi.mock('@/src/components/Common/FileManager/FileManager', () => ({
-  default: ({ customUploadFileAction }: { customUploadFileAction: () => void }) => (
-    <button onClick={() => customUploadFileAction()}>open-import</button>
+  default: ({
+    customUploadFileAction,
+  }: {
+    customUploadFileAction: (path: string, folder: { path: string }) => void;
+  }) => (
+    <button onClick={() => customUploadFileAction('public/Acme/Risk/', { path: 'public/Acme/Risk/' })}>
+      open-import
+    </button>
   ),
 }));
 
@@ -32,6 +38,8 @@ import FilesList from '@/src/components/Assets/Artifacts/Files/List';
 import { ImportI18nKey, MenuI18nKey } from '@/src/constants/i18n';
 import { useNotification } from '@/src/context/NotificationContext';
 import { NotificationType } from '@/src/models/notification';
+import { getFormDataForImport } from '@/src/components/EntityListView/HeaderButtons/utils';
+import { ApplicationRoute } from '@/src/types/routes';
 
 const { showNotification, removeNotification } = useNotification();
 
@@ -93,6 +101,15 @@ describe('FilesList', () => {
       await startImport();
 
       await vi.waitFor(() => expect(events).toEqual(['show:prepare', 'remove', 'show:success']));
+      expect(getFormDataForImport).toHaveBeenCalledWith(
+        'public/Acme/Risk/',
+        [],
+        'files',
+        'skip',
+        undefined,
+        undefined,
+        ApplicationRoute.Files,
+      );
     });
 
     test('removes the in-progress notification and shows the error when the server rejects the import', async () => {

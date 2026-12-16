@@ -47,12 +47,13 @@ const renderFileManager = (
   view: ApplicationRoute = ApplicationRoute.AssetsApplications,
   onExport?: (files: unknown[]) => Promise<void>,
   isListing = false,
+  filePath?: string,
 ) => {
   const fetchFiles = vi.fn();
   // A stable context object: `files` is what the root-fetch effect keys on, so a fresh literal
   // per render would re-trigger the effect every render and repeat the fetch.
   const files: never[] = [];
-  const context = { files, fetchFiles } as unknown as AssetsFolderContextReader;
+  const context = { files, fetchFiles, filePath } as unknown as AssetsFolderContextReader;
 
   const ui = () => (
     <FileManager view={view} label="label" columnDefs={[]} getContext={() => context} isListing={isListing} />
@@ -669,6 +670,60 @@ describe('FileManager — org units', () => {
     fetchFiles.rerender();
 
     expect(useOrgUnits().refreshUnits).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ApplicationRoute.AssetsApplications,
+    ApplicationRoute.AssetsToolsets,
+    ApplicationRoute.Prompts,
+    ApplicationRoute.Files,
+  ])('offers upload in a writable unit root on %s', (view) => {
+    withUnits({ 'public/Acme/Risk/': { id: 'u1' } });
+    appContextMock.use(() => ({ isReadOnlyAdmin: false, isUnitMode: true, canWriteAt: () => true }));
+    renderFileManager(view, undefined, false, 'public/Acme/Risk/');
+
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.toolbarOptions?.newActions?.uploadFiles).toBeDefined();
+    expect(props.toolbarOptions?.newActions?.newFolder).toBeDefined();
+  });
+
+  test.each([
+    ApplicationRoute.AssetsApplications,
+    ApplicationRoute.AssetsToolsets,
+    ApplicationRoute.Prompts,
+    ApplicationRoute.Files,
+  ])('withholds upload in a read-only unit root on %s', (view) => {
+    withUnits({ 'public/Acme/Risk/': { id: 'u1' } });
+    appContextMock.use(() => ({ isReadOnlyAdmin: false, isUnitMode: true, canWriteAt: () => false }));
+    renderFileManager(view, undefined, false, 'public/Acme/Risk/');
+
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.toolbarOptions?.newActions?.uploadFiles).toBeUndefined();
+  });
+
+  test('does not add upload to a listing without that action', () => {
+    withUnits({ 'public/Acme/Risk/': { id: 'u1' } });
+    renderFileManager(ApplicationRoute.Skills, undefined, false, 'public/Acme/Risk/');
+
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.toolbarOptions?.newActions?.uploadFiles).toBeUndefined();
+  });
+
+  test('retains upload for an ordinary folder', () => {
+    withUnits({ 'public/Acme/Risk/': { id: 'u1' } });
+    renderFileManager(ApplicationRoute.Prompts, undefined, false, 'public/Acme/Risk/docs/');
+
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.toolbarOptions?.newActions?.uploadFiles).toBeDefined();
+  });
+
+  test('withholds upload from a read-only administrator at a unit root', () => {
+    withUnits({ 'public/Acme/Risk/': { id: 'u1' } });
+    appContextMock.use(() => ({ isReadOnlyAdmin: true, isUnitMode: false, canWriteAt: () => true }));
+    renderFileManager(ApplicationRoute.Prompts, undefined, false, 'public/Acme/Risk/');
+
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.toolbarOptions?.newActions?.uploadFiles).toBeUndefined();
   });
 
   test('gives only a unit folder a tree icon', () => {

@@ -26,4 +26,13 @@ describe('Server :: Assets :: import-destination :: resolveImportDestination', (
   test('non-flat import with no nested subfolder', () => {
     expect(resolveImportDestination('public/target/', 'public/', 'name', undefined, false)).toBe('public/target/name');
   });
+
+  test.each([
+    [true, 'public/Acme/Risk/name__1.0'],
+    [false, 'public/Acme/Risk/source/sub/name__1.0'],
+  ])('keeps nested unit destination with flatImport=%s', (isFlatImport, expected) => {
+    expect(resolveImportDestination('public/Acme/Risk/', 'public/source/sub/', 'name', '1.0', isFlatImport)).toBe(
+      expected,
+    );
+  });
 });

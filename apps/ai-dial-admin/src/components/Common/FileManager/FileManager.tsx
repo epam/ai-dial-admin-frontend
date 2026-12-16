@@ -596,20 +596,15 @@ const FileManager: FC<Props> = ({
     onGridColumnsChanged,
   ]);
 
-  const isUnitFolderActive = hasUnits && isUnitFolder(units, filePath ?? '');
   const hasFolderPath = !!filePath?.replaceAll('/', '');
 
   const toolbarOptions = useMemo(() => {
     const base = getToolbarOptions(view, isReadOnly, t);
-    // A unit folder cannot receive imported resources, so its Create menu keeps only the "new item" entry.
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { uploadFiles: _import, ...newActions } = base.newActions;
     return {
       ...base,
-      newActions: isUnitFolderActive ? newActions : base.newActions,
       additionalButtons: <ResetFiltersButton gridApi={gridApi} />,
     };
-  }, [view, isReadOnly, t, gridApi, isUnitFolderActive]);
+  }, [view, isReadOnly, t, gridApi]);
 
   return (
     <>

@@ -4,14 +4,19 @@ import {
   AssetFolderContextMap,
   MoveAssetActionMap,
   BulkDeleteAssetActionMap,
+  ImportAssetActionMap,
 } from '@/src/components/Assets/BaseAssetList/utils';
 import { DialFileNodeType } from '@epam/ai-dial-react-file-manager';
 import { ModalType } from '@/src/components/Assets/BaseAssetList/types';
-import { describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { createSkill, createSkillFolder } from '@/src/app/[lang]/skills/actions';
 import { ApplicationRoute } from '@/src/types/routes';
 import { FileManagerI18nKey } from '@/src/constants/i18n';
+import * as importUtils from '@/src/components/EntityListView/HeaderButtons/utils';
+import { ConflictResolutionPolicy, ImportFileType } from '@/src/types/import';
+import { NotificationType } from '@/src/models/notification';
+import { notificationMock } from '@/test-mocks/notification';
 import BaseAssetList from '../BaseAssetList';
 
 vi.mock('@/src/app/[lang]/skills/actions', async (importOriginal) => ({
@@ -25,6 +30,9 @@ vi.mock('@/src/components/Common/FileManager/FileManager', () => ({
   default: (props: any) => (
     <>
       <button onClick={() => props.onCreateFolder(undefined, 'public/new-folder')}>create-folder</button>
+      <button onClick={() => props.customUploadFileAction('public/Acme/Risk/', { path: 'public/Acme/Risk/' })}>
+        open-import
+      </button>
       <button
         onClick={() =>
           props.onMoveItems(
@@ -86,9 +94,75 @@ vi.mock('../Modals', () => ({
     <>
       <button onClick={() => props.onCreate({ name: 'my-skill', description: 'Does a thing' })}>create-skill</button>
       {props.modalType === ModalType.delete && <button onClick={props.onRemove}>confirm-delete</button>}
+      {props.modalType === ModalType.import && (
+        <button
+          onClick={() =>
+            props.onImport(
+              ImportFileType.ARCHIVE,
+              new File(['zip'], 'archive.zip'),
+              ConflictResolutionPolicy.SKIP,
+              '',
+              true,
+            )
+          }
+        >
+          confirm-import
+        </button>
+      )}
     </>
   ),
 }));
+
+describe('BaseAssetList :: unit-root import', () => {
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => vi.restoreAllMocks());
+
+  test.each([ApplicationRoute.AssetsApplications, ApplicationRoute.AssetsToolsets, ApplicationRoute.Prompts] as const)(
+    'submits the selected unit destination on %s',
+    async (view) => {
+      const user = userEvent.setup();
+      const getFormData = vi.spyOn(importUtils, 'getFormDataForImport');
+      const importAction = vi.spyOn(ImportAssetActionMap, view).mockResolvedValue({
+        success: true,
+        response: {
+          importResults: [
+            { targetPath: 'public/Acme/Risk/good', status: 'success' },
+            { targetPath: 'public/Acme/Risk/bad', status: 'failure' },
+          ],
+        },
+      });
+      vi.spyOn(AssetFolderContextMap, view).mockReturnValue({
+        fetchedFoldersData: {},
+        filePath: 'public/Acme/Risk/',
+        fetchFiles: vi.fn(),
+        setFilePath: vi.fn(),
+      } as never);
+      render(<BaseAssetList view={view} />);
+
+      await user.click(screen.getByRole('button', { name: 'open-import' }));
+      await user.click(screen.getByRole('button', { name: 'confirm-import' }));
+
+      expect(getFormData).toHaveBeenCalledWith(
+        'public/Acme/Risk/',
+        expect.any(File),
+        ImportFileType.ARCHIVE,
+        ConflictResolutionPolicy.SKIP,
+        undefined,
+        true,
+        view,
+      );
+      await vi.waitFor(() => expect(importAction).toHaveBeenCalledOnce());
+      await vi.waitFor(() => {
+        expect(notificationMock.showNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: NotificationType.success }),
+        );
+        expect(notificationMock.showNotification).toHaveBeenCalledWith(
+          expect.objectContaining({ type: NotificationType.error }),
+        );
+      });
+    },
+  );
+});
 
 describe('BaseAssetList page header', () => {
   const renderPage = (view: keyof typeof AssetFolderContextMap) => {
