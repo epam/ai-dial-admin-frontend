@@ -17,7 +17,7 @@ interface PaneProps {
 
 const Pane: FC<PaneProps> = ({ title, children }) => (
   <section aria-label={title} className="flex min-h-0 min-w-0 flex-col gap-y-2">
-    <h3 className="dial-small-semi-text text-secondary">{title}</h3>
+    <h3 className="dial-small-semi-text text-secondary pl-4 pt-2">{title}</h3>
     {children}
   </section>
 );

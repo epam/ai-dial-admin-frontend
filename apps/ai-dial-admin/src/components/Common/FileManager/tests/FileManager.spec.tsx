@@ -79,6 +79,13 @@ describe('FileManager', () => {
     expect(fetchFiles).toHaveBeenCalledWith('public/');
   });
 
+  test('hides the public root folder icon', () => {
+    renderFileManager();
+
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.treeOptions?.hideRootsIcon).toBe(true);
+  });
+
   test('configures separate listing panes and 56px grid rows', () => {
     renderFileManager(ApplicationRoute.AssetsApplications, undefined, true);
 
