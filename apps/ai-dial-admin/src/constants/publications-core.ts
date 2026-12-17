@@ -1,20 +1,7 @@
 import { PublicationStatus } from '@/src/models/dial/publications';
 import { ResourceType } from '@/src/types/resource-type';
 
-/** DIAL Core file endpoints used by the publication file flow. */
-export const CORE_FILES_URL = 'v1/files';
-export const CORE_FILES_METADATA_URL = 'v1/metadata/files';
-
-/** DIAL Core's v2 "complex resource" metadata endpoint for skills (folder metadata only — no ZIP/content). */
-export const CORE_SKILLS_METADATA_URL = 'v2/metadata/skills';
-
-/** DIAL Core's v2 "complex resource" content endpoint for skills (whole-bundle GET/PUT/DELETE, multipart/ZIP). */
-export const CORE_SKILLS_URL = 'v2/skills';
-
-/** DIAL Core's v2 "complex resource" metadata endpoint for projects (folder metadata only — no ZIP/content). */
-export const CORE_PROJECTS_METADATA_URL = 'v2/metadata/projects';
-
-/** DIAL Core's v2 "complex resource" content endpoint for projects (whole-bundle GET/PUT/DELETE, multipart/ZIP). */
+/** DIAL Core's v2 "complex resource" content endpoint for projects; read by the project archive-size read. */
 export const CORE_PROJECTS_URL = 'v2/projects';
 
 /** Core resource URL prefixes (mirror the backend `*ClientMapper` prefixes). */

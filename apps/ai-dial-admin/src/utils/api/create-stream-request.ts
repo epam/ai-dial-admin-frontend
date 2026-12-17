@@ -14,39 +14,46 @@ export const streamRequest = async (
 ): Promise<Response> => {
   try {
     const res = await sendRequest(url, 'GET', getAuthorizationHeader(token));
-    // Forward an upstream failure as-is: streaming its (empty) body under a 200 and the file's
-    // content type makes the client report an empty/corrupt file instead of the real error.
-    if (res && !res.ok) {
-      return new Response(null, { status: res.status });
-    }
-    const reader = res?.body as ReadableStream<Uint8Array>;
-    const stream = createReadableStream(reader);
-    const headers = new Headers();
-    const resolvedFileName = getFileNameFromContentDisposition(res?.headers.get('Content-Disposition')) || fileName;
-    const upstreamType = res?.headers.get('Content-Type');
-    // A preview is rendered by the browser, and every response carries `nosniff`: an image or PDF that Core hands
-    // back as a generic `application/octet-stream` would not display, so such a type is replaced by the file's own.
-    const isGenericType = !upstreamType || upstreamType.toLowerCase().startsWith('application/octet-stream');
-    // Browsers download text/markdown even with inline disposition; preview it as plain text.
-    const contentType =
-      isPreview && resolvedFileName.toLowerCase().endsWith('.md')
-        ? 'text/plain; charset=utf-8'
-        : (isPreview && isGenericType ? getContentType(resolvedFileName) : null) ||
-          upstreamType ||
-          getContentType(resolvedFileName);
-    if (contentType) {
-      headers.append('Content-Type', contentType);
-    }
-
-    headers.append(
-      'Content-Disposition',
-      isPreview ? 'inline' : `attachment; ${buildFilenameDisposition(resolvedFileName)}`,
-    );
-    return new Response(stream, { headers });
+    return toStreamResponse(res, fileName, isPreview);
   } catch (e) {
     errorObjLog(e, 'Stream request failed');
     return new Promise(() => null);
   }
+};
+
+/**
+ * Shapes an upstream download response for the browser, shared by `streamRequest` and the Core SDK stream path.
+ */
+export const toStreamResponse = (res: Response, fileName: string, isPreview?: boolean): Response => {
+  // Forward an upstream failure as-is: streaming its (empty) body under a 200 and the file's
+  // content type makes the client report an empty/corrupt file instead of the real error.
+  if (!res.ok) {
+    return new Response(null, { status: res.status });
+  }
+  const reader = res.body as ReadableStream<Uint8Array>;
+  const stream = createReadableStream(reader);
+  const headers = new Headers();
+  const resolvedFileName = getFileNameFromContentDisposition(res.headers.get('Content-Disposition')) || fileName;
+  const upstreamType = res.headers.get('Content-Type');
+  // A preview is rendered by the browser, and every response carries `nosniff`: an image or PDF that Core hands
+  // back as a generic `application/octet-stream` would not display, so such a type is replaced by the file's own.
+  const isGenericType = !upstreamType || upstreamType.toLowerCase().startsWith('application/octet-stream');
+  // Browsers download text/markdown even with inline disposition; preview it as plain text.
+  const contentType =
+    isPreview && resolvedFileName.toLowerCase().endsWith('.md')
+      ? 'text/plain; charset=utf-8'
+      : (isPreview && isGenericType ? getContentType(resolvedFileName) : null) ||
+        upstreamType ||
+        getContentType(resolvedFileName);
+  if (contentType) {
+    headers.append('Content-Type', contentType);
+  }
+
+  headers.append(
+    'Content-Disposition',
+    isPreview ? 'inline' : `attachment; ${buildFilenameDisposition(resolvedFileName)}`,
+  );
+  return new Response(stream, { headers });
 };
 
 export const createReadableStream = (stream: ReadableStream<Uint8Array>): ReadableStream => {
