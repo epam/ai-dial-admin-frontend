@@ -10,6 +10,7 @@ import { ACTIONS_COLUMN_CEL_ID } from '@/src/constants/ag-grid';
 import { PIPELINES_NO_RUNTIME_STORAGE_KEY } from '@/src/constants/analytics/pipelines';
 import { UNAVAILABLE_VALUE } from '@/src/constants/analytics/sessions-trace';
 import { ActionMenuOperationI18nKey, AnalyticsPipelinesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
+import { dateFilter } from '@/src/constants/grid-columns/filters';
 import { PipelineListItem, TriggerKind, PipelineKind, TransformType } from '@/src/models/analytics/pipeline';
 
 vi.mock('@/src/app/[lang]/pipelines/actions');
@@ -34,6 +35,9 @@ interface MockColDef {
   headerName?: string;
   hide?: boolean;
   sortable?: boolean;
+  filter?: unknown;
+  filterParams?: unknown;
+  filterValueGetter?: (params: { data: PipelineListItem }) => Date | null;
   valueGetter?: (params: { data: PipelineListItem }) => unknown;
   cellRendererParams?: { items?: MockActionItem[]; getHref?: (row?: PipelineListItem) => string | undefined };
 }
@@ -194,6 +198,15 @@ describe('Pipelines :: PipelinesView', () => {
     expect(screen.getByText(/cols:/)).toHaveTextContent(
       'name|kind|trigger|transform|enabled|generation|target|inputs|updatedAt',
     );
+  });
+
+  test('filters the updated date on its raw timestamp', () => {
+    render(<PipelinesView initialPipelines={[rule()]} />);
+
+    const updated = lastPipelineColumns.find((column) => column.colId === 'updatedAt');
+    expect(updated?.filter).toBe(dateFilter.filter);
+    expect(updated?.filterParams).toEqual(dateFilter.filterParams);
+    expect(updated?.filterValueGetter?.({ data: rule() })?.getTime()).toBe(new Date('2026-08-21T09:37:29Z').getTime());
   });
 
   test('shows the default columns in order and keeps the rest hidden but available', () => {
