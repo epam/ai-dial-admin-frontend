@@ -1,13 +1,11 @@
 import { EChartsOption } from 'echarts-for-react/src/types';
 
-import { CONSUMER_KINDS } from '@/src/components/Analytics/Usage/Packages/constants';
-import { ConsumerKind } from '@/src/components/Analytics/Usage/Packages/models';
-import { formatChartNumber, getSliceColor } from '@/src/components/Analytics/Usage/utils/chart-options';
+import { SpendGroupSeries } from '@/src/components/Analytics/Usage/Packages/models';
+import { formatChartNumber } from '@/src/components/Analytics/Usage/utils/chart-options';
 import { ChartColors } from '@/src/components/Common/MetricCard/models';
 import { CHART_TOOLTIP_STYLE } from '@/src/constants/chart-tooltip';
 
-export interface KindBarsLabels {
-  kindName: (kind: ConsumerKind) => string;
+export interface GroupBarsLabels {
   dayName: (dayIndex: number) => string;
   value: (value: number) => string;
   total: string;
@@ -16,20 +14,17 @@ export interface KindBarsLabels {
 
 interface AxisParam {
   dataIndex: number;
+  seriesIndex: number;
+  marker: string;
 }
 
-export const KIND_BARS_HEIGHT = 220;
+export const GROUP_BARS_HEIGHT = 220;
 
-const KIND_STACK = 'kinds';
+const GROUP_STACK = 'groups';
 const DAY_LABEL_SKIP = 1;
 
-export const getKindColor = (colors: ChartColors, kind: ConsumerKind): string =>
-  getSliceColor(colors, CONSUMER_KINDS.indexOf(kind) + 1, false);
-
-const sumByDay = (byKind: Record<ConsumerKind, number[]>, daysInMonth: number): number[] =>
-  Array.from({ length: daysInMonth }, (_, index) =>
-    CONSUMER_KINDS.reduce((total, kind) => total + (byKind[kind][index] ?? 0), 0),
-  );
+const sumByDay = (series: SpendGroupSeries[], days: number): number[] =>
+  Array.from({ length: days }, (_, index) => series.reduce((total, group) => total + (group.daily[index] ?? 0), 0));
 
 const buildEvenPaceLine = (colors: ChartColors, totals: number[], label: string) => {
   const average = totals.reduce((total, value) => total + value, 0) / totals.length;
@@ -42,16 +37,15 @@ const buildEvenPaceLine = (colors: ChartColors, totals: number[], label: string)
   };
 };
 
-export const buildKindBarsOptions = (
+export const buildGroupBarsOptions = (
   colors: ChartColors,
-  byKind: Record<ConsumerKind, number[]>,
+  series: SpendGroupSeries[],
   daysInMonth: number,
-  labels: KindBarsLabels,
-  isWhole: boolean,
+  labels: GroupBarsLabels,
 ): EChartsOption => {
-  const days = Math.max(...CONSUMER_KINDS.map((kind) => byKind[kind].length));
-  const totals = sumByDay(byKind, days);
-  const lastKind = CONSUMER_KINDS[CONSUMER_KINDS.length - 1];
+  const days = Math.max(0, ...series.map((group) => group.daily.length));
+  const totals = sumByDay(series, days);
+  const lastIndex = series.length - 1;
   return {
     grid: { left: 8, right: 16, top: 28, bottom: 8, containLabel: true },
     xAxis: {
@@ -62,7 +56,6 @@ export const buildKindBarsOptions = (
     },
     yAxis: {
       type: 'value',
-      minInterval: isWhole ? 1 : undefined,
       axisLabel: { color: colors.neutral, fontSize: 13, formatter: (value: number) => formatChartNumber(value) },
       splitLine: { lineStyle: { color: `${colors.value}12` } },
     },
@@ -75,24 +68,26 @@ export const buildKindBarsOptions = (
         if (dayIndex >= days) {
           return '';
         }
-        const lines = CONSUMER_KINDS.map(
-          (kind) => `${labels.kindName(kind)}: ${labels.value(byKind[kind][dayIndex] ?? 0)}`,
+        const markerOf = new Map(params.map((param) => [param.seriesIndex, param.marker]));
+        const lines = series.map(
+          (group, index) => `${markerOf.get(index) ?? ''}${group.label}: ${labels.value(group.daily[dayIndex] ?? 0)}`,
         );
-        return [labels.dayName(dayIndex), ...lines, `${labels.total}: ${labels.value(totals[dayIndex])}`].join('<br/>');
+        const total = series.length > 1 ? [`${labels.total}: ${labels.value(totals[dayIndex])}`] : [];
+        return [labels.dayName(dayIndex), ...lines, ...total].join('<br/>');
       },
     },
     animation: false,
-    series: CONSUMER_KINDS.map((kind) => ({
+    series: series.map((group, index) => ({
       type: 'bar',
-      name: labels.kindName(kind),
-      stack: KIND_STACK,
-      data: byKind[kind],
+      name: group.label,
+      stack: GROUP_STACK,
+      data: group.daily,
       itemStyle: {
-        color: getKindColor(colors, kind),
-        borderRadius: kind === lastKind ? [2, 2, 0, 0] : 0,
+        color: group.color,
+        borderRadius: index === lastIndex ? [2, 2, 0, 0] : 0,
       },
       markLine:
-        kind === lastKind && labels.evenPace != null && days > 0
+        index === lastIndex && days > 0 && labels.evenPace != null
           ? buildEvenPaceLine(colors, totals, labels.evenPace)
           : undefined,
     })),

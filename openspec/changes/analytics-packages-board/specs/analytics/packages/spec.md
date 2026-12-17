@@ -103,7 +103,8 @@ The board SHALL show:
 
 - spend against allocation: the money spent day by day, as two filled areas, people from zero and apps stacked on
   top of them, so the top edge is the total, the line the current pace leads to by the month end, and the allocation;
-- spend by day against an even pace, each day's bar split into people and apps stacked on one another;
+- spend by day: each day's total, or each day's bar split by the split chosen in that card, the parts stacked on
+  one another;
 - when limits ran out: for each day of the month, how many consumers ran out of their limit that day, with the
   month total above the bars; a consumer is a person, or an app counted by the project of its API key, and is
   counted once, on the first day their limit ran out, whether the request was refused or only marked in trial
@@ -128,36 +129,53 @@ The board SHALL show:
 
 ### Requirement: Filters narrow the board
 
-The board SHALL offer filters by cost object, package, harness and model. It SHALL offer no filter by people or
-apps, as the spend charts already split the two. Cost object and package SHALL narrow every widget, except that the package filter SHALL not narrow when limits
-ran out, as the log does not name the package of a run-out. Harness and model SHALL narrow spend to what went
-through them, while allocation and limits stay whole; limit use SHALL keep the consumers who used them, with their
-pace still counted from all their spend. A filter chip SHALL name the field and its first values, and the
-count of the rest.
-
-The harness filter SHALL name known clients readably. Traffic from a client that cannot be recognized SHALL be
-offered as two values: an app on an API key, and another tool used by a signed-in person.
-
-#### Scenario: Filter by model
-
-- **WHEN** the user filters by one model
-- **THEN** the spend figures fall to the spend on that model and the allocation is unchanged
-
-#### Scenario: Unrecognized client on an API key
-
-- **WHEN** the user filters by the harness for other apps on an API key
-- **THEN** the board shows only spend from unrecognized clients that called through an API key
+The board SHALL offer filters by cost object and package. Cost object and package SHALL narrow every widget,
+except that the package filter SHALL not narrow when limits ran out, as the log does not name the package of a
+run-out. A filter chip SHALL name the field and its first values, and the count of the rest.
 
 #### Scenario: Filter by cost object
 
 - **WHEN** the user filters by one cost object
 - **THEN** every widget, including allocation and the year cards, shows only that cost object
 
+### Requirement: A switcher splits the spend by day
+
+A switcher in the spend-by-day card SHALL choose what its bars show: cost, people and apps, harness, or model;
+cost SHALL be the default. Cost SHALL draw each day's total in the board's primary bar colour, against an even
+pace: the average spend per day so far. The other choices SHALL split each bar and draw no even pace. No other widget SHALL have a switcher: spend against allocation stays
+split into people and apps, and the limit widgets count consumers, whom a harness or model does not divide. The
+split SHALL only colour the bars: the day totals SHALL stay whole. People and apps SHALL always show both parts. Harness and model SHALL show the five largest by
+the month's spend and gather the others, and spend with no name, as the rest. The harness split SHALL name known
+clients readably; traffic from a client that cannot be recognized SHALL be two parts: an app on an API key, and
+another tool used by a signed-in person.
+
+#### Scenario: Cost by default
+
+- **WHEN** the board opens
+- **THEN** the spend-by-day card shows one-colour day totals against an even pace
+
+#### Scenario: Split by model
+
+- **WHEN** the user switches the split to model
+- **THEN** the spend-by-day bars colour the five models with the most spend and the rest, and the day totals do
+  not change
+
+#### Scenario: Unrecognized client on an API key
+
+- **WHEN** the split is by harness and an unrecognized client called through an API key
+- **THEN** its spend shows as the part for other apps on an API key
+
+#### Scenario: Many models
+
+- **WHEN** more than five models have spend in the month
+- **THEN** the smaller ones are shown together as the rest
+
 ### Requirement: Each widget loads on its own
 
 Each card and widget SHALL appear as soon as its own data arrives, without waiting for the rest of the board,
 and SHALL show a loading shimmer while its data loads. A refresh or a filter change SHALL keep the previous
-figures visible under the shimmer until new ones arrive; a month change SHALL clear them. The refresh control
+figures visible under the shimmer until new ones arrive; a split change SHALL shimmer only the spend-by-day card; a
+month change SHALL clear them. The refresh control
 SHALL be disabled while anything loads. A failed read SHALL be stated in a notification and leave its widget
 empty.
 

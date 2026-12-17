@@ -3,8 +3,8 @@ import {
   BudgetMonth,
   AllocationPart,
   BudgetGrant,
-  ConsumerKind,
   DailyInstanceSpend,
+  DailySpendCache,
   InstanceUse,
   Population,
   SpendPart,
@@ -28,7 +28,17 @@ import {
   LimitHit,
   BudgetYear,
   RiskLevel,
+  SpendGroup,
+  QuerySplit,
+  SpendSplit,
 } from '@/src/components/Analytics/Usage/Packages/models';
+import {
+  CONSUMER_KINDS,
+  COST_GROUP,
+  QUERY_SPLITS,
+  REST_GROUP,
+  SPLIT_TOP_GROUPS,
+} from '@/src/components/Analytics/Usage/Packages/constants';
 import {
   buildCumulative,
   getDayPosition,
@@ -101,28 +111,21 @@ const groupByInstance = (rows: HolderSpend[]): Map<string, HolderSpend[]> => {
 const buildPoints = (
   grants: BudgetGrant[],
   holderSpends: HolderSpend[],
-  pickedSpends: HolderSpend[] | null,
   month: BudgetMonth,
   nowMs: number,
 ): HolderPoint[] => {
   const byInstance = groupByInstance(holderSpends);
-  const pickedByInstance = pickedSpends ? groupByInstance(pickedSpends) : null;
   return grants
     .flatMap((grant) => {
       const limit = getHolderLimit(grant);
       const spends = byInstance.get(grant.instance) ?? [];
-      const picked = pickedByInstance?.get(grant.instance) ?? null;
-      const isLeftOut = pickedByInstance != null && picked == null;
-      if (limit == null || limit <= 0 || spends.length === 0 || isLeftOut) {
+      if (limit == null || limit <= 0 || spends.length === 0) {
         return [];
       }
       if (grant.kind === GrantKind.Shared || grant.kind === GrantKind.Key) {
         return [toPoint(grant.instance, grant, limit, spends, month, nowMs)];
       }
-      const pickedWho = picked ? new Set(picked.map((row) => row.who)) : null;
-      return spends
-        .filter((row) => pickedWho == null || pickedWho.has(row.who))
-        .map((row) => toPoint(`${grant.instance}|${row.who}`, grant, limit, [row], month, nowMs));
+      return spends.map((row) => toPoint(`${grant.instance}|${row.who}`, grant, limit, [row], month, nowMs));
     })
     .filter((point) => point.spent >= MIN_POINT_SPEND);
 };
@@ -154,26 +157,47 @@ const buildDailyCumulative = (daily: DailyInstanceSpend[], month: BudgetMonth): 
 const toDaily = (cumulative: number[]): number[] =>
   cumulative.map((value, index) => value - (cumulative[index - 1] ?? 0));
 
-const buildSpendPart = (daily: DailyInstanceSpend[], month: BudgetMonth): SpendPart => {
-  const cumulative = buildDailyCumulative(daily, month);
-  const byKind = (kind: ConsumerKind): number[] =>
-    buildDailyCumulative(
-      daily.filter((row) => row.kind === kind),
+const rankGroups = (rows: DailyInstanceSpend[], split: QuerySplit): string[] => {
+  if (split === SpendSplit.Kind) {
+    return CONSUMER_KINDS;
+  }
+  const totals = new Map<string, number>();
+  rows
+    .filter((row) => row.group !== '')
+    .forEach((row) => totals.set(row.group, (totals.get(row.group) ?? 0) + row.spend));
+  return [...totals.entries()].sort((left, right) => right[1] - left[1]).map(([group]) => group);
+};
+
+const buildGroups = (rows: DailyInstanceSpend[], split: QuerySplit, month: BudgetMonth): SpendGroup[] => {
+  const ranked = rankGroups(rows, split);
+  const top = new Set(ranked.slice(0, SPLIT_TOP_GROUPS));
+  const groupOf = (row: DailyInstanceSpend): string => (top.has(row.group) ? row.group : REST_GROUP);
+  const hasRest = rows.some((row) => groupOf(row) === REST_GROUP);
+  const ids = [...top, ...(hasRest ? [REST_GROUP] : [])];
+  return ids.map((id) => {
+    const cumulative = buildDailyCumulative(
+      rows.filter((row) => groupOf(row) === id),
       month,
     );
-  const cumulativeByKind = {
-    [ConsumerKind.People]: byKind(ConsumerKind.People),
-    [ConsumerKind.Apps]: byKind(ConsumerKind.Apps),
-  };
+    return { id, cumulative, daily: toDaily(cumulative) };
+  });
+};
+
+const buildSpendPart = (daily: DailySpendCache, month: BudgetMonth): SpendPart | null => {
+  const loaded = QUERY_SPLITS.filter((split) => daily[split] != null);
+  if (loaded.length === 0) {
+    return null;
+  }
+  const cumulative = buildDailyCumulative(daily[loaded[0]] ?? [], month);
+  const dailySpend = toDaily(cumulative);
   return {
     cumulative,
-    cumulativeByKind,
     forecast: getForecast(cumulative, month),
     spent: cumulative[cumulative.length - 1] ?? 0,
-    dailySpend: toDaily(cumulative),
-    dailySpendByKind: {
-      [ConsumerKind.People]: toDaily(cumulativeByKind[ConsumerKind.People]),
-      [ConsumerKind.Apps]: toDaily(cumulativeByKind[ConsumerKind.Apps]),
+    dailySpend,
+    groups: {
+      [SpendSplit.Cost]: [{ id: COST_GROUP, cumulative, daily: dailySpend }],
+      ...Object.fromEntries(loaded.map((split) => [split, buildGroups(daily[split] ?? [], split, month)])),
     },
   };
 };
@@ -244,21 +268,16 @@ export const buildPackagesView = (raw: PackagesRaw, filters: PackagesFilters, no
   const shownRows = <T extends { costObject: string; instance: string }>(rows: T[] | null): T[] | null =>
     rows != null ? rows.filter((row) => isRowShown(row.costObject, row.instance)) : null;
 
-  const daily = shownRows(raw.daily);
+  const daily = raw.daily
+    ? Object.fromEntries(Object.entries(raw.daily).map(([split, rows]) => [split, shownRows(rows) ?? []]))
+    : null;
   const uses = shownRows(raw.uses);
   const holderSpends = shownRows(raw.holderSpends);
   const yearRows = shownRows(raw.yearSpend);
   const previousMonthRows = shownRows(raw.previousMonth);
   const previousYearRows = shownRows(raw.previousYear);
 
-  const isNarrowed = filters[PackagesFilterField.Harness].length > 0 || filters[PackagesFilterField.Model].length > 0;
-  const pickedSpends = isNarrowed ? shownRows(raw.pickedHolderSpends) : null;
-  const hasPicked = !isNarrowed || pickedSpends != null;
-
-  const points =
-    shownGrants && holderSpends && hasPicked
-      ? buildPoints(shownGrants, holderSpends, pickedSpends, month, nowMs)
-      : null;
+  const points = shownGrants && holderSpends ? buildPoints(shownGrants, holderSpends, month, nowMs) : null;
 
   return {
     month,
@@ -289,8 +308,6 @@ export const buildFilterOptions = (raw: PackagesRaw): FilterOptions => {
     [PackagesFilterField.Budget]: grants
       .map((grant) => ({ value: grant.instance, label: grant.name }))
       .sort((left, right) => left.label.localeCompare(right.label)),
-    [PackagesFilterField.Harness]: toOptions(distinct((raw.harnesses ?? []).map((row) => row.harness))),
-    [PackagesFilterField.Model]: toOptions(raw.models ?? []),
   };
 };
 
@@ -300,6 +317,6 @@ export const getPartsLoading = (pending: Set<keyof PackagesParts>): PartsLoading
     isSpendLoading: pending.has('daily'),
     isYearLoading: pending.has('yearSpend'),
     isHitsLoading: pending.has('limitHits'),
-    isRiskLoading: isCatalogLoading || pending.has('holderSpends') || pending.has('pickedHolderSpends'),
+    isRiskLoading: isCatalogLoading || pending.has('holderSpends'),
   };
 };

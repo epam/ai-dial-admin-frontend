@@ -7,14 +7,11 @@ import ReactECharts from 'echarts-for-react';
 import DashboardCard from '@/src/components/Analytics/Usage/Card/DashboardCard';
 import ChartLegend, { ChartLegendEntry } from '@/src/components/Analytics/Usage/Charts/ChartLegend';
 import { LegendMarker } from '@/src/components/Analytics/Usage/models';
-import { CONSUMER_KINDS, CONSUMER_LABEL_KEY } from '@/src/components/Analytics/Usage/Packages/constants';
-import {
-  KIND_BARS_HEIGHT,
-  buildKindBarsOptions,
-  getKindColor,
-} from '@/src/components/Analytics/Usage/Packages/kind-bars-options';
-import { BudgetMonth, ConsumerKind } from '@/src/components/Analytics/Usage/Packages/models';
+import { GROUP_BARS_HEIGHT, buildGroupBarsOptions } from '@/src/components/Analytics/Usage/Packages/group-bars-options';
+import { BudgetMonth, SpendGroup, SpendSplit } from '@/src/components/Analytics/Usage/Packages/models';
 import PackagesChartLoading from '@/src/components/Analytics/Usage/Packages/PackagesChartLoading';
+import PackagesSplitSwitcher from '@/src/components/Analytics/Usage/Packages/PackagesSplitSwitcher';
+import { useSpendGroupSeries } from '@/src/components/Analytics/Usage/Packages/use-spend-group-series';
 import { formatMonthDay } from '@/src/components/Analytics/Usage/Packages/utils';
 import { formatGroupedMoney } from '@/src/components/Analytics/Usage/utils/format';
 import FieldCaveat from '@/src/components/Common/FieldCaveat/FieldCaveat';
@@ -23,48 +20,45 @@ import { useChartColors } from '@/src/hooks/use-chart-colors';
 import { useI18n } from '@/src/locales/client';
 
 interface Props {
-  dailyByKind: Record<ConsumerKind, number[]> | null;
+  groups: SpendGroup[] | null;
+  split: SpendSplit;
   month: BudgetMonth;
+  onSplitChange: (split: SpendSplit) => void;
 }
 
 const EVEN_PACE_ENTRY = 'even-pace';
 
-const PackagesDailySpend: FC<Props> = ({ dailyByKind, month }) => {
+const PackagesDailySpend: FC<Props> = ({ groups, split, month, onSplitChange }) => {
   const t = useI18n();
   const colors = useChartColors();
+  const series = useSpendGroupSeries(groups, split);
+  const isCost = split === SpendSplit.Cost;
 
   const options = useMemo(
     () =>
-      dailyByKind == null
+      series == null
         ? null
-        : buildKindBarsOptions(
-            colors,
-            dailyByKind,
-            month.daysInMonth,
-            {
-              kindName: (kind) => t(CONSUMER_LABEL_KEY[kind]),
-              dayName: (dayIndex) => formatMonthDay(month, dayIndex),
-              value: formatGroupedMoney,
-              total: t(AnalyticsPackagesI18nKey.KindTotal),
-              evenPace: t(AnalyticsPackagesI18nKey.DailyEvenPace),
-            },
-            false,
-          ),
-    [colors, dailyByKind, month, t],
+        : buildGroupBarsOptions(colors, series, month.daysInMonth, {
+            dayName: (dayIndex) => formatMonthDay(month, dayIndex),
+            value: formatGroupedMoney,
+            total: t(AnalyticsPackagesI18nKey.KindTotal),
+            evenPace: isCost ? t(AnalyticsPackagesI18nKey.DailyEvenPace) : undefined,
+          }),
+    [colors, isCost, series, month, t],
   );
 
   const legend: ChartLegendEntry[] = [
-    ...CONSUMER_KINDS.map((kind) => ({
-      id: kind,
-      label: t(CONSUMER_LABEL_KEY[kind]),
-      color: getKindColor(colors, kind),
-    })),
-    {
-      id: EVEN_PACE_ENTRY,
-      label: t(AnalyticsPackagesI18nKey.DailyEvenPace),
-      color: colors.neutral,
-      marker: LegendMarker.DashedLine,
-    },
+    ...(series ?? []).map(({ id, label, color }) => ({ id, label, color })),
+    ...(isCost
+      ? [
+          {
+            id: EVEN_PACE_ENTRY,
+            label: t(AnalyticsPackagesI18nKey.DailyEvenPace),
+            color: colors.neutral,
+            marker: LegendMarker.DashedLine,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -72,13 +66,14 @@ const PackagesDailySpend: FC<Props> = ({ dailyByKind, month }) => {
       title={t(AnalyticsPackagesI18nKey.DailyTitle)}
       subtitle={t(AnalyticsPackagesI18nKey.DailySubtitle)}
       titleActions={<FieldCaveat hint={t(AnalyticsPackagesI18nKey.NoteDaily)} />}
+      headerActions={<PackagesSplitSwitcher split={split} onChange={onSplitChange} />}
       className="flex-[1_1_480px]"
     >
       {options == null ? (
-        <PackagesChartLoading height={KIND_BARS_HEIGHT} />
+        <PackagesChartLoading height={GROUP_BARS_HEIGHT} />
       ) : (
         <>
-          <div className="relative flex-1" style={{ minHeight: KIND_BARS_HEIGHT }}>
+          <div className="relative flex-1" style={{ minHeight: GROUP_BARS_HEIGHT }}>
             <div className="absolute inset-0">
               <ReactECharts
                 option={options}

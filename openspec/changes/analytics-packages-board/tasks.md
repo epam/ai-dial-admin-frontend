@@ -26,6 +26,7 @@ the logic is covered by unit tests.
 - [x] 2.12 Split the spend line of `PackagesBurnUp` into people and apps, read by auth type in `buildDailyInstanceSql`
 - [x] 2.13 Stack people and apps in the spend-by-day bars (`buildKindBarsOptions`)
 - [x] 2.14 Drop the people-or-apps filter, now that the spend charts split the two
+- [x] 2.15 Replace the harness and model filters with a split switcher in the spend-by-day card (cost by default, people and apps, harness, model), top five plus the rest; the even pace only on cost
 
 ## 3. Tests and checks
 

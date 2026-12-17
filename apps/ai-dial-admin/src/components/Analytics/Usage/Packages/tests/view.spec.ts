@@ -8,7 +8,9 @@ import {
   PackagesParts,
   PackagesRaw,
   RiskLevel,
+  SpendSplit,
 } from '@/src/components/Analytics/Usage/Packages/models';
+import { REST_GROUP } from '@/src/components/Analytics/Usage/Packages/constants';
 import {
   DAY_MS,
   MID_NOVEMBER,
@@ -27,8 +29,6 @@ import { getYear } from '@/src/components/Analytics/Usage/Packages/utils';
 const NO_FILTERS: PackagesFilters = {
   [PackagesFilterField.CostObject]: [],
   [PackagesFilterField.Budget]: [],
-  [PackagesFilterField.Harness]: [],
-  [PackagesFilterField.Model]: [],
 };
 
 const filtersWith = (field: PackagesFilterField, values: string[]): PackagesFilters => ({
@@ -46,10 +46,18 @@ const loadedRaw = (): PackagesRaw => ({
     ],
     keys: [{ name: 'bot', policy: 'policies/team', costObject: 'beta' }],
   }),
-  daily: [
-    { dayMs: NOVEMBER_START, costObject: 'alpha', instance: 'alpha/people', kind: ConsumerKind.People, spend: 30 },
-    { dayMs: NOVEMBER_START + DAY_MS, costObject: 'beta', instance: 'beta/pool', kind: ConsumerKind.Apps, spend: 20 },
-  ],
+  daily: {
+    [SpendSplit.Kind]: [
+      { dayMs: NOVEMBER_START, costObject: 'alpha', instance: 'alpha/people', group: ConsumerKind.People, spend: 30 },
+      {
+        dayMs: NOVEMBER_START + DAY_MS,
+        costObject: 'beta',
+        instance: 'beta/pool',
+        group: ConsumerKind.Apps,
+        spend: 20,
+      },
+    ],
+  },
   uses: [
     { costObject: 'alpha', instance: 'alpha/people', users: 2, spend: 30 },
     { costObject: 'beta', instance: 'beta/pool', users: 4, spend: 20 },
@@ -73,8 +81,19 @@ const loadedRaw = (): PackagesRaw => ({
     { costObject: 'alpha', instance: 'alpha/people', total: 90, toDate: 40 },
     { costObject: 'beta', instance: 'beta/pool', total: 60, toDate: 10 },
   ],
-  harnesses: [{ harness: 'cli', costObject: 'alpha', instance: 'alpha/people', spend: 30 }],
-  models: ['gpt'],
+});
+
+const modelRaw = (models: string[]): PackagesRaw => ({
+  ...loadedRaw(),
+  daily: {
+    [SpendSplit.Model]: models.map((model, index) => ({
+      dayMs: NOVEMBER_START,
+      costObject: 'alpha',
+      instance: 'alpha/people',
+      group: model,
+      spend: index + 1,
+    })),
+  },
 });
 
 describe('buildPackagesView', () => {
@@ -99,10 +118,34 @@ describe('buildPackagesView', () => {
     expect(spend?.spent).toBe(50);
     expect(spend?.cumulative.slice(0, 3)).toEqual([30, 50, 50]);
     expect(spend?.dailySpend.slice(0, 3)).toEqual([30, 20, 0]);
-    expect(spend?.cumulativeByKind[ConsumerKind.People].slice(0, 3)).toEqual([30, 30, 30]);
-    expect(spend?.cumulativeByKind[ConsumerKind.Apps].slice(0, 3)).toEqual([0, 20, 20]);
-    expect(spend?.dailySpendByKind[ConsumerKind.People].slice(0, 3)).toEqual([30, 0, 0]);
-    expect(spend?.dailySpendByKind[ConsumerKind.Apps].slice(0, 3)).toEqual([0, 20, 0]);
+    expect(
+      spend?.groups[SpendSplit.Kind]?.map(({ id, cumulative, daily }) => [
+        id,
+        cumulative.slice(0, 3),
+        daily.slice(0, 3),
+      ]),
+    ).toEqual([
+      [ConsumerKind.People, [30, 30, 30], [30, 0, 0]],
+      [ConsumerKind.Apps, [0, 20, 20], [0, 20, 0]],
+    ]);
+  });
+
+  test('keeps the biggest groups of a split and gathers the rest', () => {
+    const models = ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', ''];
+    const { spend } = buildPackagesView(modelRaw(models), NO_FILTERS, MID_NOVEMBER);
+
+    const groups = spend?.groups[SpendSplit.Model] ?? [];
+
+    expect(groups.map(({ id }) => id)).toEqual(['m6', 'm5', 'm4', 'm3', 'm2', REST_GROUP]);
+    expect(groups.at(-1)?.daily[0]).toBe(8);
+    expect(spend?.spent).toBe(28);
+  });
+
+  test('groups the day totals and only the splits that have loaded', () => {
+    const { spend } = buildPackagesView(loadedRaw(), NO_FILTERS, MID_NOVEMBER);
+
+    expect(Object.keys(spend?.groups ?? {})).toEqual([SpendSplit.Cost, SpendSplit.Kind]);
+    expect(spend?.groups[SpendSplit.Cost]?.[0].daily.slice(0, 3)).toEqual([30, 20, 0]);
   });
 
   test('sums the allocation of every shown grant', () => {
@@ -191,26 +234,10 @@ describe('buildPackagesView', () => {
     expect(view.yearSpend?.spent).toBe(200);
     expect(view.risk?.points.map((point) => point.id)).toEqual(['beta/pool']);
   });
-
-  test('waits for the narrowed spend before placing risk points under a model filter', () => {
-    const filters = filtersWith(PackagesFilterField.Model, ['gpt']);
-
-    expect(buildPackagesView(loadedRaw(), filters, MID_NOVEMBER).risk).toBeNull();
-
-    const narrowed = {
-      ...loadedRaw(),
-      pickedHolderSpends: [
-        { costObject: 'beta', instance: 'beta/pool', who: 'user-c', spend: 10, firstMs: NOVEMBER_START },
-      ],
-    };
-    const points = buildPackagesView(narrowed, filters, MID_NOVEMBER).risk?.points ?? [];
-
-    expect(points.map(({ id }) => id)).toEqual(['beta/pool']);
-  });
 });
 
 describe('buildFilterOptions', () => {
-  test('offers the projects, grants, harnesses and models that appear in the data', () => {
+  test('offers the projects and grants that appear in the data', () => {
     const options = buildFilterOptions(loadedRaw());
 
     expect(options[PackagesFilterField.CostObject].map((option) => option.value)).toEqual(['alpha', 'beta']);
@@ -219,15 +246,13 @@ describe('buildFilterOptions', () => {
       'beta/key:bot',
       'beta/pool',
     ]);
-    expect(options[PackagesFilterField.Harness]).toEqual([{ value: 'cli', label: 'cli' }]);
-    expect(options[PackagesFilterField.Model]).toEqual([{ value: 'gpt', label: 'gpt' }]);
   });
 
   test('offers nothing before anything loads', () => {
     const options = buildFilterOptions(emptyRaw(currentMonth()));
 
     expect(options[PackagesFilterField.CostObject]).toEqual([]);
-    expect(options[PackagesFilterField.Harness]).toEqual([]);
+    expect(options[PackagesFilterField.Budget]).toEqual([]);
   });
 });
 
@@ -243,7 +268,7 @@ describe('getPartsLoading', () => {
     });
     expect(loading('yearSpend')).toMatchObject({ isYearLoading: true, isSpendLoading: false });
     expect(loading('limitHits')).toMatchObject({ isHitsLoading: true, isRiskLoading: false });
-    expect(loading('pickedHolderSpends')).toMatchObject({ isRiskLoading: true, isYearLoading: false });
+    expect(loading('holderSpends')).toMatchObject({ isRiskLoading: true, isYearLoading: false });
   });
 
   test('marks risk busy while the catalog loads', () => {

@@ -56,13 +56,24 @@ mispriced deployment does not swamp the month.
 
 ### Parts load independently and keep their last value
 
-The data hook splits the board into parts — catalog, population and models shared by every filter, and
-daily spend, uses, harnesses, holder spend and year spend that depend on the harness and model filters. Each part
+The data hook splits the board into parts — catalog and population read once per month, uses, holder spend,
+year spend, previous periods and run-outs read per month, and daily spend read per month and split. Each part
 is read on its own, paged, and written as soon as it arrives; a set of pending parts drives a per-widget loading
 flag. On a refresh or filter change the old part stays until its replacement arrives; a month change clears all
 parts so figures of two months never mix. Widgets render a placeholder of their own height while their part is
 still empty and are wrapped in a shimmer while it loads. *Alternative:* one loading state for the board —
 rejected: the slowest read held every widget blank for seconds and filter changes looked like they did nothing.
+
+### Harness and model split the spend instead of filtering it
+
+The spend-by-day card takes a view — cost by default, or a split by people and apps, harness or model — from a switcher in its header, as the
+Usage breakdown does; only the daily spend for that split is read, grouped by its column, and each split read is
+kept for the month, so switching back is instant. Spend against allocation keeps people and apps: it answers
+whether the money lasts, and six stacked areas would hide that line; the limit widgets count consumers, whom a
+harness or model does not divide. Harness and model show the five largest by month
+spend plus the rest. *Alternative:* harness and model filters, as at first — rejected: a filter cut the spend but
+not the allocation, so the board hid the comparison it exists for; a split keeps the total and the allocation
+whole and still shows each harness's or model's share.
 
 ### The year forecast follows the daily pace of the year
 

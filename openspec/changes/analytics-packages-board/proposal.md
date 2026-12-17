@@ -14,7 +14,7 @@ holds the packages themselves, so the answer can be built from data that exists 
 - Four KPI cards: spent in the month, forecast for the month, spent in the year, and forecast for the year.
 - Four widgets: spend against allocation over the month, spend by day, when limits ran out, and
   how much of their limit consumers use.
-- Filters by cost object, package, harness and model.
+- Filters by cost object and package; a switcher in the spend-by-day card splits its bars by people and apps, harness or model.
 - Each widget loads on its own and shows a loading shimmer while its data is on the way; a reload keeps the
   previous figures visible until the new ones arrive.
 

@@ -58,13 +58,10 @@ export const emptyRaw = (month: BudgetMonth): PackagesRaw => ({
   catalog: null,
   daily: null,
   uses: null,
-  harnesses: null,
   holderSpends: null,
-  pickedHolderSpends: null,
   population: null,
   yearSpend: null,
   previousMonth: null,
   previousYear: null,
   limitHits: null,
-  models: null,
 });

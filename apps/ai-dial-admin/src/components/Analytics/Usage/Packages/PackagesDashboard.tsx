@@ -6,7 +6,12 @@ import { IconRefresh } from '@tabler/icons-react';
 import { ElementSize, GhostButton, Select } from '@epam/ai-dial-ui-kit';
 
 import { formatMonthLabel, getMonthStart } from '@/src/components/Analytics/Usage/Packages/utils';
-import { PackagesFilterField, PackagesFilters } from '@/src/components/Analytics/Usage/Packages/models';
+import {
+  PackagesFilterField,
+  PackagesFilters,
+  QuerySplit,
+  SpendSplit,
+} from '@/src/components/Analytics/Usage/Packages/models';
 import PackagesBurnUp from '@/src/components/Analytics/Usage/Packages/PackagesBurnUp';
 import PackagesDailySpend from '@/src/components/Analytics/Usage/Packages/PackagesDailySpend';
 import PackagesLimitUse from '@/src/components/Analytics/Usage/Packages/PackagesLimitUse';
@@ -27,8 +32,6 @@ const OFFERED_MONTHS = 6;
 const NO_FILTERS: PackagesFilters = {
   [PackagesFilterField.CostObject]: [],
   [PackagesFilterField.Budget]: [],
-  [PackagesFilterField.Harness]: [],
-  [PackagesFilterField.Model]: [],
 };
 
 interface Props {
@@ -50,15 +53,17 @@ const PackagesDashboard: FC<Props> = ({ schedule, switcher }) => {
 
   const [monthStartMs, setMonthStartMs] = useState(() => Number(monthOptions[0].value));
   const [filters, setFilters] = useState<PackagesFilters>(NO_FILTERS);
+  const [dailySplit, setDailySplit] = useState(SpendSplit.Cost);
+  const splits = useMemo(
+    (): QuerySplit[] => (dailySplit === SpendSplit.Cost ? [SpendSplit.Kind] : [SpendSplit.Kind, dailySplit]),
+    [dailySplit],
+  );
   const [refreshToken, setRefreshToken] = useState(0);
 
-  const harnessFilter = filters[PackagesFilterField.Harness];
-  const modelFilter = filters[PackagesFilterField.Model];
-  const sqlFilters = useMemo(() => ({ harness: harnessFilter, model: modelFilter }), [harnessFilter, modelFilter]);
-  const { raw, pending, isLoading } = usePackagesData({
+  const { raw, pending, pendingSplits, isLoading } = usePackagesData({
     monthStartMs,
     schedule,
-    filters: sqlFilters,
+    splits,
     refreshToken,
     notice,
   });
@@ -102,11 +107,18 @@ const PackagesDashboard: FC<Props> = ({ schedule, switcher }) => {
         <>
           <PackagesKpis view={view} loading={loading} />
           <div className="flex shrink-0 flex-wrap items-stretch gap-3">
-            <PackagesLoadingShimmer isLoading={loading.isSpendLoading}>
+            <PackagesLoadingShimmer isLoading={loading.isSpendLoading || pendingSplits.has(SpendSplit.Kind)}>
               <PackagesBurnUp spend={view.spend} allocated={view.allocation?.allocated ?? null} month={view.month} />
             </PackagesLoadingShimmer>
-            <PackagesLoadingShimmer isLoading={loading.isSpendLoading}>
-              <PackagesDailySpend dailyByKind={view.spend?.dailySpendByKind ?? null} month={view.month} />
+            <PackagesLoadingShimmer
+              isLoading={loading.isSpendLoading || (dailySplit !== SpendSplit.Cost && pendingSplits.has(dailySplit))}
+            >
+              <PackagesDailySpend
+                groups={view.spend?.groups[dailySplit] ?? null}
+                split={dailySplit}
+                month={view.month}
+                onSplitChange={setDailySplit}
+              />
             </PackagesLoadingShimmer>
           </div>
           <div className="flex shrink-0 flex-wrap items-stretch gap-3">

@@ -9,10 +9,9 @@ import DashboardCard from '@/src/components/Analytics/Usage/Card/DashboardCard';
 import ChartLegend, { ChartLegendEntry } from '@/src/components/Analytics/Usage/Charts/ChartLegend';
 import { LegendMarker } from '@/src/components/Analytics/Usage/models';
 import { TIME_SERIES_MIN_HEIGHT } from '@/src/components/Analytics/Usage/constants';
-import { CONSUMER_KINDS, CONSUMER_LABEL_KEY } from '@/src/components/Analytics/Usage/Packages/constants';
-import { getKindColor } from '@/src/components/Analytics/Usage/Packages/kind-bars-options';
-import { BudgetMonth, SpendPart } from '@/src/components/Analytics/Usage/Packages/models';
+import { BudgetMonth, SpendPart, SpendSplit } from '@/src/components/Analytics/Usage/Packages/models';
 import PackagesChartLoading from '@/src/components/Analytics/Usage/Packages/PackagesChartLoading';
+import { useSpendGroupSeries } from '@/src/components/Analytics/Usage/Packages/use-spend-group-series';
 import { NamedSeries, buildSplitSeriesOptions } from '@/src/components/Analytics/Usage/utils/chart-options';
 import FieldCaveat from '@/src/components/Common/FieldCaveat/FieldCaveat';
 import { AnalyticsPackagesI18nKey } from '@/src/constants/i18n';
@@ -35,7 +34,7 @@ interface AxisParam {
 
 const PACE_SERIES = 'pace';
 const ALLOCATED_SERIES = 'allocated';
-const KIND_STACK = 'kinds';
+const GROUP_STACK = 'groups';
 const SPENT_FILL_OPACITY = 0.6;
 const DAY_LABEL_SKIP = 1;
 const GUIDE_OPACITY = 0.6;
@@ -53,7 +52,7 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
   const { daysInMonth } = month;
   const cumulative = spend?.cumulative ?? NO_SPEND;
   const forecast = spend?.forecast ?? null;
-  const cumulativeByKind = spend?.cumulativeByKind ?? null;
+  const groups = useSpendGroupSeries(spend?.groups[SpendSplit.Kind] ?? null, SpendSplit.Kind);
 
   const series = useMemo((): NamedSeries[] => {
     const days = Array.from({ length: daysInMonth }, (_, index) => index + 1);
@@ -88,14 +87,9 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
             },
           ]
         : []),
-      ...CONSUMER_KINDS.map((kind) => ({
-        id: kind,
-        label: t(CONSUMER_LABEL_KEY[kind]),
-        color: getKindColor(colors, kind),
-        values: cumulativeByKind?.[kind] ?? NO_SPEND,
-      })),
+      ...(groups ?? []).map(({ id, label, color, cumulative: values }) => ({ id, label, color, values })),
     ];
-  }, [allocated, colors, cumulative, cumulativeByKind, daysInMonth, forecast, t]);
+  }, [allocated, colors, cumulative, daysInMonth, forecast, groups, t]);
 
   const tooltip = useMemo(() => {
     const base = buildSplitSeriesOptions(colors, [], series).tooltip as TooltipOption;
@@ -122,11 +116,11 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
       },
       series: lines.map((line, index) => {
         const { id, color } = series[index];
-        if (CONSUMER_KINDS.some((kind) => kind === id)) {
+        if (!(id in LEGEND_MARKER)) {
           return {
             ...line,
             z: 3,
-            stack: KIND_STACK,
+            stack: GROUP_STACK,
             lineStyle: { width: 1, color },
             areaStyle: { color, opacity: SPENT_FILL_OPACITY },
           };
@@ -153,14 +147,10 @@ const PackagesBurnUp: FC<Props> = ({ spend, allocated, month }) => {
     <DashboardCard
       title={t(AnalyticsPackagesI18nKey.BurnUpTitle)}
       subtitle={t(AnalyticsPackagesI18nKey.BurnUpSubtitle)}
-      titleActions={
-        <FieldCaveat
-          hint={`${t(AnalyticsPackagesI18nKey.NoteAllocation)} ${t(AnalyticsPackagesI18nKey.NoteFilters)}`}
-        />
-      }
+      titleActions={<FieldCaveat hint={t(AnalyticsPackagesI18nKey.NoteAllocation)} />}
       className="flex-[1_1_480px]"
     >
-      {spend == null ? (
+      {spend == null || groups == null ? (
         <PackagesChartLoading height={TIME_SERIES_MIN_HEIGHT} />
       ) : (
         <>

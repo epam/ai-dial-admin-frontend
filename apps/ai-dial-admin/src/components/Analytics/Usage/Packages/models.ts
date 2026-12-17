@@ -144,15 +144,23 @@ export interface DailyInstanceSpend {
   dayMs: number;
   costObject: string;
   instance: string;
-  kind: ConsumerKind;
+  group: string;
   spend: number;
 }
 
-export interface HarnessSpend {
-  harness: string;
-  costObject: string;
-  instance: string;
-  spend: number;
+export type QuerySplit = Exclude<SpendSplit, SpendSplit.Cost>;
+
+export type DailySpendCache = Partial<Record<QuerySplit, DailyInstanceSpend[]>>;
+
+export interface SpendGroup {
+  id: string;
+  cumulative: number[];
+  daily: number[];
+}
+
+export interface SpendGroupSeries extends SpendGroup {
+  label: string;
+  color: string;
 }
 
 export interface HolderResolution {
@@ -174,6 +182,11 @@ export interface GrantRow {
 export enum PackagesFilterField {
   CostObject = 'costObject',
   Budget = 'budget',
+}
+
+export enum SpendSplit {
+  Cost = 'cost',
+  Kind = 'kind',
   Harness = 'harness',
   Model = 'model',
 }
@@ -194,11 +207,6 @@ export enum ConsumerKind {
   Apps = 'apps',
 }
 
-export interface SqlFilters {
-  harness: string[];
-  model: string[];
-}
-
 export type PackagesFilters = Record<PackagesFilterField, string[]>;
 
 export interface PackagesFilterDraft {
@@ -210,17 +218,14 @@ export interface PackagesRaw {
   month: BudgetMonth;
   year: BudgetYear;
   catalog: PackageCatalog | null;
-  daily: DailyInstanceSpend[] | null;
+  daily: DailySpendCache | null;
   uses: InstanceUse[] | null;
-  harnesses: HarnessSpend[] | null;
   holderSpends: HolderSpend[] | null;
-  pickedHolderSpends: HolderSpend[] | null;
   population: Population[] | null;
   yearSpend: YearInstanceSpend[] | null;
   previousMonth: PeriodSpend[] | null;
   previousYear: PeriodSpend[] | null;
   limitHits: LimitHit[] | null;
-  models: string[] | null;
 }
 
 export type PackagesParts = Omit<PackagesRaw, 'month' | 'year'>;
@@ -234,11 +239,10 @@ export interface PartsLoading {
 
 export interface SpendPart {
   cumulative: number[];
-  cumulativeByKind: Record<ConsumerKind, number[]>;
   forecast: number | null;
   spent: number;
   dailySpend: number[];
-  dailySpendByKind: Record<ConsumerKind, number[]>;
+  groups: Partial<Record<SpendSplit, SpendGroup[]>>;
 }
 
 export interface AllocationPart {

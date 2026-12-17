@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import { ConsumerKind, Harness, SqlFilters } from '@/src/components/Analytics/Usage/Packages/models';
+import { Harness, SpendSplit } from '@/src/components/Analytics/Usage/Packages/models';
 import {
   buildDailyInstanceSql,
-  buildHarnessSql,
-  buildModelsSql,
   buildLimitHitsSql,
   buildPeriodSql,
   buildYearInstanceSql,
@@ -12,11 +10,10 @@ import {
 import { NOVEMBER_START } from '@/src/components/Analytics/Usage/Packages/tests/fixtures';
 
 const DECEMBER_START = Date.UTC(2026, 11, 1);
-const NO_FILTERS: SqlFilters = { harness: [], model: [] };
 
 describe('packages queries', () => {
   test('bound the month and count only priced spend', () => {
-    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, NO_FILTERS, 0);
+    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, SpendSplit.Kind, 0);
 
     expect(sql).toContain("request_time >= TIMESTAMP '2026-11-01 00:00:00'");
     expect(sql).toContain("request_time < TIMESTAMP '2026-12-01 00:00:00'");
@@ -24,40 +21,25 @@ describe('packages queries', () => {
     expect(sql).toContain('LIMIT 1000 OFFSET 0');
   });
 
-  test('narrow spend to the picked harnesses and models', () => {
-    const sql = buildDailyInstanceSql(
-      NOVEMBER_START,
-      DECEMBER_START,
-      0,
-      { harness: ['cli'], model: ["o'model"] },
-      1000,
+  test('group the daily spend by the chosen split', () => {
+    expect(buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, SpendSplit.Kind, 1000)).toContain(
+      '"usage_client_identity.auth_type" AS g',
     );
+    expect(buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, SpendSplit.Model, 0)).toContain('deployment AS g');
+    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, SpendSplit.Harness, 0);
 
-    expect(sql).toContain(`ELSE "usage_client_identity.client_type" END) IN ('cli')`);
-    expect(sql).toContain(`deployment IN ('o''model')`);
-    expect(sql).toContain('OFFSET 1000');
-    expect(sql).toContain('GROUP BY d, co, inst, a');
-  });
-
-  test('split a long value list into several IN lists', () => {
-    const models = Array.from({ length: 25 }, (_, index) => `m${index}`);
-    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, { ...NO_FILTERS, model: models }, 0);
-
-    expect(sql.match(/deployment IN \(/g)).toHaveLength(2);
+    expect(sql).toContain(`ELSE "usage_client_identity.client_type" END) AS g`);
+    expect(sql).toContain('GROUP BY d, co, inst, g');
   });
 
   test("bucket days at Core's reset time", () => {
-    expect(buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, -60, NO_FILTERS, 0)).toContain(
+    expect(buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, -60, SpendSplit.Kind, 0)).toContain(
       "date_trunc('day', request_time - INTERVAL '60' MINUTE)",
     );
   });
 
-  test('ignore a harness filter when listing harnesses', () => {
-    expect(buildHarnessSql(NOVEMBER_START, DECEMBER_START, [], 0)).not.toContain('END) IN');
-  });
-
   test('split unrecognized clients into apps on an API key and other tools', () => {
-    const sql = buildHarnessSql(NOVEMBER_START, DECEMBER_START, [], 0);
+    const sql = buildDailyInstanceSql(NOVEMBER_START, DECEMBER_START, 0, SpendSplit.Harness, 0);
 
     expect(sql).toContain(
       `WHEN "usage_client_identity.client_type" = 'other' AND "usage_client_identity.auth_type" = 'api_key' THEN '${Harness.OtherApp}'`,
@@ -66,7 +48,7 @@ describe('packages queries', () => {
   });
 
   test('read the year spend by month with its first spend per package', () => {
-    const sql = buildYearInstanceSql(NOVEMBER_START, DECEMBER_START, -60, NO_FILTERS, 0);
+    const sql = buildYearInstanceSql(NOVEMBER_START, DECEMBER_START, -60, 0);
 
     expect(sql).toContain("date_trunc('month', request_time - INTERVAL '60' MINUTE) AS m");
     expect(sql).toContain('min(request_time) AS first');
@@ -76,7 +58,6 @@ describe('packages queries', () => {
   test('sum a previous period in full and up to the cut', () => {
     const sql = buildPeriodSql(
       { startMs: Date.UTC(2026, 9, 1), cutMs: Date.UTC(2026, 9, 11), endMs: NOVEMBER_START },
-      NO_FILTERS,
       0,
     );
 
@@ -85,15 +66,11 @@ describe('packages queries', () => {
   });
 
   test('read the first limit hit of each consumer, an app by its project', () => {
-    const sql = buildLimitHitsSql(NOVEMBER_START, DECEMBER_START, NO_FILTERS, 0);
+    const sql = buildLimitHitsSql(NOVEMBER_START, DECEMBER_START, 0);
 
     expect(sql).toContain("budget_outcome = 'exhausted'");
     expect(sql).toContain('THEN project_id ELSE user_hash END) AS who');
     expect(sql).toContain('min(request_time) AS first');
     expect(sql).not.toContain('deployment_price > 0');
-  });
-
-  test('rank models by spend for the model filter', () => {
-    expect(buildModelsSql(NOVEMBER_START, DECEMBER_START)).toContain('ORDER BY spend DESC');
   });
 });
