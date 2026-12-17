@@ -122,6 +122,7 @@ const FolderList: FC<Props> = ({ context, initialPath, disableAutoFetch }) => {
           selectedPath={folderContext?.filePath}
           loadedPaths={loadedPaths}
           areHiddenFilesVisible
+          hideRootsIcon={isRuleFolderContext}
           ariaLabel={t(FoldersI18nKey.Folders)}
           getItemIcon={hasUnits ? getItemIcon : undefined}
           onItemClick={(node) => onToggleFolder(node as unknown as Asset)}
