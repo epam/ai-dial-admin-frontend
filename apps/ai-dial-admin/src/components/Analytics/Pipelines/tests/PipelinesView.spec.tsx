@@ -1,5 +1,5 @@
 import { notificationMock } from '@/test-mocks/notification';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -9,7 +9,12 @@ import PipelinesView from '@/src/components/Analytics/Pipelines/PipelinesView';
 import { ACTIONS_COLUMN_CEL_ID } from '@/src/constants/ag-grid';
 import { PIPELINES_NO_RUNTIME_STORAGE_KEY } from '@/src/constants/analytics/pipelines';
 import { UNAVAILABLE_VALUE } from '@/src/constants/analytics/sessions-trace';
-import { ActionMenuOperationI18nKey, AnalyticsPipelinesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
+import {
+  ActionMenuOperationI18nKey,
+  AnalyticsPipelinesI18nKey,
+  ButtonsI18nKey,
+  MenuI18nKey,
+} from '@/src/constants/i18n';
 import { dateFilter } from '@/src/constants/grid-columns/filters';
 import { PipelineListItem, TriggerKind, PipelineKind, TransformType } from '@/src/models/analytics/pipeline';
 
@@ -297,6 +302,14 @@ describe('Pipelines :: PipelinesView', () => {
     render(<PipelinesView initialPipelines={[rule()]} />);
 
     expect(getPipelines).not.toHaveBeenCalled();
+  });
+
+  test('heads the page with the shared header that carries the create action', () => {
+    render(<PipelinesView initialPipelines={[rule()]} />);
+
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByRole('heading', { level: 1, name: MenuI18nKey.Pipelines })).toBeInTheDocument();
+    expect(header.getByText(AnalyticsPipelinesI18nKey.CreatePipeline)).toBeInTheDocument();
   });
 
   test('offers the create action to a full admin', async () => {

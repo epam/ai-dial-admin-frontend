@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import DashboardView from '../DashboardView';
+import DashboardView from '@/src/components/Telemetry/DashboardView';
 import { MenuI18nKey, TelemetryI18nKey } from '@/src/constants/i18n';
 
 describe('DashboardView', () => {
@@ -12,10 +12,16 @@ describe('DashboardView', () => {
     expect(screen.getByText(TelemetryI18nKey.RequestCount)).toBeInTheDocument();
   });
 
-  test('renders grafana link if grafanaLink is provided', () => {
+  test('heads the page with the shared header', () => {
+    render(<DashboardView />);
+    expect(
+      within(screen.getByRole('banner')).getByRole('heading', { level: 1, name: MenuI18nKey.Dashboard }),
+    ).toBeInTheDocument();
+  });
+
+  test('renders the grafana link in the header if grafanaLink is provided', () => {
     render(<DashboardView grafanaLink="https://grafana.example.com" />);
-    expect(screen.getByText(TelemetryI18nKey.Grafana)).toBeInTheDocument();
-    expect(screen.getByText(TelemetryI18nKey.Grafana)).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText(TelemetryI18nKey.Grafana)).toBeInTheDocument();
   });
 
   test('does not render grafana link if grafanaLink is not provided', () => {

@@ -13,13 +13,7 @@ import { useConversationFolder } from '@/src/context/assets/ConversationsFolderC
 import { RUN_COMPARE_SEGMENT } from '@/src/components/Runs/Compare/constants';
 
 const IGNORE_BREADCRUMBS = [ApplicationRoute.Home];
-const NON_DETAIL_SHELL_ROUTES = [
-  ApplicationRoute.Dashboard,
-  ApplicationRoute.AnalyticsQueries,
-  ApplicationRoute.AnalyticsTables,
-  ApplicationRoute.AnalyticsPipelines,
-  ApplicationRoute.SessionsTrace,
-];
+const NON_DETAIL_SHELL_ROUTES = [ApplicationRoute.Dashboard, ApplicationRoute.AnalyticsQueries];
 const TRANSLATE_BREADCRUMBS = {
   [SYSTEM_ROLLBACK_ID]: RollbackI18nKey.Rollback,
   [RUN_COMPARE_SEGMENT]: RunsI18nKey.RunComparison,

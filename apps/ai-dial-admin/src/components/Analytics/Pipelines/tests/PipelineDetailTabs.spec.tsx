@@ -1,4 +1,5 @@
 import { appContextMock } from '@/test-mocks/app-context';
+import { navigationMock } from '@/test-mocks/navigation';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -15,6 +16,7 @@ import { AnalyticsPipelinesI18nKey, ButtonsI18nKey, TabsI18nKey } from '@/src/co
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { Pipeline, PipelineKind, TriggerKind, TransformType } from '@/src/models/analytics/pipeline';
 import { AnalyticsTable, AnalyticsTableType } from '@/src/models/analytics/table';
+import { ApplicationRoute } from '@/src/types/routes';
 
 vi.mock('@/src/app/[lang]/pipelines/actions');
 const backfillSidebar = vi.hoisted(() => ({ showSidebar: vi.fn(), closeSidebar: vi.fn() }));
@@ -136,28 +138,29 @@ describe('PipelineDetailFrame — the Properties and Audit tabs', () => {
 
   test('keeps the badge, the name and the enable/disable control above the strip on the Audit tab', async () => {
     const user = userEvent.setup();
+    navigationMock.setPathname(`${ApplicationRoute.AnalyticsPipelines}/feedback-live`);
     renderView();
 
     await user.click(auditTab());
 
-    const heading = screen.getByRole('heading', { name: 'feedback-live' });
-    const disableControl = screen.getByRole('button', { name: AnalyticsPipelinesI18nKey.DisablePipeline });
-    expect(screen.getByText(AnalyticsPipelinesI18nKey.StatusEnabled)).toBeInTheDocument();
-    expect(heading).toBeInTheDocument();
-    expect(disableControl).toBeInTheDocument();
-    // `DOCUMENT_POSITION_FOLLOWING` on the strip means the identity row precedes it in the document.
-    expect(heading.compareDocumentPosition(auditTab()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const header = screen.getByRole('banner');
+    const name = within(header).getByText('feedback-live');
+    const disableControl = within(header).getByRole('button', { name: AnalyticsPipelinesI18nKey.DisablePipeline });
+    expect(within(header).getByText(AnalyticsPipelinesI18nKey.StatusEnabled)).toBeInTheDocument();
+    // `DOCUMENT_POSITION_FOLLOWING` on the strip means the header precedes it in the document.
+    expect(name.compareDocumentPosition(auditTab()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(disableControl.compareDocumentPosition(auditTab()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test('keeps a runtime alert above the strip and in view on the Audit tab', async () => {
+  // The strip follows the header directly, so an alert heads the content below it and stays there on every tab.
+  test('keeps a runtime alert at the top of the content and in view on the Audit tab', async () => {
     const user = userEvent.setup();
     renderView({
       state: { rebuild_required: { enrichment: 'usage_client_identity', rederived_at: '2026-02-02T00:00:00Z' } },
     });
 
     const alert = screen.getByRole('status');
-    expect(alert.compareDocumentPosition(auditTab()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(auditTab().compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await user.click(auditTab());
 

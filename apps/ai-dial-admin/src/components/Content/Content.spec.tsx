@@ -63,7 +63,7 @@ describe('Content', () => {
     expect(screen.queryByRole('link', { name: MenuI18nKey.Models })).toBeNull();
   });
 
-  test('keeps mobile breadcrumbs for listings and Analytics', () => {
+  test('keeps mobile breadcrumbs for listings and Analytics pages without a detail header', () => {
     vi.stubGlobal('innerWidth', 800);
     navigationMock.setPathname('/models');
     const { unmount } = render(
@@ -74,13 +74,26 @@ describe('Content', () => {
     expect(screen.getByText(MenuI18nKey.Models)).toBeInTheDocument();
     unmount();
 
+    navigationMock.setPathname('/queries/1');
+    render(
+      <Content>
+        <div>Test Content</div>
+      </Content>,
+    );
+    expect(screen.getByText(MenuI18nKey.Queries)).toBeInTheDocument();
+  });
+
+  // An Analytics table, pipeline or session page carries its trail in its own detail header.
+  test('leaves the trail of an Analytics detail page to its detail header on mobile', () => {
+    vi.stubGlobal('innerWidth', 800);
     navigationMock.setPathname('/pipelines/1');
     render(
       <Content>
         <div>Test Content</div>
       </Content>,
     );
-    expect(screen.getByRole('link', { name: MenuI18nKey.Pipelines })).toBeInTheDocument();
+    expect(screen.getByText('Test Content')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: MenuI18nKey.Pipelines })).toBeNull();
   });
 
   test('does not render route breadcrumbs in the desktop content area', () => {

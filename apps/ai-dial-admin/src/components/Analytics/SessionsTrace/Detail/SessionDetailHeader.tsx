@@ -3,7 +3,6 @@
 import { EllipsisTooltip, Tooltip } from '@epam/ai-dial-ui-kit';
 import { FC, Fragment, ReactNode } from 'react';
 
-import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
 import { UNAVAILABLE_VALUE } from '@/src/constants/analytics/sessions-trace';
 import { SessionsTraceI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
@@ -18,17 +17,15 @@ interface MetaProps {
   value: ReactNode;
   hint?: string;
   title?: string;
-  action?: ReactNode;
 }
 
-const MetaTag: FC<MetaProps> = ({ label, value, hint, title, action }) => {
+const MetaTag: FC<MetaProps> = ({ label, value, hint, title }) => {
   const text = (
     <span className="inline-flex min-w-0 items-center gap-1.5 font-mono dial-small-text text-secondary">
       {label}
       <span className="min-w-0 text-primary dial-small-semi-text" title={title}>
         {value}
       </span>
-      {action}
     </span>
   );
 
@@ -48,26 +45,9 @@ const SessionDetailHeader: FC<Props> = ({ session, source, nowMs }) => {
 
   const project = session.project_id?.trim() ? session.project_id : t(SessionsTraceI18nKey.NoProject);
   const hasTitleRole = source.title !== null;
-  const copyId = (
-    <CopyButton value={session.client_session_id} valueLabel={t(SessionsTraceI18nKey.Session)} className="shrink-0" />
-  );
-
   // The metadata panel states the deployments; restating them here would present one fact twice, which is
   // what the turn count and the rating counts are already kept out of the header for.
   const meta: MetaProps[] = [
-    ...(hasTitleRole
-      ? [
-          {
-            label: t(SessionsTraceI18nKey.DetailId),
-            value: (
-              <span className="inline-block max-w-[260px] align-bottom">
-                <EllipsisTooltip text={session.client_session_id} />
-              </span>
-            ),
-            action: copyId,
-          },
-        ]
-      : []),
     ...(source.project === null ? [] : [{ label: t(SessionsTraceI18nKey.Project), value: project }]),
     ...(source.turns === null
       ? []
@@ -92,9 +72,9 @@ const SessionDetailHeader: FC<Props> = ({ session, source, nowMs }) => {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      {/* The heading names the session and the id identifies it. An untitled session still needs
+      {/* The heading names the session; the breadcrumb above identifies it. An untitled session still needs
           an accessible heading, so the dash carries the label rather than standing alone as the name. */}
-      {hasTitleRole ? (
+      {hasTitleRole && (
         <h1 className="dial-h1-text min-w-0 text-primary">
           {title ? (
             <EllipsisTooltip text={title} />
@@ -102,13 +82,6 @@ const SessionDetailHeader: FC<Props> = ({ session, source, nowMs }) => {
             <span aria-label={t(SessionsTraceI18nKey.NoTitle)}>{UNAVAILABLE_VALUE}</span>
           )}
         </h1>
-      ) : (
-        <div className="flex min-w-0 items-center gap-2">
-          <h1 className="dial-h1-text min-w-0 font-mono text-primary">
-            <EllipsisTooltip text={session.client_session_id} />
-          </h1>
-          {copyId}
-        </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
         {meta.map((item, index) => (

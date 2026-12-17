@@ -236,6 +236,8 @@ const PipelinesView: FC<Props> = ({ initialPipelines, loadFailure }) => {
   return (
     <>
       <ListEntities<PipelineListItem>
+        isListingPage
+        isGridUnchanged
         isEnableColumnPanel
         listLabel={t(MenuI18nKey.Pipelines)}
         columnDefs={columns}

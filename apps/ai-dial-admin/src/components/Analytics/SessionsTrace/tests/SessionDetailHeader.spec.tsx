@@ -51,27 +51,13 @@ describe('SessionDetailHeader', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Refund policy for EU orders');
   });
 
-  // The id identifies the session everywhere else, so it stays on the page and stays copyable — it is
-  // just no longer what the page calls the session.
-  test('states the session id in the meta row rather than the heading', () => {
+  // The breadcrumb above the view states the id and copies it, so the content does not repeat it.
+  test('states neither the session id nor a copy control', () => {
     renderHeader();
 
-    expect(screen.getByText(SessionsTraceI18nKey.DetailId).parentElement).toHaveTextContent(CHAT_ID);
-    expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent(CHAT_ID);
-  });
-
-  test('keeps the copy control beside the id', () => {
-    renderHeader();
-
-    const entry = screen.getByText(SessionsTraceI18nKey.DetailId).parentElement;
-
-    expect(entry).toContainElement(screen.getByRole('button', { name: `copy ${SessionsTraceI18nKey.Session}` }));
-  });
-
-  test('offers a copy control for the session id', () => {
-    renderHeader();
-
-    expect(screen.getByRole('button', { name: `copy ${SessionsTraceI18nKey.Session}` })).toBeTruthy();
+    expect(screen.queryByText(SessionsTraceI18nKey.DetailId)).toBeNull();
+    expect(screen.queryByText(CHAT_ID)).toBeNull();
+    expect(screen.queryByRole('button', { name: `copy ${SessionsTraceI18nKey.Session}` })).toBeNull();
   });
 
   // The heading states it, so a labelled Title field beside it would say the same thing twice.
@@ -84,8 +70,8 @@ describe('SessionDetailHeader', () => {
     expect(screen.getAllByText(TITLE)).toHaveLength(1);
   });
 
-  // Falling back to the id would name the session after its own hash, and the id is already on the
-  // line below — so the heading says the name is missing instead.
+  // Falling back to the id would name the session after its own hash, and the breadcrumb already states
+  // the id — so the heading says the name is missing instead.
   test('marks the heading unavailable when no insight title exists', () => {
     renderHeader({ 'session_insights.title': null });
 
@@ -165,15 +151,13 @@ describe('SessionDetailHeader', () => {
 });
 
 describe('SessionDetailHeader — unbound optional roles', () => {
-  test('states the session id alone as the heading without a Title role', () => {
+  test('renders no heading and no id without a Title role', () => {
     renderHeader({}, { title: null });
 
-    const heading = screen.getByRole('heading', { level: 1 });
-
-    expect(heading).toHaveTextContent(CHAT_ID);
+    expect(screen.getByText(SessionsTraceI18nKey.DetailTurns)).toBeTruthy();
+    expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.queryByText(TITLE)).toBeNull();
-    expect(screen.queryByText(SessionsTraceI18nKey.DetailId)).toBeNull();
-    expect(screen.getByRole('button', { name: `copy ${SessionsTraceI18nKey.Session}` })).toBeTruthy();
+    expect(screen.queryByText(CHAT_ID)).toBeNull();
   });
 
   test('hides the turns figure without a Turns role', () => {
