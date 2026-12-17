@@ -9,6 +9,10 @@ vi.mock('@/src/app/[lang]/application-runners/actions', () => ({
   getResolvedApplicationScheme: vi.fn(),
 }));
 
+vi.mock('@/src/app/[lang]/platform-app-runners/actions', async (importOriginal) =>
+  (await import('@/test-mocks/platform-app-runners')).platformAppRunnersModule(importOriginal),
+);
+
 vi.mock('@/src/utils/schema', () => ({
   getSchemaDefaults: vi.fn(() => ({ propA: 'default-a' })),
 }));

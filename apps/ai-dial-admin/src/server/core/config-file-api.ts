@@ -1,9 +1,11 @@
-import { CORE_CONFIG_FILE_URL, READABLE_CONFIG_FILE_TYPES } from '@/src/constants/config-file-core';
+import { READABLE_CONFIG_FILE_TYPES } from '@/src/constants/config-file-core';
 import { Token } from '@/src/models/auth';
 import { ConfigFileListResponse, ConfigFileReadFailure, ConfigFileReadResult } from '@/src/models/dial/config-file';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { ConfigFileEntityType, ConfigFileFailureReason } from '@/src/types/config-file-entity';
+import { CONFIG_FILE_SDK_OPS } from './config-file-sdk-ops';
 import { CoreApi } from './core-api';
+import { ConfigFileSdkOps } from './models';
 
 /**
  * Reads DIAL Core's config-file entities — the half of its merged configuration that comes from
@@ -21,12 +23,12 @@ export class ConfigFileApi extends CoreApi {
    * pagination to follow here, unlike the metadata route.
    */
   async listNames(token: Token, type: ConfigFileEntityType): Promise<ConfigFileReadResult<string[]>> {
-    const refusal = unreadableTypeFailure(type);
-    if (refusal) {
-      return { success: false, failure: refusal };
+    const ops = readableOps(type);
+    if (!ops) {
+      return { success: false, failure: unreadableTypeFailure(type) };
     }
 
-    const res = await this.getAction(`${CORE_CONFIG_FILE_URL}/${type}`, token);
+    const res = await this.sdkAction(token, (init) => ops.list(this.sdk, init));
     if (!res.success) {
       return toRequestFailure(res);
     }
@@ -48,16 +50,18 @@ export class ConfigFileApi extends CoreApi {
   }
 
   /**
-   * Reads one entity in full. Core injects `name` and `status` into the response and drops every
+   * Reads one entity in full. `name` is the unencoded entity name; it is encoded here, once, before it reaches the SDK path
+   * segment, so a caller must not pre-encode it.
+   * Core injects `name` and `status` into the response and drops every
    * `@EncryptedField`, so this never returns a secret.
    */
   async getEntity<T>(token: Token, type: ConfigFileEntityType, name: string): Promise<ConfigFileReadResult<T>> {
-    const refusal = unreadableTypeFailure(type);
-    if (refusal) {
-      return { success: false, failure: refusal };
+    const ops = readableOps(type);
+    if (!ops) {
+      return { success: false, failure: unreadableTypeFailure(type) };
     }
 
-    const res = await this.getAction(`${CORE_CONFIG_FILE_URL}/${type}/${encodeURIComponent(name)}`, token);
+    const res = await this.sdkAction(token, (init) => ops.get(this.sdk, encodeURIComponent(name), init));
     if (!res.success) {
       return toRequestFailure(res);
     }
@@ -66,15 +70,14 @@ export class ConfigFileApi extends CoreApi {
   }
 }
 
-const unreadableTypeFailure = (type: ConfigFileEntityType): ConfigFileReadFailure | null => {
-  if (READABLE_CONFIG_FILE_TYPES.has(type)) {
-    return null;
-  }
-  return {
-    reason: ConfigFileFailureReason.TypeNotReadable,
-    errorMessage: `Config-file type "${type}" is not readable`,
-  };
-};
+// The allow-list is read first, the SDK table second: a type in the set without an operation pair is unreadable too.
+const readableOps = (type: ConfigFileEntityType): ConfigFileSdkOps | undefined =>
+  READABLE_CONFIG_FILE_TYPES.has(type) ? CONFIG_FILE_SDK_OPS[type] : undefined;
+
+const unreadableTypeFailure = (type: ConfigFileEntityType): ConfigFileReadFailure => ({
+  reason: ConfigFileFailureReason.TypeNotReadable,
+  errorMessage: `Config-file type "${type}" is not readable`,
+});
 
 const toRequestFailure = <T>(res: ServerActionResponse): ConfigFileReadResult<T> => ({
   success: false,

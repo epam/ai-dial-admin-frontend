@@ -13,6 +13,10 @@ vi.mock('@/src/app/[lang]/assets-toolsets/actions', () => ({
   getPlatformToolset: vi.fn(),
 }));
 
+vi.mock('@/src/server/catalog-schemas/read-options', () => ({
+  readCatalogSchemaOptions: vi.fn().mockResolvedValue({ options: [] }),
+}));
+
 const { roles } = vi.hoisted(() => ({ roles: [{ name: 'admin' }] }));
 vi.mock('@/src/server/config-entities/read-page-options', () => ({
   readConfigEntities: vi.fn().mockResolvedValue(roles),
