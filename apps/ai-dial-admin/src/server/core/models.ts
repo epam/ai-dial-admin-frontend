@@ -128,3 +128,9 @@ export interface AssetSdkOps {
   ) => Promise<CoreSdkResult>;
   delete: (sdk: DIAL_SDK, path: string, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
 }
+
+/** The SDK operations that read one config-file type: its listing, and one entity by an already-encoded name. */
+export interface ConfigFileSdkOps {
+  list: (sdk: DIAL_SDK, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
+  get: (sdk: DIAL_SDK, encodedName: string, init: CoreSdkCallInit) => Promise<CoreSdkResult>;
+}

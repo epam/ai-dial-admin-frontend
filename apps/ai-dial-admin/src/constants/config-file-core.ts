@@ -1,9 +1,6 @@
 import { ConfigFileEntityType } from '@/src/types/config-file-entity';
 import { ResourceType } from '@/src/types/resource-type';
 
-/** DIAL Core's config-file entity route (`ADMIN_FILE_CONFIG`). Read-only: non-GET answers 405 with `Allow: GET`. */
-export const CORE_CONFIG_FILE_URL = 'v1/admin/config/file';
-
 /**
  * Types this client may ask for. Narrower than the route's own type set on purpose.
  *
