@@ -105,6 +105,7 @@ describe('Server :: Core :: ConfigFileApi', () => {
 
   test.each([
     [403, 'Forbidden'],
+    [404, 'Not found'],
     [500, 'boom'],
   ])('listNames reports a %s as a failure rather than an empty list', async (status, body) => {
     fetch.mockResponseOnce(body, { status });
@@ -142,6 +143,14 @@ describe('Server :: Core :: ConfigFileApi', () => {
     const result = await instance.getEntity(TOKEN_MOCK, ConfigFileEntityType.Settings, 'global');
 
     expect(!result.success && result.failure.status).toBe(404);
+  });
+
+  test('getEntity reads the settings singleton by its fixed global name', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ name: 'global' }), JSON_RESPONSE_INIT);
+
+    await instance.getEntity(TOKEN_MOCK, ConfigFileEntityType.Settings, 'global');
+
+    expect(sentRequest(fetch).url).toBe(`${BASE}/settings/global`);
   });
 
   test('listNames refuses Keys without issuing a request', async () => {

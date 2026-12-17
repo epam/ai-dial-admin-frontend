@@ -50,7 +50,9 @@ export class ConfigFileApi extends CoreApi {
   }
 
   /**
-   * Reads one entity in full. Core injects `name` and `status` into the response and drops every
+   * Reads one entity in full. `name` is the unencoded entity name; it is encoded here, once, before it reaches the SDK path
+   * segment, so a caller must not pre-encode it.
+   * Core injects `name` and `status` into the response and drops every
    * `@EncryptedField`, so this never returns a secret.
    */
   async getEntity<T>(token: Token, type: ConfigFileEntityType, name: string): Promise<ConfigFileReadResult<T>> {
