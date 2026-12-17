@@ -1,0 +1,11 @@
+{
+  "enabledMcpjsonServers": [
+    "ai-dial-ui-kit",
+    "playwright"
+  ],
+  "permissions": {
+    "allow": [
+      "Skill(opsx:archive)"
+    ]
+  }
+}
