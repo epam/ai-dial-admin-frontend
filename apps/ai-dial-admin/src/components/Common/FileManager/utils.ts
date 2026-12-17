@@ -166,6 +166,7 @@ export const getTreeOptions = (
 ) => {
   return {
     collapsed: false,
+    hideRootsIcon: true,
     expandedPaths: expandedPaths,
     loadedPaths,
     loadingPaths: isFetchingFiles ? new Set<string>([ROOT_FOLDER]) : new Set<string>(),
