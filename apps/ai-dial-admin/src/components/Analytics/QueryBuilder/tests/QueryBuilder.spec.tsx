@@ -152,7 +152,7 @@ describe('QueryBuilder', () => {
   test('renders the header, view switcher, chip bar, Run and the empty results state', () => {
     renderBuilder();
 
-    expect(screen.getByRole('heading', { level: 1, name: QueriesI18nKey.Title })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: QueriesI18nKey.Title })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: QueriesI18nKey.SaveAsQuery })).toBeEnabled();
     expect(screen.getByRole('radio', { name: 'QueryBuilder.ViewForm' })).toBeChecked();
     expect(screen.getByRole('radio', { name: 'QueryBuilder.ViewSql' })).toBeInTheDocument();

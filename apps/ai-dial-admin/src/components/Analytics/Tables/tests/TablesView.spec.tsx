@@ -13,6 +13,7 @@ import {
   BackfillI18nKey,
   ButtonsI18nKey,
   IngestFailuresI18nKey,
+  MenuI18nKey,
 } from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { AnalyticsTable, AnalyticsTableType, TableStatus } from '@/src/models/analytics/table';
@@ -175,6 +176,14 @@ describe('TablesView — Rows restricted badge', () => {
 });
 
 describe('TablesView', () => {
+  test('heads the page with the shared header that carries the table actions', () => {
+    render(<TablesView initialTables={TABLES} />);
+
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByRole('heading', { level: 1, name: MenuI18nKey.Tables })).toBeInTheDocument();
+    expect(header.getByRole('button', { name: ButtonsI18nKey.Create })).toBeInTheDocument();
+  });
+
   test('renders the server-provided catalog and one Create button for an admin', () => {
     render(<TablesView initialTables={TABLES} />);
 

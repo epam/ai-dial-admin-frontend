@@ -1,5 +1,6 @@
 import { appContextMock } from '@/test-mocks/app-context';
-import { render, screen } from '@testing-library/react';
+import { navigationMock } from '@/test-mocks/navigation';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -9,6 +10,7 @@ import { AnalyticsPipelinesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n'
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { Pipeline, TriggerKind, PipelineKind, TransformType } from '@/src/models/analytics/pipeline';
 import { AnalyticsTable, AnalyticsTableType } from '@/src/models/analytics/table';
+import { ApplicationRoute } from '@/src/types/routes';
 
 vi.mock('@/src/app/[lang]/pipelines/actions');
 const backfillSidebar = vi.hoisted(() => ({ showSidebar: vi.fn(), closeSidebar: vi.fn() }));
@@ -68,9 +70,11 @@ describe('PipelineDetailView — without full-admin rights', () => {
   });
 
   test('renders the rule so it can still be read', async () => {
+    navigationMock.setPathname(`${ApplicationRoute.AnalyticsPipelines}/feedback-live`);
     renderView();
 
-    expect(await screen.findByRole('heading', { name: 'feedback-live' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: AnalyticsPipelinesI18nKey.ReadOnlyFacts })).toBeTruthy();
+    expect(within(screen.getByRole('banner')).getByText('feedback-live')).toBeTruthy();
   });
 
   test('offers no save even after a value is edited', async () => {
