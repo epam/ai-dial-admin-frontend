@@ -5,7 +5,7 @@
 Defines the Test Suites tab of the dataset detail view: a read-only list of the test suites bound to the dataset, loaded through the unified query API, from which a suite can be opened in a new browser tab.
 ## Requirements
 ### Requirement: Test Suites tab lists the test suites bound to the dataset
-The Test Suites tab SHALL list every test suite whose bound dataset is the dataset being viewed, and only those. The grid SHALL show the columns Display Name, Description, ID, Suite Type, Application, Creation Time, Updated Time and Created By, with a filter input under each filterable column header, and SHALL be sorted by Creation Time descending by default. Sorting and filtering SHALL be applied by the backend. A short line above the grid SHALL state that these are the test suites using this dataset. The Application column SHALL show the deployment name, falling back to the MCP deployment name, as in the test suites list.
+The tab SHALL list all and only suites bound to this dataset. It SHALL show Display Name, Description, ID, Suite Type, Application, Creation Time, Updated Time and Created By, sorted by Creation Time descending. Sorting and filtering SHALL use the backend. Filterable non-date columns SHALL use text inputs; date columns SHALL use calendar menus. A line above the grid SHALL state these suites use the dataset. Application SHALL show the deployment name, falling back to the MCP deployment name.
 
 #### Scenario: Dataset used by several suites
 - **WHEN** the user opens the Test Suites tab of a dataset bound to three test suites
@@ -20,12 +20,12 @@ The Test Suites tab SHALL list every test suite whose bound dataset is the datas
 - **THEN** an empty-state message is shown instead of rows
 
 #### Scenario: Filtering a column
-- **WHEN** the user types in a column's filter input
+- **WHEN** the user applies a column filter
 - **THEN** the grid reloads with the filter applied on top of the dataset scope, and suites of other datasets still never appear
 
 #### Scenario: Columns and defaults
 - **WHEN** the tab is open
-- **THEN** the eight columns above are visible with their filter inputs
+- **THEN** the eight columns above are visible, with text inputs for filterable non-date columns and calendar filter menus for the date columns
 - **AND** the Creation Time header shows a descending sort indicator
 
 ### Requirement: Opening the Test Suites tab sends a single list request

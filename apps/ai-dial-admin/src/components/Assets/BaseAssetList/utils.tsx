@@ -97,17 +97,13 @@ import { isVersionlessAssetView } from '@/src/utils/is-view';
 import { ApplicationRoute } from '@/src/types/routes';
 import { ToolsetTransport } from '@/src/types/toolset';
 import { importPrompts } from '@/src/utils/prompts/import-prompts';
-import {
-  DialFileNodeType,
-  FileManagerColumnKey,
-  NAME_COLUMN,
-  UPDATED_AT_COLUMN,
-} from '@epam/ai-dial-react-file-manager';
+import { DialFileNodeType, FileManagerColumnKey, NAME_COLUMN } from '@epam/ai-dial-react-file-manager';
 import { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { ReactNode } from 'react';
 import DisplayNameCellRenderer from '@/src/components/Grid/CellRenderers/DisplayNameCellRenderer';
 import { EntityHrefGetter } from '@/src/components/Grid/CellRenderers/models';
 import { displayNameFilterValue } from '@/src/constants/grid-columns/formatters';
+import { getFileManagerDateColumn } from '@/src/components/Common/FileManager/date-columns';
 import { ASSET_TYPE_ICONS } from './constants';
 import { CreateAssetRoute, CrudAssetRoute } from './types';
 
@@ -176,14 +172,7 @@ export const getGridColumns = (view: ApplicationRoute, getItemHref?: EntityHrefG
   // Derived from the ui-kit's updated-time column so `createdAt` gets the same epoch-millis cell
   // renderer and locale params. `colId` must be overridden too — the factory hardcodes it, and two
   // columns sharing a `colId` collide in ag-grid.
-  const CREATED_AT_COLUMN = (
-    dateLocale: Intl.LocalesArgument,
-    dateOptions: Intl.DateTimeFormatOptions | undefined,
-  ): ColDef => ({
-    ...(UPDATED_AT_COLUMN('Created time')(dateLocale, dateOptions) as ColDef),
-    colId: 'createdAt',
-    field: 'createdAt',
-  });
+  const CREATED_AT_COLUMN = getFileManagerDateColumn('Created time', 'createdAt');
 
   // Cast once: ui-kit accepts a column factory wherever a `ColDef` is declared and resolves it in
   // `useFileManagerColumns`, but that union is not in ag-grid's own type.
@@ -195,17 +184,22 @@ export const getGridColumns = (view: ApplicationRoute, getItemHref?: EntityHrefG
       NAME_COLUMN_DEF,
       AUTHOR_COLUMN,
       CREATED_AT_COLUMN as unknown as ColDef,
-      UPDATED_AT_COLUMN('Updated time') as ColDef,
+      getFileManagerDateColumn('Updated time') as unknown as ColDef,
     ];
   }
 
   // A versionless row (prompt/conversation) is a single stored resource — no Version column, so no
   // per-row version selection.
   if (isVersionlessAssetView(view)) {
-    return [NAME_COLUMN_DEF, AUTHOR_COLUMN, UPDATED_AT_COLUMN('Updated time') as ColDef];
+    return [NAME_COLUMN_DEF, AUTHOR_COLUMN, getFileManagerDateColumn('Updated time') as unknown as ColDef];
   }
 
-  return [NAME_COLUMN_DEF, VERSION_COLUMN, AUTHOR_COLUMN, UPDATED_AT_COLUMN('Updated time') as ColDef];
+  return [
+    NAME_COLUMN_DEF,
+    VERSION_COLUMN,
+    AUTHOR_COLUMN,
+    getFileManagerDateColumn('Updated time') as unknown as ColDef,
+  ];
 };
 
 export const getEmptyAsset = (view: ApplicationRoute, path: string): AssetWithVersion | DialPrompt => {

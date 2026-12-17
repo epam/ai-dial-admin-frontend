@@ -219,4 +219,41 @@ describe('useGridStatePersistence', () => {
       applyOrder: true,
     });
   });
+
+  test('discards only incompatible restored date filters using the resolved grid columns', () => {
+    const validDate = { filterType: 'date', type: 'greaterThan', dateFrom: '2026-12-17 00:00:00' };
+    const nameFilter = { filterType: 'text', type: 'contains', filter: 'readme' };
+    storeModel({
+      columns: [
+        { colId: 'name', width: 420, sort: 'asc' },
+        { colId: 'createdAt', hide: true },
+      ],
+      filters: {
+        name: nameFilter,
+        createdAt: { filterType: 'text', type: 'contains', filter: '11' },
+        updatedAt: { filterType: 'date', type: 'lessThanOrEqual', dateFrom: '2026-12-17 00:00:00' },
+        startedAt: validDate,
+        completedAt: { filterType: 'date', type: 'lessThan', dateFrom: 'invalid' },
+      },
+      sizedColIds: ['name'],
+    });
+    const api = Object.assign(makeApi(), {
+      getColumns: vi.fn(() =>
+        ['createdAt', 'updatedAt', 'startedAt', 'completedAt'].map((colId) => ({
+          getColId: () => colId,
+          getColDef: () => ({ filter: 'agDateColumnFilter' }),
+        })),
+      ),
+    });
+
+    renderPersistence({ gridApi: api });
+
+    expect(api.setFilterModel).toHaveBeenCalledWith({ name: nameFilter, startedAt: validDate });
+    expect(api.applyColumnState).toHaveBeenCalledWith({
+      state: [
+        { colId: 'name', width: 420, sort: 'asc', flex: null },
+        { colId: 'createdAt', hide: true },
+      ],
+    });
+  });
 });
