@@ -43,7 +43,10 @@ import { useCustomDashboard } from '@/src/components/Analytics/CustomDashboards/
 import WidgetCard from '@/src/components/Analytics/CustomDashboards/Widget/WidgetCard';
 import ActionsDropdown from '@/src/components/Common/ActionsDropdown/ActionsDropdown';
 import TimeFilter from '@/src/components/Common/TimeFilter/TimeFilter';
+import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
+import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
 import ChangedEntityButtons from '@/src/components/EntityHeaderControls/Buttons/ChangedEntityButtons';
+import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
 import { DEFAULT_CURRENCY, DEFAULT_WIDGET_ROWS } from '@/src/constants/analytics/dashboards';
 import { ButtonsI18nKey, CustomDashboardsI18nKey, MenuI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
@@ -312,168 +315,177 @@ const CustomDashboardView: FC<Props> = ({ resolved, dashboards, createPermission
   const isEditedQueryTable = isComparingView(WidgetView.Query, getWidgetQuerySource(editedQuery));
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-auto pb-3">
-      <h1 className="dial-h1-text">{t(MenuI18nKey.Dashboard)}</h1>
-
-      <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-2">
-        <DashboardSwitcher dashboards={dashboards} createPermissions={createPermissions} currentId={stored.id} />
-        <TimeFilter
-          timePeriod={timeFilter.timePeriod}
-          onTimePeriodChange={dashboard.onTimePeriodChange}
-          timeRange={timeFilter.timeRange}
-          onTimeRangeChange={dashboard.onTimeRangeChange}
-        />
-        <CompareSelect value={compare} onChange={dashboard.onCompareChange} />
-        <div className="grow" />
-        <GhostButton
-          iconBefore={<IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
-          label={t(ButtonsI18nKey.Refresh)}
-          disabled={loadingIds.size > 0}
-          onClick={dashboard.onRefresh}
-        />
-        {isEditing ? (
-          <>
-            <GhostButton
-              iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
-              label={t(CustomDashboardsI18nKey.AddWidget)}
-              onClick={() => setIsAddOpen(true)}
-            />
-            {/* Nothing to keep or lose until something changed, so the way out is a plain Cancel. */}
-            {dashboard.hasChanges ? (
-              <ChangedEntityButtons
-                disableSave={dashboard.isSaving}
-                onDiscard={dashboard.onDiscard}
-                onSave={dashboard.onSave}
-              />
-            ) : (
-              <GhostButton label={t(ButtonsI18nKey.Cancel)} onClick={dashboard.onDiscard} />
-            )}
-          </>
-        ) : (
-          headerActions.length > 0 && (
-            <ActionsDropdown
-              items={headerActions}
-              icon={<IconDotsVertical {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
-              actionTriggerClassName="flex size-8 items-center justify-center rounded text-secondary hover:bg-control-accent-alpha focus-visible:bg-control-accent-alpha"
-            />
-          )
-        )}
-      </div>
-
-      {stored.description && <p className="-mt-2 dial-small-text text-secondary">{stored.description}</p>}
-
-      {!widgets.length && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10">
-          <UsageEmptyState
-            title={t(CustomDashboardsI18nKey.EmptyTitle)}
-            lines={[t(CustomDashboardsI18nKey.EmptyDescription)]}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <PageHeader title={t(MenuI18nKey.Dashboard)} help={<HelpButton isPageHeader />} />
+      <ListingSurface className="flex flex-col gap-5 overflow-auto p-6">
+        <div className="flex flex-row flex-wrap items-center gap-x-3 gap-y-2">
+          <DashboardSwitcher dashboards={dashboards} createPermissions={createPermissions} currentId={stored.id} />
+          <TimeFilter
+            timePeriod={timeFilter.timePeriod}
+            onTimePeriodChange={dashboard.onTimePeriodChange}
+            timeRange={timeFilter.timeRange}
+            onTimeRangeChange={dashboard.onTimeRangeChange}
           />
-          {isEditing && <GhostButton label={t(CustomDashboardsI18nKey.AddWidget)} onClick={() => setIsAddOpen(true)} />}
-          {!isEditing && canWrite && (
-            <GhostButton label={t(CustomDashboardsI18nKey.EditLayout)} disabled={isNarrow} onClick={dashboard.onEdit} />
+          <CompareSelect value={compare} onChange={dashboard.onCompareChange} />
+          <div className="grow" />
+          <GhostButton
+            iconBefore={<IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+            label={t(ButtonsI18nKey.Refresh)}
+            disabled={loadingIds.size > 0}
+            onClick={dashboard.onRefresh}
+          />
+          {isEditing ? (
+            <>
+              <GhostButton
+                iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+                label={t(CustomDashboardsI18nKey.AddWidget)}
+                onClick={() => setIsAddOpen(true)}
+              />
+              {/* Nothing to keep or lose until something changed, so the way out is a plain Cancel. */}
+              {dashboard.hasChanges ? (
+                <ChangedEntityButtons
+                  disableSave={dashboard.isSaving}
+                  onDiscard={dashboard.onDiscard}
+                  onSave={dashboard.onSave}
+                />
+              ) : (
+                <GhostButton label={t(ButtonsI18nKey.Cancel)} onClick={dashboard.onDiscard} />
+              )}
+            </>
+          ) : (
+            headerActions.length > 0 && (
+              <ActionsDropdown
+                items={headerActions}
+                icon={<IconDotsVertical {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+                actionTriggerClassName="flex size-8 items-center justify-center rounded text-secondary hover:bg-control-accent-alpha focus-visible:bg-control-accent-alpha"
+              />
+            )
           )}
         </div>
-      )}
 
-      {/* Kept mounted under the message, since each widget is what reports whether it is available. */}
-      {isNothingAvailable && (
-        <UsageEmptyState title={t(CustomDashboardsI18nKey.DashboardUnavailable)} className="flex-1 py-10" />
-      )}
-      <div className={isNothingAvailable ? 'hidden' : 'contents'}>
-        <DashboardGrid
-          widgets={widgets}
-          isEditable={isEditing && !isNarrow}
-          renderWidget={renderWidget}
-          onPlacementsChange={dashboard.onPlacementsChange}
-          onNarrowChange={setIsNarrow}
-        />
-      </div>
+        {stored.description && <p className="-mt-2 dial-small-text text-secondary">{stored.description}</p>}
 
-      {isAddOpen && (
-        <WidgetSettingsModal
-          header={t(CustomDashboardsI18nKey.AddWidget)}
-          submitLabel={t(ButtonsI18nKey.Add)}
-          initial={NEW_WIDGET_SETTINGS}
-          isQueryPickable
-          isDashboardPublic={isPublic}
-          onSubmit={onAddWidget}
-          onClose={() => setIsAddOpen(false)}
-        />
-      )}
+        {!widgets.length && (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 py-10">
+            <UsageEmptyState
+              title={t(CustomDashboardsI18nKey.EmptyTitle)}
+              lines={[t(CustomDashboardsI18nKey.EmptyDescription)]}
+            />
+            {isEditing && (
+              <GhostButton label={t(CustomDashboardsI18nKey.AddWidget)} onClick={() => setIsAddOpen(true)} />
+            )}
+            {!isEditing && canWrite && (
+              <GhostButton
+                label={t(CustomDashboardsI18nKey.EditLayout)}
+                disabled={isNarrow}
+                onClick={dashboard.onEdit}
+              />
+            )}
+          </div>
+        )}
 
-      {edited && editedWidget && (
-        <WidgetSettingsModal
-          header={t(CustomDashboardsI18nKey.WidgetSettings)}
-          submitLabel={t(ButtonsI18nKey.Save)}
-          initial={{
-            source: editedSql == null ? WidgetSourceKind.SavedQuery : WidgetSourceKind.Sql,
-            savedQueryId: editedWidget.saved_query_id ?? '',
-            sql: editedSql ?? '',
-            title: editedWidget.title ?? '',
-            description: editedWidget.description ?? '',
-            rowCount: String(editedWidget.row_limit),
-            view: editedView,
-            valueColumn: editedWidget.value_column ?? edited.valueColumns[0]?.value ?? '',
-            changeDirection: editedWidget.change_direction ?? ChangeDirection.HigherIsBetter,
-            valueFormat: editedWidget.settings?.value_format ?? WidgetValueFormat.Number,
-            currency: editedWidget.settings?.currency ?? DEFAULT_CURRENCY,
-          }}
-          isQueryPickable={false}
-          previewSource={getWidgetQuerySource(editedQuery) ?? undefined}
-          isRowCountLocked={isEditedComposite}
-          fittingViews={edited.fittingViews}
-          valueColumns={edited.valueColumns}
-          isQueryViewTable={isEditedQueryTable}
-          onSubmit={(settings, rowLimit) => {
-            const viewPatch = toWidgetViewPatch(settings, editedWidget.settings, editedView, isEditedViewUnset);
-            dashboard.onUpdateWidget(editedWidget.id, {
-              title: settings.title || undefined,
-              description: settings.description || undefined,
-              row_limit: isEditedComposite ? editedWidget.row_limit : rowLimit,
-              view: viewPatch.view,
-              value_column: settings.view === WidgetView.SingleValue ? settings.valueColumn || undefined : undefined,
-              // Higher is better is the default, so only the other direction is stored.
-              change_direction:
-                settings.changeDirection === ChangeDirection.LowerIsBetter ? ChangeDirection.LowerIsBetter : undefined,
-              settings: viewPatch.settings,
-              // An inline SQL statement — typed, or copied from a SQL query — is the widget's own and edited in place;
-              // a copied structured body has no editor here and stays as it was copied.
-              ...(editedWidget.inline_query && editedSql != null
-                ? { inline_query: { ...editedWidget.inline_query, name: settings.title, sql: settings.sql } }
-                : {}),
-            });
-          }}
-          onClose={() => setEdited(null)}
-        />
-      )}
+        {/* Kept mounted under the message, since each widget is what reports whether it is available. */}
+        {isNothingAvailable && (
+          <UsageEmptyState title={t(CustomDashboardsI18nKey.DashboardUnavailable)} className="flex-1 py-10" />
+        )}
+        <div className={isNothingAvailable ? 'hidden' : 'contents'}>
+          <DashboardGrid
+            widgets={widgets}
+            isEditable={isEditing && !isNarrow}
+            renderWidget={renderWidget}
+            onPlacementsChange={dashboard.onPlacementsChange}
+            onNarrowChange={setIsNarrow}
+          />
+        </div>
 
-      {isDetailsOpen && (
-        <DashboardDetailsModal
-          header={t(CustomDashboardsI18nKey.EditDetails)}
-          submitLabel={t(ButtonsI18nKey.Save)}
-          initial={{
-            name: stored.name,
-            description: stored.description ?? '',
-            compare: stored.compare ?? ComparePeriod.Off,
-            visibility: stored.visibility,
-          }}
-          canPublish={stored.permissions.publish}
-          onSubmit={onEditDetails}
-          onClose={() => setIsDetailsOpen(false)}
-        />
-      )}
+        {isAddOpen && (
+          <WidgetSettingsModal
+            header={t(CustomDashboardsI18nKey.AddWidget)}
+            submitLabel={t(ButtonsI18nKey.Add)}
+            initial={NEW_WIDGET_SETTINGS}
+            isQueryPickable
+            isDashboardPublic={isPublic}
+            onSubmit={onAddWidget}
+            onClose={() => setIsAddOpen(false)}
+          />
+        )}
 
-      {pendingPublish && (
-        <PublishDashboardPopup
-          queryNames={pendingPublish.copied.copiedNames}
-          onConfirm={onConfirmPublish}
-          onCancel={() => setPendingPublish(null)}
-        />
-      )}
+        {edited && editedWidget && (
+          <WidgetSettingsModal
+            header={t(CustomDashboardsI18nKey.WidgetSettings)}
+            submitLabel={t(ButtonsI18nKey.Save)}
+            initial={{
+              source: editedSql == null ? WidgetSourceKind.SavedQuery : WidgetSourceKind.Sql,
+              savedQueryId: editedWidget.saved_query_id ?? '',
+              sql: editedSql ?? '',
+              title: editedWidget.title ?? '',
+              description: editedWidget.description ?? '',
+              rowCount: String(editedWidget.row_limit),
+              view: editedView,
+              valueColumn: editedWidget.value_column ?? edited.valueColumns[0]?.value ?? '',
+              changeDirection: editedWidget.change_direction ?? ChangeDirection.HigherIsBetter,
+              valueFormat: editedWidget.settings?.value_format ?? WidgetValueFormat.Number,
+              currency: editedWidget.settings?.currency ?? DEFAULT_CURRENCY,
+            }}
+            isQueryPickable={false}
+            previewSource={getWidgetQuerySource(editedQuery) ?? undefined}
+            isRowCountLocked={isEditedComposite}
+            fittingViews={edited.fittingViews}
+            valueColumns={edited.valueColumns}
+            isQueryViewTable={isEditedQueryTable}
+            onSubmit={(settings, rowLimit) => {
+              const viewPatch = toWidgetViewPatch(settings, editedWidget.settings, editedView, isEditedViewUnset);
+              dashboard.onUpdateWidget(editedWidget.id, {
+                title: settings.title || undefined,
+                description: settings.description || undefined,
+                row_limit: isEditedComposite ? editedWidget.row_limit : rowLimit,
+                view: viewPatch.view,
+                value_column: settings.view === WidgetView.SingleValue ? settings.valueColumn || undefined : undefined,
+                // Higher is better is the default, so only the other direction is stored.
+                change_direction:
+                  settings.changeDirection === ChangeDirection.LowerIsBetter
+                    ? ChangeDirection.LowerIsBetter
+                    : undefined,
+                settings: viewPatch.settings,
+                // An inline SQL statement — typed, or copied from a SQL query — is the widget's own and edited in place;
+                // a copied structured body has no editor here and stays as it was copied.
+                ...(editedWidget.inline_query && editedSql != null
+                  ? { inline_query: { ...editedWidget.inline_query, name: settings.title, sql: settings.sql } }
+                  : {}),
+              });
+            }}
+            onClose={() => setEdited(null)}
+          />
+        )}
 
-      {isDeleteOpen && (
-        <DeleteDashboardPopup name={stored.name} onConfirm={onDelete} onCancel={() => setIsDeleteOpen(false)} />
-      )}
+        {isDetailsOpen && (
+          <DashboardDetailsModal
+            header={t(CustomDashboardsI18nKey.EditDetails)}
+            submitLabel={t(ButtonsI18nKey.Save)}
+            initial={{
+              name: stored.name,
+              description: stored.description ?? '',
+              compare: stored.compare ?? ComparePeriod.Off,
+              visibility: stored.visibility,
+            }}
+            canPublish={stored.permissions.publish}
+            onSubmit={onEditDetails}
+            onClose={() => setIsDetailsOpen(false)}
+          />
+        )}
+
+        {pendingPublish && (
+          <PublishDashboardPopup
+            queryNames={pendingPublish.copied.copiedNames}
+            onConfirm={onConfirmPublish}
+            onCancel={() => setPendingPublish(null)}
+          />
+        )}
+
+        {isDeleteOpen && (
+          <DeleteDashboardPopup name={stored.name} onConfirm={onDelete} onCancel={() => setIsDeleteOpen(false)} />
+        )}
+      </ListingSurface>
     </div>
   );
 };

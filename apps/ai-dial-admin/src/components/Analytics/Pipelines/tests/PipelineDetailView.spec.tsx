@@ -84,6 +84,7 @@ describe('PipelineDetailView', () => {
     );
     vi.mocked(updatePipeline).mockResolvedValue({ success: true });
     vi.mocked(deletePipeline).mockResolvedValue({ success: true });
+    navigationMock.setPathname(`${ApplicationRoute.AnalyticsPipelines}/feedback-live`);
   });
 
   test('offers schedule and group as the only trigger kinds', () => {
@@ -114,14 +115,13 @@ describe('PipelineDetailView', () => {
   test('presents the name as an identity rather than as a field', () => {
     renderView();
 
-    expect(screen.getByRole('heading', { name: 'feedback-live' })).toBeTruthy();
+    expect(within(header()).getByText('feedback-live')).toBeTruthy();
     expect(screen.queryByRole('textbox', { name: AnalyticsPipelinesI18nKey.Name })).toBeNull();
   });
 
   // Both facts live inside collapsed sections of the form, so without this the page could not say which
   // table the rule is bound to without a trip back to the listing.
-  const header = () =>
-    screen.getByRole('heading', { name: 'feedback-live' }).parentElement?.parentElement as HTMLElement;
+  const header = () => screen.getByRole('banner');
 
   const facts = () => screen.getByRole('region', { name: AnalyticsPipelinesI18nKey.ReadOnlyFacts });
 
@@ -291,17 +291,17 @@ describe('PipelineDetailView', () => {
     renderView();
 
     // CopyButton names itself `copy {valueLabel}`, so the control is addressable rather than an unnamed icon.
-    expect(within(header()).getByRole('button', { name: `copy ${AnalyticsPipelinesI18nKey.Name}` })).toBeTruthy();
+    expect(within(header()).getByRole('button', { name: `copy ${EntityFieldsI18nKey.id}` })).toBeTruthy();
   });
 
-  test('states the rule status ahead of its name', () => {
+  test('states the rule status after its name in the header', () => {
     renderView();
 
-    const badge = screen.getByText(AnalyticsPipelinesI18nKey.StatusEnabled);
-    const heading = screen.getByRole('heading', { name: 'feedback-live' });
+    const name = within(header()).getByText('feedback-live');
+    const badge = within(header()).getByText(AnalyticsPipelinesI18nKey.StatusEnabled);
 
-    // The badge leads the header; DOCUMENT_POSITION_FOLLOWING means the heading comes after it.
-    expect(badge.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // DOCUMENT_POSITION_FOLLOWING means the badge comes after the name.
+    expect(name.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   test('presents the derived facts read-only', () => {
@@ -618,7 +618,7 @@ describe('PipelineDetailView', () => {
     renderView();
 
     // The two an operator always needs are flat; only the optional groups collapse.
-    expect(screen.getByLabelText(AnalyticsPipelinesI18nKey.Name, { exact: false })).toBeTruthy();
+    expect(screen.getByRole('region', { name: AnalyticsPipelinesI18nKey.ReadOnlyFacts })).toBeTruthy();
     expect(screen.getByText(AnalyticsPipelinesI18nKey.TriggerKind)).toBeTruthy();
   });
 
@@ -691,13 +691,6 @@ describe('PipelineDetailView', () => {
       screen.getByRole('button', { name: AnalyticsPipelinesI18nKey.DeletePipeline }).closest('[inert]'),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeTruthy();
-  });
-
-  test('opens on the sections a rule is usually read for', () => {
-    renderView();
-
-    // Identity is expanded, so its first control is on screen without a click.
-    expect(screen.getByLabelText(AnalyticsPipelinesI18nKey.Name, { exact: false })).toBeTruthy();
   });
 
   test('still offers the rule its own target even though it is taken', async () => {

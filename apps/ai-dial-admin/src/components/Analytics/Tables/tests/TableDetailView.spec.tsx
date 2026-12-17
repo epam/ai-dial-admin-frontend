@@ -1,4 +1,5 @@
 import { appContextMock } from '@/test-mocks/app-context';
+import { navigationMock } from '@/test-mocks/navigation';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -21,6 +22,7 @@ import {
   TabsI18nKey,
 } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
+import { ApplicationRoute } from '@/src/types/routes';
 import { AnalyticsTable, AnalyticsTableType, PartitionGranularity, TableStatus } from '@/src/models/analytics/table';
 
 // The view is only reachable with analytics on in practice, so that is the default here; the flag-off
@@ -1006,6 +1008,7 @@ describe('TableDetailView tabs', () => {
 
   test('keeps the header and every permitted header action above the tab strip while Audit is selected', async () => {
     const user = userEvent.setup();
+    navigationMock.setPathname(`${ApplicationRoute.AnalyticsTables}/dial_usage_log`);
     renderView({ status: TableStatus.Active, description: 'Raw usage events.' });
 
     await user.click(screen.getByRole('tab', { name: TabsI18nKey.Audit }));
@@ -1022,9 +1025,10 @@ describe('TableDetailView tabs', () => {
       // the Properties tab.
       expect(action.compareDocumentPosition(propertiesTab) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
-    expect(screen.getByRole('heading', { name: 'dial_usage_log' })).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.StatusActive)).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.TypeSource)).toBeInTheDocument();
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('dial_usage_log')).toBeInTheDocument();
+    expect(within(header).getByText(AnalyticsTablesI18nKey.StatusActive)).toBeInTheDocument();
+    expect(within(header).getByText(AnalyticsTablesI18nKey.TypeSource)).toBeInTheDocument();
     expect(screen.getByText('Raw usage events.')).toBeInTheDocument();
   });
 

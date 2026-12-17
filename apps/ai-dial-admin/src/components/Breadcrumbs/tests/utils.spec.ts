@@ -152,16 +152,22 @@ describe('Breadcrumbs :: getBreadcrumbConfig with language in path', () => {
 });
 
 describe('Breadcrumbs :: isDetailPage', () => {
-  test('recognizes non-Analytics detail routes with or without a locale', () => {
+  test('recognizes detail routes with or without a locale', () => {
     expect(isDetailPage('/en/models/1', 'en')).toBe(true);
     expect(isDetailPage('/projects/example', 'en')).toBe(true);
     expect(isDetailPage('/models/1/audit-1', 'en')).toBe(true);
   });
 
-  test('excludes listings, Analytics, unknown routes and run comparison', () => {
+  test('recognizes Analytics table, pipeline and session detail routes', () => {
+    expect(isDetailPage('/en/pipelines/1', 'en')).toBe(true);
+    expect(isDetailPage('/tables/usage', 'en')).toBe(true);
+    expect(isDetailPage('/sessions/chat-1', 'en')).toBe(true);
+  });
+
+  test('excludes listings, dashboards, queries, unknown routes and run comparison', () => {
     expect(isDetailPage('/models', 'en')).toBe(false);
-    expect(isDetailPage('/en/pipelines/1', 'en')).toBe(false);
     expect(isDetailPage('/dashboards/1', 'en')).toBe(false);
+    expect(isDetailPage('/queries/1', 'en')).toBe(false);
     expect(isDetailPage('/runs/compare', 'en')).toBe(false);
     expect(isDetailPage('/unknown/1', 'en')).toBe(false);
   });

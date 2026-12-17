@@ -1,4 +1,5 @@
 import { appContextMock } from '@/test-mocks/app-context';
+import { navigationMock } from '@/test-mocks/navigation';
 import { notificationMock } from '@/test-mocks/notification';
 import { saveValidationMock } from '@/test-mocks/save-validation';
 import { JSONEditorError } from '@/src/types/editor';
@@ -10,6 +11,7 @@ import { listPipelineBackfills } from '@/src/app/[lang]/pipelines/actions';
 import PipelineDetailView from '@/src/components/Analytics/Pipelines/PipelineDetailView';
 import { AnalyticsPipelinesI18nKey, ButtonsI18nKey, EntitiesI18nKey } from '@/src/constants/i18n';
 import { Pipeline, TriggerKind, PipelineKind, TransformType } from '@/src/models/analytics/pipeline';
+import { ApplicationRoute } from '@/src/types/routes';
 
 vi.mock('@/src/app/[lang]/pipelines/actions');
 const mocks = vi.hoisted(() => ({
@@ -117,11 +119,12 @@ describe('PipelineDetailView — entering the JSON editor', () => {
 
   test('the rule name remains', async () => {
     const user = userEvent.setup();
+    navigationMock.setPathname(`${ApplicationRoute.AnalyticsPipelines}/${rule.name}`);
     renderView();
 
     await enableEditor(user);
 
-    expect(screen.getByRole('heading', { name: rule.name })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByText(rule.name)).toBeInTheDocument();
   });
 
   test('the document is the pipeline as served, the members the service assigns included', async () => {
