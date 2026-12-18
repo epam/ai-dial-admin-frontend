@@ -123,6 +123,7 @@ export default {
   },
   Menu: {
     MainNavigation: 'Main navigation',
+    ResizeNavigation: 'Resize navigation',
     Entities: 'Entities',
     AccessManagement: 'Access Management',
     AiGateway: 'AI Gateway',

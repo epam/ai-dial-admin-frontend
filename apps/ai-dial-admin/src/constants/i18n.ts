@@ -4,6 +4,7 @@ export enum GlobalI18nKey {
 
 export enum MenuI18nKey {
   MainNavigation = 'Menu.MainNavigation',
+  ResizeNavigation = 'Menu.ResizeNavigation',
   Entities = 'Menu.Entities',
   EntitiesDescription = 'Menu.EntitiesDescription',
   AccessManagement = 'Menu.AccessManagement',

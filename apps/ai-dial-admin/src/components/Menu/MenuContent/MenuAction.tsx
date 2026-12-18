@@ -22,7 +22,7 @@ interface Props {
 
 const MenuAction: FC<Props> = ({ tooltip, icon, href, isActive }) => {
   return (
-    <Tooltip tooltip={tooltip}>
+    <Tooltip tooltip={tooltip} asChild>
       <Link
         prefetch={false}
         href={href}

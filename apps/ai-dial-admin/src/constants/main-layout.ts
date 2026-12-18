@@ -1,5 +1,3 @@
-export const CENTRAL_WINDOW_MIN_WIDTH = 800;
-
 export const MAIN_MENU_ID = 'main-menu';
 
 // local storage keys
