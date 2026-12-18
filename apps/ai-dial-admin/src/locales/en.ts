@@ -1993,8 +1993,6 @@ export default {
     ResourceNotFound: 'Resource not found or no longer available.',
     CheckUrl: 'Please check the URL or go back to the',
     AccessForbidden: 'Access Forbidden',
-    Error403: 'Error 403',
-    Error404: 'Error 404',
     NoPermission: "You don't have permission to access this resource.",
     ContactAdmin: 'Please contact your system administrator.',
     ReturnToHomepage: 'Please check the URL or return to the home page.',
