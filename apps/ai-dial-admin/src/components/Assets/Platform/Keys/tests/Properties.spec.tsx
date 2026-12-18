@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { EntityFieldsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
 import { DialKeyResource } from '@/src/models/dial/resource';
+import { appContextMock } from '@/test-mocks/app-context';
 import KeyAssetProperties from '../Properties';
 
 // AccessRestrictionField has heavy internal state; mock it to isolate Properties behaviour.
@@ -23,6 +24,25 @@ const renderProperties = (asset: Partial<DialKeyResource> = {}, onChange = vi.fn
   render(<KeyAssetProperties asset={{ ...baseAsset, ...asset }} originalAsset={baseAsset} onChange={onChange} />);
 
 describe('Key asset Properties', () => {
+  test('Displays and edits the optional owner contact', () => {
+    const onChange = vi.fn();
+    renderProperties({ owner: 'Operations' }, onChange);
+
+    const input = screen.getByRole('textbox', { name: EntityFieldsI18nKey.ownerContact });
+    expect(input).toHaveValue('Operations');
+    fireEvent.change(input, { target: { value: 'team@example.com' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ owner: 'team@example.com' }));
+    fireEvent.change(input, { target: { value: '' } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ owner: undefined }));
+  });
+
+  test('Shows the owner contact without allowing edits for read-only administrators', () => {
+    appContextMock.set({ isReadOnlyAdmin: true });
+    renderProperties({ owner: 'Operations' });
+
+    expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.ownerContact })).toBeDisabled();
+  });
+
   test('Renders the project field', () => {
     renderProperties();
 

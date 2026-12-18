@@ -49,11 +49,13 @@ function toKeyPayload(key: DialKeyResource) {
     createdAt: __createdAt,
     updatedAt: __updatedAt,
     key: keyValue,
+    owner,
     ...payload
   } = stripMetadata(key) as Omit<DialKeyResource, '_metadata'> & { description?: string };
 
   return {
     ...payload,
+    ...(owner !== undefined && { owner }),
     ...(keyValue != null && { key: keyValue }),
   };
 }

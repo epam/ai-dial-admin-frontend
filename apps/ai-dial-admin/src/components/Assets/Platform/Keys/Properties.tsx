@@ -28,6 +28,13 @@ const KeyAssetProperties: FC<Props> = ({ asset, originalAsset, onChange }) => {
     [asset, onChange],
   );
 
+  const onChangeOwner = useCallback(
+    (owner?: string) => {
+      onChange({ ...asset, owner: owner || undefined });
+    },
+    [asset, onChange],
+  );
+
   const onChangeSecured = useCallback(
     (secured: boolean) => {
       onChange({ ...asset, secured });
@@ -52,6 +59,16 @@ const KeyAssetProperties: FC<Props> = ({ asset, originalAsset, onChange }) => {
           placeholder={t(EntityPlaceholdersI18nKey.Project)}
           value={asset.project}
           onChange={onChangeProject}
+          containerClassName={STANDARD_CONTROL_WIDTH}
+          disabled={isReadOnlyAdmin}
+        />
+
+        <Input
+          id="owner-contact"
+          labelProps={{ label: t(EntityFieldsI18nKey.ownerContact) }}
+          placeholder={t(EntityPlaceholdersI18nKey.OwnerContact)}
+          value={asset.owner ?? ''}
+          onChange={onChangeOwner}
           containerClassName={STANDARD_CONTROL_WIDTH}
           disabled={isReadOnlyAdmin}
         />
