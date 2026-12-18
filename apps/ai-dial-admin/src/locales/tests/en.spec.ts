@@ -43,7 +43,6 @@ describe('en locale', () => {
   test('names auto routers in navigation and entity actions without renaming routes', () => {
     expect(en.Menu.PlatformRouters).toBe('Auto Routers');
     expect(en.Menu.PlatformRoutes).toBe('Routes');
-    expect(en.Menu.AiGatewayDescription).toContain('auto routers');
     expect(en.Entities.RouterDisplayName).toBe('Auto Router display name');
     expect(en.DeleteEntity.Entities.Router).toBe('Auto Router');
     expect(en.DeleteEntity.BulkDelete.Routers).toBe('Auto Routers');

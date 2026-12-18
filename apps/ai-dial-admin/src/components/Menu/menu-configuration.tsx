@@ -111,7 +111,7 @@ export const MENU_CONFIGURATION = (iconSize: number, featureFlags: FeatureFlags)
     },
     {
       key: MenuI18nKey.Deployments,
-      descriptionKey: MenuI18nKey.MCPDescription,
+      descriptionKey: MenuI18nKey.DeploymentsDescription,
       icon: <IconRocket width={iconSize} height={iconSize} />,
       items: [
         ...(featureFlags.hfEnabled
@@ -139,7 +139,7 @@ export const MENU_CONFIGURATION = (iconSize: number, featureFlags: FeatureFlags)
     },
     {
       key: MenuI18nKey.Analytics,
-      descriptionKey: MenuI18nKey.Analytics,
+      descriptionKey: MenuI18nKey.AnalyticsDescription,
       icon: <IconChartBar width={iconSize} height={iconSize} />,
       badge: MenuBadge.Preview,
       items: [
