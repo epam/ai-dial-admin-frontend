@@ -3,9 +3,7 @@
 ## Purpose
 
 Defines the desktop main navigation shell and its controls in expanded and collapsed states.
-
 ## Requirements
-
 ### Requirement: Full-height desktop navigation
 At the `lg` breakpoint and wider, the main navigation SHALL span the viewport height without an outer border. Existing separators between navigation groups SHALL remain. Navigation entries, their visibility, active state, scrolling, resizing, and expansion behavior SHALL be preserved.
 
@@ -56,11 +54,15 @@ The desktop navigation footer SHALL use the theme's `shadow-xs` shadow. When exp
 - **THEN** the action remains absent and the remaining controls keep their relative order
 
 ### Requirement: Desktop account menu
-The desktop footer avatar SHALL retain the current account menu, appearance, accessible states, settings, and sign-in or sign-out behavior. Its popover SHALL remain inside the viewport and operable by keyboard in both navigation states.
+The desktop footer SHALL show the account menu described by the `app-header` "User avatar" requirement: the kit `UserMenu`, with the avatar and the user's name while navigation is expanded and the avatar alone while it is collapsed. Its popover SHALL open above the trigger, remain inside the viewport and be operable by keyboard in both navigation states.
 
 #### Scenario: Open the account menu from the footer
 - **WHEN** the user activates the desktop footer avatar
-- **THEN** the existing account menu opens within the viewport with the same available actions and can be operated by keyboard
+- **THEN** the account menu opens within the viewport with Appearance and, for a signed-in user, Log out, and can be operated by keyboard
+
+#### Scenario: Collapsed navigation
+- **WHEN** desktop navigation is collapsed
+- **THEN** the footer trigger shows the avatar without the user's name
 
 ### Requirement: Mobile navigation remains unchanged
 Below the `lg` breakpoint, the existing header and navigation layout and interactions SHALL remain unchanged.
@@ -68,3 +70,4 @@ Below the `lg` breakpoint, the existing header and navigation layout and interac
 #### Scenario: Mobile header and menu
 - **WHEN** an Admin page is displayed below the `lg` breakpoint
 - **THEN** the existing mobile header and menu behave and appear as before, without desktop navigation header or footer changes
+
