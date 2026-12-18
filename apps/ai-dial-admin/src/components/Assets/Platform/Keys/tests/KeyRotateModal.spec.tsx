@@ -12,7 +12,12 @@ vi.mock('@/src/utils/keys/generate-key', () => ({
   generateKey: vi.fn(() => GENERATED_KEY),
 }));
 
-const asset = { name: 'my-key', project: 'my-project', roles: ['admin'] } as unknown as DialKeyResource;
+const asset = {
+  name: 'my-key',
+  project: 'my-project',
+  owner: 'Operations',
+  roles: ['admin'],
+} as unknown as DialKeyResource;
 
 const renderModal = (onRotate = vi.fn().mockResolvedValue({ success: true })) => {
   const onClose = vi.fn();
@@ -70,7 +75,10 @@ describe('KeyRotateModal', () => {
 
       await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Rotate }));
 
-      expect(onRotate).toHaveBeenCalledWith(expect.objectContaining({ name: 'my-key', key: GENERATED_KEY }), 'etag-1');
+      expect(onRotate).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'my-key', owner: 'Operations', key: GENERATED_KEY }),
+        'etag-1',
+      );
     });
 
     test('Stays on the Confirm step when rotation fails', async () => {
