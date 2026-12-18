@@ -8,7 +8,7 @@ RUN mkdir /out \
       && addgroup builder abuild \
       && su builder -c 'abuild-keygen -a -n' \
       && cp /home/builder/.abuild/*.rsa.pub /etc/apk/keys/ \
-      && su builder -c 'git init /home/builder/aports && git -C /home/builder/aports remote add origin https://github.com/alpinelinux/aports.git && git -C /home/builder/aports fetch --depth=1 --filter=blob:none origin 6422f83c4def36e87e1f3dab6033284a72f85dae && git -C /home/builder/aports sparse-checkout init --cone && git -C /home/builder/aports sparse-checkout set main/busybox && git -C /home/builder/aports checkout --detach FETCH_HEAD && cd /home/builder/aports/main/busybox && abuild -r' \
+      && su builder -c 'git init /home/builder/aports && git -C /home/builder/aports remote add origin https://github.com/alpinelinux/aports.git && git -C /home/builder/aports fetch --depth=1 --filter=blob:none origin 6886ccb041fe43c9cf0f1a76ad3d9a1f2a24785c && git -C /home/builder/aports sparse-checkout init --cone && git -C /home/builder/aports sparse-checkout set main/busybox && git -C /home/builder/aports checkout --detach FETCH_HEAD && cd /home/builder/aports/main/busybox && abuild -r' \
       && find /home/builder/packages -type f -name '*.apk' -exec cp '{}' /out/ \; \
       && cp /home/builder/.abuild/*.rsa.pub /out/; \
     fi
@@ -22,8 +22,10 @@ RUN --mount=type=bind,from=busybox-build,source=/out,target=/tmp/busybox-package
     apk upgrade --no-cache busybox busybox-binsh libcrypto3 libssl3 ssl_client zlib \
  && if [ $TARGETARCH = arm64 ]; then \
       cp /tmp/busybox-packages/*.rsa.pub /etc/apk/keys/ \
-      && apk add --no-cache /tmp/busybox-packages/busybox-1.37.0-r34.apk /tmp/busybox-packages/busybox-binsh-1.37.0-r34.apk /tmp/busybox-packages/ssl_client-1.37.0-r34.apk \
+      && apk add --no-cache /tmp/busybox-packages/busybox-1.37.0-r35.apk /tmp/busybox-packages/busybox-binsh-1.37.0-r35.apk /tmp/busybox-packages/ssl_client-1.37.0-r35.apk \
       && rm /etc/apk/keys/$(basename /tmp/busybox-packages/*.rsa.pub); \
+    else \
+      apk add --no-cache 'busybox>=1.37.0-r35' 'busybox-binsh>=1.37.0-r35' 'ssl_client>=1.37.0-r35'; \
     fi \
  && npm install --global npm@12.1.0
 
