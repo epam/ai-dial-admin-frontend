@@ -20,8 +20,8 @@ describe('getProjectContextLimits', () => {
   test('uses chat-compatible defaults when nothing is set', () => {
     expect(getProjectContextLimits()).toEqual({
       allowedExtensions: ['csv', 'pdf', 'xlsx'],
-      maxFileBytes: 1_048_576,
-      maxTotalBytes: 10_485_760,
+      maxFileBytes: 5_242_880,
+      maxTotalBytes: 66_060_288,
       maxFiles: 100,
     });
   });
@@ -42,6 +42,6 @@ describe('getProjectContextLimits', () => {
     vi.stubEnv('PROJECT_CONTEXT_FILE_MAX_BYTES', value);
     vi.stubEnv('PROJECT_CONTEXT_TOTAL_MAX_BYTES', value);
 
-    expect(getProjectContextLimits()).toMatchObject({ maxFileBytes: 1_048_576, maxTotalBytes: 10_485_760 });
+    expect(getProjectContextLimits()).toMatchObject({ maxFileBytes: 5_242_880, maxTotalBytes: 66_060_288 });
   });
 });
