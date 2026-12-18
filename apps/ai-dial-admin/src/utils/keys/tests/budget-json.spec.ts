@@ -61,6 +61,17 @@ describe('toKeyRecord', () => {
 });
 
 describe('fromKeyText', () => {
+  test.each([undefined, null, '', 'Team Operations'])('preserves the JSON owner value %s', (owner) => {
+    const state: KeyJsonState = { key: { ...KEY, owner: 'Old contact' }, policy: POLICY };
+    const { value } = edit(state, (record) => {
+      if (owner === undefined) delete record.owner;
+      else record.owner = owner;
+    });
+
+    if (owner === undefined) expect(value?.key).not.toHaveProperty('owner');
+    else expect(value?.key).toHaveProperty('owner', owner);
+  });
+
   test('reads back an untouched record as the same state', () => {
     expect(edit(WITH_BUDGET, () => undefined)).toEqual({ value: WITH_BUDGET, errors: [] });
     expect(edit(WITHOUT_BUDGET, () => undefined)).toEqual({ value: WITHOUT_BUDGET, errors: [] });

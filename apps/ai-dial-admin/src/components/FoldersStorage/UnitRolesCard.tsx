@@ -28,7 +28,7 @@ const UnitRolesCard: FC<Props> = ({ roles, subjects, isReadonly, onChange }) => 
   }, [roles, subjects]);
 
   return (
-    <div className="flex flex-col gap-4 min-w-0 overflow-auto">
+    <div className="flex flex-col gap-4 min-w-0 overflow-auto min-h-0 flex-1">
       {sections.map((role) => {
         const subject = subjects[role.name] ?? NOBODY_SUBJECT;
         const isEveryone = subject.mode === SubjectMode.Everyone;

@@ -508,11 +508,12 @@ describe('Server :: Core :: asset-metadata', () => {
   });
 
   test('mergeKeyResource grafts name/path/folderId/author under _metadata (flat, no version), rest from content', () => {
-    const content = { project: 'proj', secured: true, roles: ['r1'] };
+    const content = { project: 'proj', owner: 'Operations', secured: true, roles: ['r1'] };
     const meta = metadata({ url: 'keys/platform/my-key', author: 'someone', createdAt: 9, updatedAt: 11 });
 
     expect(mergeKeyResource(content, meta)).toEqual({
       project: 'proj',
+      owner: 'Operations',
       secured: true,
       roles: ['r1'],
       name: 'my-key',
