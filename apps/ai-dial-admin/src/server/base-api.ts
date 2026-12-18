@@ -265,7 +265,7 @@ export class BaseApi {
         return res;
       }
 
-      return getResponse<R>(type, res);
+      return getResponse<R>(type, res, false);
     } catch (error) {
       // Request cancelled during logout, this is expected
       if ((error as Error).name === 'AbortError') {
@@ -297,7 +297,7 @@ export class BaseApi {
       });
     }
 
-    return getResponse<unknown>(type, res).then((r) => {
+    return getResponse<unknown>(type, res, true).then((r) => {
       if ((r as ErrorObject).error) {
         return {
           success: false,
@@ -331,14 +331,27 @@ const isFailedRequest = (res: Response) => {
   return !(res.status >= 200 && res.status < 300);
 };
 
-const getResponse = <T>(type: string, res: Response) => {
+const getResponse = async <T>(type: string, res: Response, shouldKeepRawText: boolean): Promise<T> => {
   const contentType = res.headers.get('content-type');
   if (contentType && contentType.includes('text/plain')) {
-    return res.text() as Promise<T>;
+    return (await res.text()) as T;
   }
 
-  // TODO: a failed `res.json()` has already consumed the body, so the `res.text()` fallback throws and a non-JSON
-  // 2xx body resolves to `''`, while the SDK adapters (`sdkAction` / `sdkGet`) return its raw text. Read the body
-  // once and parse it, keeping the raw text as the fallback, in a change of its own.
-  return (type === 'DELETE' ? res.text() : res.json().catch(() => res.text().catch(() => ''))) as Promise<T>;
+  if (type === 'DELETE') {
+    return (await res.text()) as T;
+  }
+
+  // Read the body once as text and parse it by hand: a body consumed by a failed `res.json()` could not be read again
+  // as the raw-text fallback.
+  const raw = await res.text().catch(() => '');
+  if (!raw.trim()) {
+    return '' as T;
+  }
+
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    // Value reads keep the old falsy `''` so truthiness guards still skip a non-JSON body (e.g. an HTML login page).
+    return (shouldKeepRawText ? raw : '') as T;
+  }
 };
