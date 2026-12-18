@@ -1,7 +1,8 @@
 FROM node:24.22.2-alpine3.24 AS base
 
 # Pin npm for builds; remove its bundled dependencies from the final image below.
-RUN apk upgrade --no-cache busybox busybox-binsh libcrypto3 libssl3 ssl_client zlib \
+RUN apk add --no-cache 'busybox>=1.37.0-r33' 'busybox-binsh>=1.37.0-r33' 'ssl_client>=1.37.0-r33' \
+ && apk upgrade --no-cache libcrypto3 libssl3 zlib \
  && npm install --global npm@12.1.0
 
 FROM base AS deps
