@@ -2,6 +2,7 @@ export default {
   User: 'User',
   Header: {
     ToggleSidebar: 'Toggle sidebar',
+    ToggleSidebarUnavailable: 'Close Try out to expand navigation',
     Help: 'Help',
     AccountSettings: 'Account settings',
     Appearance: 'Appearance',

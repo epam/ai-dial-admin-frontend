@@ -1,10 +1,20 @@
 'use client';
-import { createContext, Dispatch, MouseEvent, ReactNode, SetStateAction, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  Dispatch,
+  MouseEvent,
+  ReactNode,
+  SetStateAction,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { VisualizerConnector } from '@epam/ai-dial-visualizer-connector';
 
 import { SidebarPosition } from '@/src/components/Common/Sidebar/models';
-import { LOCAL_STORAGE_SIDEBAR_OPEN_KEY } from '@/src/constants/main-layout';
+import { LOCAL_STORAGE_SIDEBAR_OPEN_KEY, MAIN_MENU_ID } from '@/src/constants/main-layout';
 import { ResourcesDefaults } from '@/src/models/deployments/containers';
 import { FeatureFlags } from '@/src/models/feature-flags';
 import { AccessMode, AdminAccess, UnitNamespace, UserAccess } from '@/src/models/user-access';
@@ -59,6 +69,9 @@ interface AppContextSidebar {
   className?: string;
   position?: SidebarPosition;
   showSidebar: (content: ReactNode, className?: string, position?: SidebarPosition) => void;
+  isTryOutOpen: boolean;
+  showTryOutSidebar: (content: ReactNode, className: string, owner: symbol) => void;
+  closeTryOutSidebar: (owner?: symbol) => void;
   closeSidebar: () => void;
   toggleIsMenuClosed?: () => void;
 }
@@ -90,7 +103,7 @@ export const AppContextProvider = ({
   codeAppEditorUrl?: string;
   isEnableAuth?: boolean;
 }) => {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [navigationOpen, setSidebarOpen] = useState(true);
   const [isEntityReadOnly, setEntityReadOnly] = useState(false);
 
   useEffect(() => {
@@ -105,13 +118,17 @@ export const AppContextProvider = ({
   const [content, setContent] = useState<ReactNode | null>(null);
   const [sideBarClassName, setSideBarClassName] = useState<string | undefined>(undefined);
   const [sidebarPosition, setSidebarPosition] = useState(SidebarPosition.Right);
+  const [isTryOutOpen, setIsTryOutOpen] = useState(false);
+  const tryOutOwner = useRef<symbol | null>(null);
+  const tryOutTrigger = useRef<HTMLElement | null>(null);
 
   const [isMenuClosed, setIsMenuClosed] = useState(false);
 
   const toggleSidebar = (e?: MouseEvent<HTMLButtonElement>) => {
     e?.currentTarget.blur();
-    setToLocalStorage(LOCAL_STORAGE_SIDEBAR_OPEN_KEY, String(!sidebarOpen));
-    setSidebarOpen(!sidebarOpen);
+    if (tryOutOwner.current) return;
+    setToLocalStorage(LOCAL_STORAGE_SIDEBAR_OPEN_KEY, String(!navigationOpen));
+    setSidebarOpen(!navigationOpen);
   };
 
   const toggleIsMenuClosed = () => {
@@ -119,6 +136,9 @@ export const AppContextProvider = ({
   };
 
   const showSidebar = (c: ReactNode, className?: string, position: SidebarPosition = SidebarPosition.Right) => {
+    tryOutOwner.current = null;
+    tryOutTrigger.current = null;
+    setIsTryOutOpen(false);
     setContent(c);
     setSideBarClassName(className);
     setSidebarPosition(position);
@@ -126,9 +146,42 @@ export const AppContextProvider = ({
   };
 
   const closeSidebar = () => {
+    const trigger = tryOutTrigger.current;
+    tryOutOwner.current = null;
+    tryOutTrigger.current = null;
+    setIsTryOutOpen(false);
     setContent(null);
     setShow(false);
     setSidebarPosition(SidebarPosition.Right);
+    if (trigger) {
+      requestAnimationFrame(() => {
+        if (tryOutOwner.current) return;
+        if (trigger.isConnected && trigger.getClientRects().length) {
+          trigger.focus();
+        } else {
+          const toggle = Array.from(
+            document.querySelectorAll<HTMLButtonElement>(`button[aria-controls="${MAIN_MENU_ID}"]`),
+          ).find((button) => button.getClientRects().length > 0);
+          toggle?.focus();
+        }
+      });
+    }
+  };
+
+  const showTryOutSidebar = (c: ReactNode, className: string, owner: symbol) => {
+    if (!tryOutOwner.current && document.activeElement instanceof HTMLElement) {
+      tryOutTrigger.current = document.activeElement;
+    }
+    tryOutOwner.current = owner;
+    setIsTryOutOpen(true);
+    setContent(c);
+    setSideBarClassName(className);
+    setSidebarPosition(SidebarPosition.Right);
+    setShow(true);
+  };
+
+  const closeTryOutSidebar = (owner?: symbol) => {
+    if (tryOutOwner.current && (!owner || tryOutOwner.current === owner)) closeSidebar();
   };
 
   // `isEntityReadOnly` folds in on top: a `configFile=true` detail view sets it for the entity it's
@@ -142,7 +195,7 @@ export const AppContextProvider = ({
     isUnitMode ? canWriteAtIn(userAccess.units, namespace, path) : isFullAdmin;
 
   const value = {
-    sidebarOpen,
+    sidebarOpen: isTryOutOpen ? false : navigationOpen,
     toggleSidebar,
     themeUrl,
     visualizerConnector,
@@ -152,6 +205,9 @@ export const AppContextProvider = ({
       show,
       content,
       showSidebar,
+      isTryOutOpen,
+      showTryOutSidebar,
+      closeTryOutSidebar,
       className: sideBarClassName,
       position: sidebarPosition,
       closeSidebar,

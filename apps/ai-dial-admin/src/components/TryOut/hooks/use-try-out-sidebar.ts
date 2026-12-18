@@ -1,34 +1,45 @@
-import { MouseEvent, ReactNode, useCallback } from 'react';
+import { MouseEvent, ReactNode, useCallback, useEffect, useRef } from 'react';
 
 import { TRY_OUT_SIDEBAR_CLASS_NAME } from '@/src/components/TryOut/constants';
 import { useAppContext } from '@/src/context/AppContext';
 
 /** Closes the Try out sidebar and gives back the main menu it collapsed on open. */
 export const useCloseTryOutSidebar = () => {
-  const { sidebar, toggleSidebar } = useAppContext();
+  const { sidebar } = useAppContext();
 
   return useCallback(() => {
-    if (sidebar.isMenuClosed) {
-      toggleSidebar();
-      sidebar.toggleIsMenuClosed?.();
-    }
-    sidebar.closeSidebar();
-  }, [sidebar, toggleSidebar]);
+    sidebar.closeTryOutSidebar();
+  }, [sidebar]);
 };
 
-/** Returns a click handler that shows `content` in the Try out sidebar and collapses the main menu. */
+export const useTryOutSidebar = () => {
+  const { sidebar } = useAppContext();
+  const owner = useRef(Symbol('try-out'));
+  const sidebarRef = useRef(sidebar);
+  sidebarRef.current = sidebar;
+
+  useEffect(() => {
+    const currentOwner = owner.current;
+    return () => sidebarRef.current.closeTryOutSidebar(currentOwner);
+  }, []);
+
+  const open = useCallback((content: ReactNode, className = TRY_OUT_SIDEBAR_CLASS_NAME) => {
+    sidebarRef.current.showTryOutSidebar(content, className, owner.current);
+  }, []);
+
+  const close = useCallback(() => sidebarRef.current.closeTryOutSidebar(owner.current), []);
+
+  return { open, close };
+};
+
 export const useOpenTryOutSidebar = (content: ReactNode) => {
-  const { sidebar, sidebarOpen, toggleSidebar } = useAppContext();
+  const { open } = useTryOutSidebar();
 
   return useCallback(
     (e: MouseEvent<HTMLButtonElement>) => {
       e.stopPropagation();
-      sidebar.showSidebar(content, TRY_OUT_SIDEBAR_CLASS_NAME);
-      if (sidebarOpen) {
-        sidebar.toggleIsMenuClosed?.();
-        toggleSidebar(e);
-      }
+      open(content);
     },
-    [content, sidebar, sidebarOpen, toggleSidebar],
+    [content, open],
   );
 };

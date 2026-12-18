@@ -24,7 +24,7 @@ At the `lg` breakpoint and wider, the main navigation SHALL span the viewport he
 - **THEN** no resize separator is offered
 
 ### Requirement: Desktop navigation header
-The desktop navigation SHALL have a 64px-high header containing the theme logo on the left and the sidebar toggle on the right when expanded. When collapsed, it SHALL show the theme's admin favicon in the toggle, falling back to the regular theme favicon and then the application favicon. Hovering or keyboard-focusing it SHALL reveal the toggle icon. The logo SHALL retain its existing home link and text alternative; the toggle SHALL retain its accessible name, state, and keyboard behavior.
+The desktop navigation SHALL have a 64px header with the theme logo on the left and sidebar toggle on the right when expanded. Collapsed, the toggle SHALL show the admin favicon, falling back to the theme favicon and then application favicon, and reveal its icon on hover or keyboard focus. The logo SHALL retain its home link and text alternative; the toggle SHALL retain its accessible name, state, and keyboard behavior except when Try Out prevents expansion.
 
 #### Scenario: Expanded navigation header
 - **WHEN** desktop navigation is expanded
@@ -43,7 +43,7 @@ The desktop navigation SHALL have a 64px-high header containing the theme logo o
 - **THEN** the collapsed toggle uses the theme's regular favicon, or the application favicon if none is configured
 
 #### Scenario: Toggle navigation with the keyboard
-- **WHEN** a keyboard user activates the sidebar toggle
+- **WHEN** a keyboard user activates the sidebar toggle outside a Try Out session
 - **THEN** navigation changes between expanded and collapsed and the toggle exposes the current state and controls the main navigation
 
 ### Requirement: Desktop navigation footer
@@ -73,9 +73,35 @@ The desktop footer SHALL show the account menu described by the `app-header` "Us
 - **THEN** the footer trigger shows the avatar without the user's name
 
 ### Requirement: Mobile navigation remains unchanged
-Below the `lg` breakpoint, the existing header and navigation layout and interactions SHALL remain unchanged.
+Below the `lg` breakpoint, the existing header and navigation layout and interactions SHALL remain unchanged except for the temporary navigation restriction during Try Out.
 
 #### Scenario: Mobile header and menu
-- **WHEN** an Admin page is displayed below the `lg` breakpoint
+- **WHEN** an Admin page is displayed below the `lg` breakpoint outside a Try Out session
 - **THEN** the existing mobile header and menu behave and appear as before, without desktop navigation header or footer changes
+
+### Requirement: Navigation during Try Out
+While a deployment, toolset, or evaluation Try Out is open, main navigation SHALL be collapsed and expansion SHALL be unavailable, with an accessible explanation. The collapsed navigation entries SHALL remain usable where the collapsed rail is shown. Other sidebar panels and bottom drawers SHALL NOT trigger this behavior.
+
+#### Scenario: Open with expanded navigation
+- **WHEN** a user opens a Try Out while navigation is expanded
+- **THEN** navigation collapses, its expansion control is unavailable and explains why, and the saved preference remains expanded
+
+#### Scenario: Unrelated panels
+- **WHEN** a user opens a non-Try-Out sidebar or bottom drawer
+- **THEN** navigation does not collapse or become locked because of this requirement
+
+### Requirement: Restore navigation after Try Out
+Try Out SHALL NOT change the saved navigation preference. Ending the session, including closing it, navigating away, or replacing it with another panel, SHALL restore the prior navigation state and re-enable the toggle. Opening another Try Out during the session SHALL NOT overwrite the prior state.
+
+#### Scenario: Open with collapsed navigation
+- **WHEN** a user opens and then closes a Try Out while navigation was already collapsed
+- **THEN** navigation remains collapsed and its expansion control becomes available again
+
+#### Scenario: Restore after leaving Try Out
+- **WHEN** an expanded navigation is temporarily collapsed for Try Out and the user closes the panel, navigates away, or replaces it with a non-Try-Out panel
+- **THEN** navigation returns to expanded and the saved preference is unchanged
+
+#### Scenario: Switch between Try Outs
+- **WHEN** a user opens another Try Out before closing the current one
+- **THEN** navigation remains collapsed until the Try Out session ends and returns to its original state afterwards
 

@@ -8,7 +8,13 @@ import {
   ObjectAppRouteFormat,
   ObjectAppRoutes as ObjectAppRoutesModel,
 } from '@/src/components/Assets/ObjectAppRoutes/models';
-import { ActionMenuOperationI18nKey, ButtonsI18nKey, EntityFieldsI18nKey, TabsI18nKey } from '@/src/constants/i18n';
+import {
+  ActionMenuOperationI18nKey,
+  ButtonsI18nKey,
+  EntityFieldsI18nKey,
+  EntityPlaceholdersI18nKey,
+  TabsI18nKey,
+} from '@/src/constants/i18n';
 
 const EditableAppRoutes = () => {
   const [routes, setRoutes] = useState<ObjectAppRoutesModel>({
@@ -24,6 +30,21 @@ const EditableAppRoutes = () => {
 };
 
 describe('ObjectAppRoutes output', () => {
+  test.each([
+    [ObjectAppRouteFormat.AssetApplication, { attachmentPaths: { requestBody: [], responseBody: [] } }],
+    [ObjectAppRouteFormat.AppRunner, { 'dial:attachmentPaths': { 'dial:requestBody': [], 'dial:responseBody': [] } }],
+  ])('creates a %s route with empty attachment arrays', async (format, expected) => {
+    const user = userEvent.setup();
+    const onChangeRoutes = vi.fn();
+    render(<ObjectAppRoutes routes={{}} format={format} onChangeRoutes={onChangeRoutes} />);
+
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Add }));
+    await user.type(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.DisplayName), 'health');
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
+
+    expect(onChangeRoutes).toHaveBeenCalledWith({ health: expect.objectContaining(expected) });
+  });
+
   test('switches between response and upstreams in both directions', async () => {
     const user = userEvent.setup();
     render(<EditableAppRoutes />);

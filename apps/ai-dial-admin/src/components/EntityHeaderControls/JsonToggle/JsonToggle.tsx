@@ -19,7 +19,7 @@ interface Props {
 
 const JsonToggles: FC<Props> = ({ children, isEditorEnabled, isEditorDisabled, onToggleEditor }) => {
   const t = useI18n();
-  const staticEditorClassName = 'flex flex-row gap-x-4';
+  const staticEditorClassName = 'flex flex-row gap-x-4 items-center';
   const isTablet = useIsOnlyTabletScreen();
   const isMobile = useIsMobileScreen();
   const [editorClassName, setEditorClassName] = useState(staticEditorClassName);

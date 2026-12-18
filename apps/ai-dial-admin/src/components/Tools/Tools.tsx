@@ -10,7 +10,6 @@ import ToolsToolbar from '@/src/components/Tools/ToolsToolbar';
 import { useToolsDiscovery } from '@/src/components/Tools/use-tools-discovery';
 import { useToolsDisplay } from '@/src/components/Tools/use-tools-display';
 import { getToolsContext } from '@/src/components/Tools/utils';
-import { useAppContext } from '@/src/context/AppContext';
 import { DialApplication, DialApplicationScheme } from '@/src/models/dial/application';
 import { Toolset } from '@/src/models/dial/toolset';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -40,7 +39,6 @@ const Tools: FC<Props> = ({
   onChangeEntity,
   appRunner,
 }) => {
-  const { sidebar } = useAppContext();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const { isApplicationTools, isAssetToolset, isAssetApplication, isManagementVisible, toolSetName } = getToolsContext({
@@ -90,11 +88,6 @@ const Tools: FC<Props> = ({
   useEffect(() => {
     if (isLoading || !isRunnerApplication) setIsSearching(false);
   }, [isLoading, isRunnerApplication]);
-
-  useEffect(() => {
-    return () => sidebar.closeSidebar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   if (isLoading) return <Spinner size={40} fullWidth />;
 

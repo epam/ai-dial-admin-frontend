@@ -17,6 +17,7 @@ import {
 } from '@/src/constants/main-layout';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
+import { useAppContext } from '@/src/context/AppContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useIsMobileScreen } from '@/src/hooks/use-is-mobile-screen';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -51,6 +52,7 @@ const AssetButtonsWrapper: FC<AssetButtonsWrapperProps> = ({
   getAssetContext,
 }) => {
   const t = useI18n();
+  const { sidebar } = useAppContext();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const isEditorEnabled = jsonConfiguration?.isEditorEnabled;
   const { dispatch, jsonErrors } = useSaveValidationContext();
@@ -96,9 +98,7 @@ const AssetButtonsWrapper: FC<AssetButtonsWrapperProps> = ({
   return (
     <>
       <div className={containerClassName}>
-        {isReadOnlyAdmin ? (
-          <JsonToggles isEditorEnabled={isEditorEnabled} onToggleEditor={jsonConfiguration?.onToggleEditor} />
-        ) : isChanged ? (
+        {!isReadOnlyAdmin && isChanged && (
           <AssetChangedEntityButtons
             onDiscard={onStartDiscard}
             isEditorEnabled={isEditorEnabled}
@@ -106,17 +106,22 @@ const AssetButtonsWrapper: FC<AssetButtonsWrapperProps> = ({
             isSaveDisabled={isSaveDisabled}
             onSave={onTryToSave}
           />
-        ) : (
-          <div className="flex flex-row items-center w-full gap-x-4">
-            {!isEditorEnabled && (
-              <div className="flex-1 flex flex-row gap-x-4 justify-center">
-                <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
-                {children}
-              </div>
-            )}
-            <JsonToggles isEditorEnabled={isEditorEnabled} onToggleEditor={jsonConfiguration?.onToggleEditor} />
-          </div>
         )}
+        <div className="min-w-0 flex-1" hidden={sidebar.isTryOutOpen || (!isReadOnlyAdmin && isChanged)}>
+          {isReadOnlyAdmin ? (
+            <JsonToggles isEditorEnabled={isEditorEnabled} onToggleEditor={jsonConfiguration?.onToggleEditor} />
+          ) : (
+            <div className="flex flex-row items-center w-full gap-x-4">
+              {!isEditorEnabled && (
+                <div className="flex-1 flex flex-row gap-x-4 justify-center">
+                  <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
+                  {children}
+                </div>
+              )}
+              <JsonToggles isEditorEnabled={isEditorEnabled} onToggleEditor={jsonConfiguration?.onToggleEditor} />
+            </div>
+          )}
+        </div>
       </div>
       {isModalOpen &&
         createPortal(
