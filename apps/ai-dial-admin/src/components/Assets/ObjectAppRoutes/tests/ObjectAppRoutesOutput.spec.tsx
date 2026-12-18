@@ -8,12 +8,7 @@ import {
   ObjectAppRouteFormat,
   ObjectAppRoutes as ObjectAppRoutesModel,
 } from '@/src/components/Assets/ObjectAppRoutes/models';
-import {
-  ActionMenuOperationI18nKey,
-  ButtonsI18nKey,
-  EntityFieldsI18nKey,
-  TabsI18nKey
-} from '@/src/constants/i18n';
+import { ActionMenuOperationI18nKey, ButtonsI18nKey, EntityFieldsI18nKey, TabsI18nKey } from '@/src/constants/i18n';
 
 const EditableAppRoutes = () => {
   const [routes, setRoutes] = useState<ObjectAppRoutesModel>({
