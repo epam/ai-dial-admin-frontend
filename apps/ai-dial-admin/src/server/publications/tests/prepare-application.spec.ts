@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { DEFAULT_STAR_DEPENDENCY } from '@/src/components/Assets/Entities/Apps/ResourceDependencies/constants';
+import { Token } from '@/src/models/auth';
 import { ResourceAccess, ResourceDependency } from '@/src/models/dial/resource-dependency';
 import { EnrichmentClients } from '@/src/server/publications/resolver/types';
 import { ResourceType } from '@/src/types/resource-type';
 import { TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import { CoreResourceAction, CoreResourceType, SdkPublication } from '../models';
-import { prepareApplicationPublication } from '../prepare-application';
+import { prepareApplicationPublication as prepareWithConsent } from '../prepare-application';
 
 const dependency = (id: string, overrides: Partial<ResourceDependency> = {}): ResourceDependency => ({
   kind: 'dial.resourceLink',
@@ -32,8 +33,12 @@ const publication: SdkPublication = {
 
 describe('prepareApplicationPublication', () => {
   let clients: EnrichmentClients;
+  const adminConsent = { grant: vi.fn() };
+  const prepareApplicationPublication = (token: Token, publication: SdkPublication, clients: EnrichmentClients) =>
+    prepareWithConsent(token, publication, clients, adminConsent);
 
   beforeEach(() => {
+    adminConsent.grant.mockReset().mockResolvedValue({ success: true });
     clients = {
       getAsset: vi.fn().mockResolvedValue({ success: true, response: { name: 'app' }, etag: 'etag-1' }),
       updateAsset: vi.fn().mockResolvedValue({ success: true }),
@@ -62,6 +67,13 @@ describe('prepareApplicationPublication', () => {
       'v1',
     );
     expect(existing).toHaveLength(2);
+    expect(adminConsent.grant).toHaveBeenCalledWith(TOKEN_MOCK, 'review/My app__1', [
+      { path: 'files/public/first', access: [ResourceAccess.Read] },
+      { path: '*', access: [ResourceAccess.Read, ResourceAccess.Write] },
+    ]);
+    expect(vi.mocked(clients.updateAsset).mock.invocationCallOrder[0]).toBeLessThan(
+      adminConsent.grant.mock.invocationCallOrder[0],
+    );
   });
 
   test('creates the declaration when it is absent', async () => {
@@ -82,6 +94,13 @@ describe('prepareApplicationPublication', () => {
     vi.mocked(clients.getAsset).mockResolvedValue({ success: true, response: { resource_dependencies: [entry] } });
     expect(await prepareApplicationPublication(TOKEN_MOCK, publication, clients)).toEqual({ success: true });
     expect(clients.updateAsset).not.toHaveBeenCalled();
+    if (entry.delegate) {
+      expect(adminConsent.grant).not.toHaveBeenCalled();
+    } else {
+      expect(adminConsent.grant).toHaveBeenCalledWith(TOKEN_MOCK, 'review/My app__1', [
+        { path: entry.target.url, access: entry.access },
+      ]);
+    }
   });
 
   test('fails when the declaration is full but permits a full declaration already containing all', async () => {
@@ -122,6 +141,7 @@ describe('prepareApplicationPublication', () => {
     });
     await prepareApplicationPublication(TOKEN_MOCK, publication, clients);
     expect(clients.updateAsset).toHaveBeenCalledOnce();
+    expect(adminConsent.grant).toHaveBeenCalledTimes(2);
   });
 
   test('prepares every application while ignoring attached files and deletes', async () => {
@@ -141,6 +161,43 @@ describe('prepareApplicationPublication', () => {
     ).toEqual({ success: true });
     expect(clients.getAsset).toHaveBeenCalledTimes(2);
     expect(clients.updateAsset).toHaveBeenCalledTimes(2);
+    expect(adminConsent.grant).toHaveBeenCalledTimes(2);
+    expect(adminConsent.grant).toHaveBeenNthCalledWith(2, TOKEN_MOCK, 'review/other__1', [
+      { path: '*', access: [ResourceAccess.Read, ResourceAccess.Write] },
+    ]);
+  });
+
+  test.each([403, 409])('propagates a consent failure with status %s', async (status) => {
+    adminConsent.grant.mockResolvedValueOnce({ success: false, status });
+
+    expect(await prepareApplicationPublication(TOKEN_MOCK, publication, clients)).toMatchObject({
+      success: false,
+      status,
+    });
+    expect(clients.updateAsset).toHaveBeenCalledOnce();
+  });
+
+  test('stops after a later application grant fails and retries from current copies', async () => {
+    const second = {
+      action: CoreResourceAction.ADD,
+      sourceUrl: 'applications/source/other__1',
+      reviewUrl: 'applications/review/other__1',
+      targetUrl: 'applications/public/other__1',
+    };
+    const multiple = { ...publication, resources: [...(publication.resources ?? []), second] };
+    adminConsent.grant.mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false, status: 409 });
+
+    expect(await prepareApplicationPublication(TOKEN_MOCK, multiple, clients)).toMatchObject({
+      success: false,
+      status: 409,
+    });
+    vi.mocked(clients.getAsset).mockResolvedValue({
+      success: true,
+      response: { resource_dependencies: [DEFAULT_STAR_DEPENDENCY] },
+    });
+    expect(await prepareApplicationPublication(TOKEN_MOCK, multiple, clients)).toEqual({ success: true });
+    expect(clients.updateAsset).toHaveBeenCalledTimes(2);
+    expect(adminConsent.grant).toHaveBeenCalledTimes(4);
   });
 
   test('rejects finalized or malformed application publications', async () => {
