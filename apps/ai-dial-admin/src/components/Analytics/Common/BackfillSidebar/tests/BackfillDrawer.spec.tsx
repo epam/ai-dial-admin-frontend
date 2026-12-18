@@ -37,7 +37,7 @@ describe('BackfillDrawer', () => {
   test('is wider than the permissions drawer', () => {
     renderDrawer();
 
-    expect(screen.getByRole('dialog')).toHaveClass('w-[600px]');
+    expect(screen.getByRole('dialog')).toHaveStyle({ width: '600px' });
   });
 
   test('closes through its close control', async () => {
