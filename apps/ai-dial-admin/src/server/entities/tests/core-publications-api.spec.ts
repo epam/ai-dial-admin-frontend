@@ -185,6 +185,7 @@ describe('Server :: CorePublicationsApi', () => {
       }),
       JSON_HEADERS,
     );
+    fetch.mockResponseOnce('', { status: 200 });
     fetch.mockResponseOnce(JSON.stringify({ success: true }), JSON_HEADERS);
     vi.mocked(clients.getAsset).mockResolvedValue({
       success: true,
@@ -198,8 +199,13 @@ describe('Server :: CorePublicationsApi', () => {
     expect(result.success).toBe(true);
     expect(clients.updateAsset).toHaveBeenCalledOnce();
     expect(sentRequest(0).url).toBe('http://core.test/v1/ops/publication/get');
-    expect(sentRequest(1).url).toBe('http://core.test/v1/ops/publication/approve');
+    expect(sentRequest(1).url).toBe('http://core.test/v1/admin-consent/applications/review/app__1');
+    expect(sentRequest(1).method).toBe('POST');
+    expect(new Headers(fetch.mock.calls[1][1]?.headers).get('authorization')).toBe('Bearer access_token_mock');
+    expect(await sentBody(1)).toEqual({ resources: [{ url: '*', access: ['READ', 'WRITE'] }] });
+    expect(sentRequest(2).url).toBe('http://core.test/v1/ops/publication/approve');
     expect(vi.mocked(clients.updateAsset).mock.invocationCallOrder[0]).toBeLessThan(fetch.mock.invocationCallOrder[1]);
+    expect(fetch.mock.invocationCallOrder[1]).toBeLessThan(fetch.mock.invocationCallOrder[2]);
   });
 
   test('does not approve if the review-copy update fails', async () => {
@@ -244,6 +250,7 @@ describe('Server :: CorePublicationsApi', () => {
       }),
       JSON_HEADERS,
     );
+    fetch.mockResponseOnce('', { status: 200 });
     fetch.mockResponseOnce('Approval denied', { status: 403, headers: { 'content-type': 'text/plain' } });
     vi.mocked(clients.getAsset).mockResolvedValue({ success: true, response: {}, etag: 'v1' });
     vi.mocked(clients.updateAsset).mockResolvedValue({ success: true });
@@ -253,7 +260,36 @@ describe('Server :: CorePublicationsApi', () => {
       status: 403,
     });
     expect(clients.updateAsset).toHaveBeenCalledOnce();
-    expect(sentRequest(1).url).toBe('http://core.test/v1/ops/publication/approve');
+    expect(sentRequest(2).url).toBe('http://core.test/v1/ops/publication/approve');
+  });
+
+  test.each([403, 409])('does not approve a publication when the consent grant fails with %s', async (status) => {
+    fetch.mockResponseOnce(
+      JSON.stringify({
+        status: 'PENDING',
+        resourceTypes: ['APPLICATION'],
+        resources: [
+          {
+            action: 'ADD',
+            sourceUrl: 'applications/source/app__1',
+            reviewUrl: 'applications/review/My%20app__1',
+            targetUrl: 'applications/public/app__1',
+          },
+        ],
+      }),
+      JSON_HEADERS,
+    );
+    fetch.mockResponseOnce('Consent denied', { status, headers: { 'content-type': 'text/plain' } });
+    vi.mocked(clients.getAsset).mockResolvedValue({ success: true, response: {}, etag: 'v1' });
+    vi.mocked(clients.updateAsset).mockResolvedValue({ success: true });
+
+    expect(await instance.approvePublication(TOKEN_MOCK, 'public/request', true)).toMatchObject({
+      success: false,
+      status,
+      errorMessage: 'Consent denied',
+    });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(sentRequest(1).url).toBe('http://core.test/v1/admin-consent/applications/review/My%20app__1');
   });
 
   test.each([
