@@ -7,14 +7,14 @@ import { describe, expect, test, vi } from 'vitest';
 import Page404 from './Page404';
 
 describe('Page404', () => {
-  test('Should render not found page with badge, title, messages, and buttons', () => {
-    const { container } = render(<Page404 />);
-    expect(screen.getByText(ErrorI18nKey.Error404)).toBeInTheDocument();
-    expect(screen.getByText(ErrorI18nKey.PageNotFound)).toBeInTheDocument();
-    expect(container).toHaveTextContent(ErrorI18nKey.ResourceNotFound);
-    expect(container).toHaveTextContent(ErrorI18nKey.ReturnToHomepage);
-    expect(screen.getByText(ButtonsI18nKey.GoToHomepage)).toBeInTheDocument();
-    expect(screen.getByText(ButtonsI18nKey.GoBack)).toBeInTheDocument();
+  test('Should render the not-found state with both ways out', () => {
+    render(<Page404 />);
+    expect(screen.getByRole('heading', { level: 1, name: ErrorI18nKey.PageNotFound })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: ErrorI18nKey.PageNotFound })).toHaveTextContent(
+      `${ErrorI18nKey.ResourceNotFound} ${ErrorI18nKey.ReturnToHomepage}`,
+    );
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.GoToHomepage })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.GoBack })).toBeInTheDocument();
   });
 
   test('Should navigate to home when GoToHomepage is clicked', async () => {
@@ -22,7 +22,7 @@ describe('Page404', () => {
     vi.mocked(useRouter).mockReturnValue({ push } as unknown as ReturnType<typeof useRouter>);
     const user = userEvent.setup();
     render(<Page404 />);
-    await user.click(screen.getByText(ButtonsI18nKey.GoToHomepage));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.GoToHomepage }));
     expect(push).toHaveBeenCalledWith(ApplicationRoute.Home);
   });
 
@@ -31,7 +31,7 @@ describe('Page404', () => {
     vi.mocked(useRouter).mockReturnValue({ back } as unknown as ReturnType<typeof useRouter>);
     const user = userEvent.setup();
     render(<Page404 />);
-    await user.click(screen.getByText(ButtonsI18nKey.GoBack));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.GoBack }));
     expect(back).toHaveBeenCalled();
   });
 });
