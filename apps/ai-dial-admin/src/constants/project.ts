@@ -19,7 +19,10 @@ export const PROJECT_ARCHIVE_READ_TIMEOUT_MS = 15_000;
 /** Bounds the number of context files, matching the chat application's constant. */
 export const PROJECT_CONTEXT_MAX_FILES = 100;
 
-/** Defaults of the `PROJECT_CONTEXT_*` env vars, matching the chat application's. */
+/**
+ * Defaults of the `PROJECT_CONTEXT_*` env vars, matching the chat application's: 5 MiB per file (DIAL Core's
+ * per-file default for projects) and 63 MiB in total, 1 MiB below Core's 64 MiB project default so `PROJECT.md` fits.
+ */
 export const DEFAULT_PROJECT_CONTEXT_ALLOWED_EXTENSIONS = ['csv', 'pdf', 'xlsx'];
-export const DEFAULT_PROJECT_CONTEXT_FILE_MAX_BYTES = 1_048_576;
-export const DEFAULT_PROJECT_CONTEXT_TOTAL_MAX_BYTES = 10_485_760;
+export const DEFAULT_PROJECT_CONTEXT_FILE_MAX_BYTES = 5_242_880;
+export const DEFAULT_PROJECT_CONTEXT_TOTAL_MAX_BYTES = 66_060_288;
