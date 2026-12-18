@@ -35,6 +35,7 @@ export interface AssetMetadataQuery {
 export type SdkApplicationTypeSchema = components['schemas']['ApplicationTypeSchema'];
 export type SdkCatalogSchema = components['schemas']['CatalogSchema'];
 export type SdkTranslator = components['schemas']['Translator'];
+export type SdkChatCompletionRequest = components['schemas']['ChatCompletionRequest'];
 export type SdkConversation = Conversation;
 
 /** Core's admin-consent read; `toAdminConsentStatus` maps it onto the admin model. */
