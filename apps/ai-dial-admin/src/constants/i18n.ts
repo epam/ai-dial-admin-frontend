@@ -1688,6 +1688,7 @@ export enum BooleanI18nKey {
 
 export enum EntityPlaceholdersI18nKey {
   Project = 'EntityPlaceholders.Project',
+  OwnerContact = 'EntityPlaceholders.OwnerContact',
   TypeBucketCopy = 'EntityPlaceholders.TypeBucketCopy',
   HFModelName = 'EntityPlaceholders.HFModelName',
   McpServerName = 'EntityPlaceholders.McpServerName',
@@ -1926,6 +1927,7 @@ export enum EntityFieldsI18nKey {
   expiresAt = 'EntityFields.expiresAt',
   keyGeneratedAt = 'EntityFields.keyGeneratedAt',
   project = 'EntityFields.project',
+  ownerContact = 'EntityFields.ownerContact',
   projectContactPoint = 'EntityFields.projectContactPoint',
   secured = 'EntityFields.secured',
   parameters = 'EntityFields.parameters',

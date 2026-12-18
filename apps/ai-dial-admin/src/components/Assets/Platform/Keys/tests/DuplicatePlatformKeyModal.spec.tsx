@@ -29,6 +29,7 @@ vi.mock('@/src/utils/open-in-new-tab', () => ({
 const sourceEntity: DialKeyResource = {
   name: 'my-key',
   project: 'my-project',
+  owner: 'Operations',
   roles: ['admin'],
   path: 'my-key',
   folderId: '',
@@ -113,6 +114,7 @@ describe('DuplicatePlatformKeyModal', () => {
         expect.objectContaining({
           name: 'my-key-copy',
           project: 'my-project',
+          owner: 'Operations',
           roles: ['admin'],
           key: GENERATED_KEY,
         }),

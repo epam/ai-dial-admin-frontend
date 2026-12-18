@@ -1779,6 +1779,7 @@ export default {
     keyGeneratedAt: 'Key generation Time',
     expiresAt: 'Expiration Time',
     project: 'Project',
+    ownerContact: 'Owner contact',
     projectContactPoint: 'Project contact point',
     secured: 'Secured',
     parameters: 'Parameters',
@@ -1882,6 +1883,7 @@ export default {
   },
   EntityPlaceholders: {
     Project: 'Enter project',
+    OwnerContact: 'Enter owner contact',
     ContactPoint: 'Enter email',
     Endpoint: 'Enter endpoint',
     ViewerUrl: 'Enter Viewer URL',

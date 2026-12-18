@@ -389,6 +389,7 @@ export interface DialKeyResource extends CoreResource {
   name?: string;
   key?: string;
   project?: string;
+  owner?: string;
   secured?: boolean;
   roles?: string[];
   allowedIpAddressRanges?: string[];

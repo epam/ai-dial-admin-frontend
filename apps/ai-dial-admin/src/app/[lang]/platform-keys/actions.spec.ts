@@ -51,6 +51,40 @@ describe('Assets key :: server actions', () => {
     (getIsEnableAuthToggle as any).mockReturnValue(true);
   });
 
+  test('writes the owner on create, unrelated edits, rotation and budget-bearing saves', async () => {
+    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+    const contactKey = key({ owner: 'Operations', project: 'proj', budget: BUDGET });
+
+    await createKey({ ...contactKey, key: 'created-secret' });
+    await updateKey(contactKey, 'etag');
+    await rotateKey({ ...contactKey, key: 'rotated-secret' }, 'etag');
+    await updateKey(contactKey, 'etag', {
+      budget: {
+        originalBudget: BUDGET,
+        originalPolicy: { draft: DRAFT, etag: 'policy-etag' },
+        draft: DRAFT,
+        isKeyChanged: true,
+      },
+    });
+
+    for (const [, , , payload] of (assetApi.put as any).mock.calls) {
+      expect(payload).toHaveProperty('owner', 'Operations');
+    }
+    expect((assetApi.put as any).mock.calls[1][3]).toHaveProperty('budget', BUDGET);
+    expect((assetApi.put as any).mock.calls[2][3]).toHaveProperty('budget', BUDGET);
+    expect((assetApi.put as any).mock.calls[3][3]).toHaveProperty('budget', BUDGET);
+  });
+
+  test.each([undefined, null, ''])('writes the owner value %s according to the JSON contract', async (owner) => {
+    (assetApi.put as any).mockResolvedValue(RESPONSE_MOCK);
+
+    await updateKey(key({ owner: owner as string | undefined }), 'etag');
+
+    const [, , , payload] = (assetApi.put as any).mock.calls[0];
+    if (owner === undefined) expect(payload).not.toHaveProperty('owner');
+    else expect(payload).toHaveProperty('owner', owner);
+  });
+
   test('Should call getKeys action', async () => {
     (assetApi.list as any).mockResolvedValue(RESPONSE_MOCK);
 
