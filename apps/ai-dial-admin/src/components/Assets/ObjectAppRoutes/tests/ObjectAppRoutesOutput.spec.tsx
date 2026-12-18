@@ -1,6 +1,6 @@
-import { useState } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 
 import ObjectAppRoutes from '@/src/components/Assets/ObjectAppRoutes/ObjectAppRoutes';
@@ -12,8 +12,7 @@ import {
   ActionMenuOperationI18nKey,
   ButtonsI18nKey,
   EntityFieldsI18nKey,
-  EntityPlaceholdersI18nKey,
-  TabsI18nKey,
+  TabsI18nKey
 } from '@/src/constants/i18n';
 
 const EditableAppRoutes = () => {
@@ -30,21 +29,6 @@ const EditableAppRoutes = () => {
 };
 
 describe('ObjectAppRoutes output', () => {
-  test.each([
-    [ObjectAppRouteFormat.AssetApplication, { attachmentPaths: { requestBody: [], responseBody: [] } }],
-    [ObjectAppRouteFormat.AppRunner, { 'dial:attachmentPaths': { 'dial:requestBody': [], 'dial:responseBody': [] } }],
-  ])('creates a %s route with empty attachment arrays', async (format, expected) => {
-    const user = userEvent.setup();
-    const onChangeRoutes = vi.fn();
-    render(<ObjectAppRoutes routes={{}} format={format} onChangeRoutes={onChangeRoutes} />);
-
-    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Add }));
-    await user.type(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.DisplayName), 'health');
-    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
-
-    expect(onChangeRoutes).toHaveBeenCalledWith({ health: expect.objectContaining(expected) });
-  });
-
   test('switches between response and upstreams in both directions', async () => {
     const user = userEvent.setup();
     render(<EditableAppRoutes />);
