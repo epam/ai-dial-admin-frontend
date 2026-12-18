@@ -68,7 +68,7 @@ describe('ObjectAppRoutes Utils', () => {
       name: 'health',
       paths: [''],
       upstreams: [],
-      attachmentPaths: { requestBody: [''], responseBody: [''] },
+      attachmentPaths: { requestBody: [], responseBody: [] },
     });
   });
 });

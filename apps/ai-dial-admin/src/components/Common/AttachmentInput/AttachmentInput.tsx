@@ -7,6 +7,7 @@ import { isEqual } from 'lodash';
 
 import { ALL_ATTACHMENTS } from '@/src/constants/dial-base-entity';
 import { AttachmentsI18nKey } from '@/src/constants/i18n';
+import { STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -121,7 +122,7 @@ const AttachmentInput: FC<Props> = ({ availableItems, initialValues, label, plac
   return (
     <RadioGroup
       id={id}
-      className="w-full"
+      className={STANDARD_CONTROL_WIDTH}
       labelProps={label ? { label, required } : undefined}
       items={radioItems}
       value={selectedRadio}

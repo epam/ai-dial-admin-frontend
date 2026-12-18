@@ -37,7 +37,7 @@ scrolling.
 - **THEN** the header contains no breadcrumbs
 
 ### Requirement: Sidebar toggle
-The mobile header SHALL show a sidebar toggle button with a 24px layout-sidebar icon, as the kit's ghost icon button shared with help, and the accessible name "Toggle sidebar". The button SHALL expose the sidebar state through `aria-expanded`, point `aria-controls` at the main menu, and SHALL toggle the sidebar on activation. Its hover background SHALL also apply on keyboard focus. The desktop toggle SHALL be in the main navigation header.
+The mobile header SHALL show the kit ghost icon button shared with help as a sidebar toggle, with a 24px layout-sidebar icon and accessible name "Toggle sidebar". It SHALL expose state through `aria-expanded`, point `aria-controls` at the main menu, and toggle the sidebar except while Try Out prevents expansion. Its hover background SHALL also apply on keyboard focus. The desktop toggle SHALL be in the main navigation header.
 
 #### Scenario: Toggle the sidebar
 - **WHEN** the user activates the sidebar toggle while the sidebar is open
@@ -90,7 +90,7 @@ Below the `lg` breakpoint, a read-only administrator SHALL see a compact read-on
 - **THEN** the read-only indicator appears only in the global header, not again in the detail header
 
 ### Requirement: Help button
-When a documentation link is configured and the current page has a documentation topic, the mobile global header SHALL show a help button below the `lg` breakpoint. At `lg` and wider, non-Analytics listing and detail page headers and the System Properties page header SHALL show the button as their last item; other desktop pages remain without it. The button SHALL have a 24px help icon and the accessible name "Help", opening that page's documentation as today. While its menu is open the button SHALL keep its hover look (accent-alpha background, accent icon), report `aria-expanded="true"`, and the menu SHALL open below it, aligned to its right edge. Hovering or focusing it SHALL show a "Help" tooltip: below the button, aligned to its right edge, while the menu is closed, and to its left while the menu is open, so the tooltip never covers the menu. When the link or topic is unavailable, no Help button SHALL be shown.
+When a documentation link and page topic are configured, the mobile global header SHALL show Help below `lg`. At `lg` and wider, non-Analytics listing and detail page headers and the System Properties page header SHALL show Help last, except while Try Out hides detail-page actions; other desktop pages SHALL NOT show it. Help SHALL open the current page's documentation. Without a link or topic, no Help button SHALL be shown.
 
 #### Scenario: Help for the current page
 - **WHEN** the user opens the help button on the Models page below `lg` with a documentation link configured
@@ -113,8 +113,38 @@ When a documentation link is configured and the current page has a documentation
 - **THEN** its page header shows Help after the version information and any Save/Discard actions
 
 #### Scenario: Help in desktop detail headers
-- **WHEN** a non-Analytics detail page is shown on desktop with documentation available
+- **WHEN** a non-Analytics detail page is shown on desktop with documentation available and no Try Out is open
 - **THEN** its page header shows Help after all other header actions
+
+### Requirement: Page-header actions during Try Out
+While any deployment, toolset, or evaluation Try Out is open, the page SHALL hide page-header controls from Delete through Help, including the Try Out trigger and overflow control. Save and Discard SHALL remain available when normally shown. Hidden controls SHALL NOT be keyboard reachable or exposed as available to assistive technology. Applicable actions SHALL return when Try Out ends. Mobile global-header Help and actions for other panels SHALL remain unchanged.
+
+#### Scenario: Open Try Out on a detail page
+- **WHEN** a user opens Try Out on a detail page with Delete and Help actions
+- **THEN** Delete, the intervening page-header actions, and page-header Help are hidden while the Try Out panel remains open
+
+#### Scenario: Edit while Try Out is open
+- **WHEN** the page has unsaved edits while Try Out is open
+- **THEN** Save and Discard remain available according to the page's existing permissions and validation
+
+#### Scenario: Close Try Out
+- **WHEN** the user closes Try Out
+- **THEN** the page-header actions applicable to the current entity and edit state return
+
+#### Scenario: Keyboard focus after opening
+- **WHEN** the user opens Try Out with the keyboard and its trigger becomes hidden
+- **THEN** focus moves to an operable control in the Try Out panel and hidden page-header actions are not focusable
+
+#### Scenario: Other panels
+- **WHEN** the user opens a non-Try-Out sidebar or bottom drawer
+- **THEN** the page-header actions remain governed by their existing rules
+
+### Requirement: Help button presentation and interaction
+Help SHALL have a 24px icon and accessible name "Help". Its open state SHALL retain the hover look (accent-alpha background and accent icon), report `aria-expanded="true"`, and open its menu below, right-aligned. Hover or focus SHALL show a "Help" tooltip below and right-aligned while closed, or to the left while open, without covering the menu.
+
+#### Scenario: Help tooltip avoids the open menu
+- **WHEN** the Help menu is open and the user hovers or focuses the button
+- **THEN** the button retains its hover look and the tooltip appears to the left without covering the menu
 
 ### Requirement: User avatar
 The mobile header and the desktop navigation footer SHALL show the account menu of the UI kit shared with DIAL Chat (`UserMenu`). Its trigger SHALL have the accessible name "Account settings" and show the user's avatar: the user's image when available, otherwise their initials on a colour picked from the user's name, so the same user always gets the same colour. The trigger SHALL show the avatar alone in the mobile header and in collapsed navigation, and the avatar followed by the user's name in expanded navigation. When the session has no name, "Account settings" SHALL stand in for it. The menu SHALL be named by the user's name and email and SHALL list, in order, an Appearance row and Log out. The Appearance submenu SHALL offer the themes served by the themes service with the current one checked; choosing one SHALL apply it at once and close the menu; with fewer than two themes the row SHALL be hidden. Log out SHALL be shown only when authentication is enabled and the user has a session, and SHALL ask for confirmation before signing out. On mobile the menu SHALL open below the trigger, aligned to its right edge; on desktop it SHALL open above the footer trigger; in both it SHALL remain within the viewport and be operable with the arrow keys and Escape.

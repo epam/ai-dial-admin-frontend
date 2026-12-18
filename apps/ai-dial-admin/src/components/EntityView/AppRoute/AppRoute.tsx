@@ -97,7 +97,7 @@ const EntityRoutes: FC<Props> = ({
           displayName: isAssetView ? undefined : name,
           upstreams: [],
           paths: [''],
-          attachmentPaths: { requestBody: [''], responseBody: [''] },
+          attachmentPaths: { requestBody: [], responseBody: [] },
           maxRetryAttempts: 1,
           order: ORDER_DEFAULT_VALUE,
         } as DialAppRoute,

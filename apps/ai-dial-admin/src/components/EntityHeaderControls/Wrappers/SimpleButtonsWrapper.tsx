@@ -22,6 +22,7 @@ import {
   SELECT_ENTITY_MOBILE_HEADER_CLASS,
 } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
+import { useAppContext } from '@/src/context/AppContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useIsMobileScreen } from '@/src/hooks/use-is-mobile-screen';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -68,6 +69,7 @@ const SimpleButtonsWrapper = <T extends object>({
   getAssetContext,
 }: SimpleButtonsWrapperProps<T>) => {
   const t = useI18n();
+  const { sidebar } = useAppContext();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
   const isEditorEnabled = jsonConfiguration?.isEditorEnabled;
   const { isValid, dispatch, jsonErrors } = useSaveValidationContext();
@@ -128,29 +130,32 @@ const SimpleButtonsWrapper = <T extends object>({
   return (
     <>
       <div className={classNames(containerClassName, adaptiveActions && 'min-w-0 flex-1 lg:h-auto lg:min-h-[35px]')}>
-        {isReadOnlyAdmin ? (
-          jsonConfiguration && <JsonToggleWithFormats view={view} {...jsonConfiguration} />
-        ) : isChanged ? (
+        {!isReadOnlyAdmin && isChanged && (
           <ChangedEntityButtons disableSave={isDisableSave} onDiscard={onStartDiscard} onSave={onTryToSave} />
-        ) : (
-          <div className="flex flex-row items-center w-full min-w-0 gap-x-4">
-            {!isEditorEnabled &&
-              (adaptiveActions ? (
-                <AdaptiveHeaderActions
-                  actions={adaptiveActions}
-                  deleteAction={deleteAction}
-                  buttonsClassName={buttonsClassName}
-                />
-              ) : (
-                <div className="flex-1 flex flex-row gap-x-4 justify-center">
-                  {leadingActions}
-                  <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
-                  {children}
-                </div>
-              ))}
-            {jsonConfiguration && <JsonToggleWithFormats view={view} {...jsonConfiguration} />}
-          </div>
         )}
+        <div className="min-w-0 flex-1" hidden={sidebar.isTryOutOpen || (!isReadOnlyAdmin && isChanged)}>
+          {isReadOnlyAdmin ? (
+            jsonConfiguration && <JsonToggleWithFormats view={view} {...jsonConfiguration} />
+          ) : (
+            <div className="flex flex-row items-center w-full min-w-0 gap-x-4">
+              {!isEditorEnabled &&
+                (adaptiveActions ? (
+                  <AdaptiveHeaderActions
+                    actions={adaptiveActions}
+                    deleteAction={deleteAction}
+                    buttonsClassName={buttonsClassName}
+                  />
+                ) : (
+                  <div className="flex-1 flex flex-row gap-x-4 justify-center">
+                    {leadingActions}
+                    <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
+                    {children}
+                  </div>
+                ))}
+              {jsonConfiguration && <JsonToggleWithFormats view={view} {...jsonConfiguration} />}
+            </div>
+          )}
+        </div>
       </div>
       {isModalOpen &&
         createPortal(

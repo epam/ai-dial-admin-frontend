@@ -39,4 +39,15 @@ describe('SidebarToggle', () => {
     const toggle = screen.getByRole('button', { name: HeaderI18nKey.ToggleSidebar });
     expect(within(toggle).getByRole('presentation', { hidden: true })).toHaveAttribute('src', expected);
   });
+
+  test('prevents expansion and explains the restriction during Try Out', async () => {
+    appContextMock.use(() => ({ sidebar: { isTryOutOpen: true } }));
+    const user = userEvent.setup();
+    render(<SidebarToggle isCollapsed />);
+    const toggle = screen.getByRole('button', { name: HeaderI18nKey.ToggleSidebar });
+    expect(toggle).toHaveAttribute('aria-disabled', 'true');
+    expect(toggle).toHaveAccessibleDescription(HeaderI18nKey.ToggleSidebarUnavailable);
+    await user.click(toggle);
+    expect(appContextMock.toggleSidebar).not.toHaveBeenCalled();
+  });
 });

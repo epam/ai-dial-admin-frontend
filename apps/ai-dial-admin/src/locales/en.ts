@@ -2,6 +2,7 @@ export default {
   User: 'User',
   Header: {
     ToggleSidebar: 'Toggle sidebar',
+    ToggleSidebarUnavailable: 'Close Try out to expand navigation',
     Help: 'Help',
     AccountSettings: 'Account settings',
     Appearance: 'Appearance',
@@ -1786,7 +1787,7 @@ export default {
     keyGeneratedAt: 'Key generation Time',
     expiresAt: 'Expiration Time',
     project: 'Project',
-    ownerContact: 'Owner contact',
+    ownerContact: 'Owner',
     projectContactPoint: 'Project contact point',
     secured: 'Secured',
     parameters: 'Parameters',
@@ -1890,7 +1891,7 @@ export default {
   },
   EntityPlaceholders: {
     Project: 'Enter project',
-    OwnerContact: 'Enter owner contact',
+    OwnerContact: 'Enter owner',
     ContactPoint: 'Enter email',
     Endpoint: 'Enter endpoint',
     ViewerUrl: 'Enter Viewer URL',
