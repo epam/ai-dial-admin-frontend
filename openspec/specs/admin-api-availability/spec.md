@@ -33,7 +33,7 @@ The system SHALL expose an `adminApiEnabled: boolean` field on the `FeatureFlags
 
 ### Requirement: Import/Export config menu actions stay while any source is available
 
-The Menu content SHALL render the "Import config" and "Export config" actions (in both the expanded actions bar and the collapsed `MenuActions` bar) when at least one of `featureFlags.adminApiEnabled`, `featureFlags.deploymentsEnabled`, `featureFlags.analyticsEnabled` is `true`; the admin API alone backs only the Configuration scope, so Deployments and Analytics stay reachable without it. The "System properties" action MUST NOT be affected by this flag. The Home page (`WelcomeView`) quick-actions row SHALL apply the same gate to its own "Import config" and "Export config" buttons, in addition to its existing read-only-admin check.
+The menu SHALL offer Import and Export in its expanded and collapsed actions when any of `adminApiEnabled`, `deploymentsEnabled`, or `analyticsEnabled` is true. Home Admin tools SHALL apply the same source gate and offer those actions only to full administrators outside unit mode. The source gate MUST NOT affect System properties. Each enabled source remains available for configuration transfer.
 
 #### Scenario: No source available hides Import/Export actions
 
@@ -55,15 +55,20 @@ The Menu content SHALL render the "Import config" and "Export config" actions (i
 #### Scenario: No source available hides Import/Export quick actions on the Home page
 
 - **WHEN** `featureFlags.adminApiEnabled`, `featureFlags.deploymentsEnabled` and `featureFlags.analyticsEnabled` are all `false`
-- **AND** the user is not a read-only admin
-- **THEN** neither the "Import config" nor "Export config" quick-action button is rendered on the Home page
+- **AND** the user is a full administrator outside unit mode
+- **THEN** neither the "Import config" nor "Export config" button is rendered on the Home page
 - **AND** "System properties" is still rendered
 
 #### Scenario: Any source available shows Import/Export quick actions on the Home page
 
 - **WHEN** at least one of `featureFlags.adminApiEnabled`, `featureFlags.deploymentsEnabled`, `featureFlags.analyticsEnabled` is `true`
-- **AND** the user is not a read-only admin
-- **THEN** both "Import config" and "Export config" quick-action buttons are rendered on the Home page
+- **AND** the user is a full administrator outside unit mode
+- **THEN** both "Import config" and "Export config" buttons are rendered in Home Admin tools
+
+#### Scenario: Restricted administrator tools on the Home page
+
+- **WHEN** the user is not a full administrator or is in unit mode
+- **THEN** neither "Import config" nor "Export config" is rendered on the Home page
 
 ### Requirement: Footer and its polling are suppressed without the admin API
 

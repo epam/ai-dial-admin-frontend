@@ -79,6 +79,7 @@ export enum MenuI18nKey {
   ActivityAudit = 'Menu.ActivityAudit',
   Images = 'Menu.Images',
   Analytics = 'Menu.Analytics',
+  AnalyticsDescription = 'Menu.AnalyticsDescription',
   Queries = 'Menu.Queries',
   Tables = 'Menu.Tables',
   Pipelines = 'Menu.Pipelines',

@@ -1,53 +1,27 @@
 'use client';
 
-import classNames from 'classnames';
-import Link from 'next/link';
-import { FC } from 'react';
+import { FC, useId } from 'react';
 
 import { MenuGroupConfiguration } from '@/src/components/Menu/menu-configuration';
-import { MenuI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
+import WorkspaceLinkCarousel from './WorkspaceLinkCarousel';
 
-const iconColors: Record<string, string> = {
-  [MenuI18nKey.Entities]: 'text-accent',
-  [MenuI18nKey.Builders]: 'text-green-2',
-  [MenuI18nKey.AiGateway]: 'text-green-2',
-  [MenuI18nKey.Artifacts]: 'text-violet-1',
-  [MenuI18nKey.Deployments]: 'text-accent',
-  [MenuI18nKey.AccessManagement]: 'text-green-2',
-  [MenuI18nKey.Governance]: 'text-violet-1',
-  [MenuI18nKey.Audit]: 'text-accent',
-};
-
-const MenuGroup: FC<{ menuGroup: MenuGroupConfiguration }> = ({ menuGroup }) => {
+const MenuGroup: FC<{ menuGroup: MenuGroupConfiguration; searchTerm: string }> = ({ menuGroup, searchTerm }) => {
   const t = useI18n();
+  const id = useId();
 
   return (
-    <div className="p-4 flex flex-col bg-layer-sunken flex-1 rounded h-[324px] md:min-w-[400px] lg:min-w-[520px] w-full">
-      <div className="mb-3 flex flex-row gap-x-3 items-center">
-        <div
-          className={classNames(
-            'h-[64px] w-[64px] bg-layer-raised rounded-full flex items-center justify-center',
-            iconColors[menuGroup.key],
-          )}
-        >
+    <div className="flex h-full min-w-0 flex-col rounded-xl bg-layer-raised p-5 shadow-md">
+      <div className="mb-3 flex items-center gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-layer-sunken text-accent">
           {menuGroup.icon}
         </div>
-        <h2>{t(menuGroup.key)}</h2>
+        <h3 id={id} className="min-w-0">
+          {t(menuGroup.key)}
+        </h3>
       </div>
-      <p className="dial-small-text mb-3">{t(menuGroup.descriptionKey)}</p>
-      <ul className="flex flex-col gap-x-2 min-h-0 overflow-y-auto">
-        {menuGroup.items.map((item) => (
-          <li
-            key={item.key}
-            className="dial-small-semi-text hover:bg-control-accent-alpha py-2 px-3 cursor-pointer rounded"
-          >
-            <Link href={item.href} aria-label={t(item.key)}>
-              {t(item.key)}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <p className="mb-4 dial-small-text text-secondary">{t(menuGroup.descriptionKey)}</p>
+      <WorkspaceLinkCarousel items={menuGroup.items} searchTerm={searchTerm} headingId={id} />
     </div>
   );
 };
