@@ -4,6 +4,7 @@ export default {
     ToggleSidebar: 'Toggle sidebar',
     Help: 'Help',
     AccountSettings: 'Account settings',
+    Appearance: 'Appearance',
   },
   ReadOnlyAdmin: {
     BannerTitle: 'Read-only mode access',
@@ -20,14 +21,9 @@ export default {
     OpenDial: 'Open EPAM DIAL Chat',
   },
   Auth: {
-    Login: 'Login',
     Logout: 'Log out',
     ModalTitle: 'Confirm logging out',
     ModalDescription: 'Are you sure that you want to log out?',
-  },
-  SettingsModal: {
-    Settings: 'Settings',
-    Theme: 'Theme',
   },
   CoreSync: {
     SyncStatus: 'Sync status',
@@ -127,6 +123,7 @@ export default {
   },
   Menu: {
     MainNavigation: 'Main navigation',
+    ResizeNavigation: 'Resize navigation',
     Entities: 'Entities',
     AccessManagement: 'Access Management',
     AiGateway: 'AI Gateway',

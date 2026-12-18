@@ -110,8 +110,8 @@ const MenuContent: FC<Props> = ({ disableMenuItems, isSidebarOpen, appName }) =>
             />
           )}
         </div>
-        <div className={classNames('hidden lg:flex', isSidebarOpen && 'lg:order-first')}>
-          <UserMenu isEnableAuth={isEnableAuth} isInSidebar />
+        <div className={classNames('hidden min-w-0 lg:flex', isSidebarOpen && 'lg:order-first')}>
+          <UserMenu isEnableAuth={isEnableAuth} isInSidebar isCompact={!isSidebarOpen} />
         </div>
       </div>
     </div>

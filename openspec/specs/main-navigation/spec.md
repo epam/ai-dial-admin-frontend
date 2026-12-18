@@ -3,11 +3,9 @@
 ## Purpose
 
 Defines the desktop main navigation shell and its controls in expanded and collapsed states.
-
 ## Requirements
-
 ### Requirement: Full-height desktop navigation
-At the `lg` breakpoint and wider, the main navigation SHALL span the viewport height without an outer border. Existing separators between navigation groups SHALL remain. Navigation entries, their visibility, active state, scrolling, resizing, and expansion behavior SHALL be preserved.
+At the `lg` breakpoint and wider, the main navigation SHALL span the viewport height without an outer border. Existing separators between navigation groups SHALL remain. Navigation entries, their visibility, active state, scrolling, resizing, and expansion behavior SHALL be preserved. While expanded, the navigation SHALL be resizable through a separator named "Resize navigation" that responds to dragging and to the arrow keys, within the same bounds as before, and the chosen width SHALL be restored on the next visit. While collapsed it SHALL offer no resize separator.
 
 #### Scenario: Full-height shell
 - **WHEN** a desktop Admin page is displayed
@@ -16,6 +14,14 @@ At the `lg` breakpoint and wider, the main navigation SHALL span the viewport he
 #### Scenario: Navigation groups and entries
 - **WHEN** the user expands or collapses the desktop navigation
 - **THEN** the same permitted menu entries, active states, group separators, and badge behavior remain available as before
+
+#### Scenario: Resize with the keyboard
+- **WHEN** a keyboard user focuses the "Resize navigation" separator of the expanded navigation and presses the right arrow
+- **THEN** the navigation widens, and the new width is restored after a reload
+
+#### Scenario: No resizing while collapsed
+- **WHEN** the desktop navigation is collapsed
+- **THEN** no resize separator is offered
 
 ### Requirement: Desktop navigation header
 The desktop navigation SHALL have a 64px-high header containing the theme logo on the left and the sidebar toggle on the right when expanded. When collapsed, it SHALL show the theme's admin favicon in the toggle, falling back to the regular theme favicon and then the application favicon. Hovering or keyboard-focusing it SHALL reveal the toggle icon. The logo SHALL retain its existing home link and text alternative; the toggle SHALL retain its accessible name, state, and keyboard behavior.
@@ -56,11 +62,15 @@ The desktop navigation footer SHALL use the theme's `shadow-xs` shadow. When exp
 - **THEN** the action remains absent and the remaining controls keep their relative order
 
 ### Requirement: Desktop account menu
-The desktop footer avatar SHALL retain the current account menu, appearance, accessible states, settings, and sign-in or sign-out behavior. Its popover SHALL remain inside the viewport and operable by keyboard in both navigation states.
+The desktop footer SHALL show the account menu described by the `app-header` "User avatar" requirement: the kit `UserMenu`, with the avatar and the user's name while navigation is expanded and the avatar alone while it is collapsed. Its popover SHALL open above the trigger, remain inside the viewport and be operable by keyboard in both navigation states.
 
 #### Scenario: Open the account menu from the footer
 - **WHEN** the user activates the desktop footer avatar
-- **THEN** the existing account menu opens within the viewport with the same available actions and can be operated by keyboard
+- **THEN** the account menu opens within the viewport with Appearance and, for a signed-in user, Log out, and can be operated by keyboard
+
+#### Scenario: Collapsed navigation
+- **WHEN** desktop navigation is collapsed
+- **THEN** the footer trigger shows the avatar without the user's name
 
 ### Requirement: Mobile navigation remains unchanged
 Below the `lg` breakpoint, the existing header and navigation layout and interactions SHALL remain unchanged.
@@ -68,3 +78,4 @@ Below the `lg` breakpoint, the existing header and navigation layout and interac
 #### Scenario: Mobile header and menu
 - **WHEN** an Admin page is displayed below the `lg` breakpoint
 - **THEN** the existing mobile header and menu behave and appear as before, without desktop navigation header or footer changes
+

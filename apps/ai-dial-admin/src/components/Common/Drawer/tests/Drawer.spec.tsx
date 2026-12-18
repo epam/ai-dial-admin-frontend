@@ -37,6 +37,15 @@ describe('Drawer', () => {
     expect(screen.getByRole('button', { name: 'drawer-save' })).toBeInTheDocument();
   });
 
+  test('is 460px wide by default and takes a width', () => {
+    const { unmount } = renderDrawer();
+    expect(screen.getByRole('dialog')).toHaveStyle({ width: '460px' });
+    unmount();
+
+    renderDrawer({ width: 520 });
+    expect(screen.getByRole('dialog')).toHaveStyle({ width: '520px' });
+  });
+
   test('renders no footer when none is given', () => {
     renderDrawer();
 

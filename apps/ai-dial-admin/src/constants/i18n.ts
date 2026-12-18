@@ -4,6 +4,7 @@ export enum GlobalI18nKey {
 
 export enum MenuI18nKey {
   MainNavigation = 'Menu.MainNavigation',
+  ResizeNavigation = 'Menu.ResizeNavigation',
   Entities = 'Menu.Entities',
   EntitiesDescription = 'Menu.EntitiesDescription',
   AccessManagement = 'Menu.AccessManagement',
@@ -88,6 +89,7 @@ export enum HeaderI18nKey {
   ToggleSidebar = 'Header.ToggleSidebar',
   Help = 'Header.Help',
   AccountSettings = 'Header.AccountSettings',
+  Appearance = 'Header.Appearance',
 }
 
 export enum ReadOnlyI18nKey {
@@ -97,15 +99,9 @@ export enum ReadOnlyI18nKey {
 }
 
 export enum AuthI18nKey {
-  Login = 'Auth.Login',
   Logout = 'Auth.Logout',
   ModalTitle = 'Auth.ModalTitle',
   ModalDescription = 'Auth.ModalDescription',
-}
-
-export enum SettingsModalI18nKey {
-  Settings = 'SettingsModal.Settings',
-  Theme = 'SettingsModal.Theme',
 }
 
 export enum CoreSyncI18nKey {

@@ -1,97 +1,79 @@
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { signIn, signOut, useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { AuthI18nKey, ButtonsI18nKey, HeaderI18nKey, SettingsModalI18nKey } from '@/src/constants/i18n';
+import { AuthI18nKey, HeaderI18nKey } from '@/src/constants/i18n';
+import { useTheme } from '@/src/context/ThemeContext';
+import { FALLBACK_THEMES } from '@/test-mocks/themes';
 
 import UserMenu from '@/src/components/Header/User/UserMenu/UserMenu';
 
+const authenticated = (user: { name?: string; email?: string }) =>
+  vi.mocked(useSession).mockReturnValue({ data: { user, expires: '' }, status: 'authenticated', update: vi.fn() });
+
+const openMenu = async (props: { isEnableAuth?: boolean; isInSidebar?: boolean } = {}) => {
+  const user = userEvent.setup();
+  render(<UserMenu isEnableAuth={props.isEnableAuth ?? true} isInSidebar={props.isInSidebar} />);
+  await user.click(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }));
+  return user;
+};
+
 describe('UserMenu', () => {
-  const openMenu = async () => {
-    const user = userEvent.setup();
-    render(<UserMenu isEnableAuth />);
-    await user.click(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }));
-  };
-
   beforeEach(() => {
-    vi.mocked(useSession).mockReturnValue({
-      data: { user: { name: 'Dana Kim', email: 'dana@example.com' }, expires: '' },
-      status: 'authenticated',
-      update: vi.fn(),
-    });
+    authenticated({ name: 'Dana Kim', email: 'dana@example.com' });
   });
 
-  test('shows the user name and email in the menu header', async () => {
+  test('names the menu by the user name and email', async () => {
     await openMenu();
 
-    expect(await screen.findByText('dana@example.com')).toBeTruthy();
-    expect(screen.getByText('Dana Kim')).toBeTruthy();
+    expect(screen.getByRole('menu', { name: 'Dana Kim dana@example.com' })).toBeInTheDocument();
   });
 
-  test('omits the email line when the session has no email', async () => {
-    vi.mocked(useSession).mockReturnValue({
-      data: { user: { name: 'Dana Kim' }, expires: '' },
-      status: 'authenticated',
-      update: vi.fn(),
-    });
+  test('omits the email when the session has none', async () => {
+    authenticated({ name: 'Dana Kim' });
 
     await openMenu();
 
-    expect(await screen.findByText('Dana Kim')).toBeTruthy();
-    expect(screen.queryByText('dana@example.com')).toBeNull();
+    expect(screen.getByRole('menu', { name: 'Dana Kim' })).toBeInTheDocument();
+    expect(screen.queryByText('dana@example.com')).not.toBeInTheDocument();
   });
 
-  test('opens and closes the account menu from the sidebar', async () => {
-    const user = userEvent.setup();
-    render(<UserMenu isEnableAuth isInSidebar />);
+  test('switches the theme from the Appearance submenu', async () => {
+    const setTheme = vi.fn();
+    vi.mocked(useTheme).mockReturnValue({ currentTheme: 'dark', themes: FALLBACK_THEMES, images: null, setTheme });
 
-    await user.click(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }));
-    expect(await screen.findByText('dana@example.com')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Close }));
-    expect(screen.queryByText('dana@example.com')).toBeNull();
+    const user = await openMenu({ isInSidebar: true });
+    await user.hover(screen.getByRole('menuitem', { name: new RegExp(HeaderI18nKey.Appearance) }));
+
+    expect(await screen.findByRole('menuitemradio', { name: 'dark' })).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('menuitemradio', { name: 'light' }));
+
+    expect(setTheme).toHaveBeenCalledWith('light');
   });
 
-  test('closes an open menu when the viewport crosses the mobile breakpoint', async () => {
-    vi.stubGlobal('innerWidth', 1200);
-    const user = userEvent.setup();
-    render(<UserMenu isEnableAuth isInSidebar />);
+  test('confirms logout before signing out', async () => {
+    const user = await openMenu({ isInSidebar: true });
+    await user.click(screen.getByRole('menuitem', { name: AuthI18nKey.Logout }));
 
-    await user.click(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }));
-    expect(await screen.findByText('dana@example.com')).toBeTruthy();
-    vi.stubGlobal('innerWidth', 800);
-    act(() => window.dispatchEvent(new Event('resize')));
-
-    expect(screen.queryByText('dana@example.com')).toBeNull();
-    expect(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings })).toBeTruthy();
-  });
-
-  test('opens settings from the sidebar account menu', async () => {
-    const user = userEvent.setup();
-    render(<UserMenu isEnableAuth isInSidebar />);
-    await user.click(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }));
-    await user.click(await screen.findByRole('menuitem', { name: SettingsModalI18nKey.Settings }));
-
-    expect(await screen.findByText(SettingsModalI18nKey.Theme)).toBeTruthy();
-  });
-
-  test('confirms logout from the sidebar account menu', async () => {
-    const user = userEvent.setup();
-    render(<UserMenu isEnableAuth isInSidebar />);
-    await user.click(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }));
-    await user.click(await screen.findByRole('menuitem', { name: AuthI18nKey.Logout }));
+    expect(signOut).not.toHaveBeenCalled();
     await user.click(await screen.findByRole('button', { name: AuthI18nKey.Logout }));
 
     expect(signOut).toHaveBeenCalledWith({ redirect: true, callbackUrl: '/' });
   });
 
-  test('starts sign-in from the sidebar account menu without a session', async () => {
-    vi.mocked(useSession).mockReturnValue({ data: null, status: 'unauthenticated', update: vi.fn() });
-    const user = userEvent.setup();
-    render(<UserMenu isEnableAuth isInSidebar />);
-    await user.click(screen.getByRole('button', { name: HeaderI18nKey.AccountSettings }));
-    await user.click(await screen.findByRole('menuitem', { name: AuthI18nKey.Login }));
+  test('offers no Log out without authentication', async () => {
+    await openMenu({ isEnableAuth: false });
 
-    expect(signIn).toHaveBeenCalledWith('azure-ad', { redirect: true });
+    expect(screen.queryByRole('menuitem', { name: AuthI18nKey.Logout })).not.toBeInTheDocument();
+  });
+
+  test('offers no Log out while there is no session', async () => {
+    vi.mocked(useSession).mockReturnValue({ data: null, status: 'unauthenticated', update: vi.fn() });
+
+    await openMenu();
+
+    expect(screen.getByRole('menu', { name: HeaderI18nKey.AccountSettings })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: AuthI18nKey.Logout })).not.toBeInTheDocument();
   });
 });
