@@ -13,7 +13,7 @@ import {
 describe('RouteContent', () => {
   const route = { id: 'route1', paths: [''] };
 
-  test.skip('creates a route with empty attachment arrays', async () => {
+  test('creates a route with empty attachment arrays', async () => {
     const user = userEvent.setup();
     const onChangeRoutes = vi.fn();
     render(<EntityRoutes routes={[]} onChangeRoutes={onChangeRoutes} />);
