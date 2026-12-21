@@ -8,6 +8,7 @@ import { Token } from '@/src/models/auth';
 import { Publication, PublicationFile } from '@/src/models/dial/publications';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { BaseApiConfig } from '@/src/server/base-api';
+import { AdminConsentApi } from '@/src/server/core/admin-consent-api';
 import { CoreApi } from '@/src/server/core/core-api';
 import {
   mapPublicationBase,
@@ -38,10 +39,12 @@ type UpdatablePublication = Publication & { files?: PublicationFile[] };
  */
 export class CorePublicationsApi extends CoreApi {
   private readonly clients: EnrichmentClients;
+  private readonly adminConsent: AdminConsentApi;
 
   constructor(config: BaseApiConfig, clients: EnrichmentClients) {
     super(config);
     this.clients = clients;
+    this.adminConsent = new AdminConsentApi(config);
   }
 
   /**
@@ -122,7 +125,12 @@ export class CorePublicationsApi extends CoreApi {
           ? { success: false, errorMessage: 'The application publication is unavailable.' }
           : publication;
       }
-      const preparation = await prepareApplicationPublication(token, publication.response, this.clients);
+      const preparation = await prepareApplicationPublication(
+        token,
+        publication.response,
+        this.clients,
+        this.adminConsent,
+      );
       if (!preparation.success) {
         return preparation;
       }

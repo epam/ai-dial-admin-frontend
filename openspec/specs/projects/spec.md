@@ -214,8 +214,8 @@ SHALL be disabled for a read-only admin.
 ### Requirement: Context additions are validated against env-driven limits
 The system SHALL validate each added file against limits read server-side from `PROJECT_CONTEXT_ALLOWED_EXTENSIONS`
 (default `csv,pdf,xlsx`; trimmed, lower-cased, leading dot stripped, empty entries dropped, empty or unset gives
-the default), `PROJECT_CONTEXT_FILE_MAX_BYTES` (default 1048576) and `PROJECT_CONTEXT_TOTAL_MAX_BYTES` (default
-10485760), plus a fixed cap of 100 context files. A byte variable that is unset or not a positive integer SHALL
+the default), `PROJECT_CONTEXT_FILE_MAX_BYTES` (default 5242880) and `PROJECT_CONTEXT_TOTAL_MAX_BYTES` (default
+66060288), plus a fixed cap of 100 context files. A byte variable that is unset or not a positive integer SHALL
 fall back to its default. A file that fails a check SHALL NOT be staged and SHALL be reported by name with its
 reason: not allowed extension, over the per-file size, over the total capacity, over the file count, or a
 duplicate name. The capacity meter SHALL show the used share of the total limit. Stored files SHALL always be
