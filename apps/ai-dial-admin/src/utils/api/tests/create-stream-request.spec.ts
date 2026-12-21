@@ -7,6 +7,7 @@ import {
   createReadableStream,
   getContentType,
   buildFilenameDisposition,
+  toStreamResponse,
 } from '../create-stream-request';
 import { sendRequest } from '../send-request';
 
@@ -245,5 +246,75 @@ describe('Utils :: api :: streamRequest', () => {
       const promise = streamRequest('url', 'file.txt', mockToken, true);
       expect(promise).toBeInstanceOf(Promise);
     });
+
+    test('never settles when the request throws', async () => {
+      vi.mocked(sendRequest).mockRejectedValue(new Error('fail'));
+      const sentinel = Symbol('pending');
+
+      const winner = await Promise.race([streamRequest('url', 'file.txt', mockToken, true), Promise.resolve(sentinel)]);
+
+      expect(winner).toBe(sentinel);
+    });
+  });
+});
+
+describe('Utils :: api :: toStreamResponse', () => {
+  const body = (): ReadableStream<Uint8Array> =>
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array([72, 73]));
+        controller.close();
+      },
+    });
+  const upstream = (headers: Record<string, string> = {}): Response => new Response(body(), { headers });
+
+  test('forwards a non-ok status with a null body', () => {
+    const response = toStreamResponse(new Response('nope', { status: 500 }), 'file.txt');
+
+    expect(response.status).toBe(500);
+    expect(response.body).toBeNull();
+  });
+
+  test('takes the file name from Content-Disposition', () => {
+    const response = toStreamResponse(upstream({ 'Content-Disposition': 'attachment; filename="real.zip"' }), 'x.txt');
+
+    expect(response.headers.get('Content-Disposition')).toBe(
+      `attachment; filename="real.zip"; filename*=UTF-8''real.zip`,
+    );
+  });
+
+  test('falls back to the given file name', () => {
+    const response = toStreamResponse(upstream(), 'fallback.txt');
+
+    expect(response.headers.get('Content-Disposition')).toBe(
+      `attachment; filename="fallback.txt"; filename*=UTF-8''fallback.txt`,
+    );
+  });
+
+  test('previews markdown as utf-8 plain text', () => {
+    const response = toStreamResponse(upstream({ 'Content-Type': 'text/markdown' }), 'notes.md', true);
+
+    expect(response.headers.get('Content-Type')).toBe('text/plain; charset=utf-8');
+  });
+
+  test.each([['application/octet-stream'], [undefined]])('replaces a %s preview type with the file type', (type) => {
+    const response = toStreamResponse(upstream(type ? { 'Content-Type': type } : {}), 'logo.png', true);
+
+    expect(response.headers.get('Content-Type')).toBe('image/png');
+  });
+
+  test('serves a preview inline', async () => {
+    const response = toStreamResponse(upstream(), 'file.txt', true);
+
+    expect(response.headers.get('Content-Disposition')).toBe('inline');
+    expect(await response.text()).toBe('HI');
+  });
+
+  test('builds filename*= for a non-ASCII name', () => {
+    const response = toStreamResponse(upstream(), 'Звіт.txt');
+
+    expect(response.headers.get('Content-Disposition')).toBe(
+      `attachment; filename="____.txt"; filename*=UTF-8''${encodeURIComponent('Звіт.txt')}`,
+    );
   });
 });

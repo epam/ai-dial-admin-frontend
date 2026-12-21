@@ -42,7 +42,7 @@ const Header: FC<Props> = ({ isEnableAuth, appName, docLink }) => {
             </div>
           )}
           <div className="-m-2 flex">
-            <UserMenu isEnableAuth={isEnableAuth} />
+            <UserMenu isEnableAuth={isEnableAuth} isCompact />
           </div>
         </div>
       </div>

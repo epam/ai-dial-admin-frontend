@@ -2,8 +2,10 @@ export default {
   User: 'User',
   Header: {
     ToggleSidebar: 'Toggle sidebar',
+    ToggleSidebarUnavailable: 'Close Try out to expand navigation',
     Help: 'Help',
     AccountSettings: 'Account settings',
+    Appearance: 'Appearance',
   },
   ReadOnlyAdmin: {
     BannerTitle: 'Read-only mode access',
@@ -11,23 +13,32 @@ export default {
     BadgeLabel: 'Read only',
   },
   Home: {
+    IntroLabel: 'Your workspace',
     Title: 'Powering Artificial Intelligence with DIAL',
     Description:
       'DIAL empowers developers, data scientists, and business teams to build, manage, and optimize AI-driven conversations at scale. From seamless chatbot deployment to advanced analytics and customization, our platform provides the tools you need to create intelligent, efficient, and engaging AI interactions — all in one place.',
     ViewDocumentation: 'View our documentation',
-    QuickActions: 'Quick Actions',
-    SiteMap: 'Site map',
+    Shortcuts: 'Explore common destinations',
+    ShortcutsDescription: 'Start with the areas you use to manage your AI platform.',
+    SiteMap: 'Explore your workspace',
+    SiteMapDescription: 'Everything you need to configure and manage DIAL.',
+    Search: 'Find an area or destination',
+    NoResults: 'No areas match your search. Try a different term.',
+    AdminTools: 'Admin tools',
+    AdminToolsDescription: 'Manage platform configuration and system settings.',
+    ImportConfigDescription: 'Import platform configuration',
+    ExportConfigDescription: 'Export platform configuration',
+    SystemPropertiesDescription: 'Review system settings',
+    ModelsDescription: 'Manage your models',
+    ApplicationsDescription: 'Explore applications',
+    AccessDescription: 'Manage access',
+    AnalyticsDescription: 'Explore insights',
     OpenDial: 'Open EPAM DIAL Chat',
   },
   Auth: {
-    Login: 'Login',
     Logout: 'Log out',
     ModalTitle: 'Confirm logging out',
     ModalDescription: 'Are you sure that you want to log out?',
-  },
-  SettingsModal: {
-    Settings: 'Settings',
-    Theme: 'Theme',
   },
   CoreSync: {
     SyncStatus: 'Sync status',
@@ -127,21 +138,18 @@ export default {
   },
   Menu: {
     MainNavigation: 'Main navigation',
+    ResizeNavigation: 'Resize navigation',
     Entities: 'Entities',
     AccessManagement: 'Access Management',
     AiGateway: 'AI Gateway',
-    AiGatewayDescription:
-      'Models, toolsets, auto routers, translators, routes, and applications served by DIAL Core, managed in one place.',
+    AiGatewayDescription: 'Connect AI capabilities to a consistent, centrally managed gateway.',
     Artifacts: 'Artifacts',
-    ArtifactsDescription:
-      'Centralized hub for managing reusable resources, ensuring seamless access and efficient utilization across your workflow.',
+    ArtifactsDescription: 'Organize reusable resources for building and sharing AI experiences.',
     Governance: 'Governance',
     Approvals: 'Approvals',
-    GovernanceDescription:
-      'Control access, folder permissions, and interceptors, and oversee the approval process to maintain compliance across your organization.',
+    GovernanceDescription: 'Set guardrails and oversee how resources are shared across your organization.',
     Builders: 'Builders',
-    BuildersDescription:
-      'Customize behavior, manage interactions, and optimize performance to ensure seamless operation.',
+    BuildersDescription: 'Extend DIAL with integrations and runtime components suited to your workflows.',
     Metrics: 'Metrics',
     TestSuites: 'Test Suites',
     Datasets: 'Datasets',
@@ -204,21 +212,18 @@ export default {
     Images: 'Images',
 
     Analytics: 'Analytics',
+    AnalyticsDescription: 'Understand how AI services are used and investigate their performance.',
     Queries: 'Queries',
     Tables: 'Tables',
     Pipelines: 'Pipelines',
     AnalyticsSessions: 'Sessions',
 
-    EntitiesDescription: 'Centralized space to configure and oversee key components of your AI ecosystem.',
-    AccessManagementDescription:
-      'Control who can access and modify AI resources, ensuring security and efficiency across your organization.',
-    AuditDescription:
-      'Track key metrics on the Dashboard and review detailed Usage Logs to ensure optimal performance, reliability, and efficiency.',
+    EntitiesDescription: 'Configure core services that power AI interactions across your organization.',
+    AccessManagementDescription: 'Define who can access AI resources and what they are allowed to do.',
+    AuditDescription: 'Review platform activity and usage to support accountability and oversight.',
     MCPDescription: 'MCP plugin',
-    EvaluationDescription:
-      'Analyze key metrics, run tests, and refine responses to ensure accuracy, efficiency, and a seamless user experience.',
-    DeploymentsDescription:
-      'Ensure smooth transitions from development to production, track performance, and optimize deployments for reliability and scalability.',
+    EvaluationDescription: 'Measure the quality and reliability of AI experiences over time.',
+    DeploymentsDescription: 'Manage the infrastructure that runs and delivers your AI services.',
   },
   Entities: {
     // no data
@@ -1782,6 +1787,7 @@ export default {
     keyGeneratedAt: 'Key generation Time',
     expiresAt: 'Expiration Time',
     project: 'Project',
+    ownerContact: 'Owner',
     projectContactPoint: 'Project contact point',
     secured: 'Secured',
     parameters: 'Parameters',
@@ -1885,6 +1891,7 @@ export default {
   },
   EntityPlaceholders: {
     Project: 'Enter project',
+    OwnerContact: 'Enter owner',
     ContactPoint: 'Enter email',
     Endpoint: 'Enter endpoint',
     ViewerUrl: 'Enter Viewer URL',
@@ -1996,8 +2003,6 @@ export default {
     ResourceNotFound: 'Resource not found or no longer available.',
     CheckUrl: 'Please check the URL or go back to the',
     AccessForbidden: 'Access Forbidden',
-    Error403: 'Error 403',
-    Error404: 'Error 404',
     NoPermission: "You don't have permission to access this resource.",
     ContactAdmin: 'Please contact your system administrator.',
     ReturnToHomepage: 'Please check the URL or return to the home page.',

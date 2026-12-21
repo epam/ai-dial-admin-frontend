@@ -9,6 +9,8 @@ Defines the Permissions page presentation and shared folder and publication rule
 ### Requirement: Permissions page uses the asset page presentation
 The page and its navigation and breadcrumb labels SHALL read “Permissions” without changing the existing route. Its folder tree and details surfaces SHALL follow the same presentation as asset applications and prompts. The tree SHALL NOT show an extra collapse-all button, and SHALL retain selection, expansion, deep linking, loading, accessibility, and error behavior.
 
+The public root row SHALL have no folder icon, while child folder and unit icons remain visible.
+
 #### Scenario: Page and navigation labels
 - **WHEN** the user opens the page or its navigation entry
 - **THEN** its visible page, navigation, and breadcrumb labels read “Permissions” and existing links still open the same route
@@ -16,6 +18,10 @@ The page and its navigation and breadcrumb labels SHALL read “Permissions” w
 #### Scenario: Folder navigation
 - **WHEN** a user expands or selects a folder, or opens a deep link
 - **THEN** the tree reflects the requested folder using the asset-page visual treatment and no extra collapse-all button is shown
+
+#### Scenario: Public root and child folders
+- **WHEN** the public root and its child folders appear in the tree
+- **THEN** the public root has no folder icon and child folders retain their folder or unit icons
 
 ### Requirement: Folder and unit details omit title icons
 The selected folder or unit name SHALL appear without an adjacent folder or unit icon. Existing details, action availability, and save/discard behavior SHALL remain unchanged.

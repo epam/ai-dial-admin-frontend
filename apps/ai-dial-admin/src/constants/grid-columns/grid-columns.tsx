@@ -416,11 +416,13 @@ export const BASE_KEYS_COLUMNS: ColDef[] = [
     field: 'keyGeneratedAt',
     headerName: 'Key generation time',
     ...dateTimeColumn,
+    ...dateFilter,
   },
   {
     field: 'expiresAt',
     headerName: 'Expiration time',
     ...dateTimeColumn,
+    ...dateFilter,
   },
 ];
 
@@ -543,7 +545,7 @@ export const EXPORT_COLUMNS = (route?: ApplicationRoute): ColDef[] => {
 export const PUBLICATION_COLUMNS: ColDef[] = [
   { field: 'requestName', headerName: 'Name' },
   AUTHOR_COLUMN,
-  { ...CREATED_AT_COLUMN, sort: 'desc' },
+  { ...CREATED_AT_COLUMN, ...dateFilter, sort: 'desc' },
 ];
 
 export const getPublicationColumns = (
@@ -1207,6 +1209,7 @@ export const CONTAINER_EVENTS = (t: (key: string, options?: Record<string, strin
     headerName: 'Time',
     hide: false,
     ...dateTimeColumn,
+    ...dateFilter,
     maxWidth: 200,
   },
   {

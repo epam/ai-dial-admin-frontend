@@ -1,14 +1,14 @@
 import { FC, useEffect, useMemo, useState } from 'react';
 
-import classNames from 'classnames';
 import { Input } from '@epam/ai-dial-ui-kit';
+import classNames from 'classnames';
 
+import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import { EntityPlaceholdersI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
-import { LABELLED_FIELD_TOP_OFFSET } from '@/src/constants/main-layout';
+import { LABELLED_FIELD_TOP_OFFSET, STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import { isValidRoutePath } from '@/src/utils/validation/path-error';
-import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 
 interface Props {
   index: number;
@@ -61,8 +61,8 @@ const Path: FC<Props> = ({
   }, [dispatch, error, index, trackGlobalValidity]);
 
   return (
-    <div className={classNames('flex flex-row gap-x-2 items-start')}>
-      <div className="flex-1 min-w-0">
+    <div className={'flex flex-row gap-x-2 items-start'}>
+      <div className={classNames(STANDARD_CONTROL_WIDTH)}>
         <Input
           id={`path-${index}`}
           value={path}

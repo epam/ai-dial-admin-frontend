@@ -1,4 +1,4 @@
-import { ColDef, ITextFilterParams } from 'ag-grid-community';
+import { ColDef, IDateFilterParams, ITextFilterParams } from 'ag-grid-community';
 
 import { GridFilterType } from '@/src/types/grid-filter';
 
@@ -11,13 +11,8 @@ export const dateFilter: Partial<ColDef> = {
     maxNumConditions: 1,
     buttons: ['reset', 'apply'],
     closeOnApply: true,
-    filterOptions: [
-      GridFilterType.GREATER_THAN,
-      GridFilterType.GREATER_THAN_OR_EQUAL,
-      GridFilterType.LESS_THAN,
-      GridFilterType.LESS_THAN_OR_EQUAL,
-    ],
-  } as ITextFilterParams,
+    filterOptions: [GridFilterType.GREATER_THAN, GridFilterType.LESS_THAN],
+  } as IDateFilterParams,
 };
 
 const baseFilterParams: Partial<ColDef> = {

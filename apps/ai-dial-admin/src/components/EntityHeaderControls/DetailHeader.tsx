@@ -5,6 +5,7 @@ import { FC, ReactNode } from 'react';
 import Breadcrumbs from '@/src/components/Breadcrumbs/Breadcrumbs';
 import ReadOnlyBadge from '@/src/components/Common/ReadOnlyBadge/ReadOnlyBadge';
 import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
+import { useAppContext } from '@/src/context/AppContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 
 const DetailHeader: FC<Props> = ({ children, statusBadges }) => {
   const isReadOnly = useIsReadOnlyAdmin();
+  const { sidebar } = useAppContext();
 
   return (
     <header className="flex h-16 min-w-0 shrink-0 items-center gap-4 px-6">
@@ -28,7 +30,9 @@ const DetailHeader: FC<Props> = ({ children, statusBadges }) => {
       </div>
       <div className="flex min-w-0 lg:flex-1 items-center justify-end gap-4">
         {children}
-        <HelpButton isPageHeader />
+        <div hidden={sidebar.isTryOutOpen}>
+          <HelpButton isPageHeader />
+        </div>
       </div>
     </header>
   );

@@ -205,6 +205,19 @@ describe('FolderList tree', () => {
     const clickCaret = async (name: string) =>
       userEvent.click(screen.getByRole('treeitem', { name }).querySelector('svg')!);
 
+    test('hides the public root icon while retaining child folder and unit icons', () => {
+      mockUnits({ 'public/team/': { id: 'u1', name: 'team', displayName: 'team' } });
+      const { context } = ruleContext({
+        files: [folder('public', 'public/', [folder('docs', 'public/docs/'), folder('team', 'public/team/')])],
+        expandedFolders: new Set(['public/']),
+      });
+      render(<FolderList context={() => context} />);
+
+      expect(screen.getByRole('treeitem', { name: 'public' }).querySelectorAll('svg')).toHaveLength(1);
+      expect(screen.getByRole('treeitem', { name: 'docs' }).querySelectorAll('svg')).toHaveLength(2);
+      expect(screen.getByRole('treeitem', { name: 'team' }).querySelector(UNIT_ICON)).not.toBeNull();
+    });
+
     test('expands an unloaded folder and loads its children without selecting it', async () => {
       const { context, toggleFolder, setExpandedFolders } = ruleContext();
       render(<FolderList context={() => context} />);

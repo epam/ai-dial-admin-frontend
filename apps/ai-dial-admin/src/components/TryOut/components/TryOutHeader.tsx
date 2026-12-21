@@ -27,7 +27,9 @@ const TryOutHeader: FC<Props> = ({ leadingActions, trailingActions }) => {
       </div>
       <div className="flex flex-row items-center gap-x-4">
         {trailingActions}
-        <CloseButton onClose={onClose} />
+        <span data-try-out-close>
+          <CloseButton onClose={onClose} />
+        </span>
       </div>
     </div>
   );

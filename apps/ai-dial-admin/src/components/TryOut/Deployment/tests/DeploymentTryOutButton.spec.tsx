@@ -23,8 +23,8 @@ describe('DeploymentTryOutButton', () => {
 
     await userEvent.click(screen.getByRole('button', { name: ButtonsI18nKey.TryOut }));
 
-    expect(appContextMock.sidebar.showSidebar).toHaveBeenCalledOnce();
-    const [content, className] = appContextMock.sidebar.showSidebar.mock.calls[0];
+    expect(appContextMock.sidebar.showTryOutSidebar).toHaveBeenCalledOnce();
+    const [content, className] = appContextMock.sidebar.showTryOutSidebar.mock.calls[0];
     expect(className).toBe(TRY_OUT_SIDEBAR_CLASS_NAME);
     render(<>{content}</>);
     expect(screen.getByText('panel:gpt-4')).toBeInTheDocument();
@@ -35,6 +35,6 @@ describe('DeploymentTryOutButton', () => {
 
     unmount();
 
-    expect(appContextMock.sidebar.closeSidebar).toHaveBeenCalledOnce();
+    expect(appContextMock.sidebar.closeTryOutSidebar).toHaveBeenCalledOnce();
   });
 });

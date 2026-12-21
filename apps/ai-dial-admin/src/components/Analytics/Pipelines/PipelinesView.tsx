@@ -24,6 +24,7 @@ import { ACTION_COLUMN } from '@/src/constants/ag-grid';
 import { PIPELINES_NO_RUNTIME_STORAGE_KEY, PIPELINES_STORAGE_KEY } from '@/src/constants/analytics/pipelines';
 import { UNAVAILABLE_VALUE } from '@/src/constants/analytics/sessions-trace';
 import { getDeleteOperation } from '@/src/constants/grid-columns/actions';
+import { dateFilter } from '@/src/constants/grid-columns/filters';
 import { AnalyticsPipelinesI18nKey, MenuI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -31,7 +32,7 @@ import { useI18n } from '@/src/locales/client';
 import { ActionMenuOperationDeclaration } from '@/src/models/action-menu-operations';
 import { PipelineKind, PipelineListItem } from '@/src/models/analytics/pipeline';
 import { ReadFailure, ServerActionResponse } from '@/src/models/server-action';
-import { formatDateTimeToLocalString } from '@/src/utils/formatting/date';
+import { formatDateTimeToLocalString, toDateOrNull } from '@/src/utils/formatting/date';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 
 interface Props {
@@ -223,6 +224,8 @@ const PipelinesView: FC<Props> = ({ initialPipelines, loadFailure }) => {
         colId: 'updatedAt',
         flex: 2,
         hide: true,
+        ...dateFilter,
+        filterValueGetter: (params) => toDateOrNull((params.data as PipelineListItem | undefined)?.updated_at),
         valueGetter: (params) => formatDateTimeToLocalString((params.data as PipelineListItem | undefined)?.updated_at),
       },
     ];
@@ -233,6 +236,8 @@ const PipelinesView: FC<Props> = ({ initialPipelines, loadFailure }) => {
   return (
     <>
       <ListEntities<PipelineListItem>
+        isListingPage
+        isGridUnchanged
         isEnableColumnPanel
         listLabel={t(MenuI18nKey.Pipelines)}
         columnDefs={columns}

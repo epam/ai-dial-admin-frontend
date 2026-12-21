@@ -3,15 +3,21 @@ import type { DIAL_SDK } from '@epam/ai-dial-typescript-sdk';
 import { Token } from '@/src/models/auth';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { BaseApi } from '@/src/server/base-api';
-import { errorLog } from '@/src/server/logger';
+import { errorLog, errorObjLog } from '@/src/server/logger';
+import { toStreamResponse } from '@/src/utils/api/create-stream-request';
 import { ErrorObject, getError, getErrorMessage } from '@/src/utils/api/error';
+import { isTimeoutError } from '@/src/utils/api/timeout-error';
 import { getAuthorizationHeader } from '@/src/utils/auth/api-headers';
 import { normalizeCoreError } from './error';
-import { CoreSdkCall, CoreSdkResult } from './models';
+import { CoreSdkCall, CoreSdkParseAs, CoreSdkResult } from './models';
 import { getCoreSdk } from './sdk-client';
 
 /** Lower-cased, as `getAuthorizationHeader` writes it; compared against lower-cased extra header names. */
 const AUTHORIZATION_HEADER = 'authorization';
+/** What a download asks for: any type, as the hand-written download did by sending no `Accept`. */
+const ANY_CONTENT_TYPE = '*/*';
+const BAD_GATEWAY_STATUS = 502;
+const GATEWAY_TIMEOUT_STATUS = 504;
 
 /**
  * Base client for calling DIAL Core directly (instead of the admin backend).
@@ -56,6 +62,44 @@ export class CoreApi extends BaseApi {
     headers?: Record<string, string>,
   ): Promise<ServerActionResponse> {
     return this.runSdkAction(token, call, headers, true);
+  }
+
+  /**
+   * A read whose success body is returned as its raw text, never parsed as JSON: the same envelope as
+   * {@link sdkDelete}, named for reads. A skill or project manifest is markdown, and one that happens to be valid JSON
+   * would come back from {@link sdkAction} as an object.
+   */
+  protected sdkText(
+    token: Token | undefined,
+    call: CoreSdkCall,
+    headers?: Record<string, string>,
+  ): Promise<ServerActionResponse> {
+    return this.runSdkAction(token, call, headers, true);
+  }
+
+  /**
+   * A download or preview: the SDK response's unread body, shaped by `toStreamResponse` exactly as `streamRequest`
+   * shapes a hand-written one. Sends `Accept` as any type (`ANY_CONTENT_TYPE`) so `coreFetch` adds no
+   * `application/json`, which a download never sent. A request that fails before any response answers with a null
+   * body instead of hanging: `504` for a timeout, `502` for an abort (which `runSdkCall` resolves to `null`) or any
+   * other error.
+   */
+  protected async sdkStream(
+    token: Token | undefined,
+    call: CoreSdkCall,
+    fileName: string,
+    isPreview?: boolean,
+  ): Promise<Response> {
+    try {
+      const result = await runSdkCall(token, call, { Accept: ANY_CONTENT_TYPE }, 'stream');
+      if (!result) {
+        return new Response(null, { status: BAD_GATEWAY_STATUS });
+      }
+      return toStreamResponse(result.response, fileName, isPreview);
+    } catch (error) {
+      errorObjLog(error, 'Stream request failed');
+      return new Response(null, { status: isTimeoutError(error) ? GATEWAY_TIMEOUT_STATUS : BAD_GATEWAY_STATUS });
+    }
   }
 
   private async runSdkAction<T extends object>(
@@ -154,15 +198,16 @@ export class CoreApi extends BaseApi {
  * `null` means the request was aborted (logout or the caller's own signal); anything else rethrows.
  * Only `AbortError` counts, as in `BaseApi`: a signal from `AbortSignal.timeout()` rejects with `TimeoutError`
  * and is rethrown. The one timed Core call, `ProjectsCoreApi.getProjectArchiveSizes`, bypasses both paths and
- * catches its own errors; the first timeout on an adapter-backed call decides how both paths map it.
+ * catches its own errors; `sdkStream` maps a rethrown timeout to `504`.
  */
 const runSdkCall = async (
   token: Token | undefined,
   call: CoreSdkCall,
   headers?: Record<string, string>,
+  parseAs: CoreSdkParseAs = 'text',
 ): Promise<CoreSdkResult | null> => {
   try {
-    return await call({ headers: withAuthorization(token, headers), parseAs: 'text' });
+    return await call({ headers: withAuthorization(token, headers), parseAs });
   } catch (error) {
     if ((error as Error).name === 'AbortError') {
       return null;

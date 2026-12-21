@@ -17,7 +17,7 @@ const QueryHeader: FC<Props> = ({ title, badge, subtitle, description, children 
     <div className="flex flex-wrap items-start gap-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 items-center gap-2">
-          <h1 className="min-w-0 truncate dial-h1-text">{title}</h1>
+          <h2 className="min-w-0 truncate dial-h1-text">{title}</h2>
           {badge}
         </div>
         {subtitle}

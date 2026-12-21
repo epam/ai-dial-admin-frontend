@@ -1,11 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { navigationMock } from '@/test-mocks/navigation';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ComponentProps } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import SessionDetailView from '@/src/components/Analytics/SessionsTrace/Detail/SessionDetailView';
-import { BasicI18nKey, SessionsTraceI18nKey } from '@/src/constants/i18n';
+import { BasicI18nKey, EntityFieldsI18nKey, MenuI18nKey, SessionsTraceI18nKey } from '@/src/constants/i18n';
 import { SessionDetailRow, HopDialect, HopReadState } from '@/src/models/analytics/sessions-trace';
+import { ApplicationRoute } from '@/src/types/routes';
 import { defaultSessionsSource } from '@/src/utils/analytics/sessions-source';
 
 const getSessionSpans = vi.fn();
@@ -130,6 +132,18 @@ beforeEach(() => {
 });
 
 describe('SessionDetailView', () => {
+  // The detail header names the listing and the session id, and copies the id the content no longer states.
+  test('heads the view with the Sessions breadcrumb, the session id and a copy control', async () => {
+    navigationMock.setPathname(`${ApplicationRoute.SessionsTrace}/chat-1`);
+    renderView();
+
+    expect(await screen.findByText('gpt-one')).toBeInTheDocument();
+    const header = within(screen.getByRole('banner'));
+    expect(header.getByText(MenuI18nKey.AnalyticsSessions)).toBeInTheDocument();
+    expect(header.getByText('chat-1')).toBeInTheDocument();
+    expect(header.getByRole('button', { name: `copy ${EntityFieldsI18nKey.id}` })).toBeInTheDocument();
+  });
+
   // A session's readable exchange is the request history of its entry span, and the trace's own Chat tab
   // states it where everything else about that trace is stated — so this view offers no second way in.
   test('opens on the trace listing, with no view switch', async () => {

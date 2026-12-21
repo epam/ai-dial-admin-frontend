@@ -32,6 +32,6 @@ describe('TryOutHeader', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
 
-    expect(appContextMock.sidebar.closeSidebar).toHaveBeenCalledTimes(1);
+    expect(appContextMock.sidebar.closeTryOutSidebar).toHaveBeenCalledTimes(1);
   });
 });

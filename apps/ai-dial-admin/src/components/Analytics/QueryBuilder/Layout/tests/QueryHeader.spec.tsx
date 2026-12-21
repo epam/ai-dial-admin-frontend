@@ -4,10 +4,10 @@ import { describe, expect, test } from 'vitest';
 import QueryHeader from '@/src/components/Analytics/QueryBuilder/Layout/QueryHeader';
 
 describe('QueryHeader', () => {
-  test('renders the title as the page heading', () => {
+  test('renders the title as the query heading', () => {
     render(<QueryHeader title="Daily usage" />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Daily usage' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Daily usage' })).toBeInTheDocument();
   });
 
   test('renders its children as the actions beside the title', () => {
@@ -34,7 +34,7 @@ describe('QueryHeader', () => {
   ])('renders only the title for %s', (_case, description) => {
     const { container } = render(<QueryHeader title="Daily usage" description={description} />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Daily usage' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Daily usage' })).toBeInTheDocument();
     expect(container).toHaveTextContent(/^Daily usage$/);
   });
 });

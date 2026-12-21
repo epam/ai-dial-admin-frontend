@@ -83,6 +83,8 @@ vi.mock('../TabsContent', () => ({
       <button onClick={() => onChangePolicy(INVALID)}>Break limit</button>
       <button onClick={() => onChangePolicy(undefined)}>Switch off</button>
       <button onClick={() => onChange({ ...selectedKey, project: 'edited' })}>Edit project</button>
+      <button onClick={() => onChange({ ...selectedKey, owner: 'Operations' })}>Edit owner</button>
+      <button onClick={() => onChange({ ...selectedKey, owner: undefined })}>Clear owner</button>
       <button onClick={() => onChange({ ...selectedKey, budget: { policy: 'IMF/typed', costObject: 'IMF' } })}>
         Type budget
       </button>
@@ -155,6 +157,23 @@ describe('KeyAssetView', () => {
   beforeEach(() => {
     appContextMock.set({ isReadOnlyAdmin: false });
     navigationMock.setPathname('/assets-keys');
+  });
+
+  test('Tracks a cleared owner, saves it, and restores it on discard', async () => {
+    const user = userEvent.setup();
+    const updateKey = await loadUpdateKey();
+    renderView({ owner: 'Operations' });
+
+    await user.click(screen.getByText('Clear owner'));
+    expect(screen.getByText('changed')).toBeInTheDocument();
+    await user.click(screen.getByText('Save'));
+    expect(updateKey).toHaveBeenCalledWith(
+      expect.objectContaining({ owner: undefined }),
+      '"etag"',
+      expect.objectContaining({ budget: expect.objectContaining({ isKeyChanged: true }) }),
+    );
+    await user.click(screen.getByText('Discard'));
+    expect(screen.getByText('unchanged')).toBeInTheDocument();
   });
 
   test('Renders the TabsContent by default', () => {

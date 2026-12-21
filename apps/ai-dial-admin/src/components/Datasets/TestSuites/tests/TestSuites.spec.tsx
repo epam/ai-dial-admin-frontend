@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { getDatasetTestSuitesPage } from '@/src/app/[lang]/datasets/actions';
 import { ActionMenuOperationI18nKey, DatasetsI18nKey, EntitiesI18nKey } from '@/src/constants/i18n';
 import DatasetTestSuites from '../TestSuites';
+import { GridFilterType } from '@/src/types/grid-filter';
+import { FilterOperatorDto } from '@/src/types/request';
 
 vi.mock('@/src/app/[lang]/datasets/actions', () => ({
   getDatasetTestSuitesPage: vi.fn(),
@@ -105,6 +107,30 @@ describe('DatasetTestSuites', () => {
     grid.datasource.getRows({ startRow: 0, sortModel: [], filterModel: {}, successCallback: vi.fn(), failCallback });
 
     await vi.waitFor(() => expect(failCallback).toHaveBeenCalled());
+  });
+
+  test('sends strict date filters within the dataset scope', async () => {
+    render(<DatasetTestSuites datasetId="ds-1" />);
+    const successCallback = vi.fn();
+
+    grid.datasource.getRows({
+      startRow: 0,
+      sortModel: [],
+      filterModel: {
+        createdAt: { filterType: 'date', type: GridFilterType.LESS_THAN, dateFrom: '2026-12-17 00:00:00' },
+      },
+      successCallback,
+      failCallback: vi.fn(),
+    });
+
+    expect(getDatasetTestSuitesPage).toHaveBeenCalledWith(
+      'ds-1',
+      0,
+      expect.any(Number),
+      [],
+      [{ column: 'createdAt', operator: FilterOperatorDto.LESS_THAN, value: new Date(2026, 11, 17).getTime() }],
+    );
+    await vi.waitFor(() => expect(successCallback).toHaveBeenCalledWith([ROW], 1));
   });
 
   test('shows the no-rows overlay when the dataset has no suites', async () => {

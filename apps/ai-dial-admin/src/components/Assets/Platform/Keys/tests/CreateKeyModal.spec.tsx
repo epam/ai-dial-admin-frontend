@@ -115,6 +115,37 @@ describe('CreateKeyModal', () => {
   });
 
   describe('Details step', () => {
+    test('Creates a key with an optional free-form owner contact', async () => {
+      const user = userEvent.setup();
+      renderModal();
+      fireEvent.change(screen.getByRole('textbox', { name: EntityFieldsI18nKey.ownerContact }), {
+        target: { value: 'Team Operations' },
+      });
+      await goToBudget(user);
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
+
+      expect(createKey).toHaveBeenCalledWith(expect.objectContaining({ owner: 'Team Operations' }), undefined);
+      expect(await screen.findByText(GENERATED_KEY)).toBeInTheDocument();
+    });
+
+    test('Keeps the contact after a failed create', async () => {
+      vi.mocked(createKey).mockResolvedValue({ success: false, errorHeader: 'Rejected', errorMessage: 'Try again' });
+      const user = userEvent.setup();
+      renderModal();
+      fireEvent.change(screen.getByRole('textbox', { name: EntityFieldsI18nKey.ownerContact }), {
+        target: { value: 'Team Operations' },
+      });
+      await goToBudget(user);
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Back }));
+      await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Back }));
+
+      expect(screen.getByRole('textbox', { name: EntityFieldsI18nKey.ownerContact })).toHaveValue('Team Operations');
+      expect(notificationMock.showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Rejected', description: 'Try again' }),
+      );
+    });
+
     test('Shows the four steps with Details current', () => {
       renderModal();
 

@@ -1,4 +1,4 @@
-import { CORE_PROJECTS_METADATA_URL, CORE_PROJECTS_URL } from '@/src/constants/publications-core';
+import { CORE_PROJECTS_URL } from '@/src/constants/publications-core';
 import {
   PROJECT_ARCHIVE_READ_MAX_BYTES,
   PROJECT_ARCHIVE_READ_TIMEOUT_MS,
@@ -16,6 +16,7 @@ import { getApiHeaders } from '@/src/utils/auth/api-headers';
 import { buildProjectManifest } from '@/src/utils/project-manifest';
 import { CoreResourceMetadataNode } from './asset-metadata';
 import { ComplexResourceCoreApi } from './complex-resource-core-api';
+import { PROJECT_SDK_OPS } from './complex-resource-sdk-ops';
 import { readArchiveFileSizes, readBodyWithin } from './project-archive';
 
 /**
@@ -26,9 +27,8 @@ export class ProjectsCoreApi extends ComplexResourceCoreApi {
   constructor(config: BaseApiConfig) {
     super(config, {
       type: ResourceType.PROJECT,
-      contentUrl: CORE_PROJECTS_URL,
-      metadataUrl: CORE_PROJECTS_METADATA_URL,
       manifestFile: PROJECT_MANIFEST_FILE,
+      sdkOps: PROJECT_SDK_OPS,
     });
   }
 
@@ -60,7 +60,7 @@ export class ProjectsCoreApi extends ComplexResourceCoreApi {
    */
   async getProjectArchiveSizes(token: Token, path: string): Promise<Map<string, number> | undefined> {
     try {
-      const url = `${this.config.host || ''}${this.group.contentUrl}/${encodeCorePath(path)}`;
+      const url = `${this.config.host || ''}${CORE_PROJECTS_URL}/${encodeCorePath(path)}`;
       // The same signal covers the headers and the body, so a stall at either point ends the wait.
       const signal = AbortSignal.timeout(PROJECT_ARCHIVE_READ_TIMEOUT_MS);
       const res = await sendRequest(url, 'GET', getApiHeaders(token), undefined, signal);

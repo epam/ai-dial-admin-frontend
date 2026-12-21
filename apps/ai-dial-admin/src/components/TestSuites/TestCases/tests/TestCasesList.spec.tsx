@@ -230,6 +230,8 @@ describe('TestCasesList', () => {
         show: false,
         content: null,
         closeSidebar: mockCloseSidebar,
+        closeTryOutSidebar: mockCloseSidebar,
+        showTryOutSidebar: vi.fn(),
         showSidebar: vi.fn(),
         toggleIsMenuClosed: vi.fn(),
         isMenuClosed: false,

@@ -1,5 +1,6 @@
 import { ColDef, ColGroupDef, ColumnState, FilterModel, GridApi } from 'ag-grid-community';
 import { getFromLocalStorage, setToLocalStorage } from '@/src/utils/local-storage';
+import { GridFilterType } from '@/src/types/grid-filter';
 import { GRID_COLUMNS_KEY, LEADING_COLUMN_IDS, TRAILING_COLUMN_IDS } from './constants';
 import { ColumnWidths } from './models';
 
@@ -116,6 +117,29 @@ const columnStateToApply = (model: GridModel): ColumnState[] => {
   );
 };
 
+const compatibleDateFilters = (gridApi: GridApi, filters: FilterModel): FilterModel => {
+  const dateColumns = new Set(
+    (gridApi.getColumns?.() ?? [])
+      .filter((column) => column.getColDef().filter === 'agDateColumnFilter')
+      .map((column) => column.getColId()),
+  );
+
+  return Object.fromEntries(
+    Object.entries(filters).filter(([columnId, filter]) => {
+      if (!dateColumns.has(columnId)) return true;
+      if (!filter || typeof filter !== 'object') return false;
+      const { filterType, type, dateFrom } = filter;
+      return (
+        filterType === 'date' &&
+        (type === GridFilterType.GREATER_THAN || type === GridFilterType.LESS_THAN) &&
+        typeof dateFrom === 'string' &&
+        dateFrom.trim() !== '' &&
+        !Number.isNaN(new Date(dateFrom).getTime())
+      );
+    }),
+  );
+};
+
 export const applyGridState = (
   gridApi: GridApi,
   model: GridModel | null,
@@ -123,7 +147,7 @@ export const applyGridState = (
   shouldApplyOrder = false,
 ) => {
   if (model) {
-    gridApi.setFilterModel(model.filters);
+    gridApi.setFilterModel(compatibleDateFilters(gridApi, model.filters ?? {}));
     const state = columnStateToApply(model);
     gridApi.applyColumnState(shouldApplyOrder ? { state, applyOrder: true } : { state });
   } else {

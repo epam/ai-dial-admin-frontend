@@ -1,8 +1,8 @@
-import { TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { CORE_TEST_URL, TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from 'vitest';
 import createFetchMock from 'vitest-fetch-mock';
 
-import { IF_MATCH } from '@/src/constants/api-headers';
+import { IF_MATCH, IF_NONE_MATCH } from '@/src/constants/api-headers';
 import { SkillsCoreApi } from '../skills-core-api';
 
 const fetch = createFetchMock(vi);
@@ -11,8 +11,16 @@ fetch.enableMocks();
 const jsonResponse = (body: unknown) => JSON.stringify(body);
 const JSON_HEADERS = { headers: { 'content-type': 'application/json' } };
 
+const SKILLS = `${CORE_TEST_URL}v2/skills/`;
+const SKILLS_METADATA = `${CORE_TEST_URL}v2/metadata/skills/`;
+
+const sentRequest = (index = 0): Request => fetch.mock.calls[index][0] as unknown as Request;
+/** `coreFetch` sends its own headers (the request's plus a default `Accept`) as the init, which replace the request's. */
+const sentHeaders = (index = 0): Headers => new Headers(fetch.mock.calls[index][1]?.headers);
+const sentUrls = (): string[] => fetch.mock.calls.map((_call, index) => sentRequest(index).url);
+
 describe('Server :: Core :: SkillsCoreApi :: getSkillMetadata', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -48,11 +56,10 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillMetadata', () => {
     const skill = await instance.getSkillMetadata(TOKEN_MOCK, 'public/my-skill');
 
     // Only two Core requests: the skill's own metadata and its files listing.
-    expect(fetch).toHaveBeenCalledTimes(2);
-    const urls = fetch.mock.calls.map(([url]) => String(url));
-    expect(urls.some((url) => url.endsWith('/v2/metadata/skills/public/my-skill'))).toBe(true);
-    expect(urls.some((url) => url.includes('/v2/metadata/skills/public/my-skill/files'))).toBe(true);
-    expect(urls.some((url) => url.includes('/v2/metadata/skills/public/?'))).toBe(false);
+    expect(sentUrls().sort()).toEqual([
+      `${SKILLS_METADATA}public/my-skill`,
+      `${SKILLS_METADATA}public/my-skill/files/?recursive=true`,
+    ]);
     expect(skill).toEqual({
       name: 'my-skill',
       path: 'public/my-skill',
@@ -69,8 +76,8 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillMetadata', () => {
     });
   });
 
-  test('returns null when Core answers the skill path with a 404', async () => {
-    mockCore({ body: { message: 'Not found' }, status: 404 });
+  test.each([403, 404, 500])('returns null when Core answers the skill path with a %i', async (status) => {
+    mockCore({ body: { message: 'Not found' }, status });
 
     const skill = await instance.getSkillMetadata(TOKEN_MOCK, 'public/missing');
 
@@ -87,7 +94,7 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillMetadata', () => {
 });
 
 describe('Server :: Core :: SkillsCoreApi :: getSkillFiles', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -98,9 +105,10 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillFiles', () => {
 
     await instance.getSkillFiles(TOKEN_MOCK, 'public/my-skill');
 
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/metadata/skills/public/my-skill/files');
-    expect(calledUrl).toContain('recursive=true');
+    expect(sentRequest().url).toBe(`${SKILLS_METADATA}public/my-skill/files/?recursive=true`);
+    expect(sentRequest().method).toBe('GET');
+    expect([...sentHeaders().keys()].sort()).toEqual(['accept', 'authorization']);
+    expect(sentHeaders().get('authorization')).toBe('Bearer access_token_mock');
   });
 
   test("derives each file's name relative to the skill root, including nested files", async () => {
@@ -138,6 +146,7 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillFiles', () => {
 
     const files = await instance.getSkillFiles(TOKEN_MOCK, 'public/New folder 1/folder-s1');
 
+    expect(sentRequest().url).toBe(`${SKILLS_METADATA}public/New%20folder%201/folder-s1/files/?recursive=true`);
     expect(files).toEqual([{ name: 'SKILL.md' }]);
   });
 
@@ -167,7 +176,7 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillFiles', () => {
 });
 
 describe('Server :: Core :: SkillsCoreApi :: listSkillMetadata', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -183,128 +192,134 @@ describe('Server :: Core :: SkillsCoreApi :: listSkillMetadata', () => {
           { name: 'sub-folder', url: 'skills/public/sub-folder/', nodeType: 'FOLDER' },
         ],
       }),
-      { headers: { 'content-type': 'application/json' } },
+      JSON_HEADERS,
     );
 
     const node = await instance.listSkillMetadata(TOKEN_MOCK, 'public/');
 
     expect(fetch).toHaveBeenCalledOnce();
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/metadata/skills/public/');
-    expect(calledUrl).toContain('recursive=false');
-    expect((init as RequestInit).method).toBe('GET');
+    expect(sentRequest().url).toBe(`${SKILLS_METADATA}public/?recursive=false&limit=1000`);
+    expect(sentRequest().method).toBe('GET');
     expect(node?.items).toHaveLength(2);
   });
 
   test('sends the continuation token as `token` when paginating', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ name: 'public', nodeType: 'FOLDER', items: [] }), {
-      headers: { 'content-type': 'application/json' },
-    });
+    fetch.mockResponseOnce(JSON.stringify({ name: 'public', nodeType: 'FOLDER', items: [] }), JSON_HEADERS);
 
     await instance.listSkillMetadata(TOKEN_MOCK, 'public/', { nextToken: 'page-2' });
 
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('token=page-2');
+    expect(sentRequest().url).toBe(`${SKILLS_METADATA}public/?recursive=false&token=page-2&limit=1000`);
   });
 
   test('supports recursive skill metadata for folder copies', async () => {
-    fetch.mockResponseOnce(JSON.stringify({ name: 'public', nodeType: 'FOLDER', items: [] }), {
-      headers: { 'content-type': 'application/json' },
-    });
+    fetch.mockResponseOnce(JSON.stringify({ name: 'public', nodeType: 'FOLDER', items: [] }), JSON_HEADERS);
+
     await instance.listSkillMetadata(TOKEN_MOCK, 'public/', { recursive: true, nextToken: 'page-2' });
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('recursive=true');
-    expect(calledUrl).toContain('token=page-2');
+
+    expect(sentRequest().url).toBe(`${SKILLS_METADATA}public/?recursive=true&token=page-2&limit=1000`);
   });
 });
 
-describe('Server :: Core :: SkillsCoreApi :: uploadSkillFile', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+describe('Server :: Core :: SkillsCoreApi :: uploads', () => {
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
+  let append: MockInstance<FormData['append']>;
 
   beforeEach(() => {
     fetch.resetMocks();
+    // jsdom's `File` does not serialize through undici, so the parts are read where the client builds the form.
+    append = vi.spyOn(FormData.prototype, 'append');
   });
 
-  test('PUTs multipart form data with a "file" part to the skill\'s per-file route', async () => {
-    fetch.mockResponseOnce(jsonResponse({ success: true }));
-    const file = new File(['data'], 'notes.md', { type: 'text/markdown' });
-
-    await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', 'notes.md', file);
-
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill/files/notes.md');
-    expect((init as RequestInit).method).toBe('PUT');
-    expect((init as RequestInit).body).toBeInstanceOf(FormData);
+  afterEach(() => {
+    append.mockRestore();
   });
 
-  test('defaults to overwrite semantics', async () => {
-    fetch.mockResponseOnce(jsonResponse({ success: true }));
-    const file = new File(['data'], 'notes.md');
-
-    await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', 'notes.md', file);
-
-    const [, init] = fetch.mock.calls[0];
-    expect((init as RequestInit).headers).not.toHaveProperty('If-None-Match');
-  });
-
-  test('supports a nested filePath', async () => {
-    fetch.mockResponseOnce(jsonResponse({ success: true }));
-    const file = new File(['data'], 'run.sh');
-
-    await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', 'scripts/run.sh', file);
-
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill/files/scripts/run.sh');
-  });
-});
-
-describe('Server :: Core :: SkillsCoreApi :: createSkill', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
-
-  beforeEach(() => {
-    fetch.resetMocks();
-  });
-
-  const readManifestPart = async (init: RequestInit) => {
-    const form = init.body as FormData;
-    const file = form.get('file') as File;
-    return file.text();
+  const appendedFile = (): File => {
+    expect(append).toHaveBeenCalledOnce();
+    expect(append.mock.calls[0][0]).toBe('file');
+    return append.mock.calls[0][1] as File;
   };
 
-  test('PUTs a single-part multipart request to the whole-bundle route', async () => {
-    fetch.mockResponseOnce(jsonResponse({ success: true }));
+  describe('uploadSkillFile', () => {
+    test('PUTs multipart form data with a "file" part to the skill\'s per-file route', async () => {
+      fetch.mockResponseOnce(jsonResponse({ success: true }));
+      const file = new File(['data'], 'notes.md', { type: 'text/markdown' });
 
-    await instance.createSkill(TOKEN_MOCK, 'public/my-skill', 'my-skill', 'Does a thing');
+      await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', 'notes.md', file);
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill');
-    expect(calledUrl).not.toContain('/files/');
-    expect((init as RequestInit).method).toBe('PUT');
-    expect((init as RequestInit).body).toBeInstanceOf(FormData);
+      expect(sentRequest().url).toBe(`${SKILLS}public/my-skill/files/notes.md`);
+      expect(sentRequest().method).toBe('PUT');
+      expect(sentHeaders().get('content-type')).toMatch(/^multipart\/form-data; boundary=/);
+      expect(appendedFile()).toMatchObject({ name: 'notes.md', type: 'text/markdown' });
+    });
+
+    test('defaults to overwrite semantics', async () => {
+      fetch.mockResponseOnce(jsonResponse({ success: true }));
+
+      await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', 'notes.md', new File(['data'], 'notes.md'));
+
+      expect([...sentHeaders().keys()].sort()).toEqual(['accept', 'authorization', 'content-type']);
+    });
+
+    test('sends If-None-Match: * when overwrite is off', async () => {
+      fetch.mockResponseOnce(jsonResponse({ success: true }));
+
+      await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', 'notes.md', new File(['data'], 'notes.md'), {
+        overwrite: false,
+      });
+
+      expect(sentHeaders().get(IF_NONE_MATCH)).toBe('*');
+    });
+
+    test('supports a nested filePath', async () => {
+      fetch.mockResponseOnce(jsonResponse({ success: true }));
+
+      await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', 'scripts/run.sh', new File(['data'], 'run.sh'));
+
+      expect(sentRequest().url).toBe(`${SKILLS}public/my-skill/files/scripts/run.sh`);
+    });
   });
 
-  test('sends If-None-Match: * so an existing skill is not overwritten', async () => {
-    fetch.mockResponseOnce(jsonResponse({ success: true }));
+  describe('createSkill', () => {
+    test('PUTs a single-part multipart request to the whole-bundle route', async () => {
+      fetch.mockResponseOnce(jsonResponse({ success: true }));
 
-    await instance.createSkill(TOKEN_MOCK, 'public/my-skill', 'my-skill', 'Does a thing');
+      await instance.createSkill(TOKEN_MOCK, 'public/my-skill', 'my-skill', 'Does a thing');
 
-    const [, init] = fetch.mock.calls[0];
-    expect((init as RequestInit).headers).toMatchObject({ 'If-None-Match': '*' });
-  });
+      expect(sentRequest().url).toBe(`${SKILLS}public/my-skill`);
+      expect(sentRequest().method).toBe('PUT');
+      expect(sentHeaders().get('content-type')).toMatch(/^multipart\/form-data; boundary=/);
+      expect(appendedFile()).toMatchObject({ name: 'SKILL.md', type: 'text/markdown' });
+    });
 
-  test('writes a SKILL.md part with the given name and description', async () => {
-    fetch.mockResponseOnce(jsonResponse({ success: true }));
+    test('sends If-None-Match: * so an existing skill is not overwritten', async () => {
+      fetch.mockResponseOnce(jsonResponse({ success: true }));
 
-    await instance.createSkill(TOKEN_MOCK, 'public/my-skill', 'my-skill', 'Does a thing');
+      await instance.createSkill(TOKEN_MOCK, 'public/my-skill', 'my-skill', 'Does a thing');
 
-    const [, init] = fetch.mock.calls[0];
-    const content = await readManifestPart(init as RequestInit);
-    expect(content).toBe('---\nname: my-skill\ndescription: Does a thing\n---\n');
+      expect(sentHeaders().get(IF_NONE_MATCH)).toBe('*');
+    });
+
+    test('writes a SKILL.md part with the given name and description', async () => {
+      fetch.mockResponseOnce(jsonResponse({ success: true }));
+
+      await instance.createSkill(TOKEN_MOCK, 'public/my-skill', 'my-skill', 'Does a thing');
+
+      expect(await appendedFile().text()).toBe('---\nname: my-skill\ndescription: Does a thing\n---\n');
+    });
+
+    test('reports a 409 for an existing skill as a failed envelope', async () => {
+      fetch.mockResponseOnce('Already exists', { status: 409 });
+
+      const result = await instance.createSkill(TOKEN_MOCK, 'public/my-skill', 'my-skill', 'Does a thing');
+
+      expect(result).toMatchObject({ success: false, status: 409, errorHeader: 'Conflict' });
+    });
   });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: createSkillFolder', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -315,15 +330,15 @@ describe('Server :: Core :: SkillsCoreApi :: createSkillFolder', () => {
 
     await instance.createSkillFolder(TOKEN_MOCK, 'public/new-folder');
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/new-folder/');
-    expect((init as RequestInit).method).toBe('PUT');
-    expect((init as RequestInit).body).toBeUndefined();
+    expect(sentRequest().url).toBe(`${SKILLS}public/new-folder/`);
+    expect(sentRequest().method).toBe('PUT');
+    expect(await sentRequest().clone().text()).toBe('');
+    expect([...sentHeaders().keys()].sort()).toEqual(['accept', 'authorization']);
   });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: downloadSkillFile / previewSkillFile', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -332,25 +347,26 @@ describe('Server :: Core :: SkillsCoreApi :: downloadSkillFile / previewSkillFil
   test("downloadSkillFile GETs the skill's per-file route", async () => {
     fetch.mockResponseOnce('file content');
 
-    await instance.downloadSkillFile(TOKEN_MOCK, 'public/my-skill', 'SKILL.md');
+    const response = await instance.downloadSkillFile(TOKEN_MOCK, 'public/my-skill', 'SKILL.md');
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill/files/SKILL.md');
-    expect((init as RequestInit).method).toBe('GET');
+    expect(sentRequest().url).toBe(`${SKILLS}public/my-skill/files/SKILL.md`);
+    expect(sentRequest().method).toBe('GET');
+    expect(sentHeaders().get('accept')).toBe('*/*');
+    expect(response.headers.get('content-disposition')).toContain('attachment');
   });
 
   test('previewSkillFile GETs the same route', async () => {
     fetch.mockResponseOnce('file content');
 
-    await instance.previewSkillFile(TOKEN_MOCK, 'public/my-skill', 'SKILL.md');
+    const response = await instance.previewSkillFile(TOKEN_MOCK, 'public/my-skill', 'SKILL.md');
 
-    const [calledUrl] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill/files/SKILL.md');
+    expect(sentRequest().url).toBe(`${SKILLS}public/my-skill/files/SKILL.md`);
+    expect(response.headers.get('content-disposition')).toContain('inline');
   });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: getSkillManifestContent', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -363,9 +379,8 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillManifestContent', () => {
 
     const result = await instance.getSkillManifestContent(TOKEN_MOCK, 'public/my-skill');
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill/files/SKILL.md');
-    expect((init as RequestInit).method).toBe('GET');
+    expect(sentRequest().url).toBe(`${SKILLS}public/my-skill/files/SKILL.md`);
+    expect(sentRequest().method).toBe('GET');
     expect(result).toEqual({
       success: true,
       response: '---\nname: my-skill\ndescription: Does a thing\n---\nBody.',
@@ -378,12 +393,12 @@ describe('Server :: Core :: SkillsCoreApi :: getSkillManifestContent', () => {
 
     const result = await instance.getSkillManifestContent(TOKEN_MOCK, 'public/missing');
 
-    expect(result.success).toBe(false);
+    expect(result).toMatchObject({ success: false, status: 404 });
   });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: deleteSkillFile', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -394,10 +409,9 @@ describe('Server :: Core :: SkillsCoreApi :: deleteSkillFile', () => {
 
     await instance.deleteSkillFile(TOKEN_MOCK, 'public/my-skill', 'notes.md');
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill/files/notes.md');
-    expect((init as RequestInit).method).toBe('DELETE');
-    expect((init as RequestInit).headers).not.toHaveProperty(IF_MATCH);
+    expect(sentRequest().url).toBe(`${SKILLS}public/my-skill/files/notes.md`);
+    expect(sentRequest().method).toBe('DELETE');
+    expect(sentHeaders().has(IF_MATCH)).toBe(false);
   });
 
   test('sends If-Match when an etag is supplied', async () => {
@@ -405,13 +419,12 @@ describe('Server :: Core :: SkillsCoreApi :: deleteSkillFile', () => {
 
     await instance.deleteSkillFile(TOKEN_MOCK, 'public/my-skill', 'notes.md', 'etag-1');
 
-    const [, init] = fetch.mock.calls[0];
-    expect((init as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'etag-1' });
+    expect(sentHeaders().get(IF_MATCH)).toBe('etag-1');
   });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: deleteSkill', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -427,15 +440,14 @@ describe('Server :: Core :: SkillsCoreApi :: deleteSkill', () => {
 
     await instance.deleteSkill(TOKEN_MOCK, 'public/my-skill', 'etag-1');
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/my-skill');
-    expect((init as RequestInit).method).toBe('DELETE');
-    expect((init as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'etag-1' });
+    expect(sentRequest().url).toBe(`${SKILLS}public/my-skill`);
+    expect(sentRequest().method).toBe('DELETE');
+    expect(sentHeaders().get(IF_MATCH)).toBe('etag-1');
   });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: deleteSkillFolder', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -448,10 +460,9 @@ describe('Server :: Core :: SkillsCoreApi :: deleteSkillFolder', () => {
     // `If-Match` header at all rather than a literal `If-Match: *`.
     await instance.deleteSkillFolder(TOKEN_MOCK, 'public/archive', '*');
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(calledUrl).toContain('/v2/skills/public/archive/');
-    expect((init as RequestInit).method).toBe('DELETE');
-    expect((init as RequestInit).headers).not.toHaveProperty(IF_MATCH);
+    expect(sentRequest().url).toBe(`${SKILLS}public/archive/`);
+    expect(sentRequest().method).toBe('DELETE');
+    expect(sentHeaders().has(IF_MATCH)).toBe(false);
   });
 
   test('sends a concrete If-Match when a real etag is supplied', async () => {
@@ -459,15 +470,14 @@ describe('Server :: Core :: SkillsCoreApi :: deleteSkillFolder', () => {
 
     await instance.deleteSkillFolder(TOKEN_MOCK, 'public/archive', 'etag-1');
 
-    const [, init] = fetch.mock.calls[0];
-    expect((init as RequestInit).headers).toMatchObject({ [IF_MATCH]: 'etag-1' });
+    expect(sentHeaders().get(IF_MATCH)).toBe('etag-1');
   });
 });
 
 describe('Server :: Core :: SkillsCoreApi :: nested file paths that need encoding', () => {
-  const instance = new SkillsCoreApi({ host: TEST_URL });
+  const instance = new SkillsCoreApi({ host: CORE_TEST_URL });
   const FILE_PATH = 'my scripts/run it.sh';
-  const ENCODED_URL = '/v2/skills/public/my-skill/files/my%20scripts/run%20it.sh';
+  const ENCODED_URL = `${SKILLS}public/my-skill/files/my%20scripts/run%20it.sh`;
 
   beforeEach(() => {
     fetch.resetMocks();
@@ -478,7 +488,7 @@ describe('Server :: Core :: SkillsCoreApi :: nested file paths that need encodin
 
     await instance.uploadSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH, new File(['x'], 'run it.sh'));
 
-    expect(String(fetch.mock.calls[0][0])).toContain(ENCODED_URL);
+    expect(sentRequest().url).toBe(ENCODED_URL);
   });
 
   test('deleteSkillFile DELETEs the encoded nested route', async () => {
@@ -486,9 +496,8 @@ describe('Server :: Core :: SkillsCoreApi :: nested file paths that need encodin
 
     await instance.deleteSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH);
 
-    const [calledUrl, init] = fetch.mock.calls[0];
-    expect(String(calledUrl)).toContain(ENCODED_URL);
-    expect((init as RequestInit).method).toBe('DELETE');
+    expect(sentRequest().url).toBe(ENCODED_URL);
+    expect(sentRequest().method).toBe('DELETE');
   });
 
   test('previewSkillFile and downloadSkillFile GET the encoded nested route', async () => {
@@ -497,9 +506,6 @@ describe('Server :: Core :: SkillsCoreApi :: nested file paths that need encodin
     await instance.previewSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH);
     await instance.downloadSkillFile(TOKEN_MOCK, 'public/my-skill', FILE_PATH);
 
-    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual([
-      expect.stringContaining(ENCODED_URL),
-      expect.stringContaining(ENCODED_URL),
-    ]);
+    expect(sentUrls()).toEqual([ENCODED_URL, ENCODED_URL]);
   });
 });

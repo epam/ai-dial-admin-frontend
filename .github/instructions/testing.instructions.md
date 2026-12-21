@@ -135,7 +135,7 @@ Base (render key elements + callbacks fire) plus all four extensions:
 snapshot-everything.
 
 - Exemplars: `src/components/Header/Header.spec.tsx`,
-  `src/components/SettingsModal/SettingsModal.spec.tsx`, `src/components/UsageLog/UsageLog.spec.tsx`.
+  `src/components/Header/User/UserMenu/tests/UserMenu.spec.tsx`, `src/components/UsageLog/UsageLog.spec.tsx`.
 
 ## §5 Mock & setup reuse
 

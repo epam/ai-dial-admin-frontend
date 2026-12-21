@@ -29,4 +29,21 @@ describe('Sidebar', () => {
 
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
+
+  test('moves focus to the Try Out close control', () => {
+    appContextMock.use(() => ({
+      sidebar: {
+        show: true,
+        isTryOutOpen: true,
+        content: (
+          <span data-try-out-close>
+            <button>Close Try Out</button>
+          </span>
+        ),
+        position: SidebarPosition.Right,
+      },
+    }));
+    render(<Sidebar />);
+    expect(screen.getByRole('button', { name: 'Close Try Out' })).toHaveFocus();
+  });
 });

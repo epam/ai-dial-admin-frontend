@@ -28,6 +28,8 @@ beforeEach(() => {
       content: null,
       showSidebar: vi.fn(),
       closeSidebar: vi.fn(),
+      showTryOutSidebar: vi.fn(),
+      closeTryOutSidebar: vi.fn(),
       toggleIsMenuClosed: vi.fn(),
       isMenuClosed: false,
     },

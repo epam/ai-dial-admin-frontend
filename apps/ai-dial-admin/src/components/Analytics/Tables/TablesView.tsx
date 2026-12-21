@@ -249,6 +249,8 @@ const TablesView: FC<Props> = ({ initialTables }) => {
   return (
     <>
       <ListEntities<AnalyticsTable>
+        isListingPage
+        isGridUnchanged
         listLabel={t(MenuI18nKey.Tables)}
         description={
           isFullAdmin && runningBackfill && <TableBackfillBanner run={runningBackfill} onOpen={onOpenBackfill} />

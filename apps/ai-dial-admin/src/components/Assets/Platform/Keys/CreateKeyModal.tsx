@@ -145,6 +145,10 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
     [dispatch],
   );
 
+  const onChangeOwner = useCallback((owner?: string) => {
+    setAsset((prev) => ({ ...prev, owner: owner || undefined }));
+  }, []);
+
   // The roles step mirrors `AddEntitiesGrid`'s grid: checkbox multi-select over the full role list,
   // with the same source column and `MULTI_ROW_SELECTION` options.
   const rolesColumnDefs = useMemo(() => withSourceColumn(BASE_COLUMNS, roles), [roles]);
@@ -251,6 +255,14 @@ const CreateKeyModal: FC<Props> = ({ isOpen, names, onClose }) => {
                 placeholder={t(EntityPlaceholdersI18nKey.Project)}
                 value={asset.project}
                 onChange={onChangeProject}
+                containerClassName="w-full"
+              />
+              <Input
+                id="owner-contact"
+                labelProps={{ label: t(EntityFieldsI18nKey.ownerContact) }}
+                placeholder={t(EntityPlaceholdersI18nKey.OwnerContact)}
+                value={asset.owner ?? ''}
+                onChange={onChangeOwner}
                 containerClassName="w-full"
               />
             </div>

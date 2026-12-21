@@ -4,6 +4,7 @@ export enum GlobalI18nKey {
 
 export enum MenuI18nKey {
   MainNavigation = 'Menu.MainNavigation',
+  ResizeNavigation = 'Menu.ResizeNavigation',
   Entities = 'Menu.Entities',
   EntitiesDescription = 'Menu.EntitiesDescription',
   AccessManagement = 'Menu.AccessManagement',
@@ -78,6 +79,7 @@ export enum MenuI18nKey {
   ActivityAudit = 'Menu.ActivityAudit',
   Images = 'Menu.Images',
   Analytics = 'Menu.Analytics',
+  AnalyticsDescription = 'Menu.AnalyticsDescription',
   Queries = 'Menu.Queries',
   Tables = 'Menu.Tables',
   Pipelines = 'Menu.Pipelines',
@@ -86,8 +88,10 @@ export enum MenuI18nKey {
 
 export enum HeaderI18nKey {
   ToggleSidebar = 'Header.ToggleSidebar',
+  ToggleSidebarUnavailable = 'Header.ToggleSidebarUnavailable',
   Help = 'Header.Help',
   AccountSettings = 'Header.AccountSettings',
+  Appearance = 'Header.Appearance',
 }
 
 export enum ReadOnlyI18nKey {
@@ -97,15 +101,9 @@ export enum ReadOnlyI18nKey {
 }
 
 export enum AuthI18nKey {
-  Login = 'Auth.Login',
   Logout = 'Auth.Logout',
   ModalTitle = 'Auth.ModalTitle',
   ModalDescription = 'Auth.ModalDescription',
-}
-
-export enum SettingsModalI18nKey {
-  Settings = 'SettingsModal.Settings',
-  Theme = 'SettingsModal.Theme',
 }
 
 export enum CoreSyncI18nKey {
@@ -1576,8 +1574,6 @@ export enum ErrorI18nKey {
   ResourceNotFound = 'Error.ResourceNotFound',
   CheckUrl = 'Error.CheckUrl',
   AccessForbidden = 'Error.AccessForbidden',
-  Error403 = 'Error.Error403',
-  Error404 = 'Error.Error404',
   NoPermission = 'Error.NoPermission',
   ContactAdmin = 'Error.ContactAdmin',
   ReturnToHomepage = 'Error.ReturnToHomepage',
@@ -1692,6 +1688,7 @@ export enum BooleanI18nKey {
 
 export enum EntityPlaceholdersI18nKey {
   Project = 'EntityPlaceholders.Project',
+  OwnerContact = 'EntityPlaceholders.OwnerContact',
   TypeBucketCopy = 'EntityPlaceholders.TypeBucketCopy',
   HFModelName = 'EntityPlaceholders.HFModelName',
   McpServerName = 'EntityPlaceholders.McpServerName',
@@ -1930,6 +1927,7 @@ export enum EntityFieldsI18nKey {
   expiresAt = 'EntityFields.expiresAt',
   keyGeneratedAt = 'EntityFields.keyGeneratedAt',
   project = 'EntityFields.project',
+  ownerContact = 'EntityFields.ownerContact',
   projectContactPoint = 'EntityFields.projectContactPoint',
   secured = 'EntityFields.secured',
   parameters = 'EntityFields.parameters',

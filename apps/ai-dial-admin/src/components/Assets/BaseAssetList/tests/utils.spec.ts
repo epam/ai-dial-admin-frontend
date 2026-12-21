@@ -1,5 +1,5 @@
 import { FileManagerColumnKey } from '@epam/ai-dial-react-file-manager';
-import { ColDef } from 'ag-grid-community';
+import { ColDef, ValueGetterParams } from 'ag-grid-community';
 import { describe, expect, test } from 'vitest';
 import FormattedValueCellRenderer from '@/src/components/Grid/CellRenderers/FormattedValueCellRenderer';
 import {
@@ -13,6 +13,8 @@ import { FileManagerI18nKey } from '@/src/constants/i18n';
 import { DialAppRunnerResource, DialModelResource, PlatformAsset } from '@/src/models/dial/resource';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
+import { FILES_GRID_COLUMNS } from '@/src/components/Assets/Artifacts/Files/constants';
+import { dateFilter } from '@/src/constants/grid-columns/filters';
 
 /**
  * `getGridColumns` returns ui-kit's curried column factories alongside plain `ColDef`s —
@@ -27,6 +29,34 @@ const resolveColumns = (columns: ColDef[]): ColDef[] =>
 const resolveColIds = (columns: ColDef[]): (string | undefined)[] => resolveColumns(columns).map((c) => c.colId);
 
 describe('BaseAssetList', () => {
+  test.each([
+    [ApplicationRoute.Skills, 'createdAt'],
+    [ApplicationRoute.Skills, 'updatedAt'],
+    [ApplicationRoute.Prompts, 'updatedAt'],
+    [ApplicationRoute.AssetsApplications, 'updatedAt'],
+  ])('uses a date filter for %s %s', (view, field) => {
+    const column = resolveColumns(getGridColumns(view)).find((item) => item.field === field);
+    expect(column).toMatchObject({
+      filter: dateFilter.filter,
+      filterParams: dateFilter.filterParams,
+      floatingFilter: false,
+    });
+    const getter = column?.filterValueGetter as (params: ValueGetterParams) => Date | null;
+    expect(getter({ data: { [field]: '1784186472371' }, colDef: column } as ValueGetterParams)?.getTime()).toBe(
+      1784186472371,
+    );
+    expect(getter({ data: {}, colDef: column } as ValueGetterParams)).toBeNull();
+  });
+
+  test('uses a date filter for the files updated-time column', () => {
+    const column = resolveColumns(FILES_GRID_COLUMNS).find((item) => item.field === 'updatedAt');
+    expect(column).toMatchObject({
+      filter: dateFilter.filter,
+      filterParams: dateFilter.filterParams,
+      floatingFilter: false,
+    });
+  });
+
   describe('getPlatformAssetDuplicate', () => {
     const model = {
       name: 'gpt-4-copy',

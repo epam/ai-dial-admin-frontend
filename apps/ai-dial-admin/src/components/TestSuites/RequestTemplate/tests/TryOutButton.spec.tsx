@@ -20,6 +20,8 @@ beforeEach(() => {
       content: null,
       closeSidebar: mockCloseSidebar,
       showSidebar: mockShowSidebar,
+      closeTryOutSidebar: mockCloseSidebar,
+      showTryOutSidebar: mockShowSidebar,
       toggleIsMenuClosed: mockToggleIsMenuClosed,
       isMenuClosed: false,
     },
@@ -72,7 +74,7 @@ describe('TryOutButton', () => {
     fireEvent.click(screen.getByRole('button', { name: ButtonsI18nKey.TryOut }));
 
     expect(mockShowSidebar).toHaveBeenCalledTimes(1);
-    expect(mockShowSidebar).toHaveBeenCalledWith(expect.any(Object), 'w-1/2 max-w-[800px]');
+    expect(mockShowSidebar).toHaveBeenCalledWith(expect.any(Object), 'w-1/2 max-w-[800px]', expect.any(Symbol));
 
     const sidebarElement = mockShowSidebar.mock.calls[0][0] as {
       props?: { children?: { props?: { testSuite?: TestSuite } } };
@@ -94,15 +96,15 @@ describe('TryOutButton', () => {
     expect(parentClick).not.toHaveBeenCalled();
   });
 
-  test('when sidebar is open, closes menu and toggles sidebar on click', () => {
+  test('when sidebar is open, leaves the saved menu preference alone', () => {
     sidebarOpen = true;
 
     render(<TryOutButton testSuite={createTestSuite()} />);
 
     fireEvent.click(screen.getByRole('button', { name: ButtonsI18nKey.TryOut }));
 
-    expect(mockToggleIsMenuClosed).toHaveBeenCalledTimes(1);
-    expect(mockToggleSidebar).toHaveBeenCalledTimes(1);
+    expect(mockToggleIsMenuClosed).not.toHaveBeenCalled();
+    expect(mockToggleSidebar).not.toHaveBeenCalled();
   });
 
   test('when sidebar is closed, does not toggle menu state', () => {

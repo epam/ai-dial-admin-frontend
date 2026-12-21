@@ -26,6 +26,10 @@ vi.mock('@/src/context/assets/AppsFolderContext', () => ({
   AppsFolderProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock('@/src/hooks/use-protected-request', () => ({ useProtectedRequest: () => protectedRequest }));
+vi.mock('@/src/app/[lang]/platform-app-runners/actions', async (importOriginal) =>
+  (await import('@/test-mocks/platform-app-runners')).platformAppRunnersModule(importOriginal),
+);
+
 vi.mock('@/src/app/[lang]/assets-applications/actions', () => ({
   getApps: vi.fn(),
   moveApps: vi.fn(),

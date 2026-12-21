@@ -6,6 +6,7 @@ import { EntityHrefGetter } from '@/src/components/Grid/CellRenderers/models';
 import { AUTHOR_COLUMN, CREATED_AT_COLUMN, UPDATED_AT_COLUMN } from '@/src/constants/grid-columns/base-columns';
 import { displayNameFilterValue } from '@/src/constants/grid-columns/formatters';
 import { nameColumnSizing } from '@/src/constants/grid-columns/configs';
+import { dateFilter } from '@/src/constants/grid-columns/filters';
 import { AssetSource } from '@/src/models/dial/asset-source';
 import { FlatAssetSource } from './models';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -58,5 +59,11 @@ export const getFlatAssetColumns = (
       ]
     : [];
 
-  return [nameColumn, ...folderColumn, AUTHOR_COLUMN, CREATED_AT_COLUMN, UPDATED_AT_COLUMN];
+  return [
+    nameColumn,
+    ...folderColumn,
+    AUTHOR_COLUMN,
+    { ...CREATED_AT_COLUMN, ...dateFilter },
+    { ...UPDATED_AT_COLUMN, ...dateFilter },
+  ];
 };

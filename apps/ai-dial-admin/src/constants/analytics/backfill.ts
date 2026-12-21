@@ -50,4 +50,4 @@ export const PIPELINE_BACKFILL_LIST_LIMIT = 10;
 export const MS_PER_DAY = 86_400_000;
 
 /** Wider than the permissions drawer's 460px, so the rows of three figures fit. */
-export const BACKFILL_DRAWER_CLASS = 'w-[600px]';
+export const BACKFILL_DRAWER_WIDTH = 600;

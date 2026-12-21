@@ -6,6 +6,17 @@ import { describe, expect, test } from 'vitest';
 import { getRequestFilters, getRequestFiltersStr } from '../get-request-filters';
 
 describe('getRequestFilters', () => {
+  test.each([
+    [GridFilterType.GREATER_THAN, FilterOperatorDto.GREATER_THAN],
+    [GridFilterType.LESS_THAN, FilterOperatorDto.LESS_THAN],
+  ])('maps a date %s to a strict comparison at local midnight', (type, operator) => {
+    expect(
+      getRequestFilters({
+        createdAt: { filterType: 'date', type, filter: '', dateFrom: '2026-12-17 00:00:00' },
+      }),
+    ).toEqual([{ column: 'createdAt', operator, value: new Date(2026, 11, 17).getTime() }]);
+  });
+
   test('converts grid filters to request filters correctly', () => {
     const gridFilters: Record<string, GridFilter> = {
       name: { filterType: 'text', type: GridFilterType.CONTAINS, filter: 'John' },
