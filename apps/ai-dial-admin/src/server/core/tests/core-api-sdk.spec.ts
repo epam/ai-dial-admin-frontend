@@ -115,6 +115,12 @@ describe('CoreApi.sdkAction', () => {
     expect(result).toEqual({ success: true, response: 'plain words', etag: undefined });
   });
 
+  test('returns an empty string for a whitespace-only success body', async () => {
+    fetch.mockResponseOnce('  \n', { headers: JSON_HEADERS });
+
+    expect(await api.action(TOKEN_MOCK)).toEqual({ success: true, response: '', etag: undefined });
+  });
+
   test('returns an empty string for an empty success body', async () => {
     fetch.mockResponseOnce('', { status: 200 });
 
