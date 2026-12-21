@@ -252,7 +252,7 @@ runs:
 
     - name: Run Claude
       id: claude
-      uses: anthropics/claude-code-action@11ba60486e4aec9ddfeafcf4bb3f00b028ac2c16 # v1.0.142
+      uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
       with:
         anthropic_api_key: ${{ env.ANTHROPIC_API_KEY }}
         # Pass the runner's GITHUB_TOKEN directly so the action skips its
