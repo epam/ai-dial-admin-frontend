@@ -75,10 +75,13 @@ const Containers: FC<Props> = ({ image, route, versions, disabled }) => {
     [image.$type],
   );
 
-  const columnDefs = [
-    ...withColumnLink(IMAGE_DEPENDENCIES_COLUMNS(t), 'displayName', getContainerHref, { isNewTab: true }),
-    ACTION_COLUMN([getOpenInNewTabOperation(onOpenInNewTabAction)]),
-  ];
+  const columnDefs = useMemo(
+    () => [
+      ...withColumnLink(IMAGE_DEPENDENCIES_COLUMNS(t), 'displayName', getContainerHref, { isNewTab: true }),
+      ACTION_COLUMN([getOpenInNewTabOperation(onOpenInNewTabAction)]),
+    ],
+    [getContainerHref, onOpenInNewTabAction, t],
+  );
 
   useEffect(() => {
     getImageContainers(image?.id as string).then(({ response, success, errorMessage, errorHeader, requestId }) => {

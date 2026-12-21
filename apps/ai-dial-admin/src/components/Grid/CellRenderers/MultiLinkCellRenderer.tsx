@@ -24,11 +24,11 @@ const MultiLinkCellRenderer = <TData,>({
         <Fragment key={`${label}-${index}`}>
           {index > 0 && <span className="shrink-0 pr-1">,</span>}
           {href ? (
-            <EntityLinkCell href={href} isNewTab={isNewTab} className="truncate">
-              {label}
+            <EntityLinkCell href={href} isNewTab={isNewTab}>
+              <EllipsisTooltip className="dial-small-text" text={label} />
             </EntityLinkCell>
           ) : (
-            <span className="min-w-0 truncate">{label}</span>
+            <EllipsisTooltip className="dial-small-text text-primary" text={label} />
           )}
         </Fragment>
       ))}
