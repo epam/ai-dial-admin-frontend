@@ -18,3 +18,19 @@ export interface LinkCellRendererParams<TData = unknown, TValue = unknown> exten
   getHref?: EntityHrefGetter<TData>;
   isNewTab?: boolean;
 }
+
+export interface EntityLink {
+  label: string;
+  href?: string;
+}
+
+/** Each listed entity of a row; an empty list renders the cell's formatted value as plain text. */
+export type EntityLinksGetter<TData = unknown> = (data: TData | undefined) => EntityLink[];
+
+export interface MultiLinkCellRendererParams<TData = unknown, TValue = unknown> extends ICellRendererParams<
+  TData,
+  TValue
+> {
+  getLinks?: EntityLinksGetter<TData>;
+  isNewTab?: boolean;
+}
