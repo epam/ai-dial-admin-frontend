@@ -19,7 +19,8 @@ describe('RouteContent', () => {
     render(<EntityRoutes routes={[]} onChangeRoutes={onChangeRoutes} />);
 
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Add }));
-    await user.type(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.DisplayName), 'health');
+    await user.click(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.DisplayName));
+    await user.paste('health');
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
     expect(onChangeRoutes).toHaveBeenCalledWith([
