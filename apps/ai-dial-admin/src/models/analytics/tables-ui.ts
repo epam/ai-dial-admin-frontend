@@ -1,5 +1,5 @@
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
-import { PartitionGranularity, TableWriteMode } from '@/src/models/analytics/table';
+import { AnalyticsTableType, PartitionGranularity, TableWriteMode } from '@/src/models/analytics/table';
 
 export interface ColumnRow {
   id: string;
@@ -45,6 +45,7 @@ export interface ColumnEditValues {
 }
 
 export interface CreateTableForm {
+  type: AnalyticsTableType;
   name: string;
   description: string;
   sourceTable: string;

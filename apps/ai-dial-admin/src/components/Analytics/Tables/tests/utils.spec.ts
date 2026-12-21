@@ -36,21 +36,9 @@ import {
 import { ColumnEditValues, ColumnRow, KeySelections } from '@/src/models/analytics/tables-ui';
 
 describe('createTableForm', () => {
-  test('starts blank, defaulting the enrichment source table to the first source in the catalog', () => {
-    const tables: AnalyticsTable[] = [
-      { name: 'events', type: AnalyticsTableType.Enrichment, source_table: 'orders' },
-      { name: 'orders', type: AnalyticsTableType.Source },
-    ];
-    expect(createTableForm(tables)).toEqual({
-      name: '',
-      description: '',
-      sourceTable: 'orders',
-      write: TableWriteMode.Append,
-    });
-  });
-
-  test('has no default source table when the catalog has none', () => {
-    expect(createTableForm([])).toEqual({
+  test('starts as a blank source table with no source table chosen, appending', () => {
+    expect(createTableForm()).toEqual({
+      type: AnalyticsTableType.Source,
       name: '',
       description: '',
       sourceTable: '',

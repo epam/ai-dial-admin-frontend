@@ -487,3 +487,24 @@ div.ag-tooltip:has(.heat-map-cell-tooltip) {
     @apply py-2;
   }
 }
+
+.analytics-tables-grid {
+  @apply p-6;
+
+  .ag-header-cell:not([col-id='actionsColumn']),
+  .ag-cell:not([col-id='actionsColumn']) {
+    padding-inline: 12px;
+  }
+
+  .ag-cell.align-right .dial-kit-dropdown > span {
+    text-align: end;
+  }
+
+  .ag-header-cell[col-id='actionsColumn'] {
+    padding-inline: 0;
+  }
+
+  .ag-cell[col-id='actionsColumn'] {
+    padding-inline: 12px 0;
+  }
+}

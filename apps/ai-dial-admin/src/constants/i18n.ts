@@ -3337,8 +3337,6 @@ export enum QuerySourcePanelI18nKey {
 }
 
 export enum AnalyticsTablesI18nKey {
-  CreateSource = 'AnalyticsTables.CreateSource',
-  CreateEnrichment = 'AnalyticsTables.CreateEnrichment',
   Name = 'AnalyticsTables.Name',
   Description = 'AnalyticsTables.Description',
   Type = 'AnalyticsTables.Type',
@@ -3349,8 +3347,9 @@ export enum AnalyticsTablesI18nKey {
   SystemReadOnly = 'AnalyticsTables.SystemReadOnly',
   NoTables = 'AnalyticsTables.NoTables',
   TablesLoadFailed = 'AnalyticsTables.TablesLoadFailed',
-  CreateSourceTitle = 'AnalyticsTables.CreateSourceTitle',
-  CreateEnrichmentTitle = 'AnalyticsTables.CreateEnrichmentTitle',
+  CreateTableTitle = 'AnalyticsTables.CreateTableTitle',
+  TableType = 'AnalyticsTables.TableType',
+  SelectSourceTable = 'AnalyticsTables.SelectSourceTable',
   WriteMode = 'AnalyticsTables.WriteMode',
   WriteModeHint = 'AnalyticsTables.WriteModeHint',
   WriteModeAppend = 'AnalyticsTables.WriteModeAppend',
@@ -3419,10 +3418,7 @@ export enum AnalyticsTablesI18nKey {
   DraftSchema = 'AnalyticsTables.DraftSchema',
   TableActive = 'AnalyticsTables.TableActive',
   ActivationFailedHint = 'AnalyticsTables.ActivationFailedHint',
-  EditTableTitle = 'AnalyticsTables.EditTableTitle',
-  TableUpdated = 'AnalyticsTables.TableUpdated',
   TagOrder = 'AnalyticsTables.TagOrder',
-  TagOrderEmpty = 'AnalyticsTables.TagOrderEmpty',
   AccessSaved = 'AnalyticsTables.AccessSaved',
   AccessLoadFailed = 'AnalyticsTables.AccessLoadFailed',
   RolesLoadFailed = 'AnalyticsTables.RolesLoadFailed',

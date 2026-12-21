@@ -4,53 +4,27 @@
 
 The tables catalog and a table's detail page: column schema definition and materialization, enum-typed columns, row writes, per-table roles, lifecycle status, and the Connect panel that surfaces the public endpoints.
 ## Requirements
-### Requirement: Tables catalog page
-
-The Tables page SHALL render the tables the page fetched as a grid with columns for name, type, the source table an enrichment enriches, description, column count, and lifecycle status. The source-table column SHALL be blank for a source table, which enriches nothing. The status SHALL be shown with the table status badge (Draft / Active / Failed). Clicking a row (other than the actions column) SHALL navigate to that table's detail page. Each row SHALL offer an action menu with **edit** and **delete** entries, mirroring the columns grid's own per-row action menu (one kebab icon; both entries hidden for system-owned tables); delete's confirmation dialog SHALL use the danger (red confirm) variant. The **edit** action SHALL open the table-metadata edit surface (see "Table metadata editing"). The header SHALL provide actions to create a source table and to create an enrichment table. After a successful create, edit, or delete the catalog SHALL refresh client-side.
-
-#### Scenario: Catalog lists tables with navigation
-
-- **WHEN** the catalog renders with tables
-- **THEN** each table appears as a row with its name, type, source table, description, column count, and status badge
-- **AND** clicking a table's name link navigates to that table's detail page
-- **AND** clicking elsewhere in the row does not navigate
-
-#### Scenario: Catalog names the source table an enrichment enriches
-
-- **WHEN** the catalog lists an enrichment table alongside a source table
-- **THEN** the enrichment's row shows the name of the table it enriches
-- **AND** the source table's row leaves that cell blank
-
-#### Scenario: Draft and active tables are visually distinct
-
-- **WHEN** the catalog lists a `PENDING`/`FAILED` table and an `ACTIVE` table
-- **THEN** the draft/failed table shows a non-active status badge and the active table shows the active badge
-
-#### Scenario: Row action menu offers edit and delete
-
-- **WHEN** a non-system row's action menu is opened
-- **THEN** it offers an edit entry (table metadata) and a delete entry
-- **AND** a system-owned table's row offers neither
-
-#### Scenario: Delete a table
-
-- **WHEN** the user activates a row's delete action and confirms in the red confirmation dialog
-- **THEN** the table is deleted and the catalog refreshes
-- **AND** a failure surfaces an error notification without navigating away
-
 ### Requirement: Create table (source or enrichment)
 
-Creating a table SHALL open a form popup that is mounted only while open, so closing discards its state without a manual reset; the form SHALL be held as a single object seeded when the popup opens (enrichment defaults derived from the first source table). Create SHALL be **identity-only**: a **source** table SHALL collect a name, optional description, and a **write discipline**; an **enrichment** table SHALL collect a name, optional description, and a source table. The popup SHALL NOT collect columns, ordering key, partition, or grain key — the physical schema is defined afterwards on the table detail view. Submit SHALL build the type-discriminated identity-only create payload, and on success SHALL show a success notification and route to the created table's detail view; the created table is in `PENDING` (not yet materialized) status.
+Creating a table SHALL open one form popup titled "Create table" that is mounted only while open, so closing discards its state without a manual reset; the form SHALL be held as a single object seeded when the popup opens. The popup SHALL collect a name, an optional multi-line description, and a **table type** chosen between **Source** and **Enrichment**, seeded to Source; the fields below the type depend on it. Create SHALL be **identity-only**: a **source** table SHALL additionally collect a **write discipline**; an **enrichment** table SHALL additionally collect a source table. The popup SHALL NOT collect columns, ordering key, partition, or grain key — the physical schema is defined afterwards on the table detail view. The submit control SHALL read "Create" for both types. Submit SHALL build the type-discriminated identity-only create payload for the chosen type, and on success SHALL show a success notification and route to the created table's detail view; the created table is in `PENDING` (not yet materialized) status.
 
-The **write discipline** is the source table's `write` member: `append`, which keeps every written row, or `upsert_by_key`, which collapses the table to the latest row per ordering key and so makes the ordering key its unique key. It SHALL be offered as a two-option selection seeded to `append`, and SHALL always be sent — the create payload SHALL carry the selected value rather than relying on the service's own default, so the choice the user saw is the choice recorded. Each option SHALL be presented with the consequence of choosing it, and the control SHALL state that the value is fixed for the table's lifetime, in the manner the schema-definition surface already explains its physical keys (see "Table schema keys are explained where they are chosen and where they are read"). No later request changes it: the value selects the storage engine, which is frozen when the table is materialized, and the service rejects `write` on the schema-definition endpoint and on every mutating endpoint.
+The enrichment's **source table** SHALL be required, SHALL be chosen from the existing source tables, and SHALL start with no table selected: the select shows a prompt and submit stays disabled until one is chosen.
 
-The write discipline is a **source-only** field. The create-enrichment popup SHALL NOT offer it and the enrichment create payload SHALL NOT carry it — an enrichment is always keyed and collapsed on its grain key, and the service answers 422 to a body that carries the member for one.
+The **write discipline** is the source table's `write` member: `append`, which keeps every row written, or `upsert_by_key`, which collapses the table to the latest row per ordering key and so makes the ordering key its unique key. It SHALL be offered as a two-option selection seeded to `append`, and SHALL always be sent — the create payload SHALL carry the selected value rather than relying on the service's own default, so the choice the user saw is the choice recorded. Each option SHALL be presented with the consequence of choosing it. The control's label SHALL carry an information control whose tooltip states that the value is fixed for the table's lifetime and that the key is the ordering key, defined with the rest of the schema, in the manner the schema-definition surface already explains its physical keys (see "Table schema keys are explained where they are chosen and where they are read"). The tooltip SHALL be reachable by keyboard. No later request changes the value: it selects the storage engine, which is frozen when the table is materialized, and the service rejects `write` on the schema-definition endpoint and on every mutating endpoint.
+
+The write discipline is a **source-only** field. The popup SHALL NOT offer it while Enrichment is the chosen type, and the enrichment create payload SHALL NOT carry it — an enrichment is always keyed and collapsed on its grain key, and the service answers 422 to a body that carries the member for one. Changing the type SHALL keep the name and description already typed.
 
 #### Scenario: Popup state is discarded on close
 
 - **WHEN** the user opens the create popup, edits fields, and closes it
-- **THEN** re-opening the popup shows a fresh, empty form
+- **THEN** re-opening the popup shows a fresh, empty form with Source chosen
 - **AND** the write-discipline selection is back to `append`
+
+#### Scenario: Create offers one popup for both types
+
+- **WHEN** the user activates the header's Create action
+- **THEN** the "Create table" popup opens with Source chosen and offers the choice of Source or Enrichment
+- **AND** no type has to be picked before the popup opens
 
 #### Scenario: Create sends identity only
 
@@ -60,29 +34,36 @@ The write discipline is a **source-only** field. The create-enrichment popup SHA
 
 #### Scenario: Enrichment requires a source table
 
-- **WHEN** the user opens the create-enrichment popup
-- **THEN** it offers a source-table selection whose value is required to submit
+- **WHEN** the user chooses Enrichment in the create popup
+- **THEN** a source-table select appears with no table selected
+- **AND** submit is disabled until a source table is chosen
+
+#### Scenario: Choosing a type swaps its fields
+
+- **WHEN** the user switches the chosen type from Source to Enrichment and back
+- **THEN** the write-discipline selection shows only for Source and the source-table select only for Enrichment
+- **AND** the name and description typed before the switch are kept
 
 #### Scenario: Source create offers the two write disciplines
 
-- **WHEN** the user opens the create-source popup
+- **WHEN** the user opens the create popup with Source chosen
 - **THEN** it offers a write-discipline selection with exactly the two options `append` and `upsert_by_key`, seeded to `append`
 - **AND** each option states what it does to a write against a key the table already holds
-- **AND** the control states that the choice is fixed once the table is created
+- **AND** the label's information tooltip states that the choice is fixed once the table is created
 
 #### Scenario: A source table is created upsert-keyed
 
-- **WHEN** the user selects the collapsing discipline and submits the create-source form
+- **WHEN** the user selects the collapsing discipline and submits the create form with Source chosen
 - **THEN** the create payload carries `write: "upsert_by_key"`
 
 #### Scenario: A source table created with the default still sends it
 
-- **WHEN** the user submits the create-source form without touching the write-discipline selection
+- **WHEN** the user submits the create form with Source chosen without touching the write-discipline selection
 - **THEN** the create payload carries `write: "append"`
 
 #### Scenario: Enrichment create never carries a write discipline
 
-- **WHEN** the user opens the create-enrichment popup and submits it
+- **WHEN** the user chooses Enrichment in the create popup and submits it
 - **THEN** no write-discipline control is offered
 - **AND** the create payload carries no `write` member
 
@@ -100,7 +81,7 @@ The edit action SHALL open a unified edit modal seeded with the column's current
 
 The delete action SHALL NOT be offered for a column that the table's ordering key, its partition column, its grain key (the pinned row), its `identity_column` or its `version_column` names, because the backend rejects dropping any of them (422). Every other column's delete action is unaffected.
 
-Adding columns SHALL be available from the header via a form popup reusing the column-row editor, including its optional display name and description fields, its element-type control, and its disabled-Nullable behavior for Array-typed rows (see "Define and materialize a table schema"). A column added here SHALL therefore be able to carry its display name and description in the same request that creates it, with no follow-up edit needed; the same optionality, blank-omission, and length rules stated there apply. Every live schema change SHALL be sent as a schema patch to `updateTableSchema` (`PATCH /v1/tables/{name}/schema`), and on success the detail view SHALL refresh from the server. Deleting the whole table SHALL be offered from this view's header (behind a confirmation identifying the table by name) as well as from the catalog list's row action menu; editing its catalog metadata (description/tag order) SHALL NOT be offered here and lives only in that row action menu (see "Tables catalog page").
+Adding columns SHALL be available from the header via a form popup reusing the column-row editor, including its optional display name and description fields, its element-type control, and its disabled-Nullable behavior for Array-typed rows (see "Define and materialize a table schema"). A column added here SHALL therefore be able to carry its display name and description in the same request that creates it, with no follow-up edit needed; the same optionality, blank-omission, and length rules stated there apply. Every live schema change SHALL be sent as a schema patch to `updateTableSchema` (`PATCH /v1/tables/{name}/schema`), and on success the detail view SHALL refresh from the server. Deleting the whole table SHALL be offered from this view's header (behind a confirmation identifying the table by name) as well as from the catalog list's row action menu; editing an `ACTIVE` table's catalog metadata (description/tag order) SHALL NOT be offered here, and no other surface offers it either (see "An active table's catalog metadata has no editing surface").
 
 #### Scenario: Live column surface only for materialized tables
 
@@ -494,34 +475,18 @@ derive:
 
 ### Requirement: Tables catalog gates catalog-level actions to full admins
 
-The Tables catalog view (`components/Analytics/Tables/TablesView.tsx`) SHALL render the "Create source"
-and "Create enrichment" buttons and the per-row Delete action only when the user is `FULL_ADMIN`
-(`canCreate` / `canDelete`). The existing per-row rule keeping Delete unavailable for system tables
-SHALL be preserved. Read paths (listing and opening tables) SHALL be unaffected.
+The Tables catalog view (`components/Analytics/Tables/TablesView.tsx`) SHALL render the **Create** button and the per-row Delete action only when the user is `FULL_ADMIN` (`canCreate` / `canDelete`). The existing per-row rule keeping Delete unavailable for system tables SHALL be preserved. Read paths (listing and opening tables, including the row's open-in-new-tab entry) SHALL be unaffected.
 
 #### Scenario: Full admin sees catalog actions
 
 - **WHEN** the catalog renders for a `FULL_ADMIN`
-- **THEN** both create buttons and the row Delete action are present
+- **THEN** the Create button and the row Delete action are present
 
 #### Scenario: Non-admin sees a read-only catalog
 
 - **WHEN** the catalog renders for a user who is not `FULL_ADMIN` (auth enabled)
-- **THEN** neither create button nor the row Delete action is rendered
-
-### Requirement: Table lifecycle status badge
-
-The UI SHALL surface a table's lifecycle `status` (`PENDING`, `ACTIVE`, `FAILED`) with a status badge (an enum→label and enum→color-token mapping rendered as an uppercase rounded pill). The badge SHALL render `PENDING` as "Draft", `ACTIVE` as "Active", and `FAILED` as "Failed", using the theme color tokens (warning / success / error respectively). The badge SHALL appear in the table detail header and in the catalog grid. The UI SHALL NOT poll for status — status changes only in response to the user's own schema-definition submission, and the badge reflects the last fetched definition.
-
-#### Scenario: Detail header shows the status badge
-
-- **WHEN** the table detail view renders
-- **THEN** a status badge for the table's current `status` is shown next to the title
-
-#### Scenario: An active table reads as Active
-
-- **WHEN** a table's `status` is `ACTIVE`
-- **THEN** its badge renders the "Active" (success) state
+- **THEN** neither the Create button nor the row Delete action is rendered
+- **AND** the row's open-in-new-tab entry is still offered
 
 ### Requirement: Define and materialize a table schema
 
@@ -981,28 +946,6 @@ domain is discoverable from the schema at a glance.
 
 - **WHEN** the columns grid renders an enum column
 - **THEN** its declared values are reachable from the grid without opening the edit modal
-
-### Requirement: Table metadata editing (description and tag order)
-
-The **catalog list's** row action menu SHALL let the user edit a table's catalog metadata — its `description` and its per-table `tag_order` — in any status, via `updateTable` (`PUT /v1/tables/{name}`). `tag_order` SHALL be presented as a reorderable list of the distinct tags currently declared on the table's columns, and the resulting ordered list of tag names SHALL be sent to the backend; an empty order SHALL clear it and an unchanged order SHALL be left as-is (merge-patch semantics). On success the catalog SHALL refresh from the server. This surface SHALL NOT be offered for system-owned tables.
-
-The catalog list SHALL remain the only surface that offers this editor, and the table detail view SHALL NOT present a description or tag-order editing surface for an `ACTIVE` table. For a `PENDING`/`FAILED` table there is one exception, which exists because that popup builds its reorder list from the tags declared on the table's **existing** columns and a draft has none: the detail view's draft JSON document (see "JSON editor for a table draft") SHALL carry `description` and `tag_order`, and a save from that surface SHALL submit them through the same `updateTable` endpoint before the schema request, as "Saving a table draft as metadata then schema" specifies.
-
-#### Scenario: Description is edited via the table update endpoint
-
-- **WHEN** the user activates a row's edit action, changes the table description, and submits
-- **THEN** `updateTable` is sent with the new description and the catalog refreshes
-
-#### Scenario: Tag order is reordered and saved
-
-- **WHEN** the user reorders the table's column tags and submits
-- **THEN** `updateTable` is sent with the ordered `tag_order` list and the catalog refreshes
-
-#### Scenario: A draft's metadata is submitted from the detail view, an active table's is not
-
-- **WHEN** a `PENDING`/`FAILED` table is saved from the detail view's JSON editor with a `description` and a `tag_order` in the document
-- **THEN** `updateTable` is sent carrying those two members
-- **AND** the detail view of an `ACTIVE` table offers no description or tag-order editing surface
 
 ### Requirement: Public Analytics endpoints are surfaced to the table detail page
 
@@ -3465,4 +3408,116 @@ A predicate the service refuses SHALL store nothing of the entry: the drawer SHA
 
 - **WHEN** **Only some rows** is chosen and no condition has been added
 - **THEN** **Save role** is disabled
+
+### Requirement: Tables catalog grid, filters and row actions
+
+The Tables page SHALL render the tables the page fetched as a grid whose columns, in order, are name, description, type, source, column count, lifecycle status, and system, followed by the row action menu. The **source** column SHALL show the table an enrichment enriches and SHALL be blank for a source table, which enriches nothing. The column count SHALL be right-aligned in its header and its cells, as every numeric column in the console is. The type SHALL be shown as a round, tinted pill coloured by table type, so a source and an enrichment read as different at a glance. The system column SHALL show a System indicator for a system-owned table and nothing otherwise. The status SHALL be shown with the table status badge (Draft / Published / Failed). Clicking a row (other than the actions column) SHALL navigate to that table's detail page.
+
+The grid SHALL sit inside the page surface with a 24px gutter on every side; its header row and filter row SHALL be 40px high and its body rows 56px; every header, filter and body cell SHALL carry 12px of horizontal padding, except the row-actions column, which is 40px wide and centres its button. The name, type and source columns SHALL have fixed widths of 300px, 160px and 200px, the columns, status and system columns 120px, and the description SHALL take the remaining width.
+
+Every data column SHALL carry a column filter in a filter row under the headers, filtering the rows the page already holds. The name, description, type and source columns SHALL offer a search input that matches rows containing the typed text; the column count, status and system columns SHALL offer their filter control without an input. Each filter SHALL be reachable and operable by keyboard.
+
+Each row SHALL offer an action menu (one kebab icon) with an **open in new tab** entry and a **delete** entry, mirroring the columns grid's own per-row action menu. **Open in new tab** SHALL open the table's detail page in a new browser tab. The **delete** entry SHALL be drawn in the theme's error colour, icon and label, and SHALL be hidden for system-owned tables, so their menu holds only **open in new tab**; delete's confirmation dialog SHALL use the danger (red confirm) variant. The row menu SHALL NOT offer an edit entry. The header SHALL provide one **Create** action that opens the create-table popup (see "Create table (source or enrichment)"). After a successful create or delete the catalog SHALL refresh client-side.
+
+#### Scenario: Catalog lists tables with navigation
+
+- **WHEN** the catalog renders with tables
+- **THEN** each table appears as a row with its name, description, type, source table, column count, status badge, and System indicator where it applies, in that column order
+- **AND** clicking a table's name link navigates to that table's detail page
+- **AND** clicking elsewhere in the row does not navigate
+
+#### Scenario: Catalog names the source table an enrichment enriches
+
+- **WHEN** the catalog lists an enrichment table alongside a source table
+- **THEN** the enrichment's row shows the name of the table it enriches in the source column
+- **AND** the source table's row leaves that cell blank
+
+#### Scenario: Source and enrichment tables carry different type tags
+
+- **WHEN** the catalog lists a source table and an enrichment table
+- **THEN** each row's type tag states its type
+- **AND** the two tags differ in colour
+
+#### Scenario: Draft and published tables are visually distinct
+
+- **WHEN** the catalog lists a `PENDING`/`FAILED` table and an `ACTIVE` table
+- **THEN** the draft/failed table shows a non-active status badge and the active table shows the "Published" badge
+
+#### Scenario: A text filter narrows the rows
+
+- **WHEN** the user types text into the name column's filter input
+- **THEN** only the rows whose name contains that text remain
+- **AND** clearing the input restores every row
+
+#### Scenario: A column without a search input still filters
+
+- **WHEN** the user opens the status column's filter control and picks a status
+- **THEN** only the rows with that status remain
+
+#### Scenario: Row action menu offers open in new tab and delete
+
+- **WHEN** a non-system row's action menu is opened
+- **THEN** it offers an open-in-new-tab entry and a delete entry
+- **AND** it offers no edit entry
+
+#### Scenario: Delete is drawn as a dangerous entry
+
+- **WHEN** a non-system row's action menu is opened
+- **THEN** the delete entry's icon and label use the theme's error colour
+- **AND** the open-in-new-tab entry keeps the standard colours
+
+#### Scenario: The column count is right-aligned
+
+- **WHEN** the catalog renders
+- **THEN** the Columns header and every column count are right-aligned within their cells
+
+#### Scenario: A system table's row offers only open in new tab
+
+- **WHEN** a system-owned table's row action menu is opened
+- **THEN** it offers an open-in-new-tab entry
+- **AND** it offers no delete entry
+
+#### Scenario: Open in new tab
+
+- **WHEN** the user activates a row's open-in-new-tab entry
+- **THEN** that table's detail page opens in a new browser tab
+- **AND** the catalog stays on screen
+
+#### Scenario: Delete a table
+
+- **WHEN** the user activates a row's delete action and confirms in the red confirmation dialog
+- **THEN** the table is deleted and the catalog refreshes
+- **AND** a failure surfaces an error notification without navigating away
+
+### Requirement: Table status badge
+
+The UI SHALL surface a table's lifecycle `status` (`PENDING`, `ACTIVE`, `FAILED`) with a status badge (an enum→label and enum→color-token mapping rendered as an uppercase rounded pill). The badge SHALL render `PENDING` as "Draft", `ACTIVE` as "Published", and `FAILED` as "Failed", using the theme color tokens (warning / success / error respectively). Only the label of `ACTIVE` differs from the status value the service reports; the value itself SHALL NOT change. The badge SHALL appear in the table detail header and in the catalog grid. The UI SHALL NOT poll for status — status changes only in response to the user's own schema-definition submission, and the badge reflects the last fetched definition.
+
+#### Scenario: Detail header shows the status badge
+
+- **WHEN** the table detail view renders
+- **THEN** a status badge for the table's current `status` is shown next to the title
+
+#### Scenario: An active table reads as Published
+
+- **WHEN** a table's `status` is `ACTIVE`
+- **THEN** its badge renders the "Published" (success) state
+- **AND** a `PENDING` table still reads "Draft" and a `FAILED` table still reads "Failed"
+
+### Requirement: An active table's catalog metadata has no editing surface
+
+No catalog or detail surface SHALL offer editing of an `ACTIVE` table's catalog metadata — its `description` and its per-table `tag_order`. The catalog list's row action menu SHALL NOT offer an edit entry, and the table detail view SHALL NOT present a description or tag-order editing surface for an `ACTIVE` table.
+
+A `PENDING`/`FAILED` table keeps one route to its metadata: the detail view's draft JSON document (see "JSON editor for a table draft") SHALL carry `description` and `tag_order`, and a save from that surface SHALL submit them through `updateTable` (`PUT /v1/tables/{name}`) before the schema request, as "Saving a table draft as metadata then schema" specifies. `tag_order` keeps merge-patch semantics there: an empty order clears it and an absent member leaves the stored value unchanged.
+
+#### Scenario: The catalog offers no metadata editing
+
+- **WHEN** the catalog row action menu of any table is opened
+- **THEN** it offers no entry that edits the table's description or tag order
+
+#### Scenario: A draft's metadata is submitted from the detail view, an active table's is not
+
+- **WHEN** a `PENDING`/`FAILED` table is saved from the detail view's JSON editor with a `description` and a `tag_order` in the document
+- **THEN** `updateTable` is sent carrying those two members
+- **AND** the detail view of an `ACTIVE` table offers no description or tag-order editing surface
 
