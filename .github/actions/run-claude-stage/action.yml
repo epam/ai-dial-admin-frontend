@@ -313,7 +313,7 @@ runs:
       # if-no-files-found: ignore — the dir is absent when prep didn't complete
       # (the persist step above exits early); no audit input to upload then.
       if: always()
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: stage-input-${{ inputs.stage_name }}
         path: ${{ runner.temp }}/stage-input/
@@ -437,7 +437,7 @@ runs:
       # stage-output.json.enc (private_output agents). The artifact name is the
       # same either way; the downstream decrypt step handles the .enc variant.
       if: always() && (hashFiles('stage-output.json') != '' || hashFiles('stage-output.json.enc') != '')
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: stage-output-${{ inputs.stage_name }}
         path: |
