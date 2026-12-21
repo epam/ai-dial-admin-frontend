@@ -195,6 +195,145 @@ describe('BaseApi putActionWithEtag', () => {
   });
 });
 
+describe('BaseApi 2xx body parsing', () => {
+  class TestApi extends BaseApi {
+    public async testSendRequest(url: string, type = 'GET') {
+      return this.sendRequest(url, type);
+    }
+
+    public async testSendActionRequest(url: string, type = 'GET') {
+      return this.sendActionRequest(url, type);
+    }
+  }
+
+  let api: TestApi;
+
+  // Always pass `contentType`: a `Response` built from a string defaults to `text/plain`, which
+  // would route the body through the text branch and skip the JSON parsing under test.
+  const mockResponse = (body: string, contentType?: string) =>
+    vi
+      .spyOn(sendRequestModule, 'sendRequest')
+      .mockResolvedValue(
+        new Response(body, { status: 200, headers: contentType ? { 'content-type': contentType } : undefined }),
+      );
+
+  // A `Response` always gets a default content-type, so a header-less one has to be a stand-in.
+  const mockResponseWithoutContentType = (body: string) =>
+    vi.spyOn(sendRequestModule, 'sendRequest').mockResolvedValue({
+      status: 200,
+      url: 'http://test.com/test',
+      headers: new Headers(),
+      text: async () => body,
+    } as unknown as Response);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api = new TestApi({ host: 'http://test.com' });
+  });
+
+  test('sendRequest returns an empty string for a non-JSON 2xx body', async () => {
+    mockResponse('not json', 'application/json');
+
+    expect(await api.testSendRequest('/test')).toBe('');
+  });
+
+  test('sendRequest returns an empty string for an empty 2xx body', async () => {
+    mockResponse('', 'application/json');
+
+    expect(await api.testSendRequest('/test')).toBe('');
+  });
+
+  test('sendRequest returns an empty string for a whitespace-only 2xx body', async () => {
+    mockResponse('  \n', 'application/json');
+
+    expect(await api.testSendRequest('/test')).toBe('');
+  });
+
+  test('sendRequest keeps a text/plain body as text even when it looks like JSON', async () => {
+    mockResponse('{"a":1}', 'text/plain');
+
+    expect(await api.testSendRequest('/test')).toBe('{"a":1}');
+  });
+
+  test('sendRequest parses a JSON body', async () => {
+    mockResponse('{"a":1}', 'application/json');
+
+    expect(await api.testSendRequest('/test')).toEqual({ a: 1 });
+  });
+
+  test('sendActionRequest returns the raw text for a non-JSON 2xx body', async () => {
+    mockResponse('not json', 'application/json');
+
+    expect(await api.testSendActionRequest('/test')).toEqual({
+      success: true,
+      response: 'not json',
+      etag: undefined,
+    });
+  });
+
+  test('sendActionRequest returns an empty string for an empty 2xx body', async () => {
+    mockResponse('', 'application/json');
+
+    expect(await api.testSendActionRequest('/test')).toEqual({ success: true, response: '', etag: undefined });
+  });
+
+  test('sendActionRequest keeps a text/plain body as text', async () => {
+    mockResponse('{"a":1}', 'text/plain');
+
+    expect(await api.testSendActionRequest('/test')).toEqual({
+      success: true,
+      response: '{"a":1}',
+      etag: undefined,
+    });
+  });
+
+  test('sendActionRequest parses a JSON body', async () => {
+    mockResponse('{"a":1}', 'application/json');
+
+    expect(await api.testSendActionRequest('/test')).toEqual({
+      success: true,
+      response: { a: 1 },
+      etag: undefined,
+    });
+  });
+
+  test('sendRequest parses a JSON body that has no content-type', async () => {
+    mockResponseWithoutContentType('{"a":1}');
+
+    expect(await api.testSendRequest('/test')).toEqual({ a: 1 });
+  });
+
+  test('sendActionRequest returns the raw text for a non-JSON body that has no content-type', async () => {
+    mockResponseWithoutContentType('not json');
+
+    expect(await api.testSendActionRequest('/test')).toEqual({
+      success: true,
+      response: 'not json',
+      etag: undefined,
+    });
+  });
+
+  test('sendActionRequest turns a 2xx JSON body with an error field into a failure', async () => {
+    mockResponse('{"error":"Bad","message":"boom"}', 'application/json');
+
+    expect(await api.testSendActionRequest('/test')).toMatchObject({
+      success: false,
+      status: 200,
+      errorHeader: 'Bad',
+    });
+  });
+
+  test('a DELETE response body is returned as unparsed text', async () => {
+    mockResponse('{"a":1}', 'application/json');
+
+    expect(await api.testSendActionRequest('/test', 'DELETE')).toEqual({
+      success: true,
+      response: '{"a":1}',
+      etag: undefined,
+    });
+  });
+});
+
 describe('BaseApi postDownloadAction', () => {
   class TestApi extends BaseApi {
     public testPostDownloadAction(url: string, signal?: AbortSignal) {

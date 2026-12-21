@@ -88,6 +88,7 @@ export enum MenuI18nKey {
 
 export enum HeaderI18nKey {
   ToggleSidebar = 'Header.ToggleSidebar',
+  ToggleSidebarUnavailable = 'Header.ToggleSidebarUnavailable',
   Help = 'Header.Help',
   AccountSettings = 'Header.AccountSettings',
   Appearance = 'Header.Appearance',
@@ -1573,8 +1574,6 @@ export enum ErrorI18nKey {
   ResourceNotFound = 'Error.ResourceNotFound',
   CheckUrl = 'Error.CheckUrl',
   AccessForbidden = 'Error.AccessForbidden',
-  Error403 = 'Error.Error403',
-  Error404 = 'Error.Error404',
   NoPermission = 'Error.NoPermission',
   ContactAdmin = 'Error.ContactAdmin',
   ReturnToHomepage = 'Error.ReturnToHomepage',

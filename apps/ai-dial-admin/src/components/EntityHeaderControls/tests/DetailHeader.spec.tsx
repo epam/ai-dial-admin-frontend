@@ -43,4 +43,22 @@ describe('DetailHeader', () => {
     expect(screen.queryByText(ReadOnlyI18nKey.BadgeLabel)).toBeNull();
     expect(screen.queryByRole('button', { name: HeaderI18nKey.Help })).toBeNull();
   });
+
+  test('hides page Help during Try Out and restores it afterwards', () => {
+    let isTryOutOpen = true;
+    appContextMock.use(() => ({ sidebar: { isTryOutOpen } }));
+    const { rerender } = render(
+      <HelpTopicProvider docLink="https://example.com">
+        <DetailHeader />
+      </HelpTopicProvider>,
+    );
+    expect(screen.queryByRole('button', { name: HeaderI18nKey.Help })).toBeNull();
+    isTryOutOpen = false;
+    rerender(
+      <HelpTopicProvider docLink="https://example.com">
+        <DetailHeader />
+      </HelpTopicProvider>,
+    );
+    expect(screen.getByRole('button', { name: HeaderI18nKey.Help })).toBeInTheDocument();
+  });
 });

@@ -8,7 +8,10 @@ const sidebar = {
   show: false,
   content: null,
   position: SidebarPosition.Right,
+  isTryOutOpen: false,
   showSidebar: vi.fn<AppContextType['sidebar']['showSidebar']>(),
+  showTryOutSidebar: vi.fn<AppContextType['sidebar']['showTryOutSidebar']>(),
+  closeTryOutSidebar: vi.fn<AppContextType['sidebar']['closeTryOutSidebar']>(),
   closeSidebar: vi.fn<AppContextType['sidebar']['closeSidebar']>(),
 };
 
@@ -41,9 +44,11 @@ let value = createDefaultValue();
 let resolveOverrides: (() => AppContextOverrides) | undefined;
 
 export const appContextModule = {
-  useAppContext: vi.fn(
-    (): AppContextType => (resolveOverrides ? ({ ...value, ...resolveOverrides() } as AppContextType) : value),
-  ),
+  useAppContext: vi.fn((): AppContextType => {
+    if (!resolveOverrides) return value;
+    const overrides = resolveOverrides();
+    return { ...value, ...overrides, sidebar: { ...value.sidebar, ...overrides.sidebar } } as AppContextType;
+  }),
 };
 
 export const appContextMock = {
@@ -59,7 +64,13 @@ export const appContextMock = {
     resolveOverrides = overrides;
   },
   reset() {
-    [sidebar.showSidebar, sidebar.closeSidebar, ...Object.values(spies)].forEach((fn) => fn.mockReset());
+    [
+      sidebar.showSidebar,
+      sidebar.showTryOutSidebar,
+      sidebar.closeTryOutSidebar,
+      sidebar.closeSidebar,
+      ...Object.values(spies),
+    ].forEach((fn) => fn.mockReset());
     appContextModule.useAppContext.mockReset();
     value = createDefaultValue();
     resolveOverrides = undefined;

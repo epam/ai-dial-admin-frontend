@@ -130,4 +130,23 @@ describe('SimpleButtonsWrapper :: children', () => {
     );
     expect(screen.queryByRole('link', { name: 'extra-link' })).toBeNull();
   });
+
+  test('keeps actions mounted but hidden during Try Out and preserves Save and Discard', () => {
+    appContextMock.use(() => ({ sidebar: { isTryOutOpen: true } }));
+    const { rerender } = render(
+      <SimpleButtonsWrapper {...baseProps}>
+        <button>Try out trigger</button>
+      </SimpleButtonsWrapper>,
+    );
+    expect(screen.queryByRole('button', { name: 'Try out trigger' })).toBeNull();
+    expect(screen.getByText('Try out trigger')).not.toBeVisible();
+    rerender(
+      <SimpleButtonsWrapper {...baseProps} isChanged>
+        <button>Try out trigger</button>
+      </SimpleButtonsWrapper>,
+    );
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Discard })).toBeInTheDocument();
+    expect(screen.getByText('Try out trigger')).not.toBeVisible();
+  });
 });

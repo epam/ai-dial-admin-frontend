@@ -46,7 +46,7 @@ import { ONE_ACTION_COLUMN } from '@/src/constants/ag-grid';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { getDuplicateOperation, getRemoveOperation, getTryOutOperation } from '@/src/constants/grid-columns/actions';
 import { BasicI18nKey, ButtonsI18nKey, DeleteI18nKey, TabsI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
-import { useAppContext } from '@/src/context/AppContext';
+import { useTryOutSidebar } from '@/src/components/TryOut/hooks/use-try-out-sidebar';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useDatasetExport } from '@/src/hooks/use-dataset-export';
 import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
@@ -106,7 +106,7 @@ const TestCasesList: FC<Props> = ({
   const router = useRouter();
   const { showNotification } = useNotification();
   const exportDataset = useDatasetExport();
-  const { sidebar, sidebarOpen, toggleSidebar } = useAppContext();
+  const { open: openTryOut, close: closeTryOut } = useTryOutSidebar();
 
   const [gridApi, setGridApi] = useState<GridApi | null>(null);
   const gridApiRef = useRef<GridApi | null>(null);
@@ -302,7 +302,7 @@ const TestCasesList: FC<Props> = ({
   const onOpenTryOutSidebar = useCallback(
     (e?: GroupedGridRow) => {
       const initialTestCase = testCaseFromTryOutRow(e, turnGrid.groups, dataset?.testCaseSchema) ?? undefined;
-      sidebar.showSidebar(
+      openTryOut(
         <SaveValidationContextProvider>
           <TryOut
             testSuite={selectedTestSuite}
@@ -313,12 +313,8 @@ const TestCasesList: FC<Props> = ({
         </SaveValidationContextProvider>,
         'w-1/2 max-w-[800px]',
       );
-      if (sidebarOpen) {
-        sidebar.toggleIsMenuClosed?.();
-        toggleSidebar();
-      }
     },
-    [dataset?.testCaseSchema, selectedTestSuite, sidebar, sidebarOpen, toggleSidebar, turnGrid.groups],
+    [dataset?.testCaseSchema, selectedTestSuite, openTryOut, turnGrid.groups],
   );
 
   const onRunConditionChange = useCallback(
@@ -600,13 +596,9 @@ const TestCasesList: FC<Props> = ({
 
   useEffect(() => {
     if (!isActive) {
-      sidebar.closeSidebar();
+      closeTryOut();
     }
-  }, [isActive]);
-
-  useEffect(() => {
-    return () => sidebar.closeSidebar();
-  }, []);
+  }, [isActive, closeTryOut]);
 
   const onPublish = useCallback(
     async (name: string, description?: string) => {

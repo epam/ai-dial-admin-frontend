@@ -4,10 +4,11 @@ import { describe, expect, test } from 'vitest';
 import PageMaintenance from './PageMaintenance';
 
 describe('PageMaintenance', () => {
-  test('renders maintenance page with icon and messages', () => {
+  test('Should render the maintenance state as a landmark named by its heading', () => {
     render(<PageMaintenance />);
-    expect(screen.getByText(ErrorI18nKey.MaintenanceInProgress)).toBeInTheDocument();
-    expect(screen.getByText(ErrorI18nKey.SystemUnavailable)).toBeInTheDocument();
-    expect(screen.getByText(ErrorI18nKey.TryAgainLater)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: ErrorI18nKey.MaintenanceInProgress })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: ErrorI18nKey.MaintenanceInProgress })).toHaveTextContent(
+      `${ErrorI18nKey.SystemUnavailable} ${ErrorI18nKey.TryAgainLater}`,
+    );
   });
 });

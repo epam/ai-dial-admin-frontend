@@ -3,7 +3,7 @@
 import { GhostIconButton } from '@epam/ai-dial-ui-kit';
 import { IconLayoutSidebar } from '@tabler/icons-react';
 import classNames from 'classnames';
-import { FC } from 'react';
+import { FC, useId } from 'react';
 
 import { HeaderI18nKey } from '@/src/constants/i18n';
 import { MAIN_MENU_ID } from '@/src/constants/main-layout';
@@ -19,7 +19,8 @@ interface Props {
 
 const SidebarToggle: FC<Props> = ({ className, isCollapsed = false }) => {
   const t = useI18n();
-  const { sidebarOpen, toggleSidebar } = useAppContext();
+  const { sidebarOpen, toggleSidebar, sidebar } = useAppContext();
+  const descriptionId = useId();
   const { themesImageConfig } = useTheme();
   const favicon = themesImageConfig?.['admin-favicon'] || themesImageConfig?.favicon;
   const faviconUrl = favicon ? getIconPath(favicon) : '/favicon.ico';
@@ -45,14 +46,24 @@ const SidebarToggle: FC<Props> = ({ className, isCollapsed = false }) => {
   );
 
   return (
-    <GhostIconButton
-      aria-label={t(HeaderI18nKey.ToggleSidebar)}
-      aria-expanded={sidebarOpen}
-      aria-controls={MAIN_MENU_ID}
-      className={classNames('group', className)}
-      icon={icon}
-      onClick={toggleSidebar}
-    />
+    <>
+      <GhostIconButton
+        aria-label={t(HeaderI18nKey.ToggleSidebar)}
+        aria-expanded={sidebarOpen}
+        aria-controls={MAIN_MENU_ID}
+        aria-disabled={sidebar.isTryOutOpen || undefined}
+        aria-describedby={sidebar.isTryOutOpen ? descriptionId : undefined}
+        title={sidebar.isTryOutOpen ? t(HeaderI18nKey.ToggleSidebarUnavailable) : undefined}
+        className={classNames('group', className)}
+        icon={icon}
+        onClick={sidebar.isTryOutOpen ? undefined : toggleSidebar}
+      />
+      {sidebar.isTryOutOpen && (
+        <span id={descriptionId} className="sr-only">
+          {t(HeaderI18nKey.ToggleSidebarUnavailable)}
+        </span>
+      )}
+    </>
   );
 };
 

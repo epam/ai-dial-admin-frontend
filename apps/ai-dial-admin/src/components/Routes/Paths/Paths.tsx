@@ -2,10 +2,9 @@ import { FC, useCallback, useEffect, useState } from 'react';
 
 import { OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconPlus } from '@tabler/icons-react';
-import classNames from 'classnames';
 
 import { ErrorI18nKey, RoutesI18nKey } from '@/src/constants/i18n';
-import { BASE_BUTTON_ICON_PROPS, STANDARD_CONTROL_WIDTH } from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
 import Path from './Path';
@@ -82,7 +81,7 @@ const Paths: FC<Props> = ({
   );
 
   return (
-    <div className={classNames('flex flex-col gap-y-4', STANDARD_CONTROL_WIDTH)}>
+    <div className={'flex flex-col gap-y-4'}>
       {paths?.map((path, index) => (
         <Path
           disabled={disabled}

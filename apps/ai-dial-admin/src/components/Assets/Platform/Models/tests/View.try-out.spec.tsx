@@ -47,7 +47,7 @@ describe('ModelView — Try out', () => {
 
     await userEvent.click(screen.getByRole('button', { name: ButtonsI18nKey.TryOut }));
 
-    const [content] = appContextMock.sidebar.showSidebar.mock.calls[0];
+    const [content] = appContextMock.sidebar.showTryOutSidebar.mock.calls[0];
     render(<>{content}</>);
     expect(screen.getByText('panel:gpt-4')).toBeInTheDocument();
   });

@@ -4,12 +4,14 @@ import {
   MAX_DECLARED_DEPENDENCIES,
   STAR_TARGET,
 } from '@/src/components/Assets/Entities/Apps/ResourceDependencies/constants';
+import { toApprovedResources } from '@/src/components/Assets/Entities/Apps/ResourceDependencies/utils/resources';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { APPLICATIONS_PREFIX } from '@/src/constants/publications-core';
 import { Token } from '@/src/models/auth';
 import { PublicationStatus } from '@/src/models/dial/publications';
 import { DialApplicationResource } from '@/src/models/dial/resource';
 import { ServerActionResponse } from '@/src/models/server-action';
+import { AdminConsentApi } from '@/src/server/core/admin-consent-api';
 import { ResourceType } from '@/src/types/resource-type';
 import { CoreResourceAction, CoreResourceType, SdkPublication } from './models';
 import { parseEncodedVersionedPath } from './path';
@@ -25,6 +27,7 @@ export const prepareApplicationPublication = async (
   token: Token,
   publication: SdkPublication,
   clients: EnrichmentClients,
+  adminConsent: Pick<AdminConsentApi, 'grant'>,
 ): Promise<ServerActionResponse> => {
   if (
     publication.status !== PublicationStatus.PENDING ||
@@ -57,30 +60,37 @@ export const prepareApplicationPublication = async (
       return result.success ? failure('The application review copy is unavailable.') : result;
     }
     const application = result.response as DialApplicationResource;
-    const dependencies = application.resource_dependencies ?? [];
+    let dependencies = application.resource_dependencies ?? [];
     if (
-      dependencies.some(
+      !dependencies.some(
         (dependency) =>
           dependency.link_id === DEFAULT_STAR_LINK_ID ||
           (!dependency.delegate && dependency.target?.url === STAR_TARGET),
       )
     ) {
-      continue;
+      if (dependencies.length >= MAX_DECLARED_DEPENDENCIES) {
+        return failure('The application has the maximum number of resource dependencies.');
+      }
+      if (!result.etag || result.etag === DEFAULT_ETAG) {
+        return failure('The application review copy has no version for a safe update.');
+      }
+      dependencies = [...dependencies, structuredClone(DEFAULT_STAR_DEPENDENCY)];
+      const update = await clients.updateAsset(
+        token,
+        { ...application, resource_dependencies: dependencies },
+        ResourceType.APPLICATION,
+        result.etag,
+      );
+      if (!update.success) {
+        return update;
+      }
     }
-    if (dependencies.length >= MAX_DECLARED_DEPENDENCIES) {
-      return failure('The application has the maximum number of resource dependencies.');
-    }
-    if (!result.etag || result.etag === DEFAULT_ETAG) {
-      return failure('The application review copy has no version for a safe update.');
-    }
-    const update = await clients.updateAsset(
-      token,
-      { ...application, resource_dependencies: [...dependencies, structuredClone(DEFAULT_STAR_DEPENDENCY)] },
-      ResourceType.APPLICATION,
-      result.etag,
-    );
-    if (!update.success) {
-      return update;
+    const requests = dependencies.filter((dependency) => !dependency.delegate);
+    if (requests.length > 0) {
+      const consent = await adminConsent.grant(token, path, toApprovedResources(requests));
+      if (!consent.success) {
+        return consent;
+      }
     }
   }
   return { success: true };

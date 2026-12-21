@@ -6,6 +6,11 @@ All notable infrastructure-relevant changes to this project will be documented i
 
 ### Changed
 
+#### Projects
+
+- The default limits for project context files are raised to match the chat application and DIAL Core: 5 MiB per file and 63 MiB in total, which leaves 1 MiB for `PROJECT.md` below Core's 64 MiB project limit. Earlier they were 1 MiB and 10 MiB. The number of files and the allowed extensions are not changed
+  - `PROJECT_CONTEXT_FILE_MAX_BYTES` (default: `5242880`) and `PROJECT_CONTEXT_TOTAL_MAX_BYTES` (default: `66060288`) still override them. Use the same values as the chat application, and keep them at or below DIAL Core's `complexResource.types.projects` limits
+
 #### Security
 
 - The Content-Security-Policy is enforced by default: with `CSP_MODE` unset the policy is sent as `Content-Security-Policy` and the browser blocks what it forbids. Earlier the default was report-only

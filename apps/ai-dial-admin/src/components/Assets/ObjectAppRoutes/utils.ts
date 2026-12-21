@@ -114,7 +114,7 @@ export const createObjectAppRoute = (name: string): DialAppRoute => ({
   name,
   upstreams: [],
   paths: [''],
-  attachmentPaths: { requestBody: [''], responseBody: [''] } as AttachmentPaths,
+  attachmentPaths: { requestBody: [], responseBody: [] } as AttachmentPaths,
   maxRetryAttempts: 1,
   order: 1,
 });

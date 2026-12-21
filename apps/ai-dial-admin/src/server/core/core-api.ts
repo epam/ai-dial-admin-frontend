@@ -250,6 +250,10 @@ const parseSdkBody = (raw: unknown, response: Response): unknown => {
     return raw;
   }
 
+  if (!raw.trim()) {
+    return '';
+  }
+
   try {
     return JSON.parse(raw);
   } catch {
