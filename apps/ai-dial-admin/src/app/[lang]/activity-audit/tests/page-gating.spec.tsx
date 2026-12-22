@@ -37,6 +37,13 @@ describe('activity audit pages without the admin API', () => {
     await expect(openDetail('activity-1')).resolves.toBeTruthy();
   });
 
+  test('renders an activity while only analytics is enabled', async () => {
+    vi.stubEnv('DEPLOYMENTS_ENABLED', 'false');
+    vi.stubEnv('ANALYTICS_ENABLED', 'true');
+
+    await expect(openDetail('activity-1')).resolves.toBeTruthy();
+  });
+
   test('redirects an activity home when no backend can serve it', async () => {
     vi.stubEnv('DEPLOYMENTS_ENABLED', 'false');
 

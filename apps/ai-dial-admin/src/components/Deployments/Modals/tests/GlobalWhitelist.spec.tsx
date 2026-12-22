@@ -4,8 +4,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { AUDIT_LIST_PRESELECT_STORAGE_KEY } from '@/src/constants/audit-list-preselect';
 import { ApplicationRoute } from '@/src/types/routes';
-import { useAppContext } from '@/src/context/AppContext';
 import { AuditListPreselect } from '@/src/types/audit-list-preselect';
+import { appContextMock } from '@/test-mocks/app-context';
 
 vi.mock('@epam/ai-dial-ui-kit', () => ({
   ConfirmationPopup: ({
@@ -58,7 +58,7 @@ describe('GlobalWhitelist :: View in Activity Audit link', () => {
     sessionStorage.clear();
     openSpy.mockReset();
     openSpy.mockReturnValue(null);
-    vi.mocked(useAppContext).mockReturnValue({ featureFlags: { adminApiEnabled: true } } as never);
+    appContextMock.setFeatureFlags({ adminApiEnabled: true });
   });
 
   const baseProps = {
@@ -74,7 +74,7 @@ describe('GlobalWhitelist :: View in Activity Audit link', () => {
   });
 
   test('omits the link without the admin API, because the audit list is unavailable', async () => {
-    vi.mocked(useAppContext).mockReturnValue({ featureFlags: { adminApiEnabled: false } } as never);
+    appContextMock.setFeatureFlags({ adminApiEnabled: false });
     render(<GlobalWhitelist {...baseProps} />);
 
     expect(await screen.findByText(ButtonsI18nKey.Apply)).toBeInTheDocument();
