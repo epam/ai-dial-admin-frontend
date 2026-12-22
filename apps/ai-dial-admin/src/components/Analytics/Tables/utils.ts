@@ -142,15 +142,13 @@ export const reconcileKeySelections = (
   };
 };
 
-export const createTableForm = (tables: AnalyticsTable[]): CreateTableForm => {
-  const firstSource = tables.find((tbl) => tbl.type === AnalyticsTableType.Source);
-  return {
-    name: '',
-    description: '',
-    sourceTable: firstSource?.name ?? '',
-    write: TableWriteMode.Append,
-  };
-};
+export const createTableForm = (): CreateTableForm => ({
+  type: AnalyticsTableType.Source,
+  name: '',
+  description: '',
+  sourceTable: '',
+  write: TableWriteMode.Append,
+});
 
 const toColumnRows = (columns: AnalyticsTableColumn[]): ColumnRow[] =>
   columns.map((c) => ({

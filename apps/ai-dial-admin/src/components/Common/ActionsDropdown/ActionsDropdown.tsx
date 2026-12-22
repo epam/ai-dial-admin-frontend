@@ -20,10 +20,18 @@ const ActionsDropdown = <T extends object>({ items, data, rowIndex, ...props }: 
   const dropdownItems: DropdownItem[] = items.map((item) => ({
     key: item.id,
     disabled: item.disabled as boolean,
+    danger: item.isDanger,
     label: (
-      <div className="text-secondary flex-row flex size-full gap-2 items-center">
+      <div
+        className={classNames(
+          'flex-row flex size-full gap-2 items-center',
+          item.isDanger ? 'text-error' : 'text-secondary',
+        )}
+      >
         {item.icon}
-        <span className="text-primary dial-small-text">{t(item.label)}</span>
+        <span className={classNames('dial-small-text', item.isDanger ? 'text-error' : 'text-primary')}>
+          {t(item.label)}
+        </span>
       </div>
     ),
     onClick: () => item.onClick(data, rowIndex as number),
