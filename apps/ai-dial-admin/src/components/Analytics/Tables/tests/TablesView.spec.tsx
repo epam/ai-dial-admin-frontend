@@ -33,11 +33,19 @@ vi.mock('@epam/ai-dial-ui-kit', async (importOriginal) => {
 interface MockActionItem {
   id: string;
   onClick?: (entity?: AnalyticsTable) => void;
+  hidden?: (api: unknown, node: { data?: AnalyticsTable }) => boolean;
+  isDanger?: boolean;
 }
 
 interface MockColDef {
   colId?: string;
   field?: string;
+  filter?: string;
+  floatingFilter?: boolean;
+  floatingFilterComponent?: unknown;
+  type?: string;
+  cellClass?: string;
+  headerClass?: string;
   cellRenderer?: (params: { data: AnalyticsTable; value?: unknown }) => React.ReactNode;
   valueGetter?: (params: { data: AnalyticsTable }) => unknown;
   cellRendererParams?: { items?: MockActionItem[] };
@@ -84,6 +92,8 @@ vi.mock('@/src/components/Grid/GridView/GridView', () => ({
   },
 }));
 
+const COLUMN_ORDER = ['name', 'description', 'type', 'source_table', 'columnsCount', 'status', 'system'];
+
 const TABLES: AnalyticsTable[] = [
   { name: 'dial_usage_log', type: AnalyticsTableType.Source, status: TableStatus.Active },
   { name: 'rate_analytics', type: AnalyticsTableType.Source, status: TableStatus.Pending },
@@ -110,12 +120,10 @@ describe('TablesView — type and system tags', () => {
     return render(<>{column?.cellRenderer?.({ data, value })}</>);
   };
 
-  test('names a table’s kind with a tag, as its own header does', () => {
+  test('names a table’s kind with a round tinted pill', () => {
     renderCell('type', { ...TABLES[0], type: AnalyticsTableType.Enrichment });
 
-    expect(screen.getByText(AnalyticsTablesI18nKey.TypeEnrichment).className).toContain(
-      'bg-control-neutral-hover-muted',
-    );
+    expect(screen.getByText(AnalyticsTablesI18nKey.TypeEnrichment).className).toContain('rounded-full');
   });
 
   test('marks a system table with a tag', () => {
@@ -128,6 +136,89 @@ describe('TablesView — type and system tags', () => {
     const { container } = renderCell('system', { ...TABLES[0], system: false });
 
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('TablesView — status column', () => {
+  const statusValue = (status?: TableStatus) => {
+    render(<TablesView initialTables={TABLES} />);
+    const column = lastColumnDefs.find((c) => c.colId === 'status');
+
+    return column?.valueGetter?.({ data: { ...TABLES[0], status } });
+  };
+
+  test.each([
+    [TableStatus.Pending, AnalyticsTablesI18nKey.StatusPending],
+    [TableStatus.Active, AnalyticsTablesI18nKey.StatusActive],
+    [TableStatus.Failed, AnalyticsTablesI18nKey.StatusFailed],
+  ])('reads a %s table as the label its badge shows', (status, label) => {
+    expect(statusValue(status)).toBe(label);
+  });
+
+  test('reads a table without a status as empty', () => {
+    expect(statusValue(undefined)).toBe('');
+  });
+});
+
+describe('TablesView — columns and filters', () => {
+  const dataColumns = () => lastColumnDefs.filter((c) => COLUMN_ORDER.includes(c.colId ?? c.field ?? ''));
+
+  test('orders the columns as name, description, type, source, columns, status, system', () => {
+    render(<TablesView initialTables={TABLES} />);
+
+    expect(dataColumns().map((c) => c.colId ?? c.field)).toEqual(COLUMN_ORDER);
+  });
+
+  test('offers a column filter on every data column', () => {
+    render(<TablesView initialTables={TABLES} />);
+
+    dataColumns().forEach((column) => {
+      expect(column.filter).toBeTruthy();
+      expect(column.floatingFilter).toBe(true);
+    });
+  });
+
+  test.each(['columnsCount', 'status', 'system'])('shows only the filter button on the %s column', (colId) => {
+    render(<TablesView initialTables={TABLES} />);
+
+    expect(lastColumnDefs.find((c) => c.colId === colId)?.floatingFilterComponent).toBeDefined();
+  });
+
+  test.each(['name', 'description', 'type', 'source_table'])('keeps the search input on the %s column', (id) => {
+    render(<TablesView initialTables={TABLES} />);
+
+    expect(lastColumnDefs.find((c) => (c.colId ?? c.field) === id)?.floatingFilterComponent).toBeUndefined();
+  });
+
+  test('right-aligns the column count, header and values, and reads it as a number', () => {
+    render(<TablesView initialTables={TABLES} />);
+    const column = lastColumnDefs.find((c) => c.colId === 'columnsCount');
+
+    expect(column?.type).toBe('rightAligned');
+    expect(column?.cellClass).toBe('align-right');
+    expect(column?.headerClass).toBe('align-right');
+    expect(column?.filter).toBe('agNumberColumnFilter');
+    expect(column?.valueGetter?.({ data: { ...TABLES[0], column_count: 7 } })).toBe(7);
+    expect(column?.valueGetter?.({ data: TABLES[0] })).toBe(0);
+  });
+});
+
+describe('TablesView — source table link', () => {
+  const sourceColumnHref = (data: Partial<AnalyticsTable>) => {
+    render(<TablesView initialTables={TABLES} />);
+    const column = lastColumnDefs.find((c) => c.field === 'source_table');
+
+    return (column?.cellRendererParams as { getHref: (row: Partial<AnalyticsTable>) => string | undefined }).getHref(
+      data,
+    );
+  };
+
+  test('links an enrichment source table to its details page', () => {
+    expect(sourceColumnHref({ ...TABLES[0], source_table: 'dial_usage_log' })).toBe(tableDetailHref('dial_usage_log'));
+  });
+
+  test('gives no link to a table without a source', () => {
+    expect(sourceColumnHref({ ...TABLES[0], source_table: undefined })).toBeUndefined();
   });
 });
 
@@ -189,34 +280,30 @@ describe('TablesView', () => {
 
     expect(screen.getByText('catalog rows: 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Create })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.CreateSource })).toBeNull();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.CreateEnrichment })).toBeNull();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  test('offers a source and an enrichment from the Create menu', async () => {
+  test('opens the one create dialog from the Create button, with no type chosen first', async () => {
     const user = userEvent.setup();
     render(<TablesView initialTables={TABLES} />);
+    expect(screen.queryByText(AnalyticsTablesI18nKey.CreateTableTitle)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
 
-    expect(await screen.findByText(AnalyticsTablesI18nKey.TypeSource)).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.TypeEnrichment)).toBeInTheDocument();
+    expect(await screen.findByText(AnalyticsTablesI18nKey.CreateTableTitle)).toBeInTheDocument();
   });
 
-  test.each([
-    [AnalyticsTablesI18nKey.TypeSource, AnalyticsTablesI18nKey.CreateSourceTitle],
-    [AnalyticsTablesI18nKey.TypeEnrichment, AnalyticsTablesI18nKey.CreateEnrichmentTitle],
-  ])('opens the create dialog for the kind chosen in the menu: %s', async (item, title) => {
+  test('closes the create dialog through Cancel', async () => {
     const user = userEvent.setup();
     render(<TablesView initialTables={TABLES} />);
-
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Create }));
-    await user.click(await screen.findByText(item));
 
-    expect(await screen.findByText(title)).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: ButtonsI18nKey.Cancel }));
+
+    expect(screen.queryByText(AnalyticsTablesI18nKey.CreateTableTitle)).toBeNull();
   });
 
-  test('offers no Create menu to a caller who cannot create', () => {
+  test('offers no Create button to a caller who cannot create', () => {
     permissions.canCreate = false;
     render(<TablesView initialTables={TABLES} />);
 
@@ -241,21 +328,64 @@ describe('TablesView', () => {
     expect(screen.getByText(/^cols:/)).toHaveTextContent('source_table');
   });
 
-  test('the row action menu offers Edit and Delete', () => {
+  test('the row action menu offers Open in new tab and Delete, and no Edit', () => {
     render(<TablesView initialTables={TABLES} />);
 
     const rowActions = screen.getByText(/^row actions:/);
-    expect(rowActions).toHaveTextContent(ActionMenuOperationI18nKey.Edit);
+    expect(rowActions).toHaveTextContent(ActionMenuOperationI18nKey.Open_in_new_tab);
     expect(rowActions).toHaveTextContent(ActionMenuOperationI18nKey.Delete);
+    expect(rowActions).not.toHaveTextContent(ActionMenuOperationI18nKey.Edit);
   });
 
-  test('hides the create buttons when the user cannot create', () => {
+  test('opens the row’s table in a new tab from the row menu', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<TablesView initialTables={TABLES} />);
+
+    await user.click(
+      screen.getByRole('button', { name: `${ActionMenuOperationI18nKey.Open_in_new_tab}:rate_analytics` }),
+    );
+
+    expect(open).toHaveBeenCalledWith(tableDetailHref('rate_analytics'), '_blank');
+  });
+
+  test('marks Delete as a dangerous entry and Open in new tab as a plain one', () => {
+    render(<TablesView initialTables={TABLES} />);
+    const items = lastColumnDefs.find((c) => c.field === ACTIONS_COLUMN_CEL_ID)?.cellRendererParams?.items ?? [];
+
+    expect(items.find((i) => i.id === ActionMenuOperationI18nKey.Delete)?.isDanger).toBe(true);
+    expect(items.find((i) => i.id === ActionMenuOperationI18nKey.Open_in_new_tab)?.isDanger).toBeFalsy();
+  });
+
+  describe('Delete visibility', () => {
+    const isDeleteHidden = (data: AnalyticsTable) => {
+      render(<TablesView initialTables={TABLES} />);
+      const items = lastColumnDefs.find((c) => c.field === ACTIONS_COLUMN_CEL_ID)?.cellRendererParams?.items ?? [];
+
+      return items.find((i) => i.id === ActionMenuOperationI18nKey.Delete)?.hidden?.({}, { data });
+    };
+
+    test('hides Delete on a system table, which keeps only Open in new tab', () => {
+      expect(isDeleteHidden({ ...TABLES[0], system: true })).toBe(true);
+    });
+
+    test('hides Delete from a caller who cannot delete', () => {
+      permissions.canDelete = false;
+
+      expect(isDeleteHidden(TABLES[0])).toBe(true);
+    });
+
+    test('offers Delete on a table the caller may delete', () => {
+      expect(isDeleteHidden(TABLES[0])).toBe(false);
+    });
+  });
+
+  test('hides the Create button when the user cannot create', () => {
     permissions.canCreate = false;
     render(<TablesView initialTables={TABLES} />);
 
     expect(screen.getByText('catalog rows: 2')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.CreateSource })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.CreateEnrichment })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Create })).not.toBeInTheDocument();
   });
 
   test('the delete confirmation names the table being deleted', async () => {

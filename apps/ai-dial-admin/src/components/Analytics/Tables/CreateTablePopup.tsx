@@ -10,8 +10,10 @@ import {
   RadioGroup,
   PopupSize,
   RadioButtonWithContent,
+  RadioGroupItem,
   RadioGroupOrientation,
   Select,
+  Textarea,
 } from '@epam/ai-dial-ui-kit';
 import { toRadioItems } from '@/src/utils/radio-items';
 
@@ -19,6 +21,7 @@ import { getFormPopupButtons } from '@/src/components/Common/FormPopup/utils';
 import { ButtonsI18nKey, AnalyticsTablesI18nKey } from '@/src/constants/i18n';
 
 import { createTable } from '@/src/app/[lang]/tables/actions';
+import { TABLE_TYPE_LABEL } from '@/src/components/Analytics/Tables/constants';
 import { createTableForm, tableDetailHref } from '@/src/components/Analytics/Tables/utils';
 import { WRITE_MODE_OPTIONS } from '@/src/constants/analytics/tables';
 
@@ -30,22 +33,28 @@ import { getAnalyticsIdentifierError } from '@/src/utils/validation/analytics-ta
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 
 interface Props {
-  tableType: AnalyticsTableType;
   tables: AnalyticsTable[];
   onClose: () => void;
   onCreated: () => void;
 }
 
-const CreateTablePopup: FC<Props> = ({ tableType, tables, onClose, onCreated }) => {
+const DESCRIPTION_ROWS = 4;
+
+const CreateTablePopup: FC<Props> = ({ tables, onClose, onCreated }) => {
   const t = useI18n();
   const router = useRouter();
   const { showNotification } = useNotification();
-  const isSource = tableType === AnalyticsTableType.Source;
 
-  const [form, setForm] = useState<CreateTableForm>(() => createTableForm(tables));
+  const [form, setForm] = useState<CreateTableForm>(createTableForm);
+  const isSource = form.type === AnalyticsTableType.Source;
 
   const update = <K extends keyof CreateTableForm>(key: K, value: CreateTableForm[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
+
+  const typeItems: RadioGroupItem[] = Object.values(AnalyticsTableType).map((type) => ({
+    value: type,
+    label: t(TABLE_TYPE_LABEL[type]),
+  }));
 
   const writeModeRadios: RadioButtonWithContent[] = WRITE_MODE_OPTIONS.map((option) => ({
     id: option.value,
@@ -97,10 +106,10 @@ const CreateTablePopup: FC<Props> = ({ tableType, tables, onClose, onCreated }) 
       onClose={onClose}
       portalId="qb-create-table"
       size={PopupSize.Sm}
-      header={t(isSource ? AnalyticsTablesI18nKey.CreateSourceTitle : AnalyticsTablesI18nKey.CreateEnrichmentTitle)}
+      header={t(AnalyticsTablesI18nKey.CreateTableTitle)}
       mainButtons={getFormPopupButtons({
         cancelLabel: t(ButtonsI18nKey.Cancel),
-        submitLabel: t(isSource ? AnalyticsTablesI18nKey.CreateSource : AnalyticsTablesI18nKey.CreateEnrichment),
+        submitLabel: t(ButtonsI18nKey.Create),
         isSubmitDisabled: !canSubmit,
         onCancel: onClose,
         onSubmit: onSubmit,
@@ -115,17 +124,28 @@ const CreateTablePopup: FC<Props> = ({ tableType, tables, onClose, onCreated }) 
           invalid={Boolean(nameError)}
           onChange={(v) => update('name', v ?? '')}
         />
-        <Input
+        <Textarea
           id="table-description"
           labelProps={{ label: t(AnalyticsTablesI18nKey.Description) }}
+          rows={DESCRIPTION_ROWS}
           value={form.description}
-          onChange={(v) => update('description', v ?? '')}
+          onChange={(v) => update('description', v)}
+        />
+        <RadioGroup
+          id="table-type"
+          labelProps={{ label: t(AnalyticsTablesI18nKey.TableType) }}
+          orientation={RadioGroupOrientation.Column}
+          items={typeItems}
+          value={form.type}
+          onChange={(value) => update('type', value as AnalyticsTableType)}
         />
         {isSource && (
           <RadioGroup
             id="table-write-mode"
-            labelProps={{ label: t(AnalyticsTablesI18nKey.WriteMode) }}
-            caption={t(AnalyticsTablesI18nKey.WriteModeHint)}
+            labelProps={{
+              label: t(AnalyticsTablesI18nKey.WriteMode),
+              caption: t(AnalyticsTablesI18nKey.WriteModeHint),
+            }}
             orientation={RadioGroupOrientation.Column}
             items={toRadioItems(writeModeRadios)}
             value={form.write}
@@ -136,6 +156,7 @@ const CreateTablePopup: FC<Props> = ({ tableType, tables, onClose, onCreated }) 
           <Select
             id="table-source"
             labelProps={{ label: t(AnalyticsTablesI18nKey.SourceTable), required: true }}
+            placeholder={t(AnalyticsTablesI18nKey.SelectSourceTable)}
             options={sourceOptions}
             value={form.sourceTable}
             onChange={(v) => update('sourceTable', v as string)}

@@ -8,4 +8,5 @@ export interface ActionMenuOperationDeclaration<T> {
   onClick: (entity?: T, index?: number) => void;
   hidden?: (api: GridApi, node: IRowNode) => boolean;
   disabled?: boolean | ((api: GridApi, node: IRowNode) => boolean);
+  isDanger?: boolean;
 }
