@@ -10,13 +10,15 @@ import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getActivityAuditDetailData } from '@/src/utils/audit/get-activity-audit-detail-data';
 import { getIsAdminApiEnabled } from '@/src/utils/env/get-admin-api-toggle';
 import { getIsAnalyticsEnabled } from '@/src/utils/env/get-analytics-toggle';
+import { getIsDeploymentsEnabled } from '@/src/utils/env/get-deployments-toggle';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Page(params: { params: Promise<{ id: string }> }) {
   const auditViewId = decodeURIComponent((await params.params).id);
-  if (!getIsAdminApiEnabled() && (!getIsAnalyticsEnabled() || auditViewId === SYSTEM_ROLLBACK_ID)) {
+  const hasOtherActivitySource = getIsDeploymentsEnabled() || getIsAnalyticsEnabled();
+  if (!getIsAdminApiEnabled() && (!hasOtherActivitySource || auditViewId === SYSTEM_ROLLBACK_ID)) {
     redirect(ApplicationRoute.Home);
   }
   if (auditViewId === SYSTEM_ROLLBACK_ID) {

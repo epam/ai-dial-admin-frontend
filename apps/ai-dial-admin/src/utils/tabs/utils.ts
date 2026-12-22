@@ -650,7 +650,7 @@ export const getDeploymentsViewTabs = (
   propertiesWarning?: boolean,
   featureFlags?: FeatureFlags,
 ): TabItem[] => {
-  const maybeAuditTab = featureFlags?.adminApiEnabled ? [auditTab(t)] : [];
+  const maybeAuditTab = featureFlags?.deploymentsEnabled ? [auditTab(t)] : [];
 
   if (route === ApplicationRoute.Images) {
     return [
