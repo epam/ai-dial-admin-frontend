@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { AUDIT_LIST_PRESELECT_STORAGE_KEY } from '@/src/constants/audit-list-preselect';
 import { ApplicationRoute } from '@/src/types/routes';
 import { AuditListPreselect } from '@/src/types/audit-list-preselect';
+import { appContextMock } from '@/test-mocks/app-context';
 
 vi.mock('@epam/ai-dial-ui-kit', () => ({
   ConfirmationPopup: ({
@@ -57,6 +58,7 @@ describe('GlobalWhitelist :: View in Activity Audit link', () => {
     sessionStorage.clear();
     openSpy.mockReset();
     openSpy.mockReturnValue(null);
+    appContextMock.setFeatureFlags({ adminApiEnabled: true });
   });
 
   const baseProps = {
@@ -69,6 +71,14 @@ describe('GlobalWhitelist :: View in Activity Audit link', () => {
   test('renders the link in the footer', () => {
     render(<GlobalWhitelist {...baseProps} />);
     expect(screen.getByText(DeploymentsI18nKey.ViewInActivityAudit)).toBeInTheDocument();
+  });
+
+  test('omits the link without the admin API, because the audit list is unavailable', async () => {
+    appContextMock.setFeatureFlags({ adminApiEnabled: false });
+    render(<GlobalWhitelist {...baseProps} />);
+
+    expect(await screen.findByText(ButtonsI18nKey.Apply)).toBeInTheDocument();
+    expect(screen.queryByText(DeploymentsI18nKey.ViewInActivityAudit)).not.toBeInTheDocument();
   });
 
   test('renders Cancel (neutral) and Apply (primary) buttons in the footer', async () => {

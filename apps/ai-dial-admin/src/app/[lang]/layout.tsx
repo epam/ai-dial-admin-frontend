@@ -33,6 +33,7 @@ import { FeatureFlags } from '@/src/models/feature-flags';
 import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsInvalidSession } from '@/src/utils/auth/is-valid-session';
 import { getIsAdminApiEnabled } from '@/src/utils/env/get-admin-api-toggle';
+import { getIsDeploymentsEnabled } from '@/src/utils/env/get-deployments-toggle';
 import { getIsAnalyticsEnabled } from '@/src/utils/env/get-analytics-toggle';
 import { getIsCustomDashboardsEnabled } from '@/src/utils/env/get-custom-dashboards-toggle';
 import { getIsCsvStreamingEnabled } from '@/src/utils/env/get-csv-streaming-toggle';
@@ -59,7 +60,7 @@ export default async function Layout({ children, params }: { children: ReactNode
   const featureFlags: FeatureFlags = {
     adminApiEnabled: getIsAdminApiEnabled(),
     dashboardEnabled: !process.env.DISABLE_MENU_ITEMS?.toLowerCase().includes('dashboard'),
-    deploymentsEnabled: isValueTruthy(process.env.DEPLOYMENTS_ENABLED),
+    deploymentsEnabled: getIsDeploymentsEnabled(),
     evaluationEnabled: process.env.DIAL_EVAL_API_URL != null,
     mcpRegistryEnabled: isValueTruthy(process.env.MCP_REGISTRY_ENABLED),
     hfEnabled: isValueTruthy(process.env.HF_ENABLED),

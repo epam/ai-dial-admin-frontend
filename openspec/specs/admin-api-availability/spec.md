@@ -88,7 +88,7 @@ The global Footer SHALL NOT render on any page. `Content` SHALL NOT start `check
 
 ### Requirement: Direct navigation to admin-API-only routes redirects home
 
-The system SHALL redirect to `ApplicationRoute.Home`, before issuing any admin-backend request, when `process.env.DIAL_ADMIN_API_URL` is unset and a user navigates directly to any route owned exclusively by the Entities group (`/models`, `/applications`, `/interceptors`, `/toolsets`, `/routes`), the Builders group (`/adapters`, `/application-runners`, `/interceptor-templates`), the Access Management group (`/roles`, `/keys`), the Audit group (`/activity-audit`, `/usage-log`), or the Import/Export actions (`/import-config`, `/export-config`, which redirect only when Deployments and Analytics are also off, and otherwise omit the Configuration scope) — including every `[id]` and `[id]/[subId]` sub-route under them — **except** the `[id]` detail route of `/models`, `/applications`, `/interceptors`, `/routes`, `/roles`, and `/toolsets`, which SHALL render instead of redirecting when the request carries a `configFile=true` query parameter, per `config-file-entity-views`, and **except** the `/activity-audit/[id]` detail route, which SHALL render instead of redirecting when `ANALYTICS_ENABLED` is `true` and the id is not the system-rollback id — an analytics Audit tab and the analytics view of the shared list both open their rows there — and SHALL then issue no admin-backend lookup for the activity. The Dashboards route is not in this list: `/dashboard` redirects to `/dashboards`, which serves the analytics page when both analytics flags are on and otherwise answers as not found without the admin API, per `analytics/dashboards`.
+The system SHALL redirect to `ApplicationRoute.Home`, before issuing any admin-backend request, when `process.env.DIAL_ADMIN_API_URL` is unset and a user navigates directly to any route owned exclusively by the Entities group (`/models`, `/applications`, `/interceptors`, `/toolsets`, `/routes`), the Builders group (`/adapters`, `/application-runners`, `/interceptor-templates`), the Access Management group (`/roles`, `/keys`), the Audit group (`/activity-audit`, `/usage-log`), or the Import/Export actions (`/import-config`, `/export-config`, which redirect only when Deployments and Analytics are also off, and otherwise omit the Configuration scope) — including every `[id]` and `[id]/[subId]` sub-route under them — **except** the `[id]` detail route of `/models`, `/applications`, `/interceptors`, `/routes`, `/roles`, and `/toolsets`, which SHALL render instead of redirecting when the request carries a `configFile=true` query parameter, per `config-file-entity-views`, and **except** the `/activity-audit/[id]` detail route, which SHALL render instead of redirecting when `DEPLOYMENTS_ENABLED` or `ANALYTICS_ENABLED` is `true` and the id is not the system-rollback id — a deployment Audit tab, an analytics Audit tab and the analytics view of the shared list open their rows there — and SHALL then issue no admin-backend lookup for the activity. The Dashboards route is not in this list: `/dashboard` redirects to `/dashboards`, which serves the analytics page when both analytics flags are on and otherwise answers as not found without the admin API, per `analytics/dashboards`.
 
 #### Scenario: Bookmarked entity URL redirects when the admin API is disabled
 
@@ -96,6 +96,19 @@ The system SHALL redirect to `ApplicationRoute.Home`, before issuing any admin-b
 - **AND** `DIAL_ADMIN_API_URL` is unset
 - **THEN** the server issues a redirect to `ApplicationRoute.Home`
 - **AND** no admin-backend call is made for that page
+
+#### Scenario: Deployment activity renders when the admin API is disabled
+
+- **GIVEN** `DIAL_ADMIN_API_URL` is unset and `DEPLOYMENTS_ENABLED` is `true`
+- **WHEN** a user opens `/<lang>/activity-audit/<activityId>` of a deployment activity
+- **THEN** the page renders the activity served by the deployment manager
+- **AND** no admin-backend call is made for that page
+
+#### Scenario: Activity Audit list redirects without the admin API
+
+- **GIVEN** `DIAL_ADMIN_API_URL` is unset, whether or not `DEPLOYMENTS_ENABLED` is `true`
+- **WHEN** a user navigates to `/<lang>/activity-audit`
+- **THEN** the server issues a redirect to `ApplicationRoute.Home`
 
 #### Scenario: Analytics activity detail renders when the admin API is disabled
 
@@ -106,7 +119,7 @@ The system SHALL redirect to `ApplicationRoute.Home`, before issuing any admin-b
 
 #### Scenario: System rollback still redirects when the admin API is disabled
 
-- **GIVEN** `DIAL_ADMIN_API_URL` is unset and `ANALYTICS_ENABLED` is `true`
+- **GIVEN** `DIAL_ADMIN_API_URL` is unset and `DEPLOYMENTS_ENABLED` or `ANALYTICS_ENABLED` is `true`
 - **WHEN** a user navigates to the system-rollback id under `/<lang>/activity-audit`
 - **THEN** the server issues a redirect to `ApplicationRoute.Home`
 
@@ -135,7 +148,7 @@ The system SHALL redirect to `ApplicationRoute.Home`, before issuing any admin-b
 
 ### Requirement: The per-entity Audit tab is hidden without the admin API
 
-The system SHALL omit the per-entity Audit tab whenever `featureFlags.adminApiEnabled` is `false`, wherever that tab is added (`auditTab()` in `getRouteTabs`, `getApplicationTabs`, `getModelsTabs`, `getAdapterTabs`, `getAppRunnerTabs`, `getRoleTabs`, `getInterceptorTabs`, `getToolsetTabs`, `getInterceptorTemplateTabs`, `getKeyTabs`, `getDeploymentsViewTabs`, and the `AssetsToolsets`/`PlatformModels` branches of `getTabsForAsset`), regardless of the state of any other feature flag that governs the surface it appears on (`dashboardEnabled`, `deploymentsEnabled`, or an evaluation flag) and independent of whether the surface's own route is already redirect-guarded by the existing admin-API route guard — **except** the `AssetsApplications`, `AssetsToolsets` and `PlatformModels` branches of `getTabsForAsset`, which SHALL add the Audit tab whenever `featureFlags.analyticsUsageEnabled` is `true`, because every sub-tab they then offer (`Dashboard`, and `Traces` for toolsets and models) reads the analytics service and none reads the admin backend.
+The system SHALL omit the per-entity Audit tab whenever `featureFlags.adminApiEnabled` is `false`, wherever that tab is added (`auditTab()` in `getRouteTabs`, `getApplicationTabs`, `getModelsTabs`, `getAdapterTabs`, `getAppRunnerTabs`, `getRoleTabs`, `getInterceptorTabs`, `getToolsetTabs`, `getInterceptorTemplateTabs`, `getKeyTabs`, and the `AssetsToolsets`/`PlatformModels` branches of `getTabsForAsset`), regardless of the state of any other feature flag that governs the surface it appears on (`dashboardEnabled`, `deploymentsEnabled`, or an evaluation flag) and independent of whether the surface's own route is already redirect-guarded by the existing admin-API route guard — **except** the `AssetsApplications`, `AssetsToolsets` and `PlatformModels` branches of `getTabsForAsset`, which SHALL add the Audit tab whenever `featureFlags.analyticsUsageEnabled` is `true`, because every sub-tab they then offer (`Dashboard`, and `Traces` for toolsets and models) reads the analytics service and none reads the admin backend. The Audit tab of Deployments Containers, Model Servings and Images (`getDeploymentsViewTabs`) reads the deployment manager alone, so it SHALL follow `featureFlags.deploymentsEnabled` and not the admin API.
 
 #### Scenario: Admin API disabled hides the Audit tab on a redirect-guarded entity
 
@@ -144,12 +157,12 @@ The system SHALL omit the per-entity Audit tab whenever `featureFlags.adminApiEn
   ApplicationRunners, or Toolsets entity view renders its tab list
 - **THEN** the Audit tab is absent from that tab list
 
-#### Scenario: Admin API disabled hides the Audit tab on Deployments Containers and Images
+#### Scenario: Admin API disabled keeps the Audit tab on Deployments Containers and Images
 
 - **WHEN** `featureFlags.adminApiEnabled` is `false`
 - **AND** `featureFlags.deploymentsEnabled` is `true`
-- **AND** a Deployments Containers or Images entity view renders its tab list
-- **THEN** the Audit tab is absent from that tab list
+- **AND** a Deployments Containers, Model Servings or Images entity view renders its tab list
+- **THEN** the Audit tab is present, last in that tab list
 
 #### Scenario: Admin API disabled hides the Audit tab on Assets Platform Models and Toolsets
 
