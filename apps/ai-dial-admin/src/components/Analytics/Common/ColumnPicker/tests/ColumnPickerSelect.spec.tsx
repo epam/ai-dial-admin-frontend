@@ -32,7 +32,7 @@ const renderSelect = (props: Partial<React.ComponentProps<typeof ColumnPickerSel
   return { user, onChange };
 };
 
-const trigger = () => screen.getByRole('button', { name: 'Ordering key' });
+const trigger = () => screen.getByRole('combobox', { name: 'Ordering key' });
 const panel = () => screen.findByRole('dialog', { name: 'Ordering key' });
 
 describe('ColumnPickerSelect — one column', () => {
@@ -44,7 +44,7 @@ describe('ColumnPickerSelect — one column', () => {
   test('shows the chosen column name', () => {
     renderSelect({ selected: ['traces'] });
 
-    expect(screen.getByRole('textbox')).toHaveValue('traces');
+    expect(trigger()).toHaveValue('traces');
   });
 
   test('opens the grouped panel, and choosing a column reports it and closes the panel', async () => {
@@ -59,12 +59,49 @@ describe('ColumnPickerSelect — one column', () => {
   });
 });
 
+describe('ColumnPickerSelect — trigger accessibility', () => {
+  test.each([
+    ['Enter', '{Enter}'],
+    ['Space', ' '],
+  ])('%s on the focused trigger opens the panel', async (_label, key) => {
+    const { user } = renderSelect();
+
+    trigger().focus();
+    await user.keyboard(key);
+
+    expect(await panel()).toBeInTheDocument();
+  });
+
+  test('the trigger tells assistive technology that it opens a dialog and whether it is open', async () => {
+    const { user } = renderSelect();
+
+    expect(trigger()).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(trigger());
+    await panel();
+
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('Enter closes an open panel again', async () => {
+    const { user } = renderSelect({ isMultiple: true });
+
+    trigger().focus();
+    await user.keyboard('{Enter}');
+    await panel();
+    trigger().focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ordering key' })).toBeNull());
+  });
+});
+
 describe('ColumnPickerSelect — several columns', () => {
   test('shows the chosen columns as tags in the order they were chosen', () => {
     renderSelect({ isMultiple: true, selected: ['traces', 'chat_id'] });
 
-    const tags = within(screen.getByRole('list', { name: 'Tags' })).getAllByRole('listitem');
-    expect(tags.map((tag) => tag.textContent)).toEqual(['traces', 'chat_id']);
+    expect(screen.getAllByText(/^(traces|chat_id)$/).map((tag) => tag.textContent)).toEqual(['traces', 'chat_id']);
   });
 
   test('keeps the panel open while columns are checked', async () => {

@@ -1,8 +1,17 @@
 'use client';
 
-import { FC, ReactNode, useId, useState } from 'react';
+import { FC, ReactNode, useId, useMemo, useState } from 'react';
 
-import { Dropdown, DropdownOverlayRole, ErrorText, Input, Label, TagInput } from '@epam/ai-dial-ui-kit';
+import {
+  DIAL_ICON_SIZE,
+  DIAL_KIT_ICON_STROKE,
+  Dropdown,
+  DropdownOverlayRole,
+  ErrorText,
+  Input,
+  Label,
+  MultiSelectTags,
+} from '@epam/ai-dial-ui-kit';
 import { IconChevronDown } from '@tabler/icons-react';
 import classNames from 'classnames';
 
@@ -46,7 +55,16 @@ const ColumnPickerSelect: FC<Props> = ({
     if (!isMultiple) setIsOpen(false);
   };
 
-  const chevron = <IconChevronDown size={16} aria-hidden />;
+  const hasTags = isMultiple && selected.length > 0;
+  const tagOptions = useMemo(() => selected.map((name) => ({ value: name, label: name })), [selected]);
+  const chevron = (
+    <IconChevronDown
+      size={DIAL_ICON_SIZE.MD}
+      stroke={DIAL_KIT_ICON_STROKE}
+      aria-hidden
+      className={classNames(isOpen && 'rotate-180')}
+    />
+  );
 
   return (
     <div className={classNames('flex flex-col gap-1', className)}>
@@ -68,40 +86,25 @@ const ColumnPickerSelect: FC<Props> = ({
         )}
         onOpenChange={setIsOpen}
       >
-        <div
+        <Input
           id={id}
-          role="button"
-          tabIndex={0}
+          readOnly
+          role="combobox"
+          aria-haspopup="dialog"
+          aria-expanded={isOpen}
           aria-label={ariaLabel}
           aria-describedby={error ? errorId : undefined}
-          className="relative w-full"
+          aria-invalid={error ? true : undefined}
+          placeholder={hasTags ? undefined : placeholder}
+          value={hasTags ? '' : (selected[0] ?? '')}
+          invalid={Boolean(error)}
+          iconAfter={chevron}
+          containerClassName="w-full"
+          wrapperClassName={classNames('cursor-pointer', hasTags && '!h-auto min-h-[40px] flex-wrap py-2')}
+          className={classNames('cursor-pointer', hasTags && 'w-0 min-w-0 flex-none p-0')}
         >
-          {isMultiple ? (
-            <>
-              <TagInput
-                readOnly
-                collapseTagOverflow
-                ariaLabel={ariaLabel}
-                placeholder={placeholder}
-                value={selected}
-                invalid={Boolean(error)}
-                fieldClassName="pr-10"
-              />
-              <span className="pointer-events-none absolute right-3 top-0 flex h-10 items-center text-secondary">
-                {chevron}
-              </span>
-            </>
-          ) : (
-            <Input
-              readOnly
-              tabIndex={-1}
-              placeholder={placeholder}
-              value={selected[0] ?? ''}
-              invalid={Boolean(error)}
-              iconAfter={chevron}
-            />
-          )}
-        </div>
+          {hasTags && <MultiSelectTags options={tagOptions} selectedValues={selected} />}
+        </Input>
       </Dropdown>
       {error && <ErrorText id={errorId} text={error} />}
     </div>
