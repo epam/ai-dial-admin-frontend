@@ -69,7 +69,7 @@ The write discipline is a **source-only** field. The popup SHALL NOT offer it wh
 
 ### Requirement: Table detail column schema management
 
-The Table detail page SHALL branch on the table's lifecycle `status`. The **live** column-management surface described here SHALL be offered only when the table is `ACTIVE`; for a `PENDING`/`FAILED` table the detail view SHALL instead offer the schema-definition surface (see "Define and materialize a table schema"). The detail header SHALL show the table's name, status badge, and kind (source or enrichment) regardless of status; the kind SHALL be presented as a neutral tag rather than a second status-colored badge, since it is fixed for the table's lifetime. When the table has a `description`, the description SHALL be shown beneath them regardless of status too — on its own row below the row that carries the name and the header actions, spanning the full header width. It SHALL be **readable without hovering**: held to **one line** with a **Show more** control on that same line, revealing the rest in place and appearing only when the line cannot hold it. Putting the control beneath the text would spend a second line on every description, including the ones that needed none. A description is the one field on this page written to be read, so an ellipsis tooltip — which asks for a hover and is unreachable by keyboard — is not enough for it. It SHALL NOT share the title row with the header actions, which is what previously cut it to the width they left over. The header actions SHALL NOT be compressed to make room for it: whatever the description contains, every action control SHALL keep its label on one line.
+The Table detail page SHALL branch on the table's lifecycle `status`. The **live** column-management surface described here SHALL be offered only when the table is `ACTIVE`; for a `PENDING`/`FAILED` table the detail view SHALL instead offer the schema-definition surface (see "Publish a table schema from the column-by-column surface"). The detail header SHALL show the table's name, status badge, and kind (source or enrichment) regardless of status; the kind SHALL be presented as a neutral tag rather than a second status-colored badge, since it is fixed for the table's lifetime. When the table has a `description`, the description SHALL be shown beneath them regardless of status too — on its own row below the row that carries the name and the header actions, spanning the full header width. It SHALL be **readable without hovering**: held to **one line** with a **Show more** control on that same line, revealing the rest in place and appearing only when the line cannot hold it. Putting the control beneath the text would spend a second line on every description, including the ones that needed none. A description is the one field on this page written to be read, so an ellipsis tooltip — which asks for a hover and is unreachable by keyboard — is not enough for it. It SHALL NOT share the title row with the header actions, which is what previously cut it to the width they left over. The header actions SHALL NOT be compressed to make room for it: whatever the description contains, every action control SHALL keep its label on one line.
 
 The header SHALL also show a read-only schema-metadata summary. While the table is `ACTIVE` that summary SHALL carry, for a **source** table, its ordering key when set, its partition column and granularity together when a partition is set, and its `identity_column` and `version_column` each when the definition declares it; for an **enrichment** table, the source table it enriches — labelled **Source**, as the pipeline pages label the same relation — and its grain key when set. A scan-metadata value the definition does not declare SHALL be omitted. When an `ACTIVE` **source** declares neither, the summary SHALL instead state that the table is not scannable — it cannot be read incrementally. An enrichment carries no such statement. A `_`-prefixed scan-metadata value (e.g. `_ingested_at`) is a system column and legitimately matches no row in the columns grid; this SHALL NOT be treated as an error. For a `PENDING`/`FAILED` table the summary SHALL carry an **enrichment**'s source table and nothing else: that value is fixed at create time and so is absent from the schema-definition surface, while a source table's own key, partition, and scan-metadata fields are exposed there as editable inputs instead.
 
@@ -81,7 +81,7 @@ The edit action SHALL open a unified edit modal seeded with the column's current
 
 The delete action SHALL NOT be offered for a column that the table's ordering key, its partition column, its grain key (the pinned row), its `identity_column` or its `version_column` names, because the backend rejects dropping any of them (422). Every other column's delete action is unaffected.
 
-Adding columns SHALL be available from the header via a form popup reusing the column-row editor, including its optional display name and description fields, its element-type control, and its disabled-Nullable behavior for Array-typed rows (see "Define and materialize a table schema"). A column added here SHALL therefore be able to carry its display name and description in the same request that creates it, with no follow-up edit needed; the same optionality, blank-omission, and length rules stated there apply. Every live schema change SHALL be sent as a schema patch to `updateTableSchema` (`PATCH /v1/tables/{name}/schema`), and on success the detail view SHALL refresh from the server. Deleting the whole table SHALL be offered from this view's header (behind a confirmation identifying the table by name) as well as from the catalog list's row action menu; editing an `ACTIVE` table's catalog metadata (description/tag order) SHALL NOT be offered here, and no other surface offers it either (see "An active table's catalog metadata has no editing surface").
+Adding columns SHALL be available from the header via a form popup reusing the column-row editor, including its optional display name and description fields, its element-type control, and its disabled-Nullable behavior for Array-typed rows (see "Publish a table schema from the column-by-column surface"). A column added here SHALL therefore be able to carry its display name and description in the same request that creates it, with no follow-up edit needed; the same optionality, blank-omission, and length rules stated there apply. Every live schema change SHALL be sent as a schema patch to `updateTableSchema` (`PATCH /v1/tables/{name}/schema`), and on success the detail view SHALL refresh from the server. Deleting the whole table SHALL be offered from this view's header (behind a confirmation identifying the table by name) as well as from the catalog list's row action menu; editing an `ACTIVE` table's catalog metadata (description/tag order) SHALL NOT be offered here, and no other surface offers it either (see "An active table's catalog metadata has no editing surface").
 
 #### Scenario: Live column surface only for materialized tables
 
@@ -252,80 +252,6 @@ Adding columns SHALL be available from the header via a form popup reusing the c
 - **WHEN** the user renames a column named by the table's `version_column`
 - **THEN** the rename is submitted (it is not blocked) and, after the refresh, the header summary shows the new name
 
-### Requirement: Table detail gates edits by per-table permissions
-
-The table detail view (`components/Analytics/Tables/TableDetailView.tsx`) SHALL gate its mutating affordances independently:
-
-- **Delete table** SHALL be shown only when `canDelete` (`FULL_ADMIN` and non-system).
-- **Connect** SHALL be shown regardless of permission, as the header's primary action, for every `ACTIVE` **source** table and for every `ACTIVE` **enrichment** table whose payload names a source table (see "Table detail Connect panel").
-- The **JSON-editor toggle** SHALL be shown on every `ACTIVE` table regardless of permission, because there it opens a read-only view of the stored definition and writes nothing (see "An ACTIVE table's definition is readable as JSON"); on a `PENDING`/`FAILED` table it SHALL be shown only when `canModify`, because there it authors the schema (see "JSON editor for a table draft"). It follows that an `ACTIVE` table always presents at least one header action, whatever the viewer's permissions are and whether or not Connect can be offered for it.
-- **Add rows** SHALL NOT be offered for an **enrichment** table whatever its `write` permission reports: those rows come from the enrichment process, so a hand-written insert is not a path this UI offers.
-- For an `ACTIVE` table, **Add columns** (schema evolution) and **Add rows** (inserting rows) SHALL each be offered as its own standalone header button — **not** as items of a shared dropdown. **Add columns** SHALL be shown only when `canModify` and **Add rows** only when `canWrite`; when neither permission is held, neither button renders. Both SHALL render as neutral actions, never primary and never dependent on whether the other is present, so each keeps the same appearance whatever the viewer's other permissions are. **Add rows** is deliberately not the emphasized way to put data in the table — see "Table detail row writes".
-- Per-column **edit/drop** (grid action column), **inline column rename**, column-metadata edits, and **description edits** SHALL be shown only when `canModify`.
-- Managing who can do what on the table is **not** a header action: it lives in the **Access** tab, whose offer is decided by `canManageRoles` (see "Access tab lists a table's roles").
-- Header controls SHALL be ordered **Delete table, Add columns, Add rows, Connect, copy JSON definition, JSON-editor toggle** — the **JSON-editor toggle last**, after the primary **Connect**, with the copy-definition control immediately before the toggle and present only while the JSON view is on (see "The displayed definition is copyable in one action"). **Connect** remains the header's only primary action, and it remains the last **action**; it is no longer the last control, because the two controls that follow it act on the view rather than on the table. The rule that replaces "primary action last" is therefore: **actions on the table come before Connect, view controls after it**, so a later header addition has a rule to follow rather than a precedent to guess at. While the JSON view of an `ACTIVE` table is on, only the copy-definition control and the toggle are rendered. A not-yet-`ACTIVE` table shows neither Connect nor the two Add buttons, and shows **Save** in their place — see "Define and materialize a table schema"; its own JSON-editor toggle is likewise the last control of its row, where no primary action precedes it.
-
-Because the backend reports `permissions {write:false, modify:false}` for system tables, the write/modify-gated affordances (Add rows, Add columns, per-column edit/drop, inline rename, description edits) hide for system tables without a separate check. **Delete table** is gated on `FULL_ADMIN`, which the backend does not scope per-table, so it carries its own explicit `!table.system` check. The JSON-editor toggle is deliberately outside that set on an `ACTIVE` table: it mutates nothing, and a system table is exactly the table whose definition an operator most often needs to read as a document.
-
-#### Scenario: Write-capable, not modify-capable
-
-- **WHEN** a table reports `permissions {write:true, modify:false}`
-- **THEN** the header shows an **Add rows** button and no **Add columns** button, and the per-column action column and inline rename are absent
-
-#### Scenario: Modify-capable, not write-capable
-
-- **WHEN** a table reports `permissions {write:false, modify:true}`
-- **THEN** the schema-edit affordances and per-column action column are present, and the header shows an **Add columns** button and no **Add rows** button
-
-#### Scenario: Neither capability hides the Add dropdown entirely
-
-- **WHEN** a table reports `permissions {write:false, modify:false}`
-- **THEN** neither **Add columns** nor **Add rows** is rendered, and no **Add** dropdown is rendered in their place either
-
-#### Scenario: Add actions keep a fixed emphasis
-
-- **WHEN** a table reports both permissions, and separately when it reports only one
-- **THEN** **Add columns** and **Add rows** each render as a neutral action whenever present, and neither is promoted to primary by the other's absence
-- **AND** **Connect** is the only primary action in the header
-
-#### Scenario: Delete stays admin-only
-
-- **WHEN** a non-system table reports edit permissions but the user is not `FULL_ADMIN`
-- **THEN** the "Delete table" button is absent
-
-#### Scenario: No header action manages access
-
-- **WHEN** a `FULL_ADMIN` opens a non-system `ACTIVE` table's detail page
-- **THEN** the header has no Manage access button, and access is managed from the Access tab
-
-#### Scenario: Manage access is hidden for a system table even for a full admin
-
-- **WHEN** a `FULL_ADMIN` opens a system table's detail page
-- **THEN** the header has no Manage access button, as on any table, while the Access tab remains offered for its read-side grants
-
-#### Scenario: A system table still offers Connect
-
-- **WHEN** a user opens an `ACTIVE` system table's detail page
-- **THEN** **Connect** is present while **Add rows**, **Add columns**, and **Delete table** are all absent
-- **AND** the JSON-editor toggle is present, since it writes nothing
-
-#### Scenario: An enrichment table offers Connect but never Add rows
-
-- **WHEN** a user opens an `ACTIVE` enrichment table's detail page and its payload names a source table
-- **THEN** **Connect** is present as the header's primary action
-- **AND** no **Add rows** action is present, whatever the table's `write` permission reports
-
-#### Scenario: Header actions follow the fixed order
-
-- **WHEN** the detail header renders for a user with every permission on an `ACTIVE` table
-- **THEN** the controls appear in the order Delete table, Add columns, Add rows, Connect, JSON-editor toggle — the toggle last, after the primary Connect
-- **AND** with the JSON view on, only the copy-definition control and the toggle remain, the toggle last
-
-#### Scenario: A not-yet-active table shows Save in their place
-
-- **WHEN** the detail header renders for a `PENDING` or `FAILED` table and the user has `canModify`
-- **THEN** **Save** is shown, and none of **Connect**, **Add columns**, or **Add rows** is
-
 ### Requirement: Table detail row writes
 
 The Table detail page SHALL let the user write rows by entering a JSON array of row objects in a popup editor, opened via the header **Add rows** button. The popup is a **hand-check** — a way for an admin to confirm the table accepts the shape they expect — and SHALL be presented as such, not as the way a table is populated; a table is populated by a client writing to its row endpoint programmatically (see "Table detail Connect panel"). Opening the editor SHALL prefill it with a one-row JSON template whose keys are the table's declared columns' **physical source names** (not their exposed names, which the backend's row-insert endpoint does not accept), each mapped to a value matching that column's type (`0` for Integer/Long/Decimal, `false` for Boolean, `{}` for Object and Map, `[]` for Array, `""` otherwise) rather than a bare empty array, so the example stays valid input for every column. The popup SHALL NOT be reachable for an **enrichment** table (see the gating requirement); where the template is built for one, it includes the grain key as a top-level field, since an enrichment row cannot join to its source without it. The **Insert rows** submit action SHALL be disabled while the editor's content does not parse as a JSON array, re-enabling as soon as it does; submitting invalid or non-array input SHALL additionally surface an error and SHALL NOT issue a request. Valid rows SHALL be posted via `addRows`, with a success or error notification.
@@ -488,228 +414,6 @@ The Tables catalog view (`components/Analytics/Tables/TablesView.tsx`) SHALL ren
 - **THEN** neither the Create button nor the row Delete action is rendered
 - **AND** the row's open-in-new-tab entry is still offered
 
-### Requirement: Define and materialize a table schema
-
-For a not-yet-materialized table (`status` `PENDING` or `FAILED`), the table detail view SHALL present a schema-definition surface in place of the live column surface. The surface SHALL let the user define the whole physical schema: for a **source**, a repeatable set of columns (a single **Name** field, used as both the column's exposed name and its physical source name since the two are always equal at definition time, type, nullable, optional tag, optional display name, optional description, optional sensitive flag, and — for a column typed Array — a required element type), an ordering key chosen from the declared columns that can key a table, an optional partition (a temporal column + a day/month/year granularity), and an optional scan-metadata pair (`identity_column` and `version_column`); for an **enrichment**, its columns plus a grain key chosen from those of its source table's columns that can key a table. Cardinality SHALL NOT be user-selectable — the enrichment submission SHALL send the single supported value (`zero_or_one`). Column rows SHALL be validated for identifier grammar, uniqueness, tag length, display-name length, and description length exactly as the create/add-columns editor validates today, against both the exposed-name and source-name uniqueness constraints (which the merged Name field satisfies identically).
-
-The same document MAY instead be authored as JSON — see "JSON editor for a table draft" — in which case that requirement's seeding rule, save gate and submission sequence apply and the rules in this requirement's remaining paragraphs govern the column-by-column surface only.
-
-The **display name** and **description** fields SHALL be optional and SHALL be presented inline on the column row alongside its other fields, with field labels rendered on the first row only, as the row's existing fields already are. A blank value SHALL be valid and SHALL be omitted from the submitted column, exactly as a blank tag is — the service treats an absent metadata field as "not set". A display name longer than 128 characters or a description longer than 1024 characters SHALL be rejected client-side with a per-row validation message and SHALL disable Save, because the service answers 422 for either (the same caps and the same message the per-column edit modal already applies).
-
-An Array-typed column row SHALL offer an additional element-type selector, restricted to the scalar column types — no Array, Object or Map element (no nested arrays, objects or maps). Submitting a row typed Array without an element type SHALL be rejected client-side (the backend also rejects it, 422). An Array-typed row's Nullable control SHALL be disabled and forced off — the backend rejects a nullable array column. An Object-typed row's Nullable control SHALL be disabled and forced off in the same way, because the backend rejects a nullable object column (the store has no nullable form of its JSON type). A Map-typed row's Nullable control SHALL be disabled and forced off for the same reason — the store has no nullable map, and an absent bag is written as the empty map `{}`. Retyping a row to Object or Map SHALL switch its Nullable off.
-
-For a **source** table, the Partition column field's label SHALL carry an info affordance whose text includes the fact that only non-nullable Date/Timestamp-typed columns are selectable, since that restriction is not otherwise visually obvious; the affordance and the rest of its text follow "Table schema keys are explained where they are chosen and where they are read". The Granularity field SHALL be rendered only once a partition column is selected, and SHALL then be **required**: it SHALL offer only the day, month and year choices (no "none" choice, since a partition without a granularity cannot be defined), it SHALL be marked required, and while it is empty it SHALL show a validation message and Save SHALL be disabled. Deselecting the partition column (including indirectly, by retyping the selected column away from Date/Timestamp) SHALL also clear any chosen granularity.
-
-The key fields SHALL offer only columns the backend accepts as a key, so that a rejection it always answers (422 `validation_error`) cannot be reached from the surface. The **Ordering key** SHALL offer the declared columns that are non-nullable and neither `Object`- nor `Map`-typed (the store defines no comparison over a map, so it cannot key a table). The **Partition column** SHALL offer the declared `Date` and `Timestamp` columns that are non-nullable; a sensitive column remains eligible, because the backend does not reject it. An enrichment's **Grain key** SHALL offer its source table's columns that are neither `Object`- nor `Map`-typed. A column row can still be declared nullable, `Object` or `Map`; it is only not offered as a key.
-
-For a **source** table only, the surface SHALL offer two additional optional selects — **Identity column** and **Version column** — the pair the governed incremental scan pages a source by. An **enrichment** SHALL offer neither (the backend rejects either member for an enrichment with 422). The Identity column options SHALL be the declared columns that are non-nullable, not sensitive and not `Array`-, `Object`- or `Map`-typed (the service refuses any of the three as a scan cursor); the Version column options SHALL be that same set narrowed to `Timestamp`-typed columns (`Date` SHALL NOT be offered — the backend requires `timestamp`). The column chosen as the Identity column SHALL NOT be offered as the Version column, and the column chosen as the Version column SHALL NOT be offered as the Identity column, so one column can never fill both roles; clearing either selection offers its column again in the other select. Both labels SHALL carry an info affordance stating that these values are promises the service does not verify (the version is assigned at ingest, monotonic, and never backdated; the identity is unique per row) — see "Table schema keys are explained where they are chosen and where they are read" for the affordance and the rest of its text.
-
-Because the scan requires **both** members and the backend accepts one alone — producing a table that is permanently unscannable, since `POST /v1/tables/{name}/schema` answers 409 once the table is `ACTIVE` and no `PATCH` member sets the pair — the surface SHALL treat the pair as all-or-nothing: while exactly one of the two is chosen, Save SHALL be disabled and the empty field SHALL show a validation message naming the other as required alongside it. Choosing neither SHALL be valid and SHALL leave the table unscannable, which is the correct declaration for a source whose row identity is its whole ordering key.
-
-A key selection — the Ordering key, the Partition column, the Identity column and the Version column — SHALL be cleared when the column it references stops qualifying under that field's own rule — removed, retyped, or flipped to nullable or sensitive in the column rows — so the submission can never carry a stale or now-invalid column name. When the referenced column is renamed, the selection SHALL follow it to the new name, in all four fields alike, so that none keeps a name that no longer matches a column; a rename to a blank name SHALL clear the selection. Clearing a Partition column SHALL also clear its granularity. For a `FAILED` table, both selects SHALL be seeded from the values the definition already stores, because an omitted member leaves any stored value unchanged rather than clearing it; when the definition stores either member, both selects SHALL be required (the pair cannot be cleared by re-posting).
-
-While the column-by-column surface is the active one, submitting the schema (a header **Save** action) SHALL send the whole document via `defineTableSchema` (`POST /v1/tables/{name}/schema`) and SHALL send no other request — that surface has no `description` or `tag_order` field, so a save from it can never change catalog metadata. `defineTableSchema` defines the schema **and** materializes the table in the same call — there is no separate save-draft step, and no way to persist an incomplete schema. Each submitted column SHALL carry `display_name` and `description` only when the corresponding field is non-blank, and SHALL omit either key otherwise. The submitted payload SHALL carry `identity_column`/`version_column` only when chosen, and SHALL omit either key when unset. Save SHALL be disabled until the schema is complete for its kind (a source needs at least one valid column, a non-empty ordering key, a granularity whenever a partition column is chosen, and a complete-or-absent scan-metadata pair; an enrichment needs a grain key), since the backend rejects an incomplete submission (422) without persisting it. While the draft is unchanged the header offers no Save to disable — see "A changed table draft's header offers Discard and Save", which also states that this completeness gate governs the column-by-column surface only. On success the view SHALL refresh showing the table `ACTIVE` with its live column surface. On a backend (ClickHouse) failure the table becomes `FAILED`; the detail view SHALL present the same schema-definition surface with an indication that activation failed, allowing the user to adjust the schema and resubmit. While the table is not `ACTIVE`, the write-rows action SHALL NOT be offered.
-
-#### Scenario: Saving from the column form sends only the schema request
-
-- **WHEN** the column-by-column surface is the active one and the user, having edited it into a complete draft, saves
-- **THEN** `defineTableSchema` is sent and `updateTable` is not sent
-
-#### Scenario: Save is gated on a complete schema
-
-- **WHEN** the author has edited a draft's column-by-column surface and a source table's schema still has no ordering key (or no columns), or an enrichment's schema still has no grain key
-- **THEN** the Save action the changed header offers is disabled
-- **AND** once the schema is complete the Save action is enabled
-
-#### Scenario: Save defines and activates the table
-
-- **WHEN** the user submits a `PENDING` table's complete schema and the request succeeds
-- **THEN** `defineTableSchema` is sent and the view refreshes showing the table as `ACTIVE` with its live column surface
-
-#### Scenario: Failed activation can be retried
-
-- **WHEN** a table is `FAILED`
-- **THEN** the detail view shows the schema-definition surface with a failure indication
-- **AND** the user can adjust the schema and submit again
-
-#### Scenario: Enrichment schema hardcodes cardinality
-
-- **WHEN** an enrichment schema is submitted
-- **THEN** the payload carries cardinality `zero_or_one` and no cardinality control is rendered
-
-#### Scenario: Array column requires an element type
-
-- **WHEN** the user sets a column row's type to Array and leaves its element type unset
-- **THEN** the row shows a validation error and Save is disabled
-- **AND** choosing an element type (a non-array, non-object type) clears the error
-
-#### Scenario: Array column cannot be nullable
-
-- **WHEN** a column row's type is Array
-- **THEN** its Nullable control is disabled and shows off
-- **AND** the built column payload does not send `nullable: true` for that row
-
-#### Scenario: Object column cannot be nullable
-
-- **WHEN** a column row's type is Object
-- **THEN** its Nullable control is disabled and shows off
-- **AND** the built column payload does not send `nullable: true` for that row
-- **AND** a row that had Nullable on and is then retyped to Object shows it off
-
-#### Scenario: Map column cannot be nullable
-
-- **WHEN** a column row's type is Map
-- **THEN** its Nullable control is disabled and shows off
-- **AND** the built column payload does not send `nullable: true` for that row
-- **AND** a row that had Nullable on and is then retyped to Map shows it off
-
-#### Scenario: Map is not an element type
-
-- **WHEN** a column row is typed Array
-- **THEN** its element-type selector offers neither Array, Object, Enum nor Map
-
-#### Scenario: A type-specific column keeps every row aligned
-
-- **WHEN** a row below the first is typed Array or enum
-- **THEN** every row reserves that control's column, empty in the rows whose type does not use it
-- **AND** the column's label is shown on the first row only, alongside the other field labels
-
-#### Scenario: A column row offers display name and description
-
-- **WHEN** a `PENDING` table's schema-definition surface renders its column rows
-- **THEN** each row offers an optional Display name field and an optional Description field alongside its other fields
-- **AND** only the first row shows the two field labels
-
-#### Scenario: Authored display name and description are submitted
-
-- **WHEN** the user fills a column's Display name with "Total tokens" and its Description with "Prompt plus completion tokens" and saves a complete schema
-- **THEN** that column in the submitted payload carries `display_name` "Total tokens" and `description` "Prompt plus completion tokens"
-
-#### Scenario: Blank display name and description are omitted
-
-- **WHEN** the user leaves a column's Display name and Description empty (or types only whitespace) and saves
-- **THEN** that column in the submitted payload carries neither a `display_name` nor a `description` key
-
-#### Scenario: Over-cap display name or description blocks Save
-
-- **WHEN** a column row's Display name exceeds 128 characters, or its Description exceeds 1024 characters
-- **THEN** that field shows a length validation message and Save is disabled
-- **AND** shortening the value within its cap clears the message and re-enables Save
-
-#### Scenario: A FAILED table seeds the authored display name and description
-
-- **WHEN** the schema-definition surface renders a `FAILED` table whose stored definition has columns carrying `display_name` and `description`
-- **THEN** each column row is seeded with those values, so resubmitting does not silently drop them
-
-#### Scenario: Partition column restriction is explained via a tooltip
-
-- **WHEN** a source table's schema-definition surface renders
-- **THEN** the Partition column field's label carries a focusable info affordance
-- **AND** its hint text states that only non-nullable Date/Timestamp columns are selectable
-
-#### Scenario: Granularity is hidden until a partition column is chosen
-
-- **WHEN** no partition column is selected
-- **THEN** the Granularity field is not rendered
-- **AND** selecting a partition column reveals it
-
-#### Scenario: A chosen partition column requires a granularity
-
-- **WHEN** the author selects a partition column and has not chosen a granularity
-- **THEN** the Granularity field is marked required and shows a validation message, and Save is disabled
-- **AND** its choices are day, month and year, with no "none" choice
-- **AND** choosing a granularity clears the message and enables Save once the rest of the schema is complete
-
-#### Scenario: Retyping the selected partition column clears granularity too
-
-- **WHEN** the column currently selected as the partition column is retyped away from Date/Timestamp
-- **THEN** the partition column selection is cleared
-- **AND** the previously chosen granularity is cleared, and the Granularity field is hidden again
-
-#### Scenario: Scan-metadata selects are offered for a source only
-
-- **WHEN** a `PENDING` **source** table's schema-definition surface renders
-- **THEN** an Identity column and a Version column select are shown, each optional and each with an info affordance on its label
-- **AND** a `PENDING` **enrichment** table's surface shows neither
-
-#### Scenario: Scan-metadata options are restricted to columns the scan can page by
-
-- **WHEN** the declared column rows include a non-nullable `timestamp`, a nullable `timestamp`, a sensitive `timestamp`, a non-nullable `date`, and a non-nullable `string`
-- **THEN** the Identity column options are the non-nullable, non-sensitive columns (the `timestamp`, the `date`, and the `string`)
-- **AND** the Version column options are only the non-nullable, non-sensitive `timestamp` column
-
-#### Scenario: Declaring both members submits both
-
-- **WHEN** the user chooses an Identity column and a Version column and submits
-- **THEN** Save is enabled and the payload carries both `identity_column` and `version_column`
-
-#### Scenario: Declaring neither member is valid
-
-- **WHEN** the user leaves both scan-metadata selects empty and the rest of the source schema is complete
-- **THEN** Save is enabled and the payload carries neither `identity_column` nor `version_column`
-
-#### Scenario: Declaring exactly one member blocks Save
-
-- **WHEN** the user chooses an Identity column and leaves the Version column empty (or the reverse)
-- **THEN** Save is disabled and the empty field shows a validation message naming the other member as required alongside it
-- **AND** clearing the chosen one, or choosing the missing one, re-enables Save
-
-#### Scenario: A scan-metadata selection is cleared when its column stops qualifying
-
-- **WHEN** the column currently chosen as the Version column is retyped away from `Timestamp`, removed, or flipped to nullable or sensitive
-- **THEN** the Version column selection is cleared, so the submission cannot carry a stale or invalid column name
-
-#### Scenario: The Ordering key offers only columns that can key a table
-
-- **WHEN** the declared column rows include a nullable `string`, a non-nullable `string`, a non-nullable `object`, and a `map`
-- **THEN** the Ordering key options are only the non-nullable `string`
-
-#### Scenario: The Partition column offers only non-nullable temporal columns
-
-- **WHEN** the declared column rows include a non-nullable `timestamp`, a nullable `timestamp`, a sensitive non-nullable `date`, and a non-nullable `string`
-- **THEN** the Partition column options are the non-nullable `timestamp` and the sensitive non-nullable `date`
-
-#### Scenario: An enrichment's Grain key excludes Object columns of its source
-
-- **WHEN** an enrichment's source table has a `string` column and an `object` column
-- **THEN** the Grain key options include the `string` column and exclude the `object` column
-- **AND** a `map` column of the source is excluded the same way
-
-#### Scenario: A non-scalar column is not offered as the Identity column
-
-- **WHEN** the declared column rows include a non-nullable, non-sensitive `string`, an `array`, an `object` and a `map`
-- **THEN** the Identity column options include the `string` and exclude the `array`, the `object` and the `map`
-
-#### Scenario: An Ordering key or Partition selection is dropped when its column stops qualifying
-
-- **WHEN** the column chosen in the Ordering key or as the Partition column is flipped to nullable, or the Ordering key's column is retyped to `object` or `map`
-- **THEN** that selection is removed, and the removed Partition column also clears its granularity
-- **AND** the submission carries neither the stale key nor the stale granularity
-
-#### Scenario: Renaming a column carries every selection that references it
-
-- **WHEN** a column chosen as the Ordering key, the Partition column, the Identity column or the Version column is renamed
-- **THEN** each of those fields shows the new name and keeps its selection
-- **AND** the Ordering key shows no tag for the old name
-
-#### Scenario: Renaming a selected column to a blank name clears the selection
-
-- **WHEN** the name of a column chosen in any of the four key fields is cleared to blank
-- **THEN** that selection is cleared
-
-#### Scenario: Identity and Version never offer the same column
-
-- **WHEN** a column is chosen as the Identity column, and it is also a non-nullable, non-sensitive `timestamp`
-- **THEN** the Version column options do not include it
-- **AND** clearing the Identity column offers it as a Version column again
-- **AND** choosing a Version column removes it from the Identity column options in the same way
-
-#### Scenario: A FAILED table's stored pair is seeded and cannot be cleared
-
-- **WHEN** the schema-definition surface renders a `FAILED` source whose definition already stores `identity_column` and `version_column`
-- **THEN** both selects are seeded with those stored values
-- **AND** both are required, because omitting a member on re-post leaves the stored value unchanged rather than clearing it
-
 ### Requirement: Table schema keys are explained where they are chosen and where they are read
 
 Every physical-key field of a table SHALL carry an info affordance on its label, on both surfaces that
@@ -732,8 +436,10 @@ SQL-clause vocabulary. Each hint SHALL carry at least the following, and SHALL N
 | Grain key | It links this table to its source table, a row attaches to every source row carrying the same value, and only one row is kept per value — a repeated key replaces the previous row; Object and Map columns are not eligible |
 
 On the schema-definition surface the key fields SHALL be grouped under a **Keys** sub-header carrying a
-single note stating that the keys are set once, when the table is created, and are fixed afterwards.
-That statement SHALL appear only in the group note, and SHALL NOT be repeated in the individual hints.
+single note stating that the group defines how the table is stored and read, and that the selected values can no
+longer be edited after publishing. The note SHALL lead with a warning marker that is hidden from assistive
+technology, since the sentence carries the meaning. That statement SHALL appear only in the group note, and SHALL
+NOT be repeated in the individual hints.
 The `ACTIVE` summary SHALL NOT carry the note — its values are already read-only.
 
 The info affordance SHALL be a focusable control whose accessible name is the hint text, so the hint is
@@ -751,8 +457,8 @@ competing name. A non-focusable icon SHALL NOT be used for this purpose anywhere
 #### Scenario: The one-time nature of the keys is stated once
 
 - **WHEN** a `PENDING` table's schema-definition surface renders
-- **THEN** its key fields appear under a Keys sub-header whose note states that the keys are set at
-  creation and fixed afterwards
+- **THEN** its key fields appear under a Keys sub-header whose note states that the selected values can no
+  longer be edited after publishing
 - **AND** no individual key hint repeats that statement
 
 #### Scenario: An active table's key summary carries the same explanations
@@ -773,136 +479,6 @@ competing name. A non-focusable icon SHALL NOT be used for this purpose anywhere
 - **THEN** the Ordering key hint states that eligible columns are non-empty and neither Object nor Map
 - **AND** the Partition column hint states that only non-empty Date and Timestamp columns are eligible
 - **AND** the Grain key hint states that Object and Map columns are not eligible
-
-### Requirement: A column may be declared with an enum type and a closed, ordered value list
-
-The column-type vocabulary the schema editors offer SHALL include **enum**, a string column whose value set is
-closed. It SHALL be offered wherever a column is declared — the schema-definition surface of a `PENDING`/`FAILED`
-table and the "Add columns" popup of an `ACTIVE` one — and for both **source** and **enrichment** tables, since
-the service accepts it on either.
-
-A column row typed enum SHALL offer a **required** value-list control in place of the element-type control an
-Array row offers, laid out as a column of the whole editor on the terms stated for a type-specific control in
-"Define and materialize a table schema". The control SHALL present the declared values as an **ordered** list the user can reorder,
-because a value's position in the list becomes its numeric id in the physical type and the column therefore
-sorts in **declared order, not alphabetically**. The control SHALL state that ordering consequence, since
-nothing about a list of values otherwise suggests it. The statement SHALL sit beneath that enum row's own value
-list, not once for the whole column grid, so it reads as being about that column's values; a grid with no enum
-row SHALL carry no such statement.
-
-Each value SHALL be validated client-side against the service's rules, with a per-value message and Save
-disabled while any is violated:
-
-- at least **1** and at most **512** values
-- each value non-blank after trimming
-- each value at most **64** characters
-- values **distinct after trimming** — two entries differing only in surrounding whitespace collide
-
-The value-list popup SHALL refuse a value longer than 64 characters with the same message as the column row. Its
-list-wide rules (at least one value, distinct values) stay on the column row, which decides whether Save is enabled.
-
-Values SHALL be submitted **trimmed**, which is how the service stores and materializes them. A value MAY
-contain any characters, including commas and quotes, so the control MUST NOT treat any character as a
-separator.
-
-`enum_values` SHALL be submitted **if and only if** the column's type is enum: a column of any other type
-carrying the key is rejected (422), and an enum column without it is rejected the same way. Retyping a row away
-from enum SHALL discard the values it had collected, exactly as retyping away from Array discards its element
-type, so a stale domain can never be submitted with a column that no longer has that type.
-
-Enum SHALL NOT be offered as an Array column's **element type** — the service rejects an enum element. Enum
-SHALL NOT appear among the **Version column** or **Partition column** candidates, both of which require a
-temporal type. Enum SHALL be selectable as an **ordering key** entry, as an **Identity column**, and as an
-enrichment's **grain key**, on the same terms as any other non-nullable, non-sensitive scalar.
-
-#### Scenario: Enum is offered as a column type
-
-- **WHEN** the user opens the column-type selector on a source or an enrichment table's column row
-- **THEN** enum is among the offered types
-
-#### Scenario: Choosing enum reveals a required value list
-
-- **WHEN** the user sets a column row's type to enum
-- **THEN** the row offers a required value-list control
-- **AND** Save is disabled while the list is empty
-
-#### Scenario: A mid-list enum row does not repeat the value column's label
-
-- **WHEN** a row below the first is typed enum
-- **THEN** its value list renders without a second copy of the column's label beside the control
-- **AND** the column's label stays on the first row, whose value cell is empty
-
-#### Scenario: The ordering note sits beneath the enum row's own value list
-
-- **WHEN** a column row is typed enum
-- **THEN** a note that the column sorts in declared order, not alphabetically, is shown beneath that row's value list
-- **AND** the other fields of that row stay aligned with its other controls
-
-#### Scenario: A grid without an enum row has no ordering note
-
-- **WHEN** no column row is typed enum
-- **THEN** no statement about declared-order sorting is shown
-
-#### Scenario: Declared values are submitted in the authored order
-
-- **WHEN** the user declares an enum column with the values `low`, `medium`, `high` in that order and saves a
-  complete schema
-- **THEN** that column in the submitted payload carries `enum_values` `["low", "medium", "high"]` in that order
-
-#### Scenario: Reordering the list changes what is submitted
-
-- **WHEN** the user reorders a declared enum column's values so that `high` precedes `low`
-- **THEN** the submitted `enum_values` carries the new order
-
-#### Scenario: An over-long value is refused in the popup
-
-- **WHEN** the user enters a value longer than 64 characters in the value-list popup
-- **THEN** the entry shows the same length message as the column row and the popup's Apply is disabled
-- **AND** a value of 64 characters, or a single character, is accepted
-
-#### Scenario: A blank or over-long value blocks Save
-
-- **WHEN** an enum column's value list holds a blank entry, or an entry longer than 64 characters
-- **THEN** that entry shows a validation message and Save is disabled
-- **AND** correcting the entry clears the message and re-enables Save
-
-#### Scenario: Duplicate values after trimming block Save
-
-- **WHEN** an enum column's value list holds `failed` and `failed ` (with a trailing space)
-- **THEN** a validation message reports the collision and Save is disabled
-
-#### Scenario: Values are submitted trimmed
-
-- **WHEN** the user declares an enum value as ` running ` and saves
-- **THEN** the submitted `enum_values` carries `running`
-
-#### Scenario: More than 512 values blocks Save
-
-- **WHEN** an enum column's value list exceeds 512 entries
-- **THEN** a validation message reports the cap and Save is disabled
-
-#### Scenario: Retyping away from enum drops the collected values
-
-- **WHEN** a column row typed enum with declared values is retyped to string
-- **THEN** the value-list control is no longer offered
-- **AND** the submitted column carries no `enum_values`
-
-#### Scenario: Enum is not offered as an array element type
-
-- **WHEN** a column row is typed Array and the user opens its element-type selector
-- **THEN** enum is not among the offered element types
-
-#### Scenario: An enum column is not a version-column candidate
-
-- **WHEN** a source table declares an enum column and the user opens the Version column selector
-- **THEN** that column is not offered
-- **AND** it is offered in the Ordering key and Identity column selectors
-
-#### Scenario: An enum column can be added to a materialized table
-
-- **WHEN** the user adds an enum column with a declared value list to an `ACTIVE` table and submits
-- **THEN** the schema patch's `add` entry carries the column's type and its `enum_values`
-- **AND** on success the detail view refreshes from the server
 
 ### Requirement: An enum column's declared domain is immutable once the column exists
 
@@ -1468,57 +1044,6 @@ read-only and performs no action a success or error notification would describe.
 - **THEN** the next request to the analytics activity feed carries the updated
   `epochTimestampMs` `ge` and `le` filters
 
-### Requirement: JSON editor for a table draft
-
-For a table that is not yet materialized (`status` `PENDING` or `FAILED`) and that the caller may modify, the table detail view SHALL offer a JSON-editor toggle among the header's ordinary actions while the draft has no unsaved changes — once either surface has been edited the toggle is withdrawn with the header's other ordinary actions, as "A changed table draft's header offers Discard and Save" specifies — and the two authoring surfaces SHALL be mutually exclusive: while the editor is the active surface the column-by-column schema-definition surface SHALL NOT be rendered, and toggling the editor off SHALL restore it. The **authoring** editor specified here SHALL NOT be offered on an `ACTIVE` table, whose schema is patched through the scoped add/drop/rename/update surface instead; the same toggle on an `ACTIVE` table's header opens the **read-only** view specified in "An ACTIVE table's definition is readable as JSON", which authors nothing and submits nothing.
-
-The edited document SHALL be the schema body the column form would submit for the table's kind — for a **source** `columns`, `ordering_key`, `partition_by`, `identity_column`, `version_column`; for an **enrichment** `columns`, `grain_key`, `cardinality` — plus the table's catalog metadata `description` and `tag_order`, which the column form presents no field for. A member the column form would omit (an unset partition, an unset scan-metadata pair) SHALL be absent from the seeded document rather than present and empty.
-
-The document SHALL be seeded **once**, when the editor is first opened, from the current column-form state and the table's stored `description`/`tag_order`. It SHALL NOT be re-seeded thereafter — not on a re-render, and not on a later entry into the editor — so an in-progress document is never silently replaced. The single action that does re-seed it is **Discard**, specified in "A changed table draft's header offers Discard and Save"; nothing else replaces the author's document. After the first seed the two surfaces hold independent state: an edit to the document SHALL NOT change the column form, and an edit to the column form SHALL NOT change the document.
-
-Two consequences of the toggle's withdrawal, stated because they bound what the two paragraphs above can be observed to mean. A later entry into the editor is reachable only from an **unchanged** draft — once either surface has been edited the toggle is gone — so seeding once and re-seeding from the stored state are indistinguishable on every reachable path, and the seed-once rule is a statement about the implementation rather than an observable one. For the same reason the two surfaces can never be visited in sequence after a change, so their independence is observable only in what a save from each surface submits: "Saving from the column form sends only the schema request" and "A successful save sends the metadata update before the schema" are what pin it.
-
-While the editor is the active surface, the column form's own completeness rules (at least one valid column, a non-empty ordering key, a complete-or-absent scan-metadata pair, a non-empty grain key, no invalid column row) SHALL NOT gate Save. The only client-side gate SHALL be that the document parses as JSON, reported by the editor's own parse markers: with markers present, Save SHALL send neither request and SHALL surface the parse errors as notifications. No client-side validation of the document's *content* SHALL be performed — an incomplete or otherwise unacceptable document is a service rejection (the data-access service parses request bodies strictly and answers 422 on an unknown property or a missing required field), and that rejection SHALL be shown as-is.
-
-#### Scenario: The editor toggle takes over the draft surface
-
-- **WHEN** the detail view of a `PENDING` or `FAILED` table renders for a caller who may modify it
-- **THEN** a JSON-editor toggle is offered among the header's ordinary actions, and activating it replaces the column-by-column schema-definition surface with the JSON document
-- **AND** on an `ACTIVE` table the same toggle offers no authoring surface at all — it opens the read-only view of the stored definition, from which no save is reachable
-
-#### Scenario: A source draft's document is its schema plus catalog metadata
-
-- **WHEN** the editor is first opened for a source draft whose column form declares columns, an ordering key and a partition, and whose scan-metadata pair is unset
-- **THEN** the seeded document carries `columns`, `ordering_key`, `partition_by`, `description` and `tag_order`
-- **AND** it carries neither `identity_column` nor `version_column`, and no `grain_key` or `cardinality`
-
-#### Scenario: An enrichment draft's document is its schema plus catalog metadata
-
-- **WHEN** the editor is first opened for an enrichment draft whose column form declares columns and a grain key
-- **THEN** the seeded document carries `columns`, `grain_key`, `cardinality`, `description` and `tag_order`
-- **AND** it carries none of `ordering_key`, `partition_by`, `identity_column`, `version_column`
-
-#### Scenario: An in-progress document survives a re-render
-
-- **WHEN** the author has edited the document and the surrounding view re-renders from an unrelated state change
-- **THEN** the editor still shows the author's edited document, not a fresh seed
-
-#### Scenario: Opening the editor and leaving it does not change what the column form submits
-
-- **WHEN** the author opens the editor on an unchanged draft, makes no edit, toggles the editor off, then edits the column form and saves
-- **THEN** the draft still reads as unchanged while the editor is open and after it is closed, so the toggle stays offered throughout
-- **AND** the save sends `defineTableSchema` alone, carrying the column form's own body and no `updateTable`
-
-#### Scenario: The column form's completeness rules do not gate Save in the editor
-
-- **WHEN** the editor is the active surface, the author has edited the document, and it parses but omits a member the column form requires — a source document with no `ordering_key`
-- **THEN** the Save the changed header offers is enabled, and submitting it sends the requests, so the service's answer decides the outcome
-
-#### Scenario: A document that does not parse blocks the save
-
-- **WHEN** the editor is the active surface, the document carries parse-error markers, and the author submits Save
-- **THEN** neither the metadata request nor the schema request is sent, and the parse errors are surfaced as notifications
-
 ### Requirement: Pasting another environment's table response into a draft document
 
 Pasting the JSON body of `GET /v1/tables/{name}` copied from another environment SHALL yield a document usable as-is for Save on this table. The client SHALL derive the two request bodies from the **parsed document** rather than from the editor's text, and in doing so it SHALL:
@@ -1550,209 +1075,9 @@ The editor's text SHALL NOT be rewritten in response to a paste or to any other 
 - **WHEN** the author pastes a read response into the editor
 - **THEN** the editor keeps showing exactly the pasted text, including the members that will be dropped from the request
 
-### Requirement: Saving a table draft as metadata then schema
-
-While the JSON editor is the active surface, the header **Save** action SHALL send two requests in this order:
-
-1. `updateTable` (`PUT /v1/tables/{name}`, `UpdateTableDto` — `description`, `tag_order`; merge-patch semantics, so an absent member leaves the stored value unchanged and `tag_order: []` clears it);
-2. `defineTableSchema` (`POST /v1/tables/{name}/schema`), which defines the schema and materializes the table.
-
-The schema request SHALL be sent only if the metadata request succeeded. On success the view SHALL refresh from the server, showing the table `ACTIVE` with its live column surface, and SHALL raise the same success notification the column-form save already raises. On either failure the service's error SHALL be surfaced as-is — its message and request id, under this app's own title for the failed action — with no client-side interpretation, and the view SHALL remain on the draft surface with the author's document intact so it can be corrected and submitted again. Re-submitting SHALL send both requests again, which is safe because the metadata request is a merge-patch.
-
-#### Scenario: A successful save sends the metadata update before the schema
-
-- **WHEN** the editor is the active surface, the author has edited the document into one the service accepts, and saves
-- **THEN** `updateTable` is sent before `defineTableSchema`, the success notification is raised, and the refreshed view shows the table `ACTIVE` with its live column surface
-
-#### Scenario: A failed metadata update blocks the schema request
-
-- **WHEN** `updateTable` fails
-- **THEN** `defineTableSchema` is not sent, the table's status is unchanged, and the service's error is shown as-is
-
-#### Scenario: A failed schema request leaves the draft for a safe retry
-
-- **WHEN** `updateTable` succeeds and `defineTableSchema` fails
-- **THEN** the service's error is shown as-is, the view stays on the draft surface with the document intact, and saving again re-sends both requests
-
-### Requirement: A changed table draft's header offers Discard and Save
-
-For a table that is not yet materialized (`status` `PENDING` or `FAILED`) and that the caller may modify, the detail view SHALL adopt this console's changed-entity header convention, which every other entity view already follows: while the draft has unsaved changes the header's ordinary actions give way to **Discard** and **Save**.
-
-A draft SHALL be treated as **changed** when either authoring surface differs from the table's stored state:
-
-- the **column-by-column surface**, when the schema body it would submit differs from the schema body the table's stored definition yields — so a `PENDING` table whose form has not been touched and a `FAILED` table freshly seeded from its stored definition are both *unchanged*;
-- the **JSON document**, when it differs from the document that same stored state seeds.
-
-While the JSON editor is the active surface, unresolved parse markers SHALL additionally count as changed, because a marker suppresses the parse and the last successfully parsed document therefore cannot be compared — leaving the header in its ordinary state would offer no way out of a broken document but to fix it.
-
-While the draft is changed the header SHALL present **Discard** and **Save**, and SHALL withdraw its ordinary actions — **Manage access**, **Delete table** and the JSON-editor toggle. Discard SHALL be confirmed through this console's shared discard confirmation before it takes effect. Both actions SHALL be presented only to a caller who may modify the table; a caller who may only view, delete or manage access SHALL never see them, and SHALL keep whichever ordinary actions its permissions already allow.
-
-While the draft is **unchanged** the header SHALL present its ordinary actions — **Manage access**, **Delete table** and the JSON-editor toggle — and SHALL offer **neither Save nor Discard**, exactly as this console's convention behaves on every other entity view. Save is therefore reachable only while the draft is changed. One consequence is accepted deliberately: an untouched `FAILED` draft SHALL NOT be re-submittable as-is — its author must first make an edit that either surface registers as a change.
-
-Save's **disabled** state SHALL follow the active surface, and SHALL be the convention's:
-
-- from the **column-by-column surface**, Save SHALL be disabled while that surface's own completeness rules are unmet — the rules "Define and materialize a table schema" states;
-- from the **JSON editor**, Save SHALL NOT be disabled; its only client-side gate SHALL be the parse markers "JSON editor for a table draft" specifies.
-
-Save SHALL send from each surface exactly the requests that surface already sends: "Saving a table draft as metadata then schema" in the editor, `defineTableSchema` alone from the column form.
-
-**Discard** SHALL restore both surfaces to the table's stored state: the column form to the values the stored definition seeds, and — if a document has been seeded — the JSON document to the document that stored state yields. Any parse markers and the notifications they raised SHALL be cleared first, so a stale marker cannot hold the changed header up on its own. The active surface SHALL NOT change: an author who discards while the editor is open stays in the editor, looking at the restored document.
-
-No **authoring** behaviour of an `ACTIVE` table SHALL change. The changed-entity header SHALL NOT be presented there, and that view's own actions — Add columns, Add rows, Connect — SHALL be presented exactly as today. The one control that view's header gains is the read-only JSON-view toggle of "An ACTIVE table's definition is readable as JSON": it is not an authoring surface, it never marks the table changed, and neither Save nor Discard is reachable from it.
-
-#### Scenario: Editing the JSON document swaps the header's actions
-
-- **WHEN** the JSON editor is the active surface on a modifiable draft and the author edits the document
-- **THEN** the header offers Discard and Save
-- **AND** Manage access, Delete table and the JSON-editor toggle are no longer offered
-
-#### Scenario: Editing the column form swaps the header's actions
-
-- **WHEN** the author changes a value on a modifiable draft's column-by-column surface
-- **THEN** the header offers Discard and Save, and Manage access, Delete table and the JSON-editor toggle are no longer offered
-
-#### Scenario: An untouched draft keeps its ordinary header actions
-
-- **WHEN** a modifiable draft renders and neither surface has been edited
-- **THEN** the header offers Manage access, Delete table and the JSON-editor toggle
-- **AND** it offers neither Save nor Discard
-
-#### Scenario: An untouched FAILED draft offers no Save
-
-- **WHEN** the detail view of a `FAILED` table renders for a caller who may modify it, both surfaces seeded from the table's stored definition and neither edited
-- **THEN** no Save action is offered, so the stored definition cannot be re-submitted until an edit makes the draft changed
-
-#### Scenario: Unresolved parse markers hold the changed header up
-
-- **WHEN** the JSON editor is the active surface and the document carries parse-error markers
-- **THEN** the header offers Discard and Save even though the last successfully parsed document is unchanged
-
-#### Scenario: Discard restores both surfaces to the stored state
-
-- **WHEN** the draft is changed and the author confirms Discard
-- **THEN** the column form shows the values the table's stored definition seeds, the JSON document shows the document that stored state yields, the editor is still the active surface if it was, and the header returns to its ordinary actions
-
-#### Scenario: Discard is confirmed before it takes effect
-
-- **WHEN** the author activates Discard on a changed draft
-- **THEN** a discard confirmation is presented, and dismissing it leaves both surfaces and the header as they were
-
-#### Scenario: The changed header is offered only to a caller who may modify
-
-- **WHEN** a draft's detail view renders for a caller who may delete or manage access but may not modify
-- **THEN** neither Discard nor Save is offered in any state, and the actions that caller's permissions do allow are presented as before
-
-#### Scenario: An ACTIVE table's header offers neither Discard nor Save
-
-- **WHEN** the detail view of an `ACTIVE` table renders for a caller with full permissions
-- **THEN** no Discard action and no Save action is offered, in any state that view can be put in — the read-only JSON view included
-- **AND** Manage access, Delete table, Add columns, Add rows and Connect are presented exactly as before this change, alongside the read-only JSON-view toggle
-
-### Requirement: An ACTIVE table's definition is readable as JSON
-
-For a table whose `status` is `ACTIVE`, the table detail view SHALL offer among the header's actions the **same JSON-editor toggle a draft offers**, and activating it SHALL replace the view's whole body — the Properties/Audit tab strip included — with the table's stored definition rendered as a JSON document, **read-only**. The only difference from the draft's arrangement SHALL be that nothing inside the document can be changed. Toggling the control off SHALL restore the body as it was, on the tab the reader had selected; the toggle SHALL stay in the header while the document is shown, so the way back is visible at all times and no other surface of the page is reachable behind it.
-
-The document SHALL be the **paste-ready write shape**, not the `GET /v1/tables/{name}` read body: the schema body for the table's kind — for a **source** `columns`, `ordering_key`, `partition_by`, and `identity_column`/`version_column` when the stored definition declares them; for an **enrichment** `columns`, `grain_key`, `cardinality` — plus the catalog metadata `description` and `tag_order`. It SHALL carry none of `status`, `system`, `permissions`, `column_count`, `name`, `type`, `source_table`, nor a nested `grain` object. It SHALL be the identical document a `PENDING`/`FAILED` table's JSON editor seeds ("JSON editor for a table draft"), so a definition read here pastes into that editor on another environment with no member removed, renamed or unpacked. Each declared column SHALL carry the metadata the stored definition holds for it — its physical `source_name`, its exposed `name`, `type`, `nullable`, and `element_type`, `enum_values`, `tag`, `display_name`, `description` and `sensitive` where they are set — so that a column renamed after materialization contributes both names and the target environment reproduces the rename rather than losing it.
-
-The toggle SHALL be offered on every `ACTIVE` table to every caller who can open its detail page:
-
-- whatever the table reports for `permissions.write` and `permissions.modify` — including a system table, which reports `{write: false, modify: false}` to everyone — on the same reasoning that already keeps **Connect** free of a permission gate ("Table detail gates edits by per-table permissions"); and
-- whatever `ANALYTICS_ENABLED` reports: with analytics disabled the detail view renders the Properties content as the whole body and no tab strip, and the toggle SHALL swap that body for the document just the same.
-
-The JSON view SHALL offer no way to change the table. Its editor SHALL reject typing and pasting; no **Save**, no **Discard** and no changed-entity header SHALL be presented in any state a reader can reach from it; and no table write SHALL be issued from it — neither `updateTable` (`PUT /v1/tables/{name}`) nor `defineTableSchema` (`POST /v1/tables/{name}/schema`) nor `updateTableSchema` (`PATCH /v1/tables/{name}/schema`). Because the view is read-only there are no form fields to validate and no request to report on, so it raises no success or error notification of its own; the only notification it can produce is the copy confirmation specified in "The displayed definition is copyable in one action".
-
-A save that materializes a draft **from its JSON editor** SHALL leave the reader on the live column surface of the now-`ACTIVE` table, not on the read-only JSON view: after a successful `defineTableSchema` the toggle SHALL be off, so that "Define and materialize a table schema" — "the view SHALL refresh showing the table `ACTIVE` with its live column surface" — keeps holding now that the same control has a meaning on an `ACTIVE` table.
-
-While the JSON view is on, the header SHALL offer only the **copy control** and the toggle: Delete table, Add columns, Add rows and Connect are not rendered, and they return, each behaving exactly as before, when the view is turned off. The per-column edit/drop and inline-rename actions are unaffected. The JSON-editor toggle SHALL be the **last** control of the header row (see "Table detail gates edits by per-table permissions"). It is a view switch rather than an action on the table, and it is the one control that persists across the swap and that the reader returns to.
-
-#### Scenario: The JSON-editor toggle is offered in an ACTIVE table's header
-
-- **WHEN** the detail view of an `ACTIVE` table renders
-- **THEN** the header offers the same JSON-editor toggle a draft's header offers, as the last control of the row, after **Connect**
-- **AND** activating it shows the table's stored definition as a read-only JSON document
-
-#### Scenario: Opening the JSON view replaces the whole body
-
-- **WHEN** a reader activates the toggle on an `ACTIVE` table whose body is showing the Properties/Audit tab strip
-- **THEN** the document takes over the body, the tab strip is no longer rendered, and neither the columns grid nor the Audit tab's content is on screen
-- **AND** the toggle is still in the header, showing that the JSON view is the active surface
-
-#### Scenario: Closing the JSON view restores the tab the reader was on
-
-- **WHEN** a reader on the **Audit** tab of an `ACTIVE` table opens the JSON view and then toggles it off
-- **THEN** the tab strip is rendered again with **Audit** still selected and its content shown
-- **AND** the same holds for the **Properties** tab
-
-#### Scenario: A source table's document is the write shape, not the GET response
-
-- **WHEN** a reader opens the JSON view on an `ACTIVE` source table whose stored definition declares columns, an ordering key, a partition and a scan-metadata pair
-- **THEN** the document shows `columns`, `ordering_key`, `partition_by`, `identity_column`, `version_column`, `description` and `tag_order`
-- **AND** it shows none of `status`, `system`, `permissions`, `column_count`, `name`, `type`, `source_table`, nor a nested `grain` object
-- **AND** on a source table whose scan-metadata pair is unset, neither `identity_column` nor `version_column` is present
-
-#### Scenario: An enrichment table's document carries its enrichment members
-
-- **WHEN** a reader opens the JSON view on an `ACTIVE` enrichment table
-- **THEN** the document shows `columns`, `grain_key`, `cardinality`, `description` and `tag_order`
-- **AND** it shows no source-only member — no `ordering_key`, no `partition_by`, no `identity_column`, no `version_column` — and no `source_table`
-
-#### Scenario: A column's stored metadata survives into the document
-
-- **WHEN** a reader opens the JSON view on an `ACTIVE` table one of whose columns was renamed after materialization and carries a tag, a display name, a description and the sensitive flag
-- **THEN** that column appears with both its physical `source_name` and its exposed `name`, and with its `tag`, `display_name`, `description` and `sensitive` as stored
-- **AND** a member the stored definition does not set is absent from that column rather than present and empty
-
-#### Scenario: The document is the shape a draft editor seeds
-
-- **WHEN** the document shown for an `ACTIVE` table is compared with the document a `PENDING` table of the same kind seeds its JSON editor with
-- **THEN** the two are built from the same shape, so the text read here needs no member removed, renamed or unpacked before it is saved from that editor
-
-#### Scenario: A caller with no write or modify permission still sees it
-
-- **WHEN** the detail view of an `ACTIVE` table renders for a caller the table reports `permissions {write: false, modify: false}` for — which is every caller on a system table
-- **THEN** the JSON-editor toggle is offered and opens the document
-- **AND** no permission-gated action appears alongside it
-
-#### Scenario: The JSON view is reachable with analytics disabled
-
-- **WHEN** the detail view of an `ACTIVE` table renders with `ANALYTICS_ENABLED` off, so that no Properties/Audit tab strip is rendered and the Properties content is the whole body
-- **THEN** the JSON-editor toggle is offered, and activating it replaces that body with the document
-
-#### Scenario: The view cannot be edited
-
-- **WHEN** a caller with every permission opens the JSON view of an `ACTIVE` table and types or pastes into the document
-- **THEN** the document's content is unchanged
-
-#### Scenario: No save path exists from an ACTIVE table's JSON view
-
-- **WHEN** the JSON view is shown on an `ACTIVE` table, in any state a reader can put it in
-- **THEN** neither Save nor Discard is offered, the changed-entity header is never presented, and no `updateTable`, `defineTableSchema` or `updateTableSchema` request is issued from it
-
-#### Scenario: The ACTIVE view's own actions are unaffected
-
-- **WHEN** the detail view of an `ACTIVE` table renders for a caller with every permission and the JSON view is off
-- **THEN** Delete table, Add columns, Add rows and Connect are all offered, each behaving exactly as before
-- **AND** **Connect** is still the header's only primary action, though it is no longer the header's last control — the JSON-editor toggle follows it
-
-#### Scenario: Turning the JSON view on leaves only copy and the toggle
-
-- **WHEN** the reader turns the JSON view on
-- **THEN** the header shows the copy control and the JSON-editor toggle and no other control, and turning the view off restores Delete table, Add columns, Add rows and Connect
-
-#### Scenario: Materializing a draft from the JSON editor lands on the live column surface
-
-- **WHEN** an author saves a `PENDING` table from its JSON editor and the schema request succeeds, so the refreshed table is `ACTIVE`
-- **THEN** the body shows the live column surface of the now-`ACTIVE` table, not the read-only JSON view
-- **AND** the toggle is off, so the reader turns it on again to read the definition as a document
-
-#### Scenario: A not-yet-materialized table is untouched
-
-- **WHEN** the detail view of a `PENDING` or `FAILED` table renders
-- **THEN** the toggle authors the draft exactly as before — it opens the editable JSON editor, not a read-only view — and the column-by-column schema-definition surface, the changed-entity header and the toggle's own `canModify` gate are all as before
-
 ### Requirement: The displayed definition is copyable in one action
 
-While the read-only JSON view of an `ACTIVE` table is shown, the header SHALL offer a copy control — a button with a copy icon and the text **Copy** — immediately before the JSON-editor toggle that opened the view, and no other table action (see "An ACTIVE table's definition is readable as JSON"), so the document can be taken without scrolling it. Its accessible name SHALL state that it copies, and that name SHALL be unchanged by a copy; the confirmation of the copy names the value. The control SHALL be shown **only while the document is** — it copies what is displayed, so it has no meaning when nothing is, and a permanent control in the header would offer to copy a document that is not on screen.
+While the read-only JSON view of an `ACTIVE` table is shown, the header SHALL offer a copy control — a button with a copy icon and the text **Copy** — immediately before the JSON-editor toggle that opened the view, and no other table action (see "An ACTIVE table's definition can be read as a JSON document"), so the document can be taken without scrolling it. Its accessible name SHALL state that it copies, and that name SHALL be unchanged by a copy; the confirmation of the copy names the value. The control SHALL be shown **only while the document is** — it copies what is displayed, so it has no meaning when nothing is, and a permanent control in the header would offer to copy a document that is not on screen.
 
 The read-only view itself SHALL carry no toolbar and no heading of its own: it is reached by a labelled toggle that names the surface, and the copy control travels with that toggle, so the whole body below the header is the document.
 
@@ -1794,10 +1119,10 @@ held by the view, as the other entity views' tabs are, and is not part of the UR
 
 The view header — the table name, the lifecycle status badge, the Rows restricted and Columns restricted badges, the kind tag, the
 system tag, the description row, and the whole header action row (Delete table, Add columns, Add rows,
-Connect, and the draft **Save** action) — SHALL render **above** the tab strip and SHALL be otherwise unchanged
+Connect, and the draft **Publish** action) — SHALL render **above** the tab strip and SHALL be otherwise unchanged
 by this reorganization: the same controls, in the same order, under the same permission and status
 conditions as before, visible whichever tab is selected. Every other element the "Table detail column
-schema management", "Define and materialize a table schema", and "Table detail row writes"
+schema management", "Publish a table schema from the column-by-column surface", and "Table detail row writes"
 requirements describe as being on the detail page — the read-only schema-metadata summary, the
 columns grid or the draft schema editor, and the modals those actions open — SHALL render inside the
 **Properties** tab where a tab strip is rendered, and directly beneath the header where it is not
@@ -3508,7 +2833,7 @@ The UI SHALL surface a table's lifecycle `status` (`PENDING`, `ACTIVE`, `FAILED`
 
 No catalog or detail surface SHALL offer editing of an `ACTIVE` table's catalog metadata — its `description` and its per-table `tag_order`. The catalog list's row action menu SHALL NOT offer an edit entry, and the table detail view SHALL NOT present a description or tag-order editing surface for an `ACTIVE` table.
 
-A `PENDING`/`FAILED` table keeps one route to its metadata: the detail view's draft JSON document (see "JSON editor for a table draft") SHALL carry `description` and `tag_order`, and a save from that surface SHALL submit them through `updateTable` (`PUT /v1/tables/{name}`) before the schema request, as "Saving a table draft as metadata then schema" specifies. `tag_order` keeps merge-patch semantics there: an empty order clears it and an absent member leaves the stored value unchanged.
+A `PENDING`/`FAILED` table keeps one route to its metadata: the detail view's draft JSON document (see "A table draft can be authored as a JSON document") SHALL carry `description` and `tag_order`, and a save from that surface SHALL submit them through `updateTable` (`PUT /v1/tables/{name}`) before the schema request, as "Publishing a table draft as metadata then schema" specifies. `tag_order` keeps merge-patch semantics there: an empty order clears it and an absent member leaves the stored value unchanged.
 
 #### Scenario: The catalog offers no metadata editing
 
@@ -3521,3 +2846,940 @@ A `PENDING`/`FAILED` table keeps one route to its metadata: the detail view's dr
 - **THEN** `updateTable` is sent carrying those two members
 - **AND** the detail view of an `ACTIVE` table offers no description or tag-order editing surface
 
+### Requirement: Publish a table schema from the column-by-column surface
+
+For a not-yet-materialized table (`status` `PENDING` or `FAILED`), the table detail view SHALL present a schema-definition surface in place of the live column surface. The surface SHALL let the user define the whole physical schema: for a **source**, a repeatable set of columns (a single **Name** field, used as both the column's exposed name and its physical source name since the two are always equal at definition time, type, nullable, optional tag, optional display name, optional description, optional sensitive flag, and — for a column typed Array — a required element type), an ordering key chosen from the declared columns that can key a table, an optional partition (a temporal column + a day/month/year granularity), and an optional scan-metadata pair (`identity_column` and `version_column`); for an **enrichment**, its columns plus a grain key chosen from those of its source table's columns that can key a table. Cardinality SHALL NOT be user-selectable — the enrichment submission SHALL send the single supported value (`zero_or_one`). Column rows SHALL be validated for identifier grammar, uniqueness, tag length, display-name length, and description length exactly as the create/add-columns editor validates today, against both the exposed-name and source-name uniqueness constraints (which the merged Name field satisfies identically).
+
+The same document MAY instead be authored as JSON — see "A table draft can be authored as a JSON document" — in which case that requirement's seeding rule, publish gate and submission sequence apply and the rules in this requirement's remaining paragraphs govern the column-by-column surface only.
+
+The **display name** and **description** fields SHALL be optional and SHALL be presented inline on the column row alongside its other fields, with field labels rendered on the first row only, as the row's existing fields already are. A blank value SHALL be valid and SHALL be omitted from the submitted column, exactly as a blank tag is — the service treats an absent metadata field as "not set". A display name longer than 128 characters or a description longer than 1024 characters SHALL be rejected client-side with a per-row validation message and SHALL disable Publish, because the service answers 422 for either (the same caps and the same message the per-column edit modal already applies).
+
+An Array-typed column row's **Value** cell (see "A draft's column rows carry one Value column") SHALL be an element-type selector, restricted to the scalar column types — no Array, Object or Map element (no nested arrays, objects or maps). Submitting a row typed Array without an element type SHALL be rejected client-side (the backend also rejects it, 422). An Array-typed row's Nullable control SHALL be disabled and forced off — the backend rejects a nullable array column. An Object-typed row's Nullable control SHALL be disabled and forced off in the same way, because the backend rejects a nullable object column (the store has no nullable form of its JSON type). A Map-typed row's Nullable control SHALL be disabled and forced off for the same reason — the store has no nullable map, and an absent bag is written as the empty map `{}`. Retyping a row to Object or Map SHALL switch its Nullable off.
+
+For a **source** table, the Partition column field's label SHALL carry an info affordance whose text includes the fact that only non-nullable Date/Timestamp-typed columns are selectable, since that restriction is not otherwise visually obvious; the affordance and the rest of its text follow "Table schema keys are explained where they are chosen and where they are read". The Granularity field SHALL be rendered only once a partition column is selected, and SHALL then be **required**: it SHALL offer only the day, month and year choices (no "none" choice, since a partition without a granularity cannot be defined), it SHALL be marked required, and while it is empty it SHALL show a validation message and Publish SHALL be disabled. Deselecting the partition column (including indirectly, by retyping the selected column away from Date/Timestamp) SHALL also clear any chosen granularity.
+
+The key fields SHALL offer only columns the backend accepts as a key, so that a rejection it always answers (422 `validation_error`) cannot be reached from the surface. The **Ordering key** SHALL offer the declared columns that are non-nullable and neither `Object`- nor `Map`-typed (the store defines no comparison over a map, so it cannot key a table). The **Partition column** SHALL offer the declared `Date` and `Timestamp` columns that are non-nullable; a sensitive column remains eligible, because the backend does not reject it. An enrichment's **Grain key** SHALL offer its source table's columns that are neither `Object`- nor `Map`-typed. A column row can still be declared nullable, `Object` or `Map`; it is only not offered as a key.
+
+For a **source** table only, the surface SHALL offer two additional optional selects — **Identity column** and **Version column** — the pair the governed incremental scan pages a source by. An **enrichment** SHALL offer neither (the backend rejects either member for an enrichment with 422). The Identity column options SHALL be the declared columns that are non-nullable, not sensitive and not `Array`-, `Object`- or `Map`-typed (the service refuses any of the three as a scan cursor); the Version column options SHALL be that same set narrowed to `Timestamp`-typed columns (`Date` SHALL NOT be offered — the backend requires `timestamp`). The column chosen as the Identity column SHALL NOT be offered as the Version column, and the column chosen as the Version column SHALL NOT be offered as the Identity column, so one column can never fill both roles; clearing either selection offers its column again in the other select. Both labels SHALL carry an info affordance stating that these values are promises the service does not verify (the version is assigned at ingest, monotonic, and never backdated; the identity is unique per row) — see "Table schema keys are explained where they are chosen and where they are read" for the affordance and the rest of its text.
+
+Because the scan requires **both** members and the backend accepts one alone — producing a table that is permanently unscannable, since `POST /v1/tables/{name}/schema` answers 409 once the table is `ACTIVE` and no `PATCH` member sets the pair — the surface SHALL treat the pair as all-or-nothing: while exactly one of the two is chosen, Publish SHALL be disabled and the empty field SHALL show a validation message naming the other as required alongside it. Choosing neither SHALL be valid and SHALL leave the table unscannable, which is the correct declaration for a source whose row identity is its whole ordering key.
+
+A key selection — the Ordering key, the Partition column, the Identity column and the Version column — SHALL be cleared when the column it references stops qualifying under that field's own rule — removed, retyped, or flipped to nullable or sensitive in the column rows — so the submission can never carry a stale or now-invalid column name. When the referenced column is renamed, the selection SHALL follow it to the new name, in all four fields alike, so that none keeps a name that no longer matches a column; a rename to a blank name SHALL clear the selection. Clearing a Partition column SHALL also clear its granularity. For a `FAILED` table, both selects SHALL be seeded from the values the definition already stores, because an omitted member leaves any stored value unchanged rather than clearing it; when the definition stores either member, both selects SHALL be required (the pair cannot be cleared by re-posting).
+
+While the column-by-column surface is the active one, publishing the schema (the header **Publish** action, once confirmed as "Publishing a draft is confirmed by name" states) SHALL send the whole document via `defineTableSchema` (`POST /v1/tables/{name}/schema`) and SHALL send no other request — that surface has no `description` or `tag_order` field, so a publish from it can never change catalog metadata. `defineTableSchema` defines the schema **and** materializes the table in the same call, and its body replaces the draft stored by "A draft is saved without being published" rather than merging with it. The columns SHALL be submitted in the order their rows are shown. Each submitted column SHALL carry `display_name` and `description` only when the corresponding field is non-blank, and SHALL omit either key otherwise. The submitted payload SHALL carry `identity_column`/`version_column` only when chosen, and SHALL omit either key when unset. Publish SHALL be disabled until the schema is complete for its kind (a source needs at least one valid column, a non-empty ordering key, a granularity whenever a partition column is chosen, and a complete-or-absent scan-metadata pair; an enrichment needs a grain key), since the backend rejects an incomplete submission (422) without persisting it. Publish is offered while the draft is as stored — a saved draft, or a `FAILED` table seeded from its stored definition — so what is published is what was saved, once it is complete; while that gate is unmet the surface SHALL say why, as "An incomplete draft says why it cannot be published" states. "A table draft's header offers Delete and Publish, and Save as draft and Discard once edited" states that this completeness gate governs the column-by-column surface only. On success the view SHALL refresh showing the table `ACTIVE` with its live column surface. On a backend (ClickHouse) failure the table becomes `FAILED`; the detail view SHALL present the same schema-definition surface with an indication that activation failed, allowing the user to adjust the schema and resubmit. While the table is not `ACTIVE`, the write-rows action SHALL NOT be offered.
+
+#### Scenario: Publishing from the column form sends only the schema request
+
+- **WHEN** the column-by-column surface is the active one and the user, having saved it as a complete draft, publishes and confirms
+- **THEN** `defineTableSchema` is sent and `updateTable` is not sent
+
+#### Scenario: Publish is gated on a complete schema
+
+- **WHEN** a draft's column-by-column surface is shown and a source table's schema still has no ordering key (or no columns), or an enrichment's schema still has no grain key
+- **THEN** the header's Publish action is disabled while the draft is as stored
+- **AND** once the schema is complete the Publish action is enabled
+
+#### Scenario: Publish defines and activates the table
+
+- **WHEN** the user publishes a `PENDING` table's complete schema, confirms, and the request succeeds
+- **THEN** `defineTableSchema` is sent and the view refreshes showing the table as `ACTIVE` with its live column surface
+
+#### Scenario: Failed activation can be retried
+
+- **WHEN** a table is `FAILED`
+- **THEN** the detail view shows the schema-definition surface with a failure indication
+- **AND** the user can adjust the schema and publish again, or publish it as it stands
+
+#### Scenario: Enrichment schema hardcodes cardinality
+
+- **WHEN** an enrichment schema is submitted
+- **THEN** the payload carries cardinality `zero_or_one` and no cardinality control is rendered
+
+#### Scenario: Array column requires an element type
+
+- **WHEN** the user sets a column row's type to Array and leaves its element type unset
+- **THEN** the row shows a validation error and Publish is disabled
+- **AND** choosing an element type (a non-array, non-object type) clears the error
+
+#### Scenario: Array column cannot be nullable
+
+- **WHEN** a column row's type is Array
+- **THEN** its Nullable control is disabled and shows off
+- **AND** the built column payload does not send `nullable: true` for that row
+
+#### Scenario: Object column cannot be nullable
+
+- **WHEN** a column row's type is Object
+- **THEN** its Nullable control is disabled and shows off
+- **AND** the built column payload does not send `nullable: true` for that row
+- **AND** a row that had Nullable on and is then retyped to Object shows it off
+
+#### Scenario: Map column cannot be nullable
+
+- **WHEN** a column row's type is Map
+- **THEN** its Nullable control is disabled and shows off
+- **AND** the built column payload does not send `nullable: true` for that row
+- **AND** a row that had Nullable on and is then retyped to Map shows it off
+
+#### Scenario: Map is not an element type
+
+- **WHEN** a column row is typed Array
+- **THEN** its element-type selector offers neither Array, Object, Enum nor Map
+
+#### Scenario: A column row offers display name and description
+
+- **WHEN** a `PENDING` table's schema-definition surface renders its column rows
+- **THEN** each row offers an optional Display name field and an optional Description field alongside its other fields
+- **AND** only the first row shows the two field labels
+
+#### Scenario: Authored display name and description are submitted
+
+- **WHEN** the user fills a column's Display name with "Total tokens" and its Description with "Prompt plus completion tokens" and publishes a complete schema
+- **THEN** that column in the submitted payload carries `display_name` "Total tokens" and `description` "Prompt plus completion tokens"
+
+#### Scenario: Blank display name and description are omitted
+
+- **WHEN** the user leaves a column's Display name and Description empty (or types only whitespace) and publishes
+- **THEN** that column in the submitted payload carries neither a `display_name` nor a `description` key
+
+#### Scenario: Over-cap display name or description blocks Publish
+
+- **WHEN** a column row's Display name exceeds 128 characters, or its Description exceeds 1024 characters
+- **THEN** that field shows a length validation message and Publish is disabled
+- **AND** shortening the value within its cap clears the message and re-enables Publish
+
+#### Scenario: A FAILED table seeds the authored display name and description
+
+- **WHEN** the schema-definition surface renders a `FAILED` table whose stored definition has columns carrying `display_name` and `description`
+- **THEN** each column row is seeded with those values, so resubmitting does not silently drop them
+
+#### Scenario: Partition column restriction is explained via a tooltip
+
+- **WHEN** a source table's schema-definition surface renders
+- **THEN** the Partition column field's label carries a focusable info affordance
+- **AND** its hint text states that only non-nullable Date/Timestamp columns are selectable
+
+#### Scenario: Granularity is hidden until a partition column is chosen
+
+- **WHEN** no partition column is selected
+- **THEN** the Granularity field is not rendered
+- **AND** selecting a partition column reveals it
+
+#### Scenario: A chosen partition column requires a granularity
+
+- **WHEN** the author selects a partition column and has not chosen a granularity
+- **THEN** the Granularity field is marked required and shows a validation message, and Publish is disabled
+- **AND** its choices are day, month and year, with no "none" choice
+- **AND** choosing a granularity clears the message and enables Publish once the rest of the schema is complete
+
+#### Scenario: Retyping the selected partition column clears granularity too
+
+- **WHEN** the column currently selected as the partition column is retyped away from Date/Timestamp
+- **THEN** the partition column selection is cleared
+- **AND** the previously chosen granularity is cleared, and the Granularity field is hidden again
+
+#### Scenario: Scan-metadata selects are offered for a source only
+
+- **WHEN** a `PENDING` **source** table's schema-definition surface renders
+- **THEN** an Identity column and a Version column select are shown, each optional and each with an info affordance on its label
+- **AND** a `PENDING` **enrichment** table's surface shows neither
+
+#### Scenario: Scan-metadata options are restricted to columns the scan can page by
+
+- **WHEN** the declared column rows include a non-nullable `timestamp`, a nullable `timestamp`, a sensitive `timestamp`, a non-nullable `date`, and a non-nullable `string`
+- **THEN** the Identity column options are the non-nullable, non-sensitive columns (the `timestamp`, the `date`, and the `string`)
+- **AND** the Version column options are only the non-nullable, non-sensitive `timestamp` column
+
+#### Scenario: Declaring both members submits both
+
+- **WHEN** the user chooses an Identity column and a Version column and submits
+- **THEN** Publish is enabled and the payload carries both `identity_column` and `version_column`
+
+#### Scenario: Declaring neither member is valid
+
+- **WHEN** the user leaves both scan-metadata selects empty and the rest of the source schema is complete
+- **THEN** Publish is enabled and the payload carries neither `identity_column` nor `version_column`
+
+#### Scenario: Declaring exactly one member blocks Publish
+
+- **WHEN** the user chooses an Identity column and leaves the Version column empty (or the reverse)
+- **THEN** Publish is disabled and the empty field shows a validation message naming the other member as required alongside it
+- **AND** clearing the chosen one, or choosing the missing one, re-enables Publish
+
+#### Scenario: A scan-metadata selection is cleared when its column stops qualifying
+
+- **WHEN** the column currently chosen as the Version column is retyped away from `Timestamp`, removed, or flipped to nullable or sensitive
+- **THEN** the Version column selection is cleared, so the submission cannot carry a stale or invalid column name
+
+#### Scenario: The Ordering key offers only columns that can key a table
+
+- **WHEN** the declared column rows include a nullable `string`, a non-nullable `string`, a non-nullable `object`, and a `map`
+- **THEN** the Ordering key options are only the non-nullable `string`
+
+#### Scenario: The Partition column offers only non-nullable temporal columns
+
+- **WHEN** the declared column rows include a non-nullable `timestamp`, a nullable `timestamp`, a sensitive non-nullable `date`, and a non-nullable `string`
+- **THEN** the Partition column options are the non-nullable `timestamp` and the sensitive non-nullable `date`
+
+#### Scenario: An enrichment's Grain key excludes Object columns of its source
+
+- **WHEN** an enrichment's source table has a `string` column and an `object` column
+- **THEN** the Grain key options include the `string` column and exclude the `object` column
+- **AND** a `map` column of the source is excluded the same way
+
+#### Scenario: A non-scalar column is not offered as the Identity column
+
+- **WHEN** the declared column rows include a non-nullable, non-sensitive `string`, an `array`, an `object` and a `map`
+- **THEN** the Identity column options include the `string` and exclude the `array`, the `object` and the `map`
+
+#### Scenario: An Ordering key or Partition selection is dropped when its column stops qualifying
+
+- **WHEN** the column chosen in the Ordering key or as the Partition column is flipped to nullable, or the Ordering key's column is retyped to `object` or `map`
+- **THEN** that selection is removed, and the removed Partition column also clears its granularity
+- **AND** the submission carries neither the stale key nor the stale granularity
+
+#### Scenario: Renaming a column carries every selection that references it
+
+- **WHEN** a column chosen as the Ordering key, the Partition column, the Identity column or the Version column is renamed
+- **THEN** each of those fields shows the new name and keeps its selection
+- **AND** the Ordering key shows no tag for the old name
+
+#### Scenario: Renaming a selected column to a blank name clears the selection
+
+- **WHEN** the name of a column chosen in any of the four key fields is cleared to blank
+- **THEN** that selection is cleared
+
+#### Scenario: Identity and Version never offer the same column
+
+- **WHEN** a column is chosen as the Identity column, and it is also a non-nullable, non-sensitive `timestamp`
+- **THEN** the Version column options do not include it
+- **AND** clearing the Identity column offers it as a Version column again
+- **AND** choosing a Version column removes it from the Identity column options in the same way
+
+#### Scenario: A FAILED table's stored pair is seeded and cannot be cleared
+
+- **WHEN** the schema-definition surface renders a `FAILED` source whose definition already stores `identity_column` and `version_column`
+- **THEN** both selects are seeded with those stored values
+- **AND** both are required, because omitting a member on re-post leaves the stored value unchanged rather than clearing it
+
+### Requirement: An enum column declares a closed, ordered value list
+
+The column-type vocabulary the schema editors offer SHALL include **enum**, a string column whose value set is
+closed. It SHALL be offered wherever a column is declared — the schema-definition surface of a `PENDING`/`FAILED`
+table and the "Add columns" popup of an `ACTIVE` one — and for both **source** and **enrichment** tables, since
+the service accepts it on either. The two surfaces present the value list differently, as stated below; the
+rules about the values themselves are the same on both.
+
+On the schema-definition surface, a column row typed enum SHALL fill its **Value** cell (see "A draft's column
+rows carry one Value column") with a **required** control that opens the **values panel**; the panel is specified
+in "An enum column's values are authored in a side panel on the draft surface". On the "Add columns" popup, a row
+typed enum SHALL offer a **required** value-list control in place of the element-type control an Array row offers,
+laid out as a column of the popup's editor, which opens the list popup. Either control SHALL present the declared
+values as an **ordered** list the user can reorder, because a value's position in the list becomes its numeric id
+in the physical type and the column therefore sorts in **declared order, not alphabetically**. Either control
+SHALL state that ordering consequence, since nothing about a list of values otherwise suggests it. On the popup the
+statement SHALL sit beneath that enum row's own value list, not once for the whole column grid, so it reads as being
+about that column's values; a popup with no enum row SHALL carry no such statement.
+
+Each value SHALL be validated client-side against the service's rules, with a per-value message and the surface's
+submit action — **Publish** on the schema-definition surface, **Add columns** on the popup — disabled while any
+is violated:
+
+- at least **1** and at most **512** values
+- each value non-blank after trimming
+- each value at most **64** characters
+- values **distinct after trimming** — two entries differing only in surrounding whitespace collide
+
+The value-list popup SHALL refuse a value longer than 64 characters with the same message as the column row. Its
+list-wide rules (at least one value, distinct values) stay on the column row, which decides whether that submit action is enabled.
+
+Values SHALL be submitted **trimmed**, which is how the service stores and materializes them. A value MAY
+contain any characters, including commas and quotes, so the control MUST NOT treat any character as a
+separator.
+
+`enum_values` SHALL be submitted **if and only if** the column's type is enum: a column of any other type
+carrying the key is rejected (422), and an enum column without it is rejected the same way. Retyping a row away
+from enum SHALL discard the values it had collected, exactly as retyping away from Array discards its element
+type, so a stale domain can never be submitted with a column that no longer has that type.
+
+Enum SHALL NOT be offered as an Array column's **element type** — the service rejects an enum element. Enum
+SHALL NOT appear among the **Version column** or **Partition column** candidates, both of which require a
+temporal type. Enum SHALL be selectable as an **ordering key** entry, as an **Identity column**, and as an
+enrichment's **grain key**, on the same terms as any other non-nullable, non-sensitive scalar.
+
+#### Scenario: Enum is offered as a column type
+
+- **WHEN** the user opens the column-type selector on a source or an enrichment table's column row
+- **THEN** enum is among the offered types
+
+#### Scenario: Choosing enum asks for values
+
+- **WHEN** the user sets a column row's type to enum on the schema-definition surface
+- **THEN** the row's Value cell offers a required control that opens the values panel
+- **AND** Publish is disabled while the list is empty
+
+#### Scenario: The popup keeps its value list
+
+- **WHEN** the user sets a column row's type to enum in the "Add columns" popup
+- **THEN** the row offers a required value-list control in place of the element-type control
+- **AND** a note that the column sorts in declared order, not alphabetically, is shown beneath that row's value list
+- **AND** a popup with no enum row shows no such note
+
+#### Scenario: Declared values are submitted in the authored order
+
+- **WHEN** the user declares an enum column with the values `low`, `medium`, `high` in that order and publishes a
+  complete schema
+- **THEN** that column in the submitted payload carries `enum_values` `["low", "medium", "high"]` in that order
+
+#### Scenario: Reordering the list changes what is submitted
+
+- **WHEN** the user reorders a declared enum column's values so that `high` precedes `low`
+- **THEN** the submitted `enum_values` carries the new order
+
+#### Scenario: An over-long value is refused where it is entered
+
+- **WHEN** the user enters a value longer than 64 characters in the values panel or in the popup's value list
+- **THEN** the entry shows the same length message as the column row and Apply is disabled
+- **AND** a value of 64 characters, or a single character, is accepted
+
+#### Scenario: A blank or over-long value blocks Publish
+
+- **WHEN** an enum column's value list holds a blank entry, or an entry longer than 64 characters
+- **THEN** that entry shows a validation message and Publish is disabled
+- **AND** correcting the entry clears the message and re-enables Publish
+
+#### Scenario: Duplicate values after trimming block Publish
+
+- **WHEN** an enum column's value list holds `failed` and `failed ` (with a trailing space)
+- **THEN** a validation message reports the collision and Publish is disabled
+
+#### Scenario: Values are submitted trimmed
+
+- **WHEN** the user declares an enum value as ` running ` and publishes
+- **THEN** the submitted `enum_values` carries `running`
+
+#### Scenario: More than 512 values blocks Publish
+
+- **WHEN** an enum column's value list exceeds 512 entries
+- **THEN** a validation message reports the cap and Publish is disabled
+
+#### Scenario: Retyping away from enum drops the collected values
+
+- **WHEN** a column row typed enum with declared values is retyped to string
+- **THEN** the row no longer offers a way to set values, and its Value cell reads "Not applicable" on the schema-definition surface
+- **AND** the submitted column carries no `enum_values`
+
+#### Scenario: Enum is not offered as an array element type
+
+- **WHEN** a column row is typed Array and the user opens its element-type selector
+- **THEN** enum is not among the offered element types
+
+#### Scenario: An enum column is not a version-column candidate
+
+- **WHEN** a source table declares an enum column and the user opens the Version column selector
+- **THEN** that column is not offered
+- **AND** it is offered in the Ordering key and Identity column selectors
+
+#### Scenario: An enum column can be added to a materialized table
+
+- **WHEN** the user adds an enum column with a declared value list to an `ACTIVE` table and submits
+- **THEN** the schema patch's `add` entry carries the column's type and its `enum_values`
+- **AND** on success the detail view refreshes from the server
+
+### Requirement: Table detail gates its actions by per-table permissions
+
+The table detail view (`components/Analytics/Tables/TableDetailView.tsx`) SHALL gate its mutating affordances independently:
+
+- **Delete table** SHALL be shown only when `canDelete` (`FULL_ADMIN` and non-system).
+- **Connect** SHALL be shown regardless of permission, as the header's primary action, for every `ACTIVE` **source** table and for every `ACTIVE` **enrichment** table whose payload names a source table (see "Table detail Connect panel").
+- The **JSON-editor toggle** SHALL be shown on every `ACTIVE` table regardless of permission, because there it opens a read-only view of the stored definition and writes nothing (see "An ACTIVE table's definition can be read as a JSON document"); on a `PENDING`/`FAILED` table it SHALL be shown only when `canModify`, because there it authors the schema (see "A table draft can be authored as a JSON document"). It follows that an `ACTIVE` table always presents at least one header action, whatever the viewer's permissions are and whether or not Connect can be offered for it.
+- **Add rows** SHALL NOT be offered for an **enrichment** table whatever its `write` permission reports: those rows come from the enrichment process, so a hand-written insert is not a path this UI offers.
+- For an `ACTIVE` table, **Add columns** (schema evolution) and **Add rows** (inserting rows) SHALL each be offered as its own standalone header button — **not** as items of a shared dropdown. **Add columns** SHALL be shown only when `canModify` and **Add rows** only when `canWrite`; when neither permission is held, neither button renders. Both SHALL render as neutral actions, never primary and never dependent on whether the other is present, so each keeps the same appearance whatever the viewer's other permissions are. **Add rows** is deliberately not the emphasized way to put data in the table — see "Table detail row writes".
+- **Publish**, **Save as draft** and **Discard** SHALL be shown on a `PENDING`/`FAILED` table only when `canModify`, as the JSON-editor toggle is there: they author the schema.
+- Per-column **edit/drop** (grid action column), **inline column rename**, column-metadata edits, and **description edits** SHALL be shown only when `canModify`.
+- Managing who can do what on the table is **not** a header action: it lives in the **Access** tab, whose offer is decided by `canManageRoles` (see "Access tab lists a table's roles").
+- Header controls SHALL be ordered **Delete table, Add columns, Add rows, Connect, copy JSON definition, JSON-editor toggle** — the **JSON-editor toggle last**, after the primary **Connect**, with the copy-definition control immediately before the toggle and present only while the JSON view is on (see "The displayed definition is copyable in one action"). **Connect** remains the header's only primary action, and it remains the last **action**; it is no longer the last control, because the two controls that follow it act on the view rather than on the table. The rule that replaces "primary action last" is therefore: **actions on the table come before Connect, view controls after it**, so a later header addition has a rule to follow rather than a precedent to guess at. While the JSON view of an `ACTIVE` table is on, only the copy-definition control and the toggle are rendered. A not-yet-`ACTIVE` table shows neither Connect nor the two Add buttons: while its draft is unchanged its header reads **Delete table, Publish, JSON-editor toggle**, and once the draft is edited **Discard, Save as draft** — see "A table draft's header offers Delete and Publish, and Save as draft and Discard once edited". **Publish** is then the header's only primary action, and the toggle is still the last control of its row.
+
+Because the backend reports `permissions {write:false, modify:false}` for system tables, the write/modify-gated affordances (Add rows, Add columns, per-column edit/drop, inline rename, description edits) hide for system tables without a separate check. **Delete table** is gated on `FULL_ADMIN`, which the backend does not scope per-table, so it carries its own explicit `!table.system` check. The JSON-editor toggle is deliberately outside that set on an `ACTIVE` table: it mutates nothing, and a system table is exactly the table whose definition an operator most often needs to read as a document.
+
+#### Scenario: Write-capable, not modify-capable
+
+- **WHEN** a table reports `permissions {write:true, modify:false}`
+- **THEN** the header shows an **Add rows** button and no **Add columns** button, and the per-column action column and inline rename are absent
+
+#### Scenario: Modify-capable, not write-capable
+
+- **WHEN** a table reports `permissions {write:false, modify:true}`
+- **THEN** the schema-edit affordances and per-column action column are present, and the header shows an **Add columns** button and no **Add rows** button
+
+#### Scenario: Neither capability hides the Add dropdown entirely
+
+- **WHEN** a table reports `permissions {write:false, modify:false}`
+- **THEN** neither **Add columns** nor **Add rows** is rendered, and no **Add** dropdown is rendered in their place either
+
+#### Scenario: Add actions keep a fixed emphasis
+
+- **WHEN** a table reports both permissions, and separately when it reports only one
+- **THEN** **Add columns** and **Add rows** each render as a neutral action whenever present, and neither is promoted to primary by the other's absence
+- **AND** **Connect** is the only primary action in the header
+
+#### Scenario: Delete stays admin-only
+
+- **WHEN** a non-system table reports edit permissions but the user is not `FULL_ADMIN`
+- **THEN** the "Delete table" button is absent
+
+#### Scenario: No header action manages access
+
+- **WHEN** a `FULL_ADMIN` opens a non-system `ACTIVE` table's detail page
+- **THEN** the header has no Manage access button, and access is managed from the Access tab
+
+#### Scenario: Manage access is hidden for a system table even for a full admin
+
+- **WHEN** a `FULL_ADMIN` opens a system table's detail page
+- **THEN** the header has no Manage access button, as on any table, while the Access tab remains offered for its read-side grants
+
+#### Scenario: A system table still offers Connect
+
+- **WHEN** a user opens an `ACTIVE` system table's detail page
+- **THEN** **Connect** is present while **Add rows**, **Add columns**, and **Delete table** are all absent
+- **AND** the JSON-editor toggle is present, since it writes nothing
+
+#### Scenario: An enrichment table offers Connect but never Add rows
+
+- **WHEN** a user opens an `ACTIVE` enrichment table's detail page and its payload names a source table
+- **THEN** **Connect** is present as the header's primary action
+- **AND** no **Add rows** action is present, whatever the table's `write` permission reports
+
+#### Scenario: Header actions follow the fixed order
+
+- **WHEN** the detail header renders for a user with every permission on an `ACTIVE` table
+- **THEN** the controls appear in the order Delete table, Add columns, Add rows, Connect, JSON-editor toggle — the toggle last, after the primary Connect
+- **AND** with the JSON view on, only the copy-definition control and the toggle remain, the toggle last
+
+#### Scenario: A not-yet-active table shows Publish in their place
+
+- **WHEN** the detail header renders for a `PENDING` or `FAILED` table and the user has `canModify`
+- **THEN** **Publish** is shown, and none of **Connect**, **Add columns**, or **Add rows** is
+
+### Requirement: A table draft can be authored as a JSON document
+
+For a table that is not yet materialized (`status` `PENDING` or `FAILED`) and that the caller may modify, the table detail view SHALL offer a JSON-editor toggle among the header's ordinary actions while the draft has no edits — once either surface has been edited the toggle is withdrawn with the header's other ordinary actions, as "A table draft's header offers Delete and Publish, and Save as draft and Discard once edited" specifies — and the two authoring surfaces SHALL be mutually exclusive: while the editor is the active surface the column-by-column schema-definition surface SHALL NOT be rendered, and toggling the editor off SHALL restore it. The **authoring** editor specified here SHALL NOT be offered on an `ACTIVE` table, whose schema is patched through the scoped add/drop/rename/update surface instead; the same toggle on an `ACTIVE` table's header opens the **read-only** view specified in "An ACTIVE table's definition can be read as a JSON document", which authors nothing and submits nothing.
+
+The edited document SHALL be the schema body the column form would submit for the table's kind — for a **source** `columns`, `ordering_key`, `partition_by`, `identity_column`, `version_column`; for an **enrichment** `columns`, `grain_key`, `cardinality` — plus the table's catalog metadata `description` and `tag_order`, which the column form presents no field for. A member the column form would omit (an unset partition, an unset scan-metadata pair) SHALL be absent from the seeded document rather than present and empty.
+
+The document SHALL be seeded **once**, when the editor is first opened, from the current column-form state and the table's stored `description`/`tag_order`. It SHALL NOT be re-seeded thereafter — not on a re-render, and not on a later entry into the editor — so an in-progress document is never silently replaced. The single action that does re-seed it is **Discard**, specified in "A table draft's header offers Delete and Publish, and Save as draft and Discard once edited"; nothing else replaces the author's document. After the first seed the two surfaces hold independent state: an edit to the document SHALL NOT change the column form, and an edit to the column form SHALL NOT change the document.
+
+Two consequences of the toggle's withdrawal, stated because they bound what the two paragraphs above can be observed to mean. A later entry into the editor is reachable only from an **unchanged** draft — once either surface has been edited the toggle is gone — so seeding once and re-seeding from the stored state are indistinguishable on every reachable path, and the seed-once rule is a statement about the implementation rather than an observable one. For the same reason the two surfaces can never be visited in sequence after a change, so their independence is observable only in what a publish from each surface submits: "Publishing from the column form sends only the schema request" and "A successful publish sends the metadata update before the schema" are what pin it.
+
+While the editor is the active surface, the column form's own completeness rules (at least one valid column, a non-empty ordering key, a complete-or-absent scan-metadata pair, a non-empty grain key, no invalid column row) SHALL NOT gate Save as draft or Publish. The only client-side gate SHALL be that the document parses as JSON, reported by the editor's own parse markers: with markers present, Save as draft and Publish SHALL send no request and SHALL surface the parse errors as notifications. No client-side validation of the document's *content* SHALL be performed — an incomplete or otherwise unacceptable document is a service rejection (the data-access service parses request bodies strictly and answers 422 on an unknown property or a missing required field), and that rejection SHALL be shown as-is.
+
+#### Scenario: The editor toggle takes over the draft surface
+
+- **WHEN** the detail view of a `PENDING` or `FAILED` table renders for a caller who may modify it
+- **THEN** a JSON-editor toggle is offered among the header's ordinary actions, and activating it replaces the column-by-column schema-definition surface with the JSON document
+- **AND** on an `ACTIVE` table the same toggle offers no authoring surface at all — it opens the read-only view of the stored definition, from which no publish is reachable
+
+#### Scenario: A source draft's document is its schema plus catalog metadata
+
+- **WHEN** the editor is first opened for a source draft whose column form declares columns, an ordering key and a partition, and whose scan-metadata pair is unset
+- **THEN** the seeded document carries `columns`, `ordering_key`, `partition_by`, `description` and `tag_order`
+- **AND** it carries neither `identity_column` nor `version_column`, and no `grain_key` or `cardinality`
+
+#### Scenario: An enrichment draft's document is its schema plus catalog metadata
+
+- **WHEN** the editor is first opened for an enrichment draft whose column form declares columns and a grain key
+- **THEN** the seeded document carries `columns`, `grain_key`, `cardinality`, `description` and `tag_order`
+- **AND** it carries none of `ordering_key`, `partition_by`, `identity_column`, `version_column`
+
+#### Scenario: An in-progress document survives a re-render
+
+- **WHEN** the author has edited the document and the surrounding view re-renders from an unrelated state change
+- **THEN** the editor still shows the author's edited document, not a fresh seed
+
+#### Scenario: Opening the editor and leaving it does not change what the column form submits
+
+- **WHEN** the author opens the editor on an unchanged draft, makes no edit, toggles the editor off, then edits the column form and publishes
+- **THEN** the draft still reads as unchanged while the editor is open and after it is closed, so the toggle stays offered throughout
+- **AND** the publish sends `defineTableSchema` alone, carrying the column form's own body and no `updateTable`
+
+#### Scenario: The column form's completeness rules do not gate Publish in the editor
+
+- **WHEN** the editor is the active surface, the author has edited the document, and it parses but omits a member the column form requires — a source document with no `ordering_key`
+- **THEN** the header's Publish is enabled, and submitting it sends the requests, so the service's answer decides the outcome
+
+#### Scenario: A document that does not parse blocks saving and publishing
+
+- **WHEN** the editor is the active surface, the document carries parse-error markers, and the author submits Publish
+- **THEN** neither the metadata request nor the schema request is sent, and the parse errors are surfaced as notifications
+
+### Requirement: Publishing a table draft as metadata then schema
+
+While the JSON editor is the active surface, the header **Publish** action, once confirmed as "Publishing a draft is confirmed by name" states, SHALL send two requests in this order:
+
+1. `updateTable` (`PUT /v1/tables/{name}`, `UpdateTableDto` — `description`, `tag_order`; merge-patch semantics, so an absent member leaves the stored value unchanged and `tag_order: []` clears it);
+2. `defineTableSchema` (`POST /v1/tables/{name}/schema`), which defines the schema and materializes the table.
+
+The schema request SHALL be sent only if the metadata request succeeded. On success the view SHALL refresh from the server, showing the table `ACTIVE` with its live column surface, and SHALL raise the same success notification the column-form publish raises. On either failure the service's error SHALL be surfaced as-is — its message and request id, under this app's own title for the failed action — with no client-side interpretation, and the view SHALL remain on the draft surface with the author's document intact so it can be corrected and published again. Re-publishing SHALL send both requests again, which is safe because the metadata request is a merge-patch.
+
+#### Scenario: A successful publish sends the metadata update before the schema
+
+- **WHEN** the editor is the active surface, the author has edited the document into one the service accepts, and publishes and confirms
+- **THEN** `updateTable` is sent before `defineTableSchema`, the success notification is raised, and the refreshed view shows the table `ACTIVE` with its live column surface
+
+#### Scenario: A failed metadata update blocks the schema request
+
+- **WHEN** `updateTable` fails
+- **THEN** `defineTableSchema` is not sent, the table's status is unchanged, and the service's error is shown as-is
+
+#### Scenario: A failed schema request leaves the draft for a safe retry
+
+- **WHEN** `updateTable` succeeds and `defineTableSchema` fails
+- **THEN** the service's error is shown as-is, the view stays on the draft surface with the document intact, and publishing again re-sends both requests
+
+### Requirement: A table draft's header offers Delete and Publish, and Save as draft and Discard once edited
+
+For a table that is not yet materialized (`status` `PENDING` or `FAILED`), the detail view's header SHALL follow this console's changed-entity convention, with **Save as draft** in the place the convention gives Save. A draft is stored on the service without being published (see "A draft is saved without being published"), so the header separates the two: **Save as draft** stores what the author has edited, and **Publish** makes the table live from what is stored. Publish is the action of a draft that is as stored, and is never offered over unsaved edits.
+
+A draft SHALL be treated as **changed** when either authoring surface differs from the table's stored state:
+
+- the **column-by-column surface**, when the schema body it would submit differs from the schema body the table's stored definition yields — so a `PENDING` table whose form has not been touched, a saved draft that has not been edited since, and a `FAILED` table freshly seeded from its stored definition are all *unchanged*;
+- the **JSON document**, when it differs from the document that same stored state seeds.
+
+While the JSON editor is the active surface, unresolved parse markers SHALL additionally count as changed, because a marker suppresses the parse and the last successfully parsed document therefore cannot be compared — leaving the header in its ordinary state would offer no way out of a broken document but to fix it.
+
+While the draft is **unchanged** the header SHALL present, in this order, **Delete table**, **Publish** and the JSON-editor toggle, and SHALL offer neither **Save as draft** nor **Discard**, exactly as this console's convention behaves on every other entity view. **Delete table** keeps the permission it has on every table. While the draft is **changed** the header SHALL present **Discard** and **Save as draft**, and SHALL withdraw **Delete table**, **Publish** and the JSON-editor toggle. Discard SHALL be confirmed through this console's shared discard confirmation before it takes effect. **Publish**, **Save as draft** and **Discard** SHALL be presented only to a caller who may modify the table; a caller who may only view or delete SHALL never see them, and SHALL keep whichever ordinary actions its permissions already allow.
+
+**Publish** is offered whenever the draft is unchanged, so a saved draft and a `FAILED` draft seeded from its stored definition can be published as they stand. Its **disabled** state SHALL follow the active surface:
+
+- from the **column-by-column surface**, Publish SHALL be disabled while that surface's own completeness rules are unmet — the rules "Publish a table schema from the column-by-column surface" states — and "An incomplete draft says why it cannot be published" applies;
+- from the **JSON editor**, Publish SHALL NOT be disabled; its only client-side gate SHALL be the parse markers "A table draft can be authored as a JSON document" specifies.
+
+Activating an enabled Publish SHALL open the confirmation "Publishing a draft is confirmed by name" states. Once confirmed it SHALL send from each surface exactly the requests that surface sends: "Publishing a table draft as metadata then schema" in the editor, `defineTableSchema` alone from the column form.
+
+**Save as draft** SHALL be disabled from the column-by-column surface only while the draft declares something the service would refuse — "A draft is saved without being published" lists what — and never because the draft is incomplete; from the JSON editor it SHALL NOT be disabled, its only client-side gate being the parse markers. It SHALL send the requests "A draft is saved without being published" specifies.
+
+**Discard** SHALL restore both surfaces to the table's stored state: the column form to the values the stored definition seeds, and — if a document has been seeded — the JSON document to the document that stored state yields. Any parse markers and the notifications they raised SHALL be cleared first, so a stale marker cannot hold the changed header up on its own. The active surface SHALL NOT change: an author who discards while the editor is open stays in the editor, looking at the restored document.
+
+No **authoring** behaviour of an `ACTIVE` table SHALL change. The changed-entity header SHALL NOT be presented there, and that view's own actions — Add columns, Add rows, Connect — SHALL be presented exactly as today. The one control that view's header gains is the read-only JSON-view toggle of "An ACTIVE table's definition can be read as a JSON document": it is not an authoring surface, it never marks the table changed, and neither Publish, Save as draft nor Discard is reachable from it.
+
+#### Scenario: Editing the JSON document swaps the header's actions
+
+- **WHEN** the JSON editor is the active surface on a modifiable draft and the author edits the document
+- **THEN** the header offers Discard and Save as draft
+- **AND** Delete table, Publish and the JSON-editor toggle are no longer offered
+
+#### Scenario: Editing the column form swaps the header's actions
+
+- **WHEN** the author changes a value on a modifiable draft's column-by-column surface
+- **THEN** the header offers Discard and Save as draft, and Delete table, Publish and the JSON-editor toggle are no longer offered
+
+#### Scenario: An untouched draft offers Delete, Publish and the toggle
+
+- **WHEN** a modifiable draft renders and neither surface has been edited
+- **THEN** the header offers Delete table, Publish and the JSON-editor toggle, in that order
+- **AND** it offers neither Save as draft nor Discard
+
+#### Scenario: An untouched incomplete draft cannot be published
+
+- **WHEN** a `PENDING` table with no columns renders for a caller who may modify it and nothing has been edited
+- **THEN** Publish is offered and disabled
+
+#### Scenario: An untouched FAILED draft can be published as it stands
+
+- **WHEN** the detail view of a `FAILED` table renders for a caller who may modify it, both surfaces seeded from the table's stored definition and neither edited
+- **THEN** Publish is offered and, the stored definition being complete, enabled
+- **AND** confirming it sends the stored definition again
+
+#### Scenario: Unresolved parse markers hold the changed header up
+
+- **WHEN** the JSON editor is the active surface and the document carries parse-error markers
+- **THEN** the header offers Discard and Save as draft even though the last successfully parsed document is unchanged
+
+#### Scenario: The JSON editor never disables Publish or Save as draft
+
+- **WHEN** the JSON editor is the active surface and the author has edited the document into one the column form would consider incomplete
+- **THEN** Save as draft is enabled, and the service's answer decides the outcome
+
+#### Scenario: Discard restores both surfaces to the stored state
+
+- **WHEN** the draft is changed and the author confirms Discard
+- **THEN** the column form shows the values the table's stored definition seeds, the JSON document shows the document that stored state yields, the editor is still the active surface if it was, and the header returns to Delete table, Publish and the JSON-editor toggle
+
+#### Scenario: Discard is confirmed before it takes effect
+
+- **WHEN** the author activates Discard on a changed draft
+- **THEN** a discard confirmation is presented, and dismissing it leaves both surfaces and the header as they were
+
+#### Scenario: Publish, Save as draft and Discard are offered only to a caller who may modify
+
+- **WHEN** a draft's detail view renders for a caller who may delete but may not modify
+- **THEN** none of Publish, Save as draft and Discard is offered in any state, and the actions that caller's permissions do allow are presented as before
+
+#### Scenario: An ACTIVE table's header offers none of Discard, Save as draft and Publish
+
+- **WHEN** the detail view of an `ACTIVE` table renders for a caller with full permissions
+- **THEN** no Discard, Save as draft or Publish action is offered, in any state that view can be put in — the read-only JSON view included
+- **AND** Delete table, Add columns, Add rows and Connect are presented exactly as before this change, alongside the read-only JSON-view toggle
+
+### Requirement: An ACTIVE table's definition can be read as a JSON document
+
+For a table whose `status` is `ACTIVE`, the table detail view SHALL offer among the header's actions the **same JSON-editor toggle a draft offers**, and activating it SHALL replace the view's whole body — the Properties/Audit tab strip included — with the table's stored definition rendered as a JSON document, **read-only**. The only difference from the draft's arrangement SHALL be that nothing inside the document can be changed. Toggling the control off SHALL restore the body as it was, on the tab the reader had selected; the toggle SHALL stay in the header while the document is shown, so the way back is visible at all times and no other surface of the page is reachable behind it.
+
+The document SHALL be the **paste-ready write shape**, not the `GET /v1/tables/{name}` read body: the schema body for the table's kind — for a **source** `columns`, `ordering_key`, `partition_by`, and `identity_column`/`version_column` when the stored definition declares them; for an **enrichment** `columns`, `grain_key`, `cardinality` — plus the catalog metadata `description` and `tag_order`. It SHALL carry none of `status`, `system`, `permissions`, `column_count`, `name`, `type`, `source_table`, nor a nested `grain` object. It SHALL be the identical document a `PENDING`/`FAILED` table's JSON editor seeds ("A table draft can be authored as a JSON document"), so a definition read here pastes into that editor on another environment with no member removed, renamed or unpacked. Each declared column SHALL carry the metadata the stored definition holds for it — its physical `source_name`, its exposed `name`, `type`, `nullable`, and `element_type`, `enum_values`, `tag`, `display_name`, `description` and `sensitive` where they are set — so that a column renamed after materialization contributes both names and the target environment reproduces the rename rather than losing it.
+
+The toggle SHALL be offered on every `ACTIVE` table to every caller who can open its detail page:
+
+- whatever the table reports for `permissions.write` and `permissions.modify` — including a system table, which reports `{write: false, modify: false}` to everyone — on the same reasoning that already keeps **Connect** free of a permission gate ("Table detail gates its actions by per-table permissions"); and
+- whatever `ANALYTICS_ENABLED` reports: with analytics disabled the detail view renders the Properties content as the whole body and no tab strip, and the toggle SHALL swap that body for the document just the same.
+
+The JSON view SHALL offer no way to change the table. Its editor SHALL reject typing and pasting; no **Publish**, no **Discard** and no changed-entity header SHALL be presented in any state a reader can reach from it; and no table write SHALL be issued from it — neither `updateTable` (`PUT /v1/tables/{name}`) nor `defineTableSchema` (`POST /v1/tables/{name}/schema`) nor `updateTableSchema` (`PATCH /v1/tables/{name}/schema`). Because the view is read-only there are no form fields to validate and no request to report on, so it raises no success or error notification of its own; the only notification it can produce is the copy confirmation specified in "The displayed definition is copyable in one action".
+
+A publish that materializes a draft **from its JSON editor** SHALL leave the reader on the live column surface of the now-`ACTIVE` table, not on the read-only JSON view: after a successful `defineTableSchema` the toggle SHALL be off, so that "Publish a table schema from the column-by-column surface" — "the view SHALL refresh showing the table `ACTIVE` with its live column surface" — keeps holding now that the same control has a meaning on an `ACTIVE` table.
+
+While the JSON view is on, the header SHALL offer only the **copy control** and the toggle: Delete table, Add columns, Add rows and Connect are not rendered, and they return, each behaving exactly as before, when the view is turned off. The per-column edit/drop and inline-rename actions are unaffected. The JSON-editor toggle SHALL be the **last** control of the header row (see "Table detail gates its actions by per-table permissions"). It is a view switch rather than an action on the table, and it is the one control that persists across the swap and that the reader returns to.
+
+#### Scenario: The JSON-editor toggle is offered in an ACTIVE table's header
+
+- **WHEN** the detail view of an `ACTIVE` table renders
+- **THEN** the header offers the same JSON-editor toggle a draft's header offers, as the last control of the row, after **Connect**
+- **AND** activating it shows the table's stored definition as a read-only JSON document
+
+#### Scenario: Opening the JSON view replaces the whole body
+
+- **WHEN** a reader activates the toggle on an `ACTIVE` table whose body is showing the Properties/Audit tab strip
+- **THEN** the document takes over the body, the tab strip is no longer rendered, and neither the columns grid nor the Audit tab's content is on screen
+- **AND** the toggle is still in the header, showing that the JSON view is the active surface
+
+#### Scenario: Closing the JSON view restores the tab the reader was on
+
+- **WHEN** a reader on the **Audit** tab of an `ACTIVE` table opens the JSON view and then toggles it off
+- **THEN** the tab strip is rendered again with **Audit** still selected and its content shown
+- **AND** the same holds for the **Properties** tab
+
+#### Scenario: A source table's document is the write shape, not the GET response
+
+- **WHEN** a reader opens the JSON view on an `ACTIVE` source table whose stored definition declares columns, an ordering key, a partition and a scan-metadata pair
+- **THEN** the document shows `columns`, `ordering_key`, `partition_by`, `identity_column`, `version_column`, `description` and `tag_order`
+- **AND** it shows none of `status`, `system`, `permissions`, `column_count`, `name`, `type`, `source_table`, nor a nested `grain` object
+- **AND** on a source table whose scan-metadata pair is unset, neither `identity_column` nor `version_column` is present
+
+#### Scenario: An enrichment table's document carries its enrichment members
+
+- **WHEN** a reader opens the JSON view on an `ACTIVE` enrichment table
+- **THEN** the document shows `columns`, `grain_key`, `cardinality`, `description` and `tag_order`
+- **AND** it shows no source-only member — no `ordering_key`, no `partition_by`, no `identity_column`, no `version_column` — and no `source_table`
+
+#### Scenario: A column's stored metadata survives into the document
+
+- **WHEN** a reader opens the JSON view on an `ACTIVE` table one of whose columns was renamed after materialization and carries a tag, a display name, a description and the sensitive flag
+- **THEN** that column appears with both its physical `source_name` and its exposed `name`, and with its `tag`, `display_name`, `description` and `sensitive` as stored
+- **AND** a member the stored definition does not set is absent from that column rather than present and empty
+
+#### Scenario: The document is the shape a draft editor seeds
+
+- **WHEN** the document shown for an `ACTIVE` table is compared with the document a `PENDING` table of the same kind seeds its JSON editor with
+- **THEN** the two are built from the same shape, so the text read here needs no member removed, renamed or unpacked before it is published from that editor
+
+#### Scenario: A caller with no write or modify permission still sees it
+
+- **WHEN** the detail view of an `ACTIVE` table renders for a caller the table reports `permissions {write: false, modify: false}` for — which is every caller on a system table
+- **THEN** the JSON-editor toggle is offered and opens the document
+- **AND** no permission-gated action appears alongside it
+
+#### Scenario: The JSON view is reachable with analytics disabled
+
+- **WHEN** the detail view of an `ACTIVE` table renders with `ANALYTICS_ENABLED` off, so that no Properties/Audit tab strip is rendered and the Properties content is the whole body
+- **THEN** the JSON-editor toggle is offered, and activating it replaces that body with the document
+
+#### Scenario: The view cannot be edited
+
+- **WHEN** a caller with every permission opens the JSON view of an `ACTIVE` table and types or pastes into the document
+- **THEN** the document's content is unchanged
+
+#### Scenario: No publish path exists from an ACTIVE table's JSON view
+
+- **WHEN** the JSON view is shown on an `ACTIVE` table, in any state a reader can put it in
+- **THEN** neither Publish nor Discard is offered, the changed-entity header is never presented, and no `updateTable`, `defineTableSchema` or `updateTableSchema` request is issued from it
+
+#### Scenario: The ACTIVE view's own actions are unaffected
+
+- **WHEN** the detail view of an `ACTIVE` table renders for a caller with every permission and the JSON view is off
+- **THEN** Delete table, Add columns, Add rows and Connect are all offered, each behaving exactly as before
+- **AND** **Connect** is still the header's only primary action, though it is no longer the header's last control — the JSON-editor toggle follows it
+
+#### Scenario: Turning the JSON view on leaves only copy and the toggle
+
+- **WHEN** the reader turns the JSON view on
+- **THEN** the header shows the copy control and the JSON-editor toggle and no other control, and turning the view off restores Delete table, Add columns, Add rows and Connect
+
+#### Scenario: Materializing a draft from the JSON editor lands on the live column surface
+
+- **WHEN** an author publishes a `PENDING` table from its JSON editor and the schema request succeeds, so the refreshed table is `ACTIVE`
+- **THEN** the body shows the live column surface of the now-`ACTIVE` table, not the read-only JSON view
+- **AND** the toggle is off, so the reader turns it on again to read the definition as a document
+
+#### Scenario: A not-yet-materialized table is untouched
+
+- **WHEN** the detail view of a `PENDING` or `FAILED` table renders
+- **THEN** the toggle authors the draft exactly as before — it opens the editable JSON editor, not a read-only view — and the column-by-column schema-definition surface, the changed-entity header and the toggle's own `canModify` gate are all as before
+
+### Requirement: A draft is saved without being published
+
+**Save as draft** SHALL store the draft on the service without materializing it, so the author can leave and return to unfinished work. From the column-by-column surface it SHALL send one request, `PUT /v1/tables/{name}/schema` (the draft save), whose body is the schema body "Publish a table schema from the column-by-column surface" builds — the same members, with the columns in the order their rows are shown — and no other request; that surface has no `description` or `tag_order` field, so a save from it can never change catalog metadata. The service replaces the stored draft as a whole: a member the body omits is cleared, so the body SHALL carry every member the form holds and SHALL omit one the form leaves unset. A column row with no name is not a declared column: it SHALL be left out of the saved body and SHALL NOT disable Save as draft. The save issues no `CREATE TABLE` and leaves `status` as it was, so a `PENDING` table stays `PENDING` and a `FAILED` table stays `FAILED`.
+
+A draft MAY be incomplete — a source with no columns or no ordering key, an enrichment with no grain key — but what it declares SHALL be valid, because the service answers 422 otherwise and keeps the stored draft. So Save as draft SHALL be disabled while the column-by-column surface declares something the surface can already tell is refused: a named column row with a validation error (identifier grammar, uniqueness, tag, display-name or description length), an Array row with no element type, an Enum row whose value list is empty or invalid, a partition column with no granularity, or exactly one of the identity and version columns. It SHALL NOT be disabled by what is merely missing: no column, no ordering key and no grain key leave it enabled. A key selection naming a column the form no longer declares cannot be reached, as "Publish a table schema from the column-by-column surface" states.
+
+On success the view SHALL raise a success notification, refresh from the service so that the table is as stored, and show the header of an unchanged draft: Delete table, Publish and the JSON-editor toggle. The surface SHALL keep the author's rows in the saved order, SHALL say why Publish is disabled while the saved draft is incomplete ("An incomplete draft says why it cannot be published"), and a later visit to the table SHALL show the saved columns and keys, the stored definition seeding the form. On a failure the service's error SHALL be surfaced as-is, with its message and request id under this app's own title for the failed action, and the view SHALL stay on the changed draft with the author's edits intact so the save can be sent again.
+
+While the JSON editor is the active surface, **Save as draft** SHALL send two requests in this order: `updateTable` (`PUT /v1/tables/{name}`, `description` and `tag_order`, merge-patch), then the draft save of the document's schema body (derived from the parsed document exactly as "Pasting another environment's table response into a draft document" states). The second request SHALL be sent only if the first succeeded; a failure of either SHALL be surfaced as-is and SHALL leave the draft changed with the document intact. The editor's only client-side gate is that the document parses, as "A table draft can be authored as a JSON document" states.
+
+#### Scenario: Saving from the column form sends only the draft-save request
+
+- **WHEN** the column-by-column surface is the active one and the author edits it and saves as a draft
+- **THEN** the draft-save request is sent with the form's schema body, and neither `updateTable` nor `defineTableSchema` is sent
+- **AND** no table is created and the table's status is unchanged
+
+#### Scenario: An incomplete draft can be saved
+
+- **WHEN** the author has declared two valid columns and no ordering key and saves as a draft
+- **THEN** Save as draft is enabled, the request is sent, and the saved draft keeps the two columns and no ordering key
+- **AND** the header then offers Delete table, Publish (disabled) and the JSON-editor toggle, with the banner explaining the disabled Publish
+
+#### Scenario: A declared column that would be refused blocks Save as draft
+
+- **WHEN** a named column row is typed Array and has no element type, or typed Enum with no values, or has a name that breaks the identifier grammar
+- **THEN** Save as draft is disabled
+- **AND** correcting the row enables it
+
+#### Scenario: A blank row is not sent
+
+- **WHEN** the author saves a draft that holds one named column and one row with no name
+- **THEN** the saved body declares the one column only, and Save as draft was enabled
+
+#### Scenario: A saved draft is there on the next visit
+
+- **WHEN** the author saves a draft with columns and an ordering key, leaves the page and opens the table again
+- **THEN** the column rows show the saved columns, the Ordering key shows the saved key, and the header offers Delete table, Publish and the JSON-editor toggle
+
+#### Scenario: Saving a FAILED table keeps its status
+
+- **WHEN** the author edits a `FAILED` table's schema and saves as a draft
+- **THEN** the table is still `FAILED` and the saved schema is what the form shows
+
+#### Scenario: A failed save keeps the edits
+
+- **WHEN** the service refuses the draft save
+- **THEN** its message is shown as-is, the header is still Discard and Save as draft, and the edits are intact
+
+#### Scenario: The JSON editor saves metadata before the schema draft
+
+- **WHEN** the JSON editor is the active surface and the author edits the document and saves as a draft
+- **THEN** `updateTable` is sent before the draft save, and the draft save is not sent if `updateTable` failed
+
+### Requirement: Publishing a draft is confirmed by name
+
+Activating an enabled **Publish** on a draft's header, from either authoring surface, SHALL open a confirmation before any request is sent. The confirmation SHALL be titled "Publish table", SHALL ask whether the user is sure they want to publish the table, naming it with its name emphasised, and SHALL offer **Cancel** and **Publish**. Only **Publish** in the confirmation SHALL send the requests; **Cancel**, the close control and Escape SHALL close it and send nothing, leaving the draft, the active surface and the header as they were. A failure of the request SHALL be reported as "Publish a table schema from the column-by-column surface" and "Publishing a table draft as metadata then schema" state, the confirmation having closed.
+
+#### Scenario: Publish asks before it sends
+
+- **WHEN** the author activates the enabled Publish on a draft
+- **THEN** a confirmation titled "Publish table" opens, naming the table, with Cancel and Publish
+- **AND** no `updateTable` or `defineTableSchema` request has been sent
+
+#### Scenario: Confirming sends the requests
+
+- **WHEN** the author confirms the publish of a complete draft from the column-by-column surface
+- **THEN** `defineTableSchema` is sent, and `updateTable` is not
+
+#### Scenario: Cancelling leaves the draft as it was
+
+- **WHEN** the author cancels the confirmation, or dismisses it with Escape or its close control
+- **THEN** no request is sent, the confirmation is gone, and the draft's edits, active surface and header are unchanged
+
+#### Scenario: The JSON editor publishes through the same confirmation
+
+- **WHEN** the JSON editor is the active surface and the author activates Publish
+- **THEN** the same confirmation opens, and confirming sends the metadata request followed by the schema request
+
+### Requirement: An incomplete draft says why it cannot be published
+
+While the column-by-column surface is shown and its own rules keep **Publish** disabled, the surface SHALL show an information banner above the Columns section reading "Publishing is unavailable. Some required fields are empty." The banner SHALL be a status message, not an error: it SHALL NOT interrupt assistive technology, and it SHALL be removed as soon as Publish is enabled. It SHALL be shown on an untouched draft as on an edited one, because a disabled action needs a cause the reader can see. It SHALL NOT be shown while the JSON editor is the active surface, where completeness does not gate Publish, nor on an `ACTIVE` table. The banner states that something is missing and does not replace a field's own message: the fields that are required or invalid still mark themselves, as "Publish a table schema from the column-by-column surface" states.
+
+#### Scenario: An empty draft explains the disabled Publish
+
+- **WHEN** a `PENDING` table with no columns renders on the column-by-column surface
+- **THEN** Publish is disabled and the banner is shown above the Columns section
+
+#### Scenario: The banner goes when the draft is complete
+
+- **WHEN** the author completes the schema so that Publish is enabled
+- **THEN** the banner is no longer shown
+
+#### Scenario: The JSON editor shows no banner
+
+- **WHEN** the JSON editor is the active surface on a draft whose column form is incomplete
+- **THEN** no banner is shown and Publish is enabled
+
+### Requirement: A draft's column rows carry one Value column
+
+Every column row of the schema-definition surface SHALL carry a **Value** cell, in a column that is always present between **Type** and **Tag**, whatever the rows' types. Its header SHALL be marked required. The surface SHALL NOT show a separate element-type column or a separate enum-values column. The cell's content SHALL follow the row's type:
+
+- **Array** — the element-type selector of "Publish a table schema from the column-by-column surface", required;
+- **Enum** — a required control that opens the values panel of "An enum column's values are authored in a side panel on the draft surface". It SHALL read as a call to set values while the list is empty, and once values are set SHALL show the first value followed by the number of the others, so the list's size is visible without opening it;
+- **every other type** — a disabled field reading "Not applicable".
+
+Changing a row's type SHALL reset the cell exactly as retyping does today: the element type and the enum values do not survive a retype away from the type that uses them. A validation message for the cell (an Array without an element type, an enum list that is empty or invalid) SHALL be shown with it. The header's label SHALL be shown on the first row only, as the other column labels are, and every cell SHALL have an accessible name that includes the column's label.
+
+The "Add columns" popup of an `ACTIVE` table is not changed by this requirement: it keeps its own row layout.
+
+#### Scenario: Every row reserves the Value cell
+
+- **WHEN** the schema-definition surface renders rows typed String, Array and Enum
+- **THEN** each row shows a Value cell between Type and Tag
+- **AND** the column's header is shown once, marked required
+
+#### Scenario: A type without a value shows Not applicable
+
+- **WHEN** a row is typed String
+- **THEN** its Value cell is disabled and reads "Not applicable"
+
+#### Scenario: An Array row offers its element type
+
+- **WHEN** a row is typed Array
+- **THEN** its Value cell is a required element-type selector offering only the scalar types
+
+#### Scenario: An Enum row summarises its values
+
+- **WHEN** a row is typed Enum and its values are `gpt-4o`, `dall-e-3`, `claude-3-5-sonnet` and `gemini-1.5-pro`
+- **THEN** its Value cell shows `gpt-4o (+3)` and opens the values panel when activated
+- **AND** while the row has no values the cell reads as a call to set them
+
+#### Scenario: Retyping resets the cell
+
+- **WHEN** a row typed Enum with values is retyped to String
+- **THEN** its Value cell reads "Not applicable" and the values are dropped
+- **AND** retyping it back to Enum finds the list empty
+
+### Requirement: An enum column's values are authored in a side panel on the draft surface
+
+Activating an Enum row's Value cell SHALL open the **values panel**, a modal side drawer titled "Enum values", closed by default and mounted only while open so that every opening starts from the row's current values. The panel SHALL list the row's values as an **ordered** list, each entry with a drag handle and a remove control, with an **Add value** action beneath the list, and — beneath the list as well — the note that the column sorts in the declared order, not alphabetically. A row with no values SHALL open the panel with one empty entry ready. The last remaining entry's remove control SHALL be disabled. Entries SHALL be reorderable from the keyboard as well as by dragging.
+
+The panel's footer SHALL offer **Cancel** and **Apply**. Edits made in the panel SHALL be held until **Apply**, which writes the list to the row and closes the panel; **Cancel**, the close control and Escape SHALL close the panel and leave the row's values as they were. **Apply** SHALL be disabled while any entry is blank or longer than 64 characters, each marked with the message the column row uses; the list-wide rules (at least one value, at most 512, distinct after trimming) stay on the row as "An enum column declares a closed, ordered value list" states. While the panel is open, focus SHALL stay inside it and SHALL return to the Value cell that opened it on close.
+
+#### Scenario: A new enum row opens an empty entry
+
+- **WHEN** the author activates the Value cell of an Enum row that has no values
+- **THEN** the values panel opens with one empty entry and the ordering note, and Apply is disabled
+
+#### Scenario: Apply writes the list to the row
+
+- **WHEN** the author enters `low`, `medium`, `high` in the panel and applies
+- **THEN** the panel closes and the row's Value cell summarises `low (+2)`
+- **AND** the row's values are `low`, `medium`, `high` in that order
+
+#### Scenario: Cancel keeps the row's values
+
+- **WHEN** the author edits the panel's list and cancels, or closes it with Escape
+- **THEN** the row's values are what they were before the panel opened
+
+#### Scenario: A blank entry blocks Apply
+
+- **WHEN** the panel holds an entry that is blank
+- **THEN** Apply is disabled and the entry carries the row's blank-value message
+
+#### Scenario: Reordering the panel's list changes the row's order
+
+- **WHEN** the author moves `high` above `low` in the panel and applies
+- **THEN** the row's values list `high` before `low`
+- **AND** the same move is possible from the keyboard
+
+#### Scenario: Focus returns to the cell
+
+- **WHEN** the panel closes, by Apply or by Cancel
+- **THEN** focus is on the Value cell that opened it
+
+### Requirement: A draft's column rows can be reordered, and the last one stays
+
+Every column row of the schema-definition surface SHALL carry a drag handle. Moving a row SHALL move it among the others, and the columns SHALL be submitted in the order the rows are shown, so the order the author sees is the physical order of the table's columns. Reordering SHALL be possible from the keyboard as well as by dragging. Reordering SHALL NOT change any key selection, which refers to columns by name. The only row left on the surface SHALL NOT be removable: its remove control SHALL be present and disabled. Removing any other row SHALL behave as it does today, including the clearing of a key selection that referred to it.
+
+#### Scenario: Dragging a row changes the submitted order
+
+- **WHEN** the author moves the third row above the first and publishes a complete draft
+- **THEN** the submitted columns list the moved column first
+
+#### Scenario: Reordering keeps the key selections
+
+- **WHEN** a column chosen as the Ordering key is moved to another position
+- **THEN** the Ordering key still shows that column
+
+#### Scenario: The last row cannot be removed
+
+- **WHEN** the surface holds one column row
+- **THEN** its remove control is disabled
+- **AND** adding a second row enables both
+
+### Requirement: A draft marks what cannot be edited after publishing
+
+On the schema-definition surface the **Type**, **Value** and **Nullable** column headers SHALL each carry a warning marker, a keyboard-reachable control whose accessible name and tooltip read "The field will become read-only after publishing. Selected values can no longer be edited." The marker's icon SHALL NOT contribute a competing name. The **Sensitive** header SHALL carry no marker, because a column's sensitivity can still be changed once the table is live. The markers SHALL appear on the draft surface only: the "Add columns" popup and the live column surface SHALL NOT carry them.
+
+#### Scenario: The three headers are marked
+
+- **WHEN** the schema-definition surface renders
+- **THEN** the Type, Value and Nullable headers each carry a warning marker that can be focused by keyboard
+- **AND** the Sensitive header carries none
+
+#### Scenario: The marker explains itself
+
+- **WHEN** the author focuses or hovers a marker
+- **THEN** a tooltip reads "The field will become read-only after publishing. Selected values can no longer be edited."
+
+#### Scenario: The popup and the live surface carry no markers
+
+- **WHEN** the "Add columns" popup of an `ACTIVE` table renders
+- **THEN** none of its headers carries the marker
+
+### Requirement: A draft's Ordering key and Grain key choose from columns grouped by tag
+
+The **Ordering key** select and an enrichment's **Grain key** select SHALL open a panel that lists the columns they offer as a tree grouped by tag: one collapsible group per tag, open at first, in the order the tags first appear among the offered columns, with the columns that have no tag listed after the groups. Each column SHALL show its name, its type at the trailing edge and, when it is sensitive, the sensitive marker. The panel is the column picker the query builder's Show columns popup uses (see "The Show columns chip picks the columns of a row query"), here in two selection modes. The offered columns, the selection rules and the stored values SHALL NOT change: the value of a choice remains the column's name.
+
+The **Ordering key** is a list of columns, so its panel SHALL show a checkbox on every column. It SHALL offer neither a checkbox on a group nor an entry that selects every column, because the key is an ordered list chosen one column at a time. The key SHALL be the chosen columns in the order they were chosen, and the field SHALL show them as tags in that order. The **Grain key** is one column, so its panel SHALL show no checkboxes: it SHALL mark the chosen column with a trailing check, choose a column on activation and close, and the field SHALL show the column's name. The Grain key panel SHALL offer a search field that narrows the columns by name; the search SHALL NOT remove a group's heading while one of its columns still matches. The Partition column, Identity column and Version column selects SHALL keep their flat lists.
+
+#### Scenario: Columns are grouped under their tag
+
+- **WHEN** a source draft declares `chat_id` and `traces` tagged `identity` and `deployments` tagged `deployment`, and the Ordering key panel opens
+- **THEN** the columns appear under the groups `identity` and `deployment`, each column with its type at the trailing edge
+
+#### Scenario: Untagged columns form the last group
+
+- **WHEN** a draft declares a column with no tag
+- **THEN** it is listed after every tagged group
+
+#### Scenario: A sensitive column carries its marker
+
+- **WHEN** an offered column is sensitive
+- **THEN** its row shows the sensitive marker
+
+#### Scenario: The Ordering key is chosen with checkboxes, one column at a time
+
+- **WHEN** the Ordering key panel opens
+- **THEN** every column has a checkbox, and no group has one and no entry selects every column
+
+#### Scenario: The Ordering key keeps the order in which columns were chosen
+
+- **WHEN** the author chooses `request_time` and then `event_id`
+- **THEN** the Ordering key is `request_time`, `event_id`, shown as tags in that order
+
+#### Scenario: The Grain key is chosen by activating a column
+
+- **WHEN** the author activates a column in the Grain key panel
+- **THEN** that column is the Grain key, the panel closes, and no checkbox was shown
+
+#### Scenario: The Grain key search narrows the list
+
+- **WHEN** the author types part of a column name into the Grain key panel's search field
+- **THEN** only the matching columns remain, each still under its tag's group
+
+#### Scenario: The other key selects stay flat
+
+- **WHEN** the Partition column, Identity column or Version column select opens
+- **THEN** its options are listed without tag groups

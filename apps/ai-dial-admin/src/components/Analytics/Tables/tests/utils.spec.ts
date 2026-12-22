@@ -7,9 +7,10 @@ import {
   createDraftSchemaForm,
   createTableForm,
   getColumnRowErrors,
-  getGrainKeyColumnNames,
+  getGrainKeyFields,
   getIdentityColumnNames,
   getOrderingKeyColumnNames,
+  getOrderingKeyFields,
   getPartitionColumnNames,
   getVersionColumnNames,
   hasColumnRowErrors,
@@ -187,13 +188,49 @@ describe('key column eligibility', () => {
       type,
     });
     expect(
-      getGrainKeyColumnNames([
+      getGrainKeyFields([
         column('id', AnalyticsFieldType.Uuid),
         column('payload', AnalyticsFieldType.Object),
         column('attrs', AnalyticsFieldType.Map),
         column('maybe', AnalyticsFieldType.String),
-      ]),
+      ]).map((field) => field.name),
     ).toEqual(['id', 'maybe']);
+  });
+
+  test('the ordering key fields carry the type, trimmed tag and sensitive flag, without the display name', () => {
+    const fields = getOrderingKeyFields([
+      row({
+        source_name: 'id',
+        type: AnalyticsFieldType.Uuid,
+        tag: ' identity ',
+        display_name: 'Identifier',
+        description: 'The id',
+        sensitive: true,
+      }),
+      row({ source_name: 'seen_at', type: AnalyticsFieldType.Timestamp }),
+    ]);
+
+    expect(fields).toEqual([
+      {
+        name: 'id',
+        source: 'id',
+        type: AnalyticsFieldType.Uuid,
+        tag: 'identity',
+        description: 'The id',
+        sensitive: true,
+      },
+      { name: 'seen_at', source: 'seen_at', type: AnalyticsFieldType.Timestamp },
+    ]);
+  });
+
+  test('the ordering key fields list a repeated column name once and skip a blank one', () => {
+    const fields = getOrderingKeyFields([
+      row({ source_name: 'id' }),
+      row({ source_name: ' id ' }),
+      row({ source_name: '' }),
+    ]);
+
+    expect(fields.map((field) => field.name)).toEqual(['id']);
   });
 });
 

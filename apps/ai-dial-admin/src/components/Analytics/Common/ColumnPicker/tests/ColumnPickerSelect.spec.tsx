@@ -1,0 +1,98 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi } from 'vitest';
+
+import ColumnPickerSelect from '@/src/components/Analytics/Common/ColumnPicker/ColumnPickerSelect';
+import { AnalyticsEntityField, AnalyticsFieldType } from '@/src/models/analytics/entity';
+
+const field = (name: string, tag?: string): AnalyticsEntityField => ({
+  name,
+  source: name,
+  type: AnalyticsFieldType.String,
+  tag,
+});
+
+const FIELDS = [field('chat_id', 'identity'), field('traces', 'identity'), field('deployments', 'deployment')];
+
+const renderSelect = (props: Partial<React.ComponentProps<typeof ColumnPickerSelect>> = {}) => {
+  const onChange = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <ColumnPickerSelect
+      id="key"
+      ariaLabel="Ordering key"
+      label="Ordering key"
+      placeholder="Select ordering key"
+      fields={FIELDS}
+      selected={[]}
+      onChange={onChange}
+      {...props}
+    />,
+  );
+  return { user, onChange };
+};
+
+const trigger = () => screen.getByRole('button', { name: 'Ordering key' });
+const panel = () => screen.findByRole('dialog', { name: 'Ordering key' });
+
+describe('ColumnPickerSelect — one column', () => {
+  test('shows the placeholder until a column is chosen, then the column name', () => {
+    renderSelect();
+    expect(screen.getByPlaceholderText('Select ordering key')).toBeInTheDocument();
+  });
+
+  test('shows the chosen column name', () => {
+    renderSelect({ selected: ['traces'] });
+
+    expect(screen.getByRole('textbox')).toHaveValue('traces');
+  });
+
+  test('opens the grouped panel, and choosing a column reports it and closes the panel', async () => {
+    const { user, onChange } = renderSelect();
+
+    await user.click(trigger());
+    expect(await panel()).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /deployments/ }));
+
+    expect(onChange).toHaveBeenCalledWith(['deployments']);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ordering key' })).toBeNull());
+  });
+});
+
+describe('ColumnPickerSelect — several columns', () => {
+  test('shows the chosen columns as tags in the order they were chosen', () => {
+    renderSelect({ isMultiple: true, selected: ['traces', 'chat_id'] });
+
+    const tags = within(screen.getByRole('list', { name: 'Tags' })).getAllByRole('listitem');
+    expect(tags.map((tag) => tag.textContent)).toEqual(['traces', 'chat_id']);
+  });
+
+  test('keeps the panel open while columns are checked', async () => {
+    const { user, onChange } = renderSelect({ isMultiple: true });
+
+    await user.click(trigger());
+    await panel();
+    await user.click(screen.getByRole('checkbox', { name: 'chat_id' }));
+
+    expect(onChange).toHaveBeenCalledWith(['chat_id']);
+    expect(screen.getByRole('dialog', { name: 'Ordering key' })).toBeInTheDocument();
+  });
+});
+
+describe('ColumnPickerSelect — field', () => {
+  test('shows the validation message and ties it to the field', () => {
+    renderSelect({ error: 'Pick a key' });
+
+    expect(screen.getByText('Pick a key')).toBeInTheDocument();
+    expect(trigger()).toHaveAttribute('aria-describedby', screen.getByText('Pick a key').id);
+  });
+
+  test('offers a search field in the panel when asked', async () => {
+    const { user } = renderSelect({ isSearchable: true });
+
+    await user.click(trigger());
+    await panel();
+
+    expect(screen.getByRole('textbox', { name: 'Basic.Search' })).toBeInTheDocument();
+  });
+});

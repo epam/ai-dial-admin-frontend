@@ -42,11 +42,6 @@ export interface ColumnLoad {
   fields: AnalyticsEntityField[];
 }
 
-export interface ColumnGroup {
-  tag: string;
-  fields: AnalyticsEntityField[];
-}
-
 export interface QueryGroup {
   tag: string;
   queries: SavedQuery[];
@@ -55,11 +50,6 @@ export interface QueryGroup {
 export interface QueryTree {
   groups: QueryGroup[];
   untagged: SavedQuery[];
-}
-
-export interface TableColumnTree {
-  groups: ColumnGroup[];
-  untagged: AnalyticsEntityField[];
 }
 
 export interface SourcePanelContextValue {

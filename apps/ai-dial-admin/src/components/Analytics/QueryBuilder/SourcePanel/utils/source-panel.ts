@@ -1,11 +1,6 @@
-import {
-  QueryScopeFilter,
-  QueryTree,
-  SourceTable,
-  TableColumnTree,
-} from '@/src/components/Analytics/QueryBuilder/SourcePanel/models';
+import { QueryScopeFilter, QueryTree, SourceTable } from '@/src/components/Analytics/QueryBuilder/SourcePanel/models';
 import { USAGE_LOG_ENTITY } from '@/src/constants/analytics/sessions-trace';
-import { AnalyticsEntity, AnalyticsEntityField } from '@/src/models/analytics/entity';
+import { AnalyticsEntity } from '@/src/models/analytics/entity';
 import { SavedQuery, SavedQueryScope } from '@/src/models/analytics/saved-query';
 import { AnalyticsTable } from '@/src/models/analytics/table';
 import { ApplicationRoute } from '@/src/types/routes';
@@ -45,29 +40,6 @@ export const filterSavedQueries = (
     .filter((query) => !scope || query.scope === scope)
     .filter((query) => !term || includesTerm(query.name, term) || includesTerm(query.tag, term))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-};
-
-export const groupColumnsByTag = (fields: AnalyticsEntityField[], tagOrder: string[] = []): TableColumnTree => {
-  const byTag = new Map<string, AnalyticsEntityField[]>();
-  const untagged: AnalyticsEntityField[] = [];
-
-  fields.forEach((field) => {
-    if (!field.tag) {
-      untagged.push(field);
-      return;
-    }
-    const bucket = byTag.get(field.tag);
-    if (bucket) bucket.push(field);
-    else byTag.set(field.tag, [field]);
-  });
-
-  const ordered = tagOrder.filter((tag) => byTag.has(tag));
-  const rest = [...byTag.keys()].filter((tag) => !ordered.includes(tag));
-
-  return {
-    groups: [...ordered, ...rest].map((tag) => ({ tag, fields: byTag.get(tag) ?? [] })),
-    untagged,
-  };
 };
 
 export const resolveDraftTable = (entities: AnalyticsEntity[], requested?: string): string => {

@@ -9,6 +9,7 @@ import {
   getTable,
   getTables,
   getTableAccess,
+  saveTableSchemaDraft,
   updateTable,
   updateTableSchema,
 } from '@/src/app/[lang]/tables/actions';
@@ -288,8 +289,7 @@ describe('TableDetailView action gating', () => {
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable })).not.toBeInTheDocument();
   });
 
-  test('a not-yet-active table shows Save in place of Connect and the Add buttons', async () => {
-    const user = userEvent.setup();
+  test('a not-yet-active table shows Publish in place of Connect and the Add buttons', () => {
     render(
       <TableDetailView
         name="dial_usage_log"
@@ -298,11 +298,8 @@ describe('TableDetailView action gating', () => {
         flightUri=""
       />,
     );
-    // The draft is unchanged on render, and the changed-entity header — where Save lives — is offered
-    // only once the draft has a change to save.
-    await user.click(screen.getByRole('button', { name: 'edit-column-form' }));
 
-    expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Publish })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.Connect })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).not.toBeInTheDocument();
@@ -749,27 +746,67 @@ describe('TableDetailView lifecycle status', () => {
     expect(screen.getByText(AnalyticsTablesI18nKey.StatusPending)).toBeInTheDocument();
   });
 
-  test('a PENDING table shows a header Save action, disabled until the draft is complete', async () => {
-    const user = userEvent.setup();
+  test('a PENDING table shows a header Publish action, disabled until the draft is complete', () => {
     render(
       <TableDetailView
         name="dial_usage_log"
-        initialTable={table({ status: TableStatus.Pending })}
+        initialTable={table({ status: TableStatus.Pending, ordering_key: [] })}
         apiBaseUrl=""
         flightUri=""
       />,
     );
-    // A changed draft is a precondition for Save to be offered at all; the column-form edit here adds
-    // a column but no ordering key, so the draft is changed and still incomplete.
+
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Publish })).toBeDisabled();
+  });
+
+  test('editing a PENDING table swaps Publish for Save as draft, which an incomplete draft can use', async () => {
+    const user = userEvent.setup();
+    render(
+      <TableDetailView
+        name="dial_usage_log"
+        initialTable={table({ status: TableStatus.Pending, ordering_key: [] })}
+        apiBaseUrl=""
+        flightUri=""
+      />,
+    );
+
     await user.click(screen.getByRole('button', { name: 'edit-column-form' }));
 
-    expect(screen.getByRole('button', { name: ButtonsI18nKey.Save })).toBeDisabled();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.SaveAsDraft })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Publish })).not.toBeInTheDocument();
   });
 
   // The column form presents no description or tag-order field, so a metadata PUT from it could never
   // change anything — and since a failed PUT suppresses the schema POST, sending one would only add a new
   // way for this path to fail. The JSON editor's two-request save is covered in TableDraftJsonEditor.spec.
-  test('saving from the column form sends the schema request and no metadata request', async () => {
+  test('saving a draft from the column form sends the draft request and no metadata request', async () => {
+    vi.mocked(saveTableSchemaDraft).mockResolvedValue({ success: true });
+    const user = userEvent.setup();
+    render(
+      <TableDetailView
+        name="dial_usage_log"
+        initialTable={table({
+          status: TableStatus.Pending,
+          ordering_key: ['event_id'],
+          columns: [{ source_name: 'event_id', name: 'event_id', type: AnalyticsFieldType.Uuid }],
+        })}
+        apiBaseUrl=""
+        flightUri=""
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'edit-column-form' }));
+    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.SaveAsDraft }));
+
+    expect(saveTableSchemaDraft).toHaveBeenCalledWith(
+      'dial_usage_log',
+      expect.objectContaining({ ordering_key: ['event_id'] }),
+    );
+    expect(updateTable).not.toHaveBeenCalled();
+    expect(defineTableSchema).not.toHaveBeenCalled();
+  });
+
+  test('publishing a stored draft from the column form sends the schema request and no metadata request', async () => {
     vi.mocked(defineTableSchema).mockResolvedValue({ success: true });
     const user = userEvent.setup();
     render(
@@ -785,16 +822,19 @@ describe('TableDetailView lifecycle status', () => {
       />,
     );
 
-    // A stored, complete definition is still unchanged on render, and the changed-entity header offers
-    // no Save to disable; the column-form edit here registers the change the header requires.
-    await user.click(screen.getByRole('button', { name: 'edit-column-form' }));
-    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Publish }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: AnalyticsTablesI18nKey.PublishConfirmTitle })).getByRole('button', {
+        name: ButtonsI18nKey.Publish,
+      }),
+    );
 
     expect(defineTableSchema).toHaveBeenCalledWith(
       'dial_usage_log',
       expect.objectContaining({ ordering_key: ['event_id'] }),
     );
     expect(updateTable).not.toHaveBeenCalled();
+    expect(saveTableSchemaDraft).not.toHaveBeenCalled();
   });
 });
 
@@ -1247,13 +1287,13 @@ describe('TableDetailView JSON definition view', () => {
     names.forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
   });
 
-  test('offers no Save, Discard or changed-entity header, and issues no table write, while the toggle is on', async () => {
+  test('offers no Publish, Discard or changed-entity header, and issues no table write, while the toggle is on', async () => {
     const user = userEvent.setup();
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
 
     await user.click(jsonToggle());
 
-    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Save })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Publish })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: ButtonsI18nKey.Discard })).not.toBeInTheDocument();
     expect(updateTable).not.toHaveBeenCalled();
     expect(defineTableSchema).not.toHaveBeenCalled();
@@ -1264,7 +1304,7 @@ describe('TableDetailView JSON definition view', () => {
   // that legitimately runs through this toggle: a successful save materializes the table, and the design
   // requires the reader land back on the live column surface with the toggle off, never on the read-only
   // document view (design.md D1, assumption 2 in aiem-senior-3.1's return).
-  test("a successful save from a draft's JSON editor leaves the now-ACTIVE table on its live column surface with the toggle off", async () => {
+  test("a successful publish from a saved draft's JSON editor leaves the now-ACTIVE table on its live column surface with the toggle off", async () => {
     const user = userEvent.setup();
     vi.mocked(updateTable).mockResolvedValue({ success: true });
     vi.mocked(defineTableSchema).mockResolvedValue({ success: true });
@@ -1277,10 +1317,12 @@ describe('TableDetailView JSON definition view', () => {
     render(<TableDetailView name="dial_usage_log" initialTable={pendingTable} apiBaseUrl="" flightUri="" />);
 
     await user.click(jsonToggle());
-    const editor = screen.getByLabelText('rows-json') as HTMLTextAreaElement;
-    const document = JSON.parse(editor.value);
-    fireEvent.change(editor, { target: { value: JSON.stringify({ ...document, description: 'materialized' }) } });
-    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Save }));
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Publish }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: AnalyticsTablesI18nKey.PublishConfirmTitle })).getByRole('button', {
+        name: ButtonsI18nKey.Publish,
+      }),
+    );
 
     expect(await screen.findByText(/^columns:/)).toBeInTheDocument();
     expect(jsonToggle()).not.toBeChecked();

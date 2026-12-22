@@ -6,7 +6,7 @@ import {
   PARTITION_NONE,
 } from '@/src/constants/analytics/tables';
 import { ErrorI18nKey } from '@/src/constants/i18n';
-import { AnalyticsFieldType } from '@/src/models/analytics/entity';
+import { AnalyticsEntityField, AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { ApplicationRoute } from '@/src/types/routes';
 import {
   AnalyticsColumnMetadataUpdate,
@@ -95,8 +95,31 @@ export const getIdentityColumnNames = (columns: ColumnRow[]): string[] =>
 export const getVersionColumnNames = (columns: ColumnRow[]): string[] =>
   collectColumnNames(columns, (c) => !c.nullable && !c.sensitive && c.type === AnalyticsFieldType.Timestamp);
 
-export const getGrainKeyColumnNames = (columns: AnalyticsTableColumn[]): string[] =>
-  columns.filter((c) => isKeyableType(c.type)).map((c) => c.source_name);
+const toKeyField = (
+  name: string,
+  column: Pick<AnalyticsTableColumn, 'type' | 'tag' | 'description' | 'sensitive'>,
+): AnalyticsEntityField => ({
+  name,
+  source: name,
+  type: column.type,
+  tag: column.tag?.trim() || undefined,
+  description: column.description?.trim() || undefined,
+  sensitive: column.sensitive || undefined,
+});
+
+export const getOrderingKeyFields = (columns: ColumnRow[]): AnalyticsEntityField[] => {
+  const eligible = new Set(getOrderingKeyColumnNames(columns));
+  const seen = new Set<string>();
+  return columns.flatMap((column) => {
+    const name = column.source_name.trim();
+    if (!eligible.has(name) || seen.has(name)) return [];
+    seen.add(name);
+    return [toKeyField(name, column)];
+  });
+};
+
+export const getGrainKeyFields = (columns: AnalyticsTableColumn[]): AnalyticsEntityField[] =>
+  columns.filter((c) => isKeyableType(c.type)).map((c) => toKeyField(c.source_name, c));
 
 // Neither end of a rename is followed when another row shares it: the old name may still be that row's, and
 // the new one already is.
@@ -289,28 +312,28 @@ export const isDropRestrictedColumn = (
   Boolean(table.ordering_key?.includes(column.source_name)) ||
   isKeyedColumn(column, keyedEnrichments);
 
+export const isDeclaredColumnRow = (row: ColumnRow): boolean => Boolean(row.source_name.trim() && row.name.trim());
+
 export const toTableColumns = (rows: ColumnRow[]): AnalyticsTableColumn[] =>
-  rows
-    .filter((r) => r.source_name.trim() && r.name.trim())
-    .map((r) => {
-      const isArray = r.type === AnalyticsFieldType.Array;
-      const isEnum = r.type === AnalyticsFieldType.Enum;
-      return {
-        source_name: r.source_name.trim(),
-        name: r.name.trim(),
-        type: r.type,
-        nullable: isNullableLockedType(r.type) ? false : r.nullable,
-        ...(isArray && r.element_type ? { element_type: r.element_type } : {}),
-        // Gated on the type, so retyping a row cannot leak a domain it no longer has. Trimmed here because
-        // the service stores them trimmed — sending the untrimmed spelling would make two values it treats
-        // as equal look distinct in the request.
-        ...(isEnum && r.enum_values.length ? { enum_values: r.enum_values.map((v) => v.trim()) } : {}),
-        ...(r.tag.trim() ? { tag: r.tag.trim() } : {}),
-        ...(r.display_name.trim() ? { display_name: r.display_name.trim() } : {}),
-        ...(r.description.trim() ? { description: r.description.trim() } : {}),
-        ...(r.sensitive ? { sensitive: true } : {}),
-      };
-    });
+  rows.filter(isDeclaredColumnRow).map((r) => {
+    const isArray = r.type === AnalyticsFieldType.Array;
+    const isEnum = r.type === AnalyticsFieldType.Enum;
+    return {
+      source_name: r.source_name.trim(),
+      name: r.name.trim(),
+      type: r.type,
+      nullable: isNullableLockedType(r.type) ? false : r.nullable,
+      ...(isArray && r.element_type ? { element_type: r.element_type } : {}),
+      // Gated on the type, so retyping a row cannot leak a domain it no longer has. Trimmed here because
+      // the service stores them trimmed — sending the untrimmed spelling would make two values it treats
+      // as equal look distinct in the request.
+      ...(isEnum && r.enum_values.length ? { enum_values: r.enum_values.map((v) => v.trim()) } : {}),
+      ...(r.tag.trim() ? { tag: r.tag.trim() } : {}),
+      ...(r.display_name.trim() ? { display_name: r.display_name.trim() } : {}),
+      ...(r.description.trim() ? { description: r.description.trim() } : {}),
+      ...(r.sensitive ? { sensitive: true } : {}),
+    };
+  });
 
 // The schema body a draft's column-by-column surface would submit. Pure and callable on *any* form, not
 // just the live one, so the same builder can be applied to a freshly seeded baseline form and the two
