@@ -6,6 +6,7 @@ import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { ButtonsI18nKey, DeploymentsI18nKey } from '@/src/constants/i18n';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { ApplicationRoute } from '@/src/types/routes';
+import { useAppContext } from '@/src/context/AppContext';
 import { useSaveValidationContext } from '@/src/context/SaveValidationContext';
 import { AuditListPreselect } from '@/src/types/audit-list-preselect';
 import { saveAuditListPreselect } from '@/src/utils/audit-list-preselect';
@@ -25,6 +26,7 @@ interface Props {
 const GlobalWhitelist: FC<Props> = ({ onClose, isModalOpen, onApply, getDomains, disabled }) => {
   const t = useI18n();
   const { isValid } = useSaveValidationContext();
+  const { featureFlags } = useAppContext();
 
   const [domains, setDomains] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -57,13 +59,15 @@ const GlobalWhitelist: FC<Props> = ({ onClose, isModalOpen, onApply, getDomains,
 
   const footer = (
     <div className="flex flex-row items-center justify-between px-6 py-4">
-      <GhostButton
-        label={t(DeploymentsI18nKey.ViewInActivityAudit)}
-        iconAfter={<IconExternalLink {...BASE_BUTTON_ICON_PROPS} />}
-        onClick={onViewInActivityAudit}
-      />
+      {featureFlags.adminApiEnabled && (
+        <GhostButton
+          label={t(DeploymentsI18nKey.ViewInActivityAudit)}
+          iconAfter={<IconExternalLink {...BASE_BUTTON_ICON_PROPS} />}
+          onClick={onViewInActivityAudit}
+        />
+      )}
       {!isLoading && (
-        <div className="flex flex-row items-center gap-2">
+        <div className="ml-auto flex flex-row items-center gap-2">
           <OutlinedButton label={t(ButtonsI18nKey.Cancel)} onClick={onClose} />
           <PrimaryButton label={confirmLabel} disabled={isConfirmDisabled} onClick={onConfirm} />
         </div>

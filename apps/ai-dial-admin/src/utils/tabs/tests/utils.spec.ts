@@ -680,7 +680,7 @@ describe('Entities :: tabs', () => {
     const status = IMAGE_STATUS.BUILT;
 
     expect(
-      getDeploymentsViewTabs(ApplicationRoute.Images, t, status, [], undefined, flags({ adminApiEnabled: true })),
+      getDeploymentsViewTabs(ApplicationRoute.Images, t, status, [], undefined, flags({ deploymentsEnabled: true })),
     ).toEqual([
       propertiesTab(t),
       firewallTab(t, false),
@@ -711,7 +711,7 @@ describe('Entities :: tabs', () => {
         status,
         ['*'],
         undefined,
-        flags({ adminApiEnabled: true }),
+        flags({ deploymentsEnabled: true }),
       ),
     ).toEqual([
       propertiesTab(t),
@@ -835,7 +835,7 @@ describe('Entities :: tabs', () => {
         status,
         [],
         undefined,
-        flags({ adminApiEnabled: true }),
+        flags({ deploymentsEnabled: true }),
       ),
     ).toEqual([
       propertiesTab(t),
@@ -868,13 +868,13 @@ describe('Entities :: tabs', () => {
     ];
 
     for (const route of routes) {
-      const tabs = getDeploymentsViewTabs(route, t, status, [], undefined, flags({ adminApiEnabled: true }));
+      const tabs = getDeploymentsViewTabs(route, t, status, [], undefined, flags({ deploymentsEnabled: true }));
       expect(tabs[tabs.length - 1]).toEqual(auditTab(t));
       expect(tabs).toContainEqual(metricsTab(t, status));
     }
   });
 
-  test('omits the Audit tab for adapter / application / interceptor container routes when adminApiEnabled is false', () => {
+  test('omits the Audit tab for adapter / application / interceptor container routes when deploymentsEnabled is false', () => {
     const status = CONTAINER_STATUS.RUNNING;
     const routes = [
       ApplicationRoute.AdapterContainers,
