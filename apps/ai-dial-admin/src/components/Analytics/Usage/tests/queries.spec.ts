@@ -165,17 +165,25 @@ describe('buildTotalsQuery', () => {
     expect(aliasesOf(buildTotalsQuery(scope()))).toContain(SPEND_ALIAS);
   });
 
-  test('counts callers by the principal reference, which an API-key call also carries', () => {
+  test('counts callers by the user, or by the project on an API-key call, from the log alone', () => {
     const entry = (buildTotalsQuery(scope({ callerSource: CallerSource.Principal })).select ?? []).find(
       (select) => select.as === CALLERS_ALIAS,
     );
 
-    expect(entry?.expr).toMatchObject({ name: 'count', distinct: true });
-    expect(JSON.stringify(entry?.expr)).toContain('usage_client_identity.user_ref');
-    expect(JSON.stringify(entry?.expr)).toContain('user_hash');
+    const userHash = { type: QueryExprType.Field, name: 'user_hash' };
+    expect(entry?.expr).toMatchObject({
+      name: 'count',
+      distinct: true,
+      args: [
+        {
+          name: 'if',
+          args: [{ name: 'not_empty', args: [userHash] }, userHash, { type: QueryExprType.Field, name: 'project_id' }],
+        },
+      ],
+    });
   });
 
-  test('counts callers by the hash alone where the schema serves no principal reference', () => {
+  test('counts callers by the hash alone where the schema serves no project', () => {
     const entry = (buildTotalsQuery(scope({ callerSource: CallerSource.Hash })).select ?? []).find(
       (select) => select.as === CALLERS_ALIAS,
     );
@@ -187,17 +195,7 @@ describe('buildTotalsQuery', () => {
     });
   });
 
-  test('names no hash where the schema serves the principal reference alone', () => {
-    const query = buildTotalsQuery(scope({ callerSource: CallerSource.Reference }));
-    const entry = (query.select ?? []).find((select) => select.as === CALLERS_ALIAS);
-
-    expect(entry?.expr).toMatchObject({
-      args: [{ type: QueryExprType.Field, name: 'usage_client_identity.user_ref' }],
-    });
-    expect(JSON.stringify(query)).not.toContain('user_hash');
-  });
-
-  test('asks for no caller count where the schema serves neither column', () => {
+  test('asks for no caller count where the schema serves no user hash', () => {
     const query = buildTotalsQuery(scope({ callerSource: CallerSource.None }));
 
     expect(aliasesOf(query)).not.toContain(CALLERS_ALIAS);
@@ -657,7 +655,7 @@ describe('buildCallersQuery', () => {
   });
 
   test('counts the anonymized hash where no caller source is named', () => {
-    expect(JSON.stringify(buildCallersQuery(scope()).select)).not.toContain('user_ref');
+    expect(JSON.stringify(buildCallersQuery(scope()).select)).not.toContain('project_id');
   });
 });
 
