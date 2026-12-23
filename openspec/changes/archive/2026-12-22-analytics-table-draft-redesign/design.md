@@ -46,6 +46,9 @@ already performs (`element_type` and `enum_values` cleared when the type leaves 
 existing `element_type` / `enum_values` message, shown with the cell, and the row keeps the top alignment it already
 takes when any field has an error.
 
+The enum button is the kit `InputPopup` used only for its field look: it is never open and has no children, and its
+open handler starts the values panel. It is not a dormant popup to be wired up.
+
 **One values panel per editor, holding a copy of the list.** The draft row editor keeps the id of the row whose panel
 is open and renders a single `Common/Drawer`. The panel copies the row's values on open and writes them back only on
 Apply, so Cancel needs no undo. The drawer is not mounted while closed (`Common/Drawer` already works that way), so
@@ -60,6 +63,10 @@ focusable button; Alt with the up or down arrow moves the row one place, and the
 status region. Dragging and the keys call the same move function, so the submitted order is the displayed order with no
 second source of truth. If the maintainers would rather have this on `DraggableItem` for every consumer, lifting it
 later is a mechanical change.
+
+The handle's focus-return effect deliberately has no dependency array. A move re-renders the list and the row can
+remount in its new place, so the effect has to look at a pending-focus flag on every render; listing dependencies would
+skip the render that follows the move and the keyboard user would lose their place.
 
 **Two header arrangements, two actions.** While the draft is unchanged the header renders Delete table, a primary
 Publish button and the toggle. Once it is edited the header renders `ChangedEntityButtons` with its save label set to
