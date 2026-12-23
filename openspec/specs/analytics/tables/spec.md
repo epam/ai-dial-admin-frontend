@@ -67,243 +67,6 @@ The write discipline is a **source-only** field. The popup SHALL NOT offer it wh
 - **THEN** no write-discipline control is offered
 - **AND** the create payload carries no `write` member
 
-### Requirement: Table detail column schema management
-
-The Table detail page SHALL branch on the table's lifecycle `status`. The **live** column-management surface described here SHALL be offered only when the table is `ACTIVE`; for a `PENDING`/`FAILED` table the detail view SHALL instead offer the schema-definition surface (see "Publish a table schema from the column-by-column surface"). The detail header SHALL show the table's name, status badge, and kind (source or enrichment) regardless of status; the kind SHALL be presented as a neutral tag rather than a second status-colored badge, since it is fixed for the table's lifetime. When the table has a `description`, the description SHALL be shown beneath them regardless of status too — on its own row below the row that carries the name and the header actions, spanning the full header width. It SHALL be **readable without hovering**: held to **one line** with a **Show more** control on that same line, revealing the rest in place and appearing only when the line cannot hold it. Putting the control beneath the text would spend a second line on every description, including the ones that needed none. A description is the one field on this page written to be read, so an ellipsis tooltip — which asks for a hover and is unreachable by keyboard — is not enough for it. It SHALL NOT share the title row with the header actions, which is what previously cut it to the width they left over. The header actions SHALL NOT be compressed to make room for it: whatever the description contains, every action control SHALL keep its label on one line.
-
-The header SHALL also show a read-only schema-metadata summary. While the table is `ACTIVE` that summary SHALL carry, for a **source** table, its ordering key when set, its partition column and granularity together when a partition is set, and its `identity_column` and `version_column` each when the definition declares it; for an **enrichment** table, the source table it enriches — labelled **Source**, as the pipeline pages label the same relation — and its grain key when set. A scan-metadata value the definition does not declare SHALL be omitted. When an `ACTIVE` **source** declares neither, the summary SHALL instead state that the table is not scannable — it cannot be read incrementally. An enrichment carries no such statement. A `_`-prefixed scan-metadata value (e.g. `_ingested_at`) is a system column and legitimately matches no row in the columns grid; this SHALL NOT be treated as an error. For a `PENDING`/`FAILED` table the summary SHALL carry an **enrichment**'s source table and nothing else: that value is fixed at create time and so is absent from the schema-definition surface, while a source table's own key, partition, and scan-metadata fields are exposed there as editable inputs instead.
-
-For an `ACTIVE` table, the detail page SHALL show the table's columns in a grid (name, type, tag, display name, description, nullable rendered as a true/false value); the physical source name SHALL NOT be shown as its own grid column — it is an internal identifier surfaced only where an operation requires it (see "Table detail row writes", whose insert template must key by source name). A long **display name** or **description** SHALL be truncated in its cell with the full value reachable via the grid's ellipsis tooltip, which is how every other grid in the console presents a value too long for its column. The header's description is the one the page holds to a line with a **Show more** control; inside the grid that control competed with the row for width and, on a cell the grid does not clip, printed the description across the next column. A column whose `sensitive` flag is true SHALL show a marker (a colored dot with a "Sensitive" tooltip) rendered inline in the name cell, after the name; non-sensitive columns SHALL show no marker. Each column row SHALL offer a per-column action menu with **edit** and **delete (drop)** actions; the delete action SHALL NOT be offered for a column the table's `identity_column` or `version_column` names, since the backend rejects dropping one (422, nothing repoints the pair). Scan-metadata membership SHALL be matched on the column's physical source name, which a rename may have made different from its exposed name. The column name SHALL also be editable inline in the grid — this SHALL rename the column's exposed name only; the immutable physical source name is unaffected. Renaming a scan-metadata column SHALL remain allowed: the backend repoints the stored pair in the same transaction, and the post-change refresh SHALL therefore show the summary carrying the new name.
-
-For an **enrichment** table, the columns grid SHALL additionally show the table's grain key as a pinned, non-editable row at the top of the grid — it carries no action menu and its name is not inline-editable. Because the grain key is never included in the table's declared `columns` (the backend derives its physical type from the matching column on the enrichment's source table and never exposes it as an ordinary column), the pinned row's type/tag/display-name metadata SHALL be backfilled by looking up the source table's column of the same name; when no matching source column is found, the row SHALL still render (name only, blank type/tag/display name) rather than being omitted.
-
-The edit action SHALL open a unified edit modal seeded with the column's current name, display name, tag, description, and sensitive flag, and showing the column's nullable flag. The name field SHALL be required (submit disabled while blank) and SHALL be disabled for columns the backend does not allow to rename (grain-key, ordering-key, partition, and `_`-prefixed system columns) while the metadata fields remain editable; a scan-metadata column SHALL NOT be added to that set, since renaming one is allowed. Blank display name, tag, or description values SHALL be valid input meaning "clear the value"; the sensitive flag SHALL be toggled with a switch, which SHALL be disabled for a column the `identity_column` or `version_column` names — the backend rejects setting `sensitive: true` on one (422) — while that column's name and other metadata fields stay editable. On submit the modal SHALL diff the form against the original column and send a **single** schema patch: a structural `rename` op when the name changed, plus a **single `update` merge-patch entry** carrying the target column name and only the metadata fields (tag, display name, description, sensitive) that changed. Within the `update` entry an omitted field leaves that attribute unchanged, a blank string value clears it, a non-blank string value sets it, and the boolean `sensitive` is sent as `true`/`false` when toggled. When a rename is included, the `update` entry SHALL reference the new (post-rename) column name. Submit SHALL be disabled when no field changed. The nullable flag SHALL be shown as a disabled switch, because nullability is fixed once the column exists: it is displayed for reference and is never part of the patch.
-
-The delete action SHALL NOT be offered for a column that the table's ordering key, its partition column, its grain key (the pinned row), its `identity_column` or its `version_column` names, because the backend rejects dropping any of them (422). Every other column's delete action is unaffected.
-
-Adding columns SHALL be available from the header via a form popup reusing the column-row editor, including its optional display name and description fields, its element-type control, and its disabled-Nullable behavior for Array-typed rows (see "Publish a table schema from the column-by-column surface"). A column added here SHALL therefore be able to carry its display name and description in the same request that creates it, with no follow-up edit needed; the same optionality, blank-omission, and length rules stated there apply. Every live schema change SHALL be sent as a schema patch to `updateTableSchema` (`PATCH /v1/tables/{name}/schema`), and on success the detail view SHALL refresh from the server. Deleting the whole table SHALL be offered from this view's header (behind a confirmation identifying the table by name) as well as from the catalog list's row action menu; editing an `ACTIVE` table's catalog metadata (description/tag order) SHALL NOT be offered here, and no other surface offers it either (see "An active table's catalog metadata has no editing surface").
-
-#### Scenario: Live column surface only for materialized tables
-
-- **WHEN** the detail view renders a `PENDING` or `FAILED` table
-- **THEN** the live add/drop/rename/edit column surface and the write-rows action are not offered (the schema-definition surface is shown instead)
-- **AND** when the table is `ACTIVE` the live column surface is offered
-
-#### Scenario: Inline rename patches the schema
-
-- **WHEN** the user edits an `ACTIVE` table column's name in the grid to a new non-empty value
-- **THEN** a rename schema patch is sent and the grid refreshes with the server state
-
-#### Scenario: Combined edit sends one patch with post-rename names
-
-- **WHEN** the user renames `total_money` to `total_cost` and sets its display name to "Total money spend" in the edit modal and submits
-- **THEN** a single schema patch is sent containing a rename from `total_money` to `total_cost` and an `update` entry whose `name` is `total_cost` and `display_name` is "Total money spend"
-- **AND** the grid refreshes with the server state
-
-#### Scenario: Only changed fields become update fields
-
-- **WHEN** the user changes only the display name and leaves name, tag, and description untouched
-- **THEN** the patch contains a single `update` entry carrying only `name` and `display_name`, with no `tag` or `description` field
-
-#### Scenario: Blank metadata clears the value
-
-- **WHEN** the user clears the display name field and submits
-- **THEN** the `update` entry sends `display_name` as an empty string, clearing the stored display name
-
-#### Scenario: Sensitive columns are marked in the grid
-
-- **WHEN** the columns grid renders a column whose `sensitive` flag is true
-- **THEN** the name cell shows a marker with a "Sensitive" tooltip after the name
-- **AND** a column whose flag is false shows no marker
-
-#### Scenario: Drop a column
-
-- **WHEN** the user chooses delete from a column's action menu
-- **THEN** a drop schema patch is sent and the column is removed after refresh
-
-#### Scenario: Add columns
-
-- **WHEN** the user adds one or more valid columns in the add-columns popup and submits
-- **THEN** an add schema patch is sent and the new columns appear after refresh
-
-#### Scenario: Add-columns popup offers display name and description
-
-- **WHEN** the add-columns popup renders for an `ACTIVE` table
-- **THEN** each column row offers an optional Display name field and an optional Description field
-
-#### Scenario: A column added with metadata needs no follow-up edit
-
-- **WHEN** the user adds a column in the add-columns popup with a Display name and a Description filled in and submits
-- **THEN** the `add` entry of the schema patch carries that column's `display_name` and `description`
-- **AND** after the refresh the grid shows those values without the edit modal having been opened
-
-#### Scenario: Over-cap metadata blocks the add-columns submit
-
-- **WHEN** a column row in the add-columns popup has a Display name over 128 characters or a Description over 1024 characters
-- **THEN** that field shows a length validation message and submit is disabled
-
-#### Scenario: Adding an array column requires an element type
-
-- **WHEN** the user adds a column typed Array in the add-columns popup without choosing an element type
-- **THEN** submit is disabled until an element type is chosen
-
-#### Scenario: Table description shown under the header
-
-- **WHEN** a table (of any status) has a non-empty `description`
-- **THEN** the description is shown under the name and status badge as one line spanning the full header width, independent of how much width the header actions occupy
-- **AND** a description too long for the line offers Show more beside it, which reveals the rest in place
-- **AND** a table with no description shows nothing in its place
-
-#### Scenario: Table detail header states the table's kind
-
-- **WHEN** a table (of any status) renders its detail page
-- **THEN** the header states whether it is a source table or an enrichment, beside the status badge
-
-#### Scenario: A long description does not reflow the header actions
-
-- **WHEN** a table whose description is long enough to overflow its line renders with its header actions
-- **THEN** each action control keeps its label on a single line
-
-#### Scenario: Source table shows its schema metadata summary
-
-- **WHEN** an `ACTIVE` **source** table with an ordering key and a partition set renders
-- **THEN** its ordering key, partition column, and granularity are all shown
-- **AND** an `ACTIVE` source table with no partition shows only its ordering key
-
-#### Scenario: Source table shows its declared scan-metadata pair
-
-- **WHEN** an `ACTIVE` **source** table whose definition declares `identity_column` and `version_column` renders
-- **THEN** both values are shown in the header summary alongside the ordering key
-- **AND** a source declaring neither shows neither label and states that the table is not scannable
-- **AND** a source declaring only one shows that one and omits the other
-
-#### Scenario: A system scan-metadata column is not an error
-
-- **WHEN** an `ACTIVE` source's `version_column` is a `_`-prefixed system column such as `_ingested_at`, which the columns grid therefore does not list
-- **THEN** the summary shows that value and the view renders normally, with no error state
-
-#### Scenario: Enrichment table shows its grain key summary
-
-- **WHEN** an `ACTIVE` **enrichment** table renders
-- **THEN** its grain key is shown in the header summary
-
-#### Scenario: A column's description is truncated into the grid's tooltip
-
-- **WHEN** the columns grid renders a column whose description exceeds its cell
-- **THEN** the description is truncated in the cell, with the full value reachable through the grid's
-  tooltip, and stays within its column
-
-#### Scenario: Enrichment header names the source table it enriches
-
-- **WHEN** an `ACTIVE` **enrichment** table renders
-- **THEN** the source table it enriches is shown in the header summary alongside the grain key
-- **AND** a `PENDING` or `FAILED` enrichment shows that source table too, with no grain key beside it
-- **AND** a source table shows no such value, because it enriches nothing
-
-#### Scenario: Enrichment grid pins the grain key with backfilled metadata
-
-- **WHEN** an `ACTIVE` enrichment table's columns grid renders and its source table has a column matching the grain key's name
-- **THEN** the grid shows the grain key as a pinned row at the top, with that source column's type, tag, and display name
-- **AND** the pinned row offers no action menu and its name is not inline-editable
-
-#### Scenario: Enrichment grid pins the grain key even without a source-column match
-
-- **WHEN** the enrichment's source table has no column matching the grain key's name
-- **THEN** the pinned row still renders, showing the grain key name with blank type, tag, and display name
-
-#### Scenario: An ordering-key or partition column cannot be dropped
-
-- **WHEN** the columns grid renders a column named by the table's ordering key, or the table's partition column
-- **THEN** that row's action menu offers no delete action
-- **AND** every other column's delete action is unaffected
-
-#### Scenario: A partition column cannot be renamed
-
-- **WHEN** the user opens the edit modal for the table's partition column
-- **THEN** the Name field is disabled
-- **AND** the display name, tag, description and sensitive fields remain editable
-
-#### Scenario: The edit modal shows Nullable read-only
-
-- **WHEN** the user opens the edit modal for a nullable column, and for a non-nullable one
-- **THEN** the modal shows a Nullable switch that is disabled, on for the first and off for the second
-- **AND** a change to any editable field still submits a patch that carries no nullable member
-
-#### Scenario: A source declaring neither scan-metadata member states it is not scannable
-
-- **WHEN** an `ACTIVE` **source** table whose definition declares neither `identity_column` nor `version_column` renders
-- **THEN** the header summary states that the table is not scannable
-- **AND** an `ACTIVE` source declaring the pair, and an enrichment, carry no such statement
-
-#### Scenario: A scan-metadata column cannot be dropped
-
-- **WHEN** the columns grid renders a column whose physical source name is the table's `identity_column` or `version_column`
-- **THEN** that row's action menu offers no delete action
-- **AND** every other column's delete action is unaffected
-
-#### Scenario: A scan-metadata column cannot be marked sensitive
-
-- **WHEN** the user opens the edit modal for a column the table's `identity_column` or `version_column` names
-- **THEN** the Sensitive switch is disabled
-- **AND** the name, tag, display name, and description fields remain editable and a change to any of them still submits a patch
-
-#### Scenario: Renaming a scan-metadata column repoints the summary
-
-- **WHEN** the user renames a column named by the table's `version_column`
-- **THEN** the rename is submitted (it is not blocked) and, after the refresh, the header summary shows the new name
-
-### Requirement: Table detail row writes
-
-The Table detail page SHALL let the user write rows by entering a JSON array of row objects in a popup editor, opened via the header **Add rows** button. The popup is a **hand-check** — a way for an admin to confirm the table accepts the shape they expect — and SHALL be presented as such, not as the way a table is populated; a table is populated by a client writing to its row endpoint programmatically (see "Table detail Connect panel"). Opening the editor SHALL prefill it with a one-row JSON template whose keys are the table's declared columns' **physical source names** (not their exposed names, which the backend's row-insert endpoint does not accept), each mapped to a value matching that column's type (`0` for Integer/Long/Decimal, `false` for Boolean, `{}` for Object and Map, `[]` for Array, `""` otherwise) rather than a bare empty array, so the example stays valid input for every column. The popup SHALL NOT be reachable for an **enrichment** table (see the gating requirement); where the template is built for one, it includes the grain key as a top-level field, since an enrichment row cannot join to its source without it. The **Insert rows** submit action SHALL be disabled while the editor's content does not parse as a JSON array, re-enabling as soon as it does; submitting invalid or non-array input SHALL additionally surface an error and SHALL NOT issue a request. Valid rows SHALL be posted via `addRows`, with a success or error notification.
-
-The popup SHALL carry, above its editor, a statement of its purpose — that it inserts rows by hand for checking a schema, and that ongoing ingestion goes through the table's row endpoint — together with a **Write rows programmatically** action which closes the popup, discarding the editor's content, and opens the Connect panel on its **Write data** tab (see "Table detail Connect panel"). Both SHALL sit at the top of the popup body, above the editor and away from the submit controls, so a user who opened the popup for real ingestion is redirected before typing rather than after.
-
-#### Scenario: The popup states that it is a hand-check
-
-- **WHEN** the user opens the Add rows editor
-- **THEN** the popup shows, above the editor, that it is for inserting rows by hand and that ongoing ingestion uses the row endpoint
-
-#### Scenario: Opening Add rows prefills a type-shaped template
-
-- **WHEN** the user opens the Add rows editor for a table with declared columns
-- **THEN** the editor is prefilled with one row object keyed by each column's physical source name, with type-appropriate placeholder values
-
-#### Scenario: A map column's template value is an empty object
-
-- **WHEN** the user opens the Add rows editor for a table that declares a `map` column
-- **THEN** that column's template value is `{}`, not `""`, which the service would reject as a map value
-
-#### Scenario: Add rows template keys a renamed column by its source name
-
-- **WHEN** a column's exposed name differs from its physical source name and the user opens Add rows
-- **THEN** the template key for that column is its source name, not its exposed name
-
-#### Scenario: Enrichment template includes the grain key
-
-- **WHEN** the Add rows template is built for an enrichment table
-- **THEN** it includes the grain key as a top-level field alongside the declared columns
-
-#### Scenario: Insert rows is disabled while the JSON is invalid
-
-- **WHEN** the editor's content is not valid JSON, or is valid JSON that is not an array
-- **THEN** the Insert rows action is disabled
-- **AND** it re-enables once the content becomes a valid JSON array
-
-#### Scenario: Valid rows are inserted
-
-- **WHEN** the user enters a valid JSON array of objects and submits
-- **THEN** the rows are posted to the table and a success notification is shown
-
-#### Scenario: Invalid rows JSON is rejected
-
-- **WHEN** the user enters text that is not a JSON array
-- **THEN** an error is shown and no request is issued
-
-#### Scenario: Escalating from the editor to a script
-
-- **WHEN** the user activates **Write rows programmatically** in the Add rows popup
-- **THEN** the popup closes and the Connect panel opens with its **Write data** tab selected
-
 ### Requirement: Delete confirmation identifies the table by name
 
 Every delete-table confirmation dialog — the catalog list's row delete action and the detail view's **Delete table** action — SHALL show the target table's name as its own labeled row in the dialog, in addition to the standard warning copy, so the two surfaces present identical confirmation content.
@@ -320,7 +83,7 @@ Every delete-table confirmation dialog — the catalog list's row delete action 
 
 ### Requirement: System-owned tables are read-only
 
-The catalog and detail views SHALL reflect the table's server-provided `system` flag. System-owned tables are seeded server-side and reject every modifying request (`409 table_is_system`), so the UI SHALL NOT offer modify actions for them: in the catalog the row's delete action SHALL be hidden and a System indicator SHALL be shown; in the detail view the delete-table / write-rows / add-columns actions and the per-column edit/drop actions and inline rename SHALL be suppressed, replaced by a read-only indicator. System tables SHALL remain fully viewable and navigable, including their column display names and descriptions.
+The catalog and detail views SHALL reflect the table's server-provided `system` flag. System-owned tables are seeded server-side and reject every modifying request (`409 table_is_system`), so the UI SHALL NOT offer modify actions for them: in the catalog the row's delete action SHALL be hidden and a System indicator SHALL be shown; in the detail view the delete-table / add-column actions and the column details panel and trash button SHALL be suppressed, replaced by a read-only indicator. System tables SHALL remain fully viewable and navigable, including their column display names and descriptions.
 
 The **read-side** controls are the exception, because the service accepts read grants and row policies on a system table, which carries the shared data a policy most often narrows: a user who can manage access SHALL still be offered the Access tab on an `ACTIVE` system table, where **Get**, **Read**, the sensitive clearance, row limits and column limits are editable and **Write** and **Modify** are locked with the reason (see "Role drawer edits one role's entry").
 
@@ -333,8 +96,8 @@ The **read-side** controls are the exception, because the service accepts read g
 #### Scenario: System table detail is read-only
 
 - **WHEN** the user opens a system table's detail page
-- **THEN** the delete-table, write-rows, and add-columns actions are absent and a read-only indicator is shown
-- **AND** the column grid offers no edit/drop actions and no inline editing
+- **THEN** the delete-table and add-column actions are absent and a read-only indicator is shown
+- **AND** the column grid opens no details panel, offers no trash button and no inline editing
 - **AND** the table, its columns, and their display names and descriptions remain viewable
 
 #### Scenario: A system table's access can still be managed
@@ -480,49 +243,6 @@ competing name. A non-focusable icon SHALL NOT be used for this purpose anywhere
 - **AND** the Partition column hint states that only non-empty Date and Timestamp columns are eligible
 - **AND** the Grain key hint states that Object and Map columns are not eligible
 
-### Requirement: An enum column's declared domain is immutable once the column exists
-
-The service refuses to change a column's `enum_values` after the column exists: a schema-patch `update` entry
-carrying the key is rejected with 422 rather than ignored, because widening a ClickHouse enum rewrites the
-column and fails outright on any stored row holding a value the new domain drops.
-
-The per-column **edit** modal SHALL therefore show an enum column's declared values **read-only**, and the patch
-it submits SHALL NOT carry `enum_values` under any circumstance. Presenting the domain rather than omitting it
-is the point: an operator who cannot find the values in the modal has no way to learn that the column has a
-closed domain at all, and the read-only presentation states both facts at once. The modal SHALL say that the
-domain cannot be changed and that changing it means dropping the column and adding it again — the only path the
-service supports — so the restriction does not read as a gap in the console.
-
-A **rename** SHALL remain available on an enum column on the same terms as any other column; the service keeps
-the domain and the type intact across one.
-
-The columns grid SHALL make an enum column's declared values reachable without opening the edit modal, so the
-domain is discoverable from the schema at a glance.
-
-#### Scenario: The edit modal shows the domain read-only
-
-- **WHEN** the user opens the edit modal on an enum column
-- **THEN** its declared values are shown and cannot be edited
-- **AND** the modal states that the domain cannot be changed and that a change means dropping and re-adding the
-  column
-
-#### Scenario: An edit patch never carries the domain
-
-- **WHEN** the user changes an enum column's display name in the edit modal and submits
-- **THEN** the schema patch carries the metadata `update` entry
-- **AND** it carries no `enum_values`
-
-#### Scenario: An enum column can still be renamed
-
-- **WHEN** the user renames an enum column
-- **THEN** the rename patch is sent
-- **AND** the refreshed column keeps its type and its declared values
-
-#### Scenario: The declared domain is reachable from the columns grid
-
-- **WHEN** the columns grid renders an enum column
-- **THEN** its declared values are reachable from the grid without opening the edit modal
-
 ### Requirement: Public Analytics endpoints are surfaced to the table detail page
 
 The system SHALL expose two optional environment variables carrying the endpoints an external client would call: `ANALYTICS_PUBLIC_URL` for the REST surface and `ANALYTICS_FLIGHT_SQL_PUBLIC_URL` for the Arrow Flight SQL surface. Both SHALL be read server-side in the table detail page (`app/[lang]/tables/[id]/page.tsx`) and passed to the detail view; neither SHALL be added to the `FeatureFlags` object, which carries booleans consumed app-wide. When a variable is unset or blank the detail view SHALL receive an empty value for it.
@@ -591,7 +311,7 @@ The panel assumes the deployment has API-key authentication and the Flight endpo
 #### Scenario: Connect is offered to a viewer with no write or modify permission
 
 - **WHEN** an `ACTIVE` table reports `permissions {write:false, modify:false}`
-- **THEN** the **Connect** action is still present, even though no **Add rows** or **Add columns** action is
+- **THEN** the **Connect** action is still present, even though no **Add column** action is
 
 #### Scenario: Opening the panel
 
@@ -1118,13 +838,12 @@ content under a horizontal tab strip, built from the design system's 2.0 tabs co
 held by the view, as the other entity views' tabs are, and is not part of the URL.
 
 The view header — the table name, the lifecycle status badge, the Rows restricted and Columns restricted badges, the kind tag, the
-system tag, the description row, and the whole header action row (Delete table, Add columns, Add rows,
-Connect, and the draft **Publish** action) — SHALL render **above** the tab strip and SHALL be otherwise unchanged
+system tag, and the whole header action row (Delete table,
+Connect, the draft **Publish** action, and the **Discard** and **Save** that replace them while column edits are staged) — SHALL render **above** the tab strip and SHALL be otherwise unchanged
 by this reorganization: the same controls, in the same order, under the same permission and status
-conditions as before, visible whichever tab is selected. Every other element the "Table detail column
-schema management", "Publish a table schema from the column-by-column surface", and "Table detail row writes"
+conditions as before, visible whichever tab is selected. Every other element the "A published table's detail page shows its schema summary, description and columns grid", "Publish a table schema from the column-by-column surface", and "Table detail row writes"
 requirements describe as being on the detail page — the read-only schema-metadata summary, the
-columns grid or the draft schema editor, and the modals those actions open — SHALL render inside the
+description, the columns grid with its panels or the draft schema editor, and the modals those actions open — SHALL render inside the
 **Properties** tab where a tab strip is rendered, and directly beneath the header where it is not
 (see the status and feature-flag conditions below). Whichever of the two applies, that content SHALL
 be the same content, in the same order, as before this change.
@@ -1159,7 +878,7 @@ the route is a separate concern about the whole tables feature and is out of sco
 
 - **GIVEN** the detail view of a table whose `status` is `ACTIVE`
 - **WHEN** the user switches from `Properties` to `Access` or `Audit`
-- **THEN** the table name, status badge, kind tag, description row, and every header action button
+- **THEN** the table name, status badge, kind tag, and every header action button
   the user's permissions allow remain rendered above the tab strip, unchanged
 
 #### Scenario: A viewer who cannot manage access sees two tabs
@@ -2121,7 +1840,7 @@ The drawer SHALL distinguish the reasons it is empty:
 
 The column-type vocabulary the schema editors offer SHALL include **map**, a bag of string keys mapped to string
 values — the service's `map` type, which carries no key or value type of its own. It SHALL be offered wherever a
-column is declared — the schema-definition surface of a `PENDING`/`FAILED` table, the "Add columns" popup of an
+column is declared — the schema-definition surface of a `PENDING`/`FAILED` table, the add-column panel of an
 `ACTIVE` one, and the JSON draft editor — and for both **source** and **enrichment** tables, since the service
 accepts it on either. A map column row SHALL offer no type-specific control: it takes neither an element type nor
 a value list.
@@ -2135,8 +1854,8 @@ dropdowns of the Query Builder, and the type badge, which SHALL give it a colour
 mistaken for an Object column. A map column MAY be marked sensitive, as any other column can.
 
 The rules that follow from the type — Nullable forced off, never offered as a key, an identity column or an
-element type, its Add rows template value and its Connect panel literal — are stated in "Define and materialize
-a table schema", "Table detail row writes" and "Connect panel snippets are generated from the table schema".
+element type, and its Connect panel literal — are stated in "Define and materialize
+a table schema" and "Connect panel snippets are generated from the table schema".
 
 #### Scenario: Map is offered as a column type
 
@@ -2174,34 +1893,6 @@ The roles grid SHALL offer **Edit** on each row, beside **Remove**, in the row's
 
 - **WHEN** the user chooses Remove on a role's row
 - **THEN** the removal confirmation opens and the drawer does not
-
-### Requirement: A source column that keys an enrichment cannot be renamed or dropped
-
-The detail page of an `ACTIVE` **source** table SHALL determine which of its columns are the grain key of an enrichment, from the enrichments the service lists as built on this table: an enrichment's own definition names its grain key, and a column whose source name equals it is locked. For each such column the page SHALL lock the two changes the service refuses — renaming and dropping — and SHALL leave every other edit available. The edit modal's Name field SHALL be disabled and SHALL state, next to the field, that the column is the grain key of the named enrichment and that the enrichment has to be dropped first if the column has to change. The columns grid SHALL NOT allow the column's name to be edited inline, and the column's drop action SHALL NOT be offered. The column's display name, tag, description and sensitive fields SHALL remain editable. When the listing or an enrichment's definition cannot be read, the page SHALL apply no lock on that account and SHALL leave the service's own rejection to explain the refusal.
-
-#### Scenario: The name of a column that keys an enrichment is locked in the edit modal
-
-- **WHEN** the user opens the edit modal for a column of an `ACTIVE` source table that is the grain key of an enrichment
-- **THEN** the Name field is disabled
-- **AND** a note beside it names the enrichment and says it has to be dropped first for the column to change
-- **AND** the display name, tag, description and sensitive fields remain editable
-
-#### Scenario: A column that keys an enrichment is not renamed inline or dropped
-
-- **WHEN** the columns grid of an `ACTIVE` source table shows a column that is the grain key of an enrichment
-- **THEN** double-clicking the column's name does not start an edit
-- **AND** the column's action menu does not offer drop
-
-#### Scenario: A column that keys no enrichment stays editable
-
-- **WHEN** the user opens the edit modal for a column that no enrichment uses as its grain key
-- **THEN** the Name field is enabled and no enrichment note is shown
-
-#### Scenario: An unreadable table listing leaves the columns unlocked
-
-- **WHEN** the tables listing, or the definition of an enrichment it names, cannot be read while the detail page of an `ACTIVE` source table renders
-- **THEN** no column is locked on account of an enrichment
-- **AND** the page still renders and the other restrictions apply as before
 
 ### Requirement: Everyone grantee on the Access tab
 
@@ -3066,23 +2757,23 @@ While the column-by-column surface is the active one, publishing the schema (the
 
 The column-type vocabulary the schema editors offer SHALL include **enum**, a string column whose value set is
 closed. It SHALL be offered wherever a column is declared — the schema-definition surface of a `PENDING`/`FAILED`
-table and the "Add columns" popup of an `ACTIVE` one — and for both **source** and **enrichment** tables, since
+table and the Add column panel of an `ACTIVE` one — and for both **source** and **enrichment** tables, since
 the service accepts it on either. The two surfaces present the value list differently, as stated below; the
 rules about the values themselves are the same on both.
 
 On the schema-definition surface, a column row typed enum SHALL fill its **Value** cell (see "A draft's column
 rows carry one Value column") with a **required** control that opens the **values panel**; the panel is specified
-in "An enum column's values are authored in a side panel on the draft surface". On the "Add columns" popup, a row
-typed enum SHALL offer a **required** value-list control in place of the element-type control an Array row offers,
-laid out as a column of the popup's editor, which opens the list popup. Either control SHALL present the declared
+in "An enum column's values are authored in a side panel on the draft surface". On the Add column panel, the Values
+field SHALL be a **required** list of entries in place of the element-type field an Array column offers, as stated in
+"A published table's columns are added in a side panel". Either control SHALL present the declared
 values as an **ordered** list the user can reorder, because a value's position in the list becomes its numeric id
 in the physical type and the column therefore sorts in **declared order, not alphabetically**. Either control
-SHALL state that ordering consequence, since nothing about a list of values otherwise suggests it. On the popup the
-statement SHALL sit beneath that enum row's own value list, not once for the whole column grid, so it reads as being
-about that column's values; a popup with no enum row SHALL carry no such statement.
+SHALL state that ordering consequence, since nothing about a list of values otherwise suggests it. On the panel the
+statement SHALL sit beneath the value list, so it reads as being about that column's values; a panel for a column
+that is not an enum SHALL carry no such statement.
 
 Each value SHALL be validated client-side against the service's rules, with a per-value message and the surface's
-submit action — **Publish** on the schema-definition surface, **Add columns** on the popup — disabled while any
+submit action — **Publish** on the schema-definition surface, **Add** on the panel — disabled while any
 is violated:
 
 - at least **1** and at most **512** values
@@ -3090,8 +2781,8 @@ is violated:
 - each value at most **64** characters
 - values **distinct after trimming** — two entries differing only in surrounding whitespace collide
 
-The value-list popup SHALL refuse a value longer than 64 characters with the same message as the column row. Its
-list-wide rules (at least one value, distinct values) stay on the column row, which decides whether that submit action is enabled.
+The Add column panel's value list SHALL refuse a value longer than 64 characters with the same message as the column row,
+and its list-wide rules (at least one value, distinct values) SHALL disable **Add** while violated.
 
 Values SHALL be submitted **trimmed**, which is how the service stores and materializes them. A value MAY
 contain any characters, including commas and quotes, so the control MUST NOT treat any character as a
@@ -3118,12 +2809,12 @@ enrichment's **grain key**, on the same terms as any other non-nullable, non-sen
 - **THEN** the row's Value cell offers a required control that opens the values panel
 - **AND** Publish is disabled while the list is empty
 
-#### Scenario: The popup keeps its value list
+#### Scenario: The Add column panel keeps its value list
 
-- **WHEN** the user sets a column row's type to enum in the "Add columns" popup
-- **THEN** the row offers a required value-list control in place of the element-type control
-- **AND** a note that the column sorts in declared order, not alphabetically, is shown beneath that row's value list
-- **AND** a popup with no enum row shows no such note
+- **WHEN** the user sets the type to enum in the Add column panel
+- **THEN** the panel offers a required value list in place of the element-type field
+- **AND** a note that the column sorts in declared order, not alphabetically, is shown beneath the list
+- **AND** a panel for a column that is not an enum shows no such note
 
 #### Scenario: Declared values are submitted in the authored order
 
@@ -3138,7 +2829,7 @@ enrichment's **grain key**, on the same terms as any other non-nullable, non-sen
 
 #### Scenario: An over-long value is refused where it is entered
 
-- **WHEN** the user enters a value longer than 64 characters in the values panel or in the popup's value list
+- **WHEN** the user enters a value longer than 64 characters in the values panel or in the Add column panel's value list
 - **THEN** the entry shows the same length message as the column row and Apply is disabled
 - **AND** a value of 64 characters, or a single character, is accepted
 
@@ -3185,81 +2876,6 @@ enrichment's **grain key**, on the same terms as any other non-nullable, non-sen
 - **WHEN** the user adds an enum column with a declared value list to an `ACTIVE` table and submits
 - **THEN** the schema patch's `add` entry carries the column's type and its `enum_values`
 - **AND** on success the detail view refreshes from the server
-
-### Requirement: Table detail gates its actions by per-table permissions
-
-The table detail view (`components/Analytics/Tables/TableDetailView.tsx`) SHALL gate its mutating affordances independently:
-
-- **Delete table** SHALL be shown only when `canDelete` (`FULL_ADMIN` and non-system).
-- **Connect** SHALL be shown regardless of permission, as the header's primary action, for every `ACTIVE` **source** table and for every `ACTIVE` **enrichment** table whose payload names a source table (see "Table detail Connect panel").
-- The **JSON-editor toggle** SHALL be shown on every `ACTIVE` table regardless of permission, because there it opens a read-only view of the stored definition and writes nothing (see "An ACTIVE table's definition can be read as a JSON document"); on a `PENDING`/`FAILED` table it SHALL be shown only when `canModify`, because there it authors the schema (see "A table draft can be authored as a JSON document"). It follows that an `ACTIVE` table always presents at least one header action, whatever the viewer's permissions are and whether or not Connect can be offered for it.
-- **Add rows** SHALL NOT be offered for an **enrichment** table whatever its `write` permission reports: those rows come from the enrichment process, so a hand-written insert is not a path this UI offers.
-- For an `ACTIVE` table, **Add columns** (schema evolution) and **Add rows** (inserting rows) SHALL each be offered as its own standalone header button — **not** as items of a shared dropdown. **Add columns** SHALL be shown only when `canModify` and **Add rows** only when `canWrite`; when neither permission is held, neither button renders. Both SHALL render as neutral actions, never primary and never dependent on whether the other is present, so each keeps the same appearance whatever the viewer's other permissions are. **Add rows** is deliberately not the emphasized way to put data in the table — see "Table detail row writes".
-- **Publish**, **Save as draft** and **Discard** SHALL be shown on a `PENDING`/`FAILED` table only when `canModify`, as the JSON-editor toggle is there: they author the schema.
-- Per-column **edit/drop** (grid action column), **inline column rename**, column-metadata edits, and **description edits** SHALL be shown only when `canModify`.
-- Managing who can do what on the table is **not** a header action: it lives in the **Access** tab, whose offer is decided by `canManageRoles` (see "Access tab lists a table's roles").
-- Header controls SHALL be ordered **Delete table, Add columns, Add rows, Connect, copy JSON definition, JSON-editor toggle** — the **JSON-editor toggle last**, after the primary **Connect**, with the copy-definition control immediately before the toggle and present only while the JSON view is on (see "The displayed definition is copyable in one action"). **Connect** remains the header's only primary action, and it remains the last **action**; it is no longer the last control, because the two controls that follow it act on the view rather than on the table. The rule that replaces "primary action last" is therefore: **actions on the table come before Connect, view controls after it**, so a later header addition has a rule to follow rather than a precedent to guess at. While the JSON view of an `ACTIVE` table is on, only the copy-definition control and the toggle are rendered. A not-yet-`ACTIVE` table shows neither Connect nor the two Add buttons: while its draft is unchanged its header reads **Delete table, Publish, JSON-editor toggle**, and once the draft is edited **Discard, Save as draft** — see "A table draft's header offers Delete and Publish, and Save as draft and Discard once edited". **Publish** is then the header's only primary action, and the toggle is still the last control of its row.
-
-Because the backend reports `permissions {write:false, modify:false}` for system tables, the write/modify-gated affordances (Add rows, Add columns, per-column edit/drop, inline rename, description edits) hide for system tables without a separate check. **Delete table** is gated on `FULL_ADMIN`, which the backend does not scope per-table, so it carries its own explicit `!table.system` check. The JSON-editor toggle is deliberately outside that set on an `ACTIVE` table: it mutates nothing, and a system table is exactly the table whose definition an operator most often needs to read as a document.
-
-#### Scenario: Write-capable, not modify-capable
-
-- **WHEN** a table reports `permissions {write:true, modify:false}`
-- **THEN** the header shows an **Add rows** button and no **Add columns** button, and the per-column action column and inline rename are absent
-
-#### Scenario: Modify-capable, not write-capable
-
-- **WHEN** a table reports `permissions {write:false, modify:true}`
-- **THEN** the schema-edit affordances and per-column action column are present, and the header shows an **Add columns** button and no **Add rows** button
-
-#### Scenario: Neither capability hides the Add dropdown entirely
-
-- **WHEN** a table reports `permissions {write:false, modify:false}`
-- **THEN** neither **Add columns** nor **Add rows** is rendered, and no **Add** dropdown is rendered in their place either
-
-#### Scenario: Add actions keep a fixed emphasis
-
-- **WHEN** a table reports both permissions, and separately when it reports only one
-- **THEN** **Add columns** and **Add rows** each render as a neutral action whenever present, and neither is promoted to primary by the other's absence
-- **AND** **Connect** is the only primary action in the header
-
-#### Scenario: Delete stays admin-only
-
-- **WHEN** a non-system table reports edit permissions but the user is not `FULL_ADMIN`
-- **THEN** the "Delete table" button is absent
-
-#### Scenario: No header action manages access
-
-- **WHEN** a `FULL_ADMIN` opens a non-system `ACTIVE` table's detail page
-- **THEN** the header has no Manage access button, and access is managed from the Access tab
-
-#### Scenario: Manage access is hidden for a system table even for a full admin
-
-- **WHEN** a `FULL_ADMIN` opens a system table's detail page
-- **THEN** the header has no Manage access button, as on any table, while the Access tab remains offered for its read-side grants
-
-#### Scenario: A system table still offers Connect
-
-- **WHEN** a user opens an `ACTIVE` system table's detail page
-- **THEN** **Connect** is present while **Add rows**, **Add columns**, and **Delete table** are all absent
-- **AND** the JSON-editor toggle is present, since it writes nothing
-
-#### Scenario: An enrichment table offers Connect but never Add rows
-
-- **WHEN** a user opens an `ACTIVE` enrichment table's detail page and its payload names a source table
-- **THEN** **Connect** is present as the header's primary action
-- **AND** no **Add rows** action is present, whatever the table's `write` permission reports
-
-#### Scenario: Header actions follow the fixed order
-
-- **WHEN** the detail header renders for a user with every permission on an `ACTIVE` table
-- **THEN** the controls appear in the order Delete table, Add columns, Add rows, Connect, JSON-editor toggle — the toggle last, after the primary Connect
-- **AND** with the JSON view on, only the copy-definition control and the toggle remain, the toggle last
-
-#### Scenario: A not-yet-active table shows Publish in their place
-
-- **WHEN** the detail header renders for a `PENDING` or `FAILED` table and the user has `canModify`
-- **THEN** **Publish** is shown, and none of **Connect**, **Add columns**, or **Add rows** is
 
 ### Requirement: A table draft can be authored as a JSON document
 
@@ -3360,7 +2976,7 @@ Activating an enabled Publish SHALL open the confirmation "Publishing a draft is
 
 **Discard** SHALL restore both surfaces to the table's stored state: the column form to the values the stored definition seeds, and — if a document has been seeded — the JSON document to the document that stored state yields. Any parse markers and the notifications they raised SHALL be cleared first, so a stale marker cannot hold the changed header up on its own. The active surface SHALL NOT change: an author who discards while the editor is open stays in the editor, looking at the restored document.
 
-No **authoring** behaviour of an `ACTIVE` table SHALL change. The changed-entity header SHALL NOT be presented there, and that view's own actions — Add columns, Add rows, Connect — SHALL be presented exactly as today. The one control that view's header gains is the read-only JSON-view toggle of "An ACTIVE table's definition can be read as a JSON document": it is not an authoring surface, it never marks the table changed, and neither Publish, Save as draft nor Discard is reachable from it.
+This requirement does not apply to an `ACTIVE` table's **column edits**, which are staged and saved from their own changed header (see "A published table's column edits are staged until Save"); that header offers **Discard** and **Save** and never **Publish** or **Save as draft**. No other **authoring** behaviour of an `ACTIVE` table SHALL change: its own actions — Delete table, Connect — SHALL be presented as "Table detail gates its actions and column edits by per-table permissions" specifies. The one control that view's header gains is the read-only JSON-view toggle of "An ACTIVE table's definition can be read as a JSON document": it is not an authoring surface, it never marks the table changed, and neither Publish, Save as draft nor Discard is reachable from it.
 
 #### Scenario: Editing the JSON document swaps the header's actions
 
@@ -3417,9 +3033,9 @@ No **authoring** behaviour of an `ACTIVE` table SHALL change. The changed-entity
 
 #### Scenario: An ACTIVE table's header offers none of Discard, Save as draft and Publish
 
-- **WHEN** the detail view of an `ACTIVE` table renders for a caller with full permissions
+- **WHEN** the detail view of an `ACTIVE` table whose columns are unchanged renders for a caller with full permissions
 - **THEN** no Discard, Save as draft or Publish action is offered, in any state that view can be put in — the read-only JSON view included
-- **AND** Delete table, Add columns, Add rows and Connect are presented exactly as before this change, alongside the read-only JSON-view toggle
+- **AND** Delete table and Connect are presented as before, alongside the read-only JSON-view toggle
 
 ### Requirement: An ACTIVE table's definition can be read as a JSON document
 
@@ -3429,14 +3045,14 @@ The document SHALL be the **paste-ready write shape**, not the `GET /v1/tables/{
 
 The toggle SHALL be offered on every `ACTIVE` table to every caller who can open its detail page:
 
-- whatever the table reports for `permissions.write` and `permissions.modify` — including a system table, which reports `{write: false, modify: false}` to everyone — on the same reasoning that already keeps **Connect** free of a permission gate ("Table detail gates its actions by per-table permissions"); and
+- whatever the table reports for `permissions.write` and `permissions.modify` — including a system table, which reports `{write: false, modify: false}` to everyone — on the same reasoning that already keeps **Connect** free of a permission gate ("Table detail gates its actions and column edits by per-table permissions"); and
 - whatever `ANALYTICS_ENABLED` reports: with analytics disabled the detail view renders the Properties content as the whole body and no tab strip, and the toggle SHALL swap that body for the document just the same.
 
 The JSON view SHALL offer no way to change the table. Its editor SHALL reject typing and pasting; no **Publish**, no **Discard** and no changed-entity header SHALL be presented in any state a reader can reach from it; and no table write SHALL be issued from it — neither `updateTable` (`PUT /v1/tables/{name}`) nor `defineTableSchema` (`POST /v1/tables/{name}/schema`) nor `updateTableSchema` (`PATCH /v1/tables/{name}/schema`). Because the view is read-only there are no form fields to validate and no request to report on, so it raises no success or error notification of its own; the only notification it can produce is the copy confirmation specified in "The displayed definition is copyable in one action".
 
 A publish that materializes a draft **from its JSON editor** SHALL leave the reader on the live column surface of the now-`ACTIVE` table, not on the read-only JSON view: after a successful `defineTableSchema` the toggle SHALL be off, so that "Publish a table schema from the column-by-column surface" — "the view SHALL refresh showing the table `ACTIVE` with its live column surface" — keeps holding now that the same control has a meaning on an `ACTIVE` table.
 
-While the JSON view is on, the header SHALL offer only the **copy control** and the toggle: Delete table, Add columns, Add rows and Connect are not rendered, and they return, each behaving exactly as before, when the view is turned off. The per-column edit/drop and inline-rename actions are unaffected. The JSON-editor toggle SHALL be the **last** control of the header row (see "Table detail gates its actions by per-table permissions"). It is a view switch rather than an action on the table, and it is the one control that persists across the swap and that the reader returns to.
+While the JSON view is on, the header SHALL offer only the **copy control** and the toggle: Delete table and Connect are not rendered, and they return, each behaving exactly as before, when the view is turned off. The toggle is not offered while column edits are staged, because the header then offers only Discard and Save (see "A published table's column edits are staged until Save"). The JSON-editor toggle SHALL be the **last** control of the header row (see "Table detail gates its actions and column edits by per-table permissions"). It is a view switch rather than an action on the table, and it is the one control that persists across the swap and that the reader returns to.
 
 #### Scenario: The JSON-editor toggle is offered in an ACTIVE table's header
 
@@ -3504,13 +3120,13 @@ While the JSON view is on, the header SHALL offer only the **copy control** and 
 #### Scenario: The ACTIVE view's own actions are unaffected
 
 - **WHEN** the detail view of an `ACTIVE` table renders for a caller with every permission and the JSON view is off
-- **THEN** Delete table, Add columns, Add rows and Connect are all offered, each behaving exactly as before
+- **THEN** Delete table and Connect are all offered, each behaving exactly as before
 - **AND** **Connect** is still the header's only primary action, though it is no longer the header's last control — the JSON-editor toggle follows it
 
 #### Scenario: Turning the JSON view on leaves only copy and the toggle
 
 - **WHEN** the reader turns the JSON view on
-- **THEN** the header shows the copy control and the JSON-editor toggle and no other control, and turning the view off restores Delete table, Add columns, Add rows and Connect
+- **THEN** the header shows the copy control and the JSON-editor toggle and no other control, and turning the view off restores Delete table and Connect
 
 #### Scenario: Materializing a draft from the JSON editor lands on the live column surface
 
@@ -3522,6 +3138,11 @@ While the JSON view is on, the header SHALL offer only the **copy control** and 
 
 - **WHEN** the detail view of a `PENDING` or `FAILED` table renders
 - **THEN** the toggle authors the draft exactly as before — it opens the editable JSON editor, not a read-only view — and the column-by-column schema-definition surface, the changed-entity header and the toggle's own `canModify` gate are all as before
+
+#### Scenario: Staged column edits take the toggle away
+
+- **WHEN** the working copy of an `ACTIVE` table's columns is changed
+- **THEN** the header offers no JSON-editor toggle until the edits are saved or discarded
 
 ### Requirement: A draft is saved without being published
 
@@ -3630,8 +3251,6 @@ Every column row of the schema-definition surface SHALL carry a **Value** cell, 
 
 Changing a row's type SHALL reset the cell exactly as retyping does today: the element type and the enum values do not survive a retype away from the type that uses them. A validation message for the cell (an Array without an element type, an enum list that is empty or invalid) SHALL be shown with it. The header's label SHALL be shown on the first row only, as the other column labels are, and every cell SHALL have an accessible name that includes the column's label.
 
-The "Add columns" popup of an `ACTIVE` table is not changed by this requirement: it keeps its own row layout.
-
 #### Scenario: Every row reserves the Value cell
 
 - **WHEN** the schema-definition surface renders rows typed String, Array and Enum
@@ -3718,26 +3337,6 @@ Every column row of the schema-definition surface SHALL carry a drag handle. Mov
 - **THEN** its remove control is disabled
 - **AND** adding a second row enables both
 
-### Requirement: A draft marks what cannot be edited after publishing
-
-On the schema-definition surface the **Type**, **Value** and **Nullable** column headers SHALL each carry a warning marker, a keyboard-reachable control whose accessible name and tooltip read "The field will become read-only after publishing. Selected values can no longer be edited." The marker's icon SHALL NOT contribute a competing name. The **Sensitive** header SHALL carry no marker, because a column's sensitivity can still be changed once the table is live. The markers SHALL appear on the draft surface only: the "Add columns" popup and the live column surface SHALL NOT carry them.
-
-#### Scenario: The three headers are marked
-
-- **WHEN** the schema-definition surface renders
-- **THEN** the Type, Value and Nullable headers each carry a warning marker that can be focused by keyboard
-- **AND** the Sensitive header carries none
-
-#### Scenario: The marker explains itself
-
-- **WHEN** the author focuses or hovers a marker
-- **THEN** a tooltip reads "The field will become read-only after publishing. Selected values can no longer be edited."
-
-#### Scenario: The popup and the live surface carry no markers
-
-- **WHEN** the "Add columns" popup of an `ACTIVE` table renders
-- **THEN** none of its headers carries the marker
-
 ### Requirement: A draft's Ordering key and Grain key choose from columns grouped by tag
 
 The **Ordering key** select and an enrichment's **Grain key** select SHALL open a panel that lists the columns they offer as a tree grouped by tag: one collapsible group per tag, open at first, in the order the tags first appear among the offered columns, with the columns that have no tag listed after the groups. Each column SHALL show its name, its type at the trailing edge and, when it is sensitive, the sensitive marker. The panel is the column picker the query builder's Show columns popup uses (see "The Show columns chip picks the columns of a row query"), here in two selection modes. The offered columns, the selection rules and the stored values SHALL NOT change: the value of a choice remains the column's name.
@@ -3783,3 +3382,565 @@ The **Ordering key** is a list of columns, so its panel SHALL show a checkbox on
 
 - **WHEN** the Partition column, Identity column or Version column select opens
 - **THEN** its options are listed without tag groups
+
+### Requirement: A published table's detail page shows its schema summary, description and columns grid
+
+The Table detail page SHALL branch on the table's lifecycle `status`. The surface described here SHALL be offered only when the table is `ACTIVE`; for a `PENDING`/`FAILED` table the detail view SHALL instead offer the schema-definition surface (see "Publish a table schema from the column-by-column surface"). The detail header SHALL show the table's name, status badge and kind (source or enrichment) regardless of status; the kind SHALL be presented as a neutral tag rather than a second status-colored badge, since it is fixed for the table's lifetime. The header actions SHALL NOT be compressed to make room for anything else on the page: whatever the description contains, every action control SHALL keep its label on one line.
+
+The **Properties** content of an `ACTIVE` table SHALL read, from the top: the read-only schema-metadata summary, the table's **Description**, the **Columns** heading with its **Add column** button, and the columns grid. The description SHALL appear only there, not above the tab strip and not on the Access or Audit tabs. It SHALL be **readable without hovering**: for a viewer who can modify the table it is a bordered, vertically resizable, **read-only text area** labelled Description, so a long value is read in full by scrolling or resizing it; for a viewer who cannot modify the table it is plain text held to **one line** with a **Show more** control on that same line, appearing only when the line cannot hold it. It is read-only either way (see "An active table's catalog metadata has no editing surface"). A table with no description SHALL show no Description in its place. For a `PENDING`/`FAILED` table the description SHALL stay where it is, above the schema-definition surface, held to the one-line form.
+
+The schema-metadata summary SHALL carry, for a **source** table, its ordering key when set, its partition column and granularity together when a partition is set, and its `identity_column` and `version_column` each when the definition declares it; for an **enrichment** table, the source table it enriches — labelled **Source**, as the pipeline pages label the same relation — and its grain key when set. Each key's label SHALL carry its explanation (see "Table schema keys are explained where they are chosen and where they are read"). A scan-metadata value the definition does not declare SHALL be omitted. When an `ACTIVE` **source** declares neither, the summary SHALL instead state that the table is not scannable — it cannot be read incrementally. An enrichment carries no such statement. A `_`-prefixed scan-metadata value (e.g. `_ingested_at`) is a system column and legitimately matches no row in the columns grid; this SHALL NOT be treated as an error. For a `PENDING`/`FAILED` table the summary SHALL carry an **enrichment**'s source table and nothing else: that value is fixed at create time and so is absent from the schema-definition surface, while a source table's own key, partition, and scan-metadata fields are exposed there as editable inputs instead.
+
+The columns grid SHALL show, in order, **Name**, **Display name**, **Description**, **Type**, **Tag**, **Nullable** and **Sensitive**; the physical source name SHALL NOT be shown as its own grid column — it is an internal identifier surfaced only where an operation requires it (see "Table detail row writes", whose insert template must key by source name). The grid SHALL show the working copy of the columns (see "A published table's column edits are staged until Save"). **Type** SHALL render as the type badge. **Nullable** SHALL render as a check mark for a nullable column and nothing for the others. **Sensitive** SHALL render as a shield mark for a sensitive column and nothing for the others. Both marks SHALL have an accessible name, so that a screen reader states the column's value; the shield's name SHALL be "Sensitive". A long **display name** or **description** SHALL be truncated in its cell with the full value reachable through the grid's ellipsis tooltip, which is how every other grid in the console presents a value too long for its column. The grid SHALL carry the filters the console's other grids carry on their text columns.
+
+For an **enrichment** table, the columns grid SHALL additionally show the table's grain key as a pinned, non-interactive row at the top of the grid — it opens no panel and offers no trash button. Because the grain key is never included in the table's declared `columns` (the backend derives its physical type from the matching column on the enrichment's source table and never exposes it as an ordinary column), the pinned row's type/tag/display-name metadata SHALL be backfilled by looking up the source table's column of the same name; when no matching source column is found, the row SHALL still render (name only, blank type/tag/display name) rather than being omitted.
+
+#### Scenario: Live column surface only for materialized tables
+
+- **WHEN** the detail view renders a `PENDING` or `FAILED` table
+- **THEN** the columns grid, the Add column button and the column panels are not offered (the schema-definition surface is shown instead)
+- **AND** when the table is `ACTIVE` the live columns grid is offered
+
+#### Scenario: The description sits between the summary and the columns
+
+- **WHEN** an `ACTIVE` table with a description renders its Properties tab
+- **THEN** the description is shown below the schema summary and above the Columns heading, in a read-only text area for a viewer who can modify the table
+- **AND** for a viewer who cannot modify it, a description too long for one line offers Show more beside it, which reveals the rest in place
+- **AND** the Access and Audit tabs show no description
+
+#### Scenario: A table with no description shows none
+
+- **WHEN** an `ACTIVE` table with no description renders its Properties tab
+- **THEN** no Description is shown and nothing takes its place
+
+#### Scenario: A draft keeps its description above the editor
+
+- **WHEN** a `PENDING` or `FAILED` table with a description renders
+- **THEN** the description is shown above the schema-definition surface, held to one line
+
+#### Scenario: Table detail header states the table's kind
+
+- **WHEN** a table (of any status) renders its detail page
+- **THEN** the header states whether it is a source table or an enrichment, beside the status badge
+
+#### Scenario: A long description does not reflow the header actions
+
+- **WHEN** a table whose description is long enough to overflow its line renders with its header actions
+- **THEN** each action control keeps its label on a single line
+
+#### Scenario: Source table shows its schema metadata summary
+
+- **WHEN** an `ACTIVE` **source** table with an ordering key and a partition set renders
+- **THEN** its ordering key, partition column, and granularity are all shown
+- **AND** an `ACTIVE` source table with no partition shows only its ordering key
+
+#### Scenario: Source table shows its declared scan-metadata pair
+
+- **WHEN** an `ACTIVE` **source** table whose definition declares `identity_column` and `version_column` renders
+- **THEN** both values are shown in the summary alongside the ordering key
+- **AND** a source declaring neither shows neither label and states that the table is not scannable
+- **AND** a source declaring only one shows that one and omits the other
+
+#### Scenario: A system scan-metadata column is not an error
+
+- **WHEN** an `ACTIVE` source's `version_column` is a `_`-prefixed system column such as `_ingested_at`, which the columns grid therefore does not list
+- **THEN** the summary shows that value and the view renders normally, with no error state
+
+#### Scenario: Enrichment table shows its grain key summary
+
+- **WHEN** an `ACTIVE` **enrichment** table renders
+- **THEN** its grain key is shown in the summary
+
+#### Scenario: Enrichment summary names the source table it enriches
+
+- **WHEN** an `ACTIVE` **enrichment** table renders
+- **THEN** the source table it enriches is shown in the summary alongside the grain key
+- **AND** a `PENDING` or `FAILED` enrichment shows that source table too, with no grain key beside it
+- **AND** a source table shows no such value, because it enriches nothing
+
+#### Scenario: A source declaring neither scan-metadata member states it is not scannable
+
+- **WHEN** an `ACTIVE` **source** table whose definition declares neither `identity_column` nor `version_column` renders
+- **THEN** the summary states that the table is not scannable
+- **AND** an `ACTIVE` source declaring the pair, and an enrichment, carry no such statement
+
+#### Scenario: The grid lists the columns in the documented order
+
+- **WHEN** the columns grid renders an `ACTIVE` table
+- **THEN** its headers read Name, Display name, Description, Type, Tag, Nullable and Sensitive, in that order
+- **AND** no header shows the physical source name
+
+#### Scenario: Nullable and Sensitive read as marks with names
+
+- **WHEN** the grid renders a nullable, non-sensitive column and a sensitive, non-nullable one
+- **THEN** the first shows a check mark under Nullable and nothing under Sensitive
+- **AND** the second shows the shield, named "Sensitive", and nothing under Nullable
+
+#### Scenario: A column's description is truncated into the grid's tooltip
+
+- **WHEN** the columns grid renders a column whose description exceeds its cell
+- **THEN** the description is truncated in the cell, with the full value reachable through the grid's tooltip, and stays within its column
+
+#### Scenario: Enrichment grid pins the grain key with backfilled metadata
+
+- **WHEN** an `ACTIVE` enrichment table's columns grid renders and its source table has a column matching the grain key's name
+- **THEN** the grid shows the grain key as a pinned row at the top, with that source column's type, tag, and display name
+- **AND** the pinned row opens no panel and offers no trash button
+
+#### Scenario: Enrichment grid pins the grain key even without a source-column match
+
+- **WHEN** the enrichment's source table has no column matching the grain key's name
+- **THEN** the pinned row still renders, showing the grain key name with blank type, tag, and display name
+
+### Requirement: A published table's column edits are staged until Save
+
+On an `ACTIVE` table, adding, editing and deleting a column SHALL change a **working copy** of the table's columns and SHALL NOT send a request. The grid SHALL show the working copy: a column added in it appears after the last column, in the order added; a column deleted in it is absent; a renamed column shows its new name. Nothing about the stored table changes until **Save**.
+
+The working copy SHALL be **changed** when the schema patch it would produce (see "Staged column changes are saved as one patch") is not empty; an edit that restores a column to its stored values, or an added column that was deleted again, leaves it unchanged. While it is changed, the header SHALL show **Discard** and **Save** and no other action — not Delete table, Connect, nor the JSON-editor toggle — in the place and with the behavior of the console's changed-entity header. **Save** SHALL send the patch; **Discard** SHALL, after the console's discard confirmation, restore the stored columns and close any open panel. Both SHALL be offered only to a viewer who can modify the table. When the working copy is unchanged the header SHALL be the one "Table detail gates its actions and column edits by per-table permissions" specifies.
+
+A column name SHALL be unique across the working copy and across the names of columns deleted in it, because the service validates one patch as a whole and a name freed and reused in the same patch is refused. The working copy belongs to the open detail page: it SHALL survive a change of tab and SHALL be dropped when the page is left or after a successful Save.
+
+#### Scenario: Adding a column sends nothing
+
+- **WHEN** the user adds a column in the add-column panel
+- **THEN** the column appears after the last one in the grid
+- **AND** no schema request is issued
+- **AND** the header shows Discard and Save and no other action
+
+#### Scenario: Applying an edit sends nothing
+
+- **WHEN** the user changes a column's display name in its details panel and applies
+- **THEN** the grid shows the new display name and no schema request is issued
+- **AND** the header shows Discard and Save
+
+#### Scenario: Deleting a column sends nothing
+
+- **WHEN** the user deletes a column from the working copy
+- **THEN** the column is absent from the grid and no schema request is issued
+
+#### Scenario: Restoring a value leaves the table unchanged
+
+- **WHEN** the user applies a new description to a column and then applies the original description back
+- **THEN** the header returns to its usual actions
+
+#### Scenario: An added column that is deleted again leaves no change
+
+- **WHEN** the user adds a column and then deletes it before saving
+- **THEN** the header returns to its usual actions and Save would send nothing
+
+#### Scenario: Discard restores the stored columns
+
+- **WHEN** the working copy is changed and the user discards and confirms
+- **THEN** the grid shows the stored columns again, any open panel is closed, and the header shows its usual actions
+
+#### Scenario: A deleted column's name is not free
+
+- **WHEN** the user deletes a column `a` in the working copy and then adds a column named `a`
+- **THEN** the add-column panel reports the name as already used and Add stays disabled
+
+#### Scenario: The working copy survives a tab change
+
+- **WHEN** the working copy is changed and the user opens the Access tab and returns to Properties
+- **THEN** the grid still shows the working copy and the header still shows Discard and Save
+
+#### Scenario: A viewer who cannot modify is offered no staging
+
+- **WHEN** a table reports `permissions.modify = false`
+- **THEN** no panel, trash button, Add column button, Discard or Save is offered
+
+### Requirement: A published column is edited in a details panel
+
+Activating a row of the columns grid — by pointer or by keyboard — SHALL open a **Column details** panel docked beside the grid, for a viewer who can modify the table. The panel SHALL be its own card, level with the top of the page card, flush to the right and bottom edges and separated from the page card by a gap, rather than a bordered box inside it. The grid SHALL stay visible and narrow to make room, and the row whose panel is open SHALL be marked as selected, visibly and programmatically. The panel SHALL NOT be offered for the pinned grain-key row, and SHALL NOT be offered on a system table or to a viewer who cannot modify. Opening it SHALL move focus into it, and closing it SHALL return focus to the row.
+
+The panel SHALL show, in order: **Name** (required), **Display name**, **Description** (multi-line), **Type**, **Element type** when the column is an Array, **Values** when it is an Enum, **Tag**, **Nullable** and **Sensitive**. Type, Element type, Values and Nullable SHALL be shown and SHALL NOT be changeable, because the service refuses to change them once the column exists; Nullable SHALL be a switch that shows the column's value, and is disabled, with no explanatory note beside it. Name, Display name, Description, Tag and Sensitive SHALL be editable under the rules below.
+
+**Name** SHALL be validated as an identifier and as unique among the working copy's other columns, only when it changed. It SHALL be disabled for a column the service does not allow to be renamed — a grain-key, ordering-key, partition or `_`-prefixed system column, and a column that keys an enrichment (see "A source column that keys an enrichment is locked against rename and drop"); a scan-metadata column SHALL NOT be added to that set, since renaming one is allowed and the service repoints the stored pair. **Display name**, **Tag** and **Description** SHALL carry the length limits the schema-definition surface applies, and a blank value SHALL be valid and mean "clear the value". **Sensitive** SHALL be disabled for a column the table's `identity_column` or `version_column` names, because the service rejects setting `sensitive: true` on one (422), with that stated beside the switch; it SHALL also be locked, with a lock icon and a tooltip, when the viewer does not hold the sensitive clearance on the table (see "Changing a column's sensitivity is locked without the clearance"). A column's other fields SHALL stay editable in both cases.
+
+The panel's footer SHALL offer **Delete**, **Cancel** and **Apply**. **Apply** SHALL be disabled while no field changed or any field is invalid; it SHALL write the edits to the working copy and close the panel. **Cancel** and the panel's close control SHALL close it and discard what was typed. **Delete** is specified in "A published column is deleted from the working copy". Activating another row while the open panel holds unapplied edits SHALL replace the panel's content and discard those edits, as Cancel does.
+
+#### Scenario: Activating a row opens the panel beside the grid
+
+- **WHEN** a viewer who can modify the table activates the `user_hash` row
+- **THEN** a Column details panel opens beside the grid showing that column's values
+- **AND** the grid stays visible and the row is marked as selected
+
+#### Scenario: The panel is reachable by keyboard
+
+- **WHEN** a viewer focuses a row and presses Enter
+- **THEN** the panel opens and focus moves into it
+- **AND** closing it returns focus to that row
+
+#### Scenario: Type and Nullable are shown and cannot be changed
+
+- **WHEN** the panel opens on a nullable String column
+- **THEN** Type shows String and Nullable shows on, and neither can be changed
+- **AND** the Nullable switch carries no explanatory note
+
+#### Scenario: Applying sends nothing and closes the panel
+
+- **WHEN** the user changes the tag and applies
+- **THEN** the working copy carries the new tag, the panel closes, and no request is issued
+
+#### Scenario: Apply is disabled until something changed
+
+- **WHEN** the panel opens and no field has been touched
+- **THEN** Apply is disabled
+- **AND** it enables once a field holds a different valid value
+
+#### Scenario: An invalid name blocks Apply
+
+- **WHEN** the user types a name already used by another column, or one that is not a valid identifier
+- **THEN** the field shows the validation message and Apply is disabled
+
+#### Scenario: Over-cap metadata blocks Apply
+
+- **WHEN** the Display name is over its length limit, or the Description or Tag is
+- **THEN** that field shows a length message and Apply is disabled
+
+#### Scenario: Blank metadata clears the value
+
+- **WHEN** the user clears the display name and applies
+- **THEN** the working copy holds no display name for the column
+
+#### Scenario: A partition column cannot be renamed
+
+- **WHEN** the panel opens for the table's partition column
+- **THEN** the Name field is disabled
+- **AND** the display name, tag, description and sensitive fields remain editable
+
+#### Scenario: A scan-metadata column cannot be marked sensitive
+
+- **WHEN** the panel opens for a column the table's `identity_column` or `version_column` names
+- **THEN** the Sensitive switch is disabled and says why
+- **AND** the name, tag, display name and description fields remain editable
+
+#### Scenario: Renaming a scan-metadata column is allowed
+
+- **WHEN** the user renames a column the table's `version_column` names and applies, then saves
+- **THEN** the rename is submitted and, after the refresh, the summary shows the new name
+
+#### Scenario: Sensitivity is locked without the clearance
+
+- **WHEN** a viewer with `permissions.modify = true` and `permissions.sensitive = false` opens the panel
+- **THEN** the Sensitive switch shows the column's value, cannot be toggled, and shows the lock with its reason
+- **AND** every other editable field stays editable
+
+#### Scenario: Cancel discards what was typed
+
+- **WHEN** the user edits a field and chooses Cancel
+- **THEN** the panel closes and the working copy is unchanged
+
+#### Scenario: Activating another row replaces the panel
+
+- **WHEN** the panel holds unapplied edits and the user activates a different row
+- **THEN** the panel shows the new column's values and the earlier edits are not applied
+
+#### Scenario: The grain-key row and system tables open no panel
+
+- **WHEN** the user activates the pinned grain-key row, or any row of a system table
+- **THEN** no panel opens
+
+### Requirement: A published table's columns are added in a side panel
+
+Above the columns grid, at the trailing edge of the **Columns** heading, an **Add column** button SHALL open the same docked panel empty, titled **Add column**, for a viewer who can modify the table; it SHALL NOT be offered on a system table or to a viewer who cannot. It adds **one** column per opening. The panel SHALL show **Name** (required), **Display name**, **Description**, **Type**, **Element type** when the type is Array (required), **Values** when it is Enum (required), **Tag**, **Nullable** and **Sensitive**, in that order. Type SHALL default to String and SHALL offer every column type the schema-definition surface offers, Map last. Choosing a type SHALL reset an element type or values the previous type used.
+
+An **Enum** column's **Values** SHALL be a list in the panel, one entry per value, which can be reordered by dragging and by keyboard, with an **Add value** action and the note that the column sorts in the declared order, not alphabetically. The list SHALL start with one empty entry and SHALL always keep at least one. Each value SHALL satisfy the rules the schema-definition surface applies to an enum value: not blank, and within the length and character limits. **Nullable** SHALL be forced off and disabled for a type that cannot be nullable, and SHALL state "Cannot be changed later". The field rules for Name, Display name, Description and Tag are those of the details panel, with Name additionally unique against the working copy's physical and exposed names.
+
+The footer SHALL offer **Cancel** and **Add**. **Add** SHALL be disabled until the Name is valid and the type's required members are set and valid. It SHALL append the column to the working copy, close the panel, and show a notification that a column was added and appears at the end of the table. **Cancel** and the close control SHALL close the panel without adding. A published column added here is later subject to "A published column is edited in a details panel".
+
+#### Scenario: Add column opens an empty panel
+
+- **WHEN** a viewer who can modify the table activates Add column
+- **THEN** a panel titled Add column opens beside the grid with Type set to String and every other field empty
+- **AND** Add is disabled
+
+#### Scenario: Adding appends to the working copy
+
+- **WHEN** the user enters a valid name and activates Add
+- **THEN** the column appears after the last column in the grid, the panel closes, and a notification says it appears at the end of the table
+- **AND** no request is issued and the header shows Discard and Save
+
+#### Scenario: An enum column asks for its values
+
+- **WHEN** the user chooses the Enum type
+- **THEN** a Values list opens with one empty entry, the declared-order note and an Add value action
+- **AND** Add stays disabled until every entry is a valid value
+- **AND** the only entry has no usable remove control
+
+#### Scenario: Enum values are reordered
+
+- **WHEN** the user drags a value above another, or moves it with the keyboard
+- **THEN** the list shows the new order and the added column carries the values in that order
+
+#### Scenario: An array column asks for its element type
+
+- **WHEN** the user chooses Array
+- **THEN** an Element type select appears and Add is disabled until one is chosen
+
+#### Scenario: Retyping resets what the old type used
+
+- **WHEN** the user fills enum values, then chooses String
+- **THEN** the Values list is gone, and choosing Enum again shows one empty entry
+
+#### Scenario: A type that cannot be nullable forces Nullable off
+
+- **WHEN** the user chooses Array
+- **THEN** the Nullable switch is off and disabled
+
+#### Scenario: A duplicate name blocks Add
+
+- **WHEN** the entered name equals an existing column's name or physical name
+- **THEN** the field reports it and Add is disabled
+
+#### Scenario: Cancel adds nothing
+
+- **WHEN** the user fills the panel and chooses Cancel
+- **THEN** the panel closes, the grid is unchanged and the header shows its usual actions
+
+#### Scenario: No Add column without the permission
+
+- **WHEN** a table reports `permissions.modify = false`, or is a system table
+- **THEN** no Add column button is rendered
+
+### Requirement: A published column is deleted from the working copy
+
+Each grid row of a viewer who can modify the table SHALL end in a **trash** button, named **Delete** as the console's other grids name theirs, except a row whose column cannot be dropped. Activating it SHALL NOT also open the row's details panel. The details panel's **Delete** SHALL do the same. Either SHALL remove the column from the working copy at once, with no confirmation, because **Discard** brings it back and the service has not been asked anything. Deleting a column that was added in the working copy SHALL remove it as if it had never been added. Deleting a stored column SHALL leave its name unavailable for a new column until the change is saved or discarded.
+
+A column SHALL NOT be droppable — it SHALL show no trash button and its panel SHALL offer no Delete — when the table's ordering key, its partition column, its `identity_column`, its `version_column` or an enrichment's grain key names it, or when it keys an enrichment, because the service rejects dropping any of them (422). Scan-metadata membership SHALL be matched on the column's physical source name, which a rename may have made different from its exposed name. The enrichment's pinned grain-key row is not a column and SHALL show no trash button. Every other column's delete is unaffected.
+
+#### Scenario: The trash button removes the row
+
+- **WHEN** the user activates the trash button of the `turn_count` row
+- **THEN** the row is absent from the grid, no request is issued, and the header shows Discard and Save
+
+#### Scenario: The panel's Delete removes the open column
+
+- **WHEN** the user chooses Delete in a column's details panel
+- **THEN** the panel closes and the column is absent from the grid
+
+#### Scenario: Discard brings a deleted column back
+
+- **WHEN** a column was deleted in the working copy and the user discards
+- **THEN** the column is in the grid again with its stored values
+
+#### Scenario: An ordering-key or partition column cannot be dropped
+
+- **WHEN** the grid renders a column named by the table's ordering key, or the table's partition column
+- **THEN** that row has no trash button and its panel offers no Delete
+- **AND** every other column's delete is unaffected
+
+#### Scenario: A scan-metadata column cannot be dropped
+
+- **WHEN** the grid renders a column whose physical source name is the table's `identity_column` or `version_column`
+- **THEN** that row has no trash button and its panel offers no Delete
+
+#### Scenario: The trash button does not open the panel
+
+- **WHEN** the user activates a row's trash button
+- **THEN** the column is deleted from the working copy and no panel opens
+
+### Requirement: Staged column changes are saved as one patch
+
+**Save** SHALL send **one** schema patch to `updateTableSchema` (`PATCH /v1/tables/{name}/schema`) built from the difference between the stored columns and the working copy: an `add` entry for each column added in it, in the order added, carrying the column as the add-column panel defined it; a `drop` entry for each stored column deleted in it, by its stored name; a structural `rename` for each stored column whose name changed; and **one** `update` entry per stored column whose tag, display name, description or sensitive flag changed. An `update` entry SHALL carry the column's name — its **new** name when the same patch renames it — and only the fields that changed: an omitted field leaves that attribute unchanged, a blank string clears it, a non-blank string sets it, and `sensitive` is sent as `true` or `false` when it changed. The patch SHALL carry nothing for a stored column's type, element type, enum values or nullable flag, and nothing for a column added and then deleted. A column renamed and then deleted SHALL be sent as a `drop` of its stored name only. A column added and then edited SHALL be sent as one `add` with its final values and no `update`.
+
+The service applies the patch in full or refuses it in full. On success the view SHALL show a success notification, reload the table from the server, drop the working copy and close any panel, so the grid and the summary show the stored state. On failure the view SHALL show an error notification carrying the service's message and request id, and SHALL keep the working copy and the open panel so that nothing typed is lost; the stored table is unchanged.
+
+#### Scenario: One patch carries every change
+
+- **WHEN** the working copy has one added column, one deleted column, one renamed column and one column with a new tag, and the user saves
+- **THEN** exactly one `PATCH` is sent, carrying one `add`, one `drop`, one `rename` and one `update`
+- **AND** the grid then shows the stored state returned by the server
+
+#### Scenario: A rename and a metadata edit on one column
+
+- **WHEN** the user renames `total_money` to `total_cost` and sets its display name, applies, and saves
+- **THEN** the patch holds a `rename` from `total_money` to `total_cost` and an `update` whose name is `total_cost` and whose display name is the new value
+
+#### Scenario: Only changed fields become update fields
+
+- **WHEN** the user changes only a column's display name and saves
+- **THEN** the patch holds a single `update` carrying only the column's name and `display_name`, with no `tag` or `description`
+
+#### Scenario: Blank metadata clears the value
+
+- **WHEN** the user clears a column's display name, applies and saves
+- **THEN** the `update` sends `display_name` as an empty string
+
+#### Scenario: A column added then edited is one add
+
+- **WHEN** the user adds a column, reopens it, changes its tag, applies and saves
+- **THEN** the patch holds one `add` carrying the final tag and no `update`
+
+#### Scenario: A column renamed then deleted is a drop of its stored name
+
+- **WHEN** the user renames a stored column, then deletes it, and saves
+- **THEN** the patch holds a `drop` of the stored name and no `rename` or `update` for it
+
+#### Scenario: The patch never changes a stored column's type or values
+
+- **WHEN** the user edits an enum column's description and saves
+- **THEN** the patch's `update` for it carries no `enum_values`, `type` or `nullable`
+
+#### Scenario: A failed save keeps the working copy
+
+- **WHEN** the service refuses the patch
+- **THEN** an error notification shows the service's message
+- **AND** the grid still shows the working copy, the header still shows Discard and Save, and any open panel stays open
+
+#### Scenario: A successful save refreshes from the server
+
+- **WHEN** the patch succeeds
+- **THEN** a success notification is shown, the table is reloaded, the header returns to its usual actions and no panel is open
+
+### Requirement: A published enum column's declared values are shown read-only
+
+The service refuses to change a column's `enum_values` after the column exists: a schema-patch `update` entry carrying the key is rejected with 422 rather than ignored, because widening a ClickHouse enum rewrites the column and fails outright on any stored row holding a value the new domain drops.
+
+The details panel of an enum column SHALL therefore show its declared values **read-only**, in their declared order, and the patch the view sends SHALL NOT carry `enum_values` under any circumstance. Presenting the domain rather than omitting it is the point: an operator who cannot find the values at all has no way to learn that the column has a closed domain. The panel SHALL say that the domain cannot be changed and that changing it means dropping the column and adding it again — the only path the service supports — so the restriction does not read as a gap in the console. A **rename** SHALL remain available on an enum column on the same terms as any other column; the service keeps the domain and the type intact across one.
+
+The columns grid SHALL make an enum column's declared values reachable without opening the panel, through the Type cell's tooltip, which carries the values and no text the cell already shows, so the domain is discoverable from the schema at a glance and by keyboard navigation.
+
+#### Scenario: The panel shows the domain read-only
+
+- **WHEN** the panel opens on an enum column
+- **THEN** its declared values are shown in order and cannot be edited
+- **AND** the panel states that the domain cannot be changed and that a change means dropping and re-adding the column
+
+#### Scenario: An edit patch never carries the domain
+
+- **WHEN** the user changes an enum column's display name, applies and saves
+- **THEN** the schema patch carries the metadata `update` entry and no `enum_values`
+
+#### Scenario: An enum column can still be renamed
+
+- **WHEN** the user renames an enum column, applies and saves
+- **THEN** the rename is sent and the refreshed column keeps its type and its declared values
+
+#### Scenario: The declared domain is reachable from the grid
+
+- **WHEN** the columns grid renders an enum column
+- **THEN** its declared values are reachable from the grid without opening the panel
+
+### Requirement: A source column that keys an enrichment is locked against rename and drop
+
+The detail page of an `ACTIVE` **source** table SHALL determine which of its columns are the grain key of an enrichment, from the enrichments the service lists as built on this table: an enrichment's own definition names its grain key, and a column whose source name equals it is locked. For each such column the page SHALL lock the two changes the service refuses — renaming and dropping — and SHALL leave every other edit available. The details panel's Name field SHALL be disabled and SHALL state, next to the field, that the column is the grain key of the named enrichment and that the enrichment has to be dropped first if the column has to change. The column SHALL show no trash button and its panel no Delete. The column's display name, tag, description and sensitive fields SHALL remain editable. When the listing or an enrichment's definition cannot be read, the page SHALL apply no lock on that account and SHALL leave the service's own rejection to explain the refusal.
+
+#### Scenario: The name of a column that keys an enrichment is locked
+
+- **WHEN** the user opens the panel for a column of an `ACTIVE` source table that is the grain key of an enrichment
+- **THEN** the Name field is disabled
+- **AND** a note beside it names the enrichment and says it has to be dropped first for the column to change
+- **AND** the display name, tag, description and sensitive fields remain editable
+
+#### Scenario: A column that keys an enrichment cannot be dropped
+
+- **WHEN** the columns grid of an `ACTIVE` source table shows a column that is the grain key of an enrichment
+- **THEN** that row has no trash button and its panel offers no Delete
+
+#### Scenario: A column that keys no enrichment stays editable
+
+- **WHEN** the user opens the panel for a column that no enrichment uses as its grain key
+- **THEN** the Name field is enabled and no enrichment note is shown
+
+#### Scenario: An unreadable table listing leaves the columns unlocked
+
+- **WHEN** the tables listing, or the definition of an enrichment it names, cannot be read while the detail page of an `ACTIVE` source table renders
+- **THEN** no column is locked on account of an enrichment
+- **AND** the page still renders and the other restrictions apply as before
+
+### Requirement: Table detail gates its actions and column edits by per-table permissions
+
+The table detail view (`components/Analytics/Tables/TableDetailView.tsx`) SHALL gate its mutating affordances independently:
+
+- **Delete table** SHALL be shown only when `canDelete` (`FULL_ADMIN` and non-system).
+- **Connect** SHALL be shown regardless of permission, as the header's primary action, for every `ACTIVE` **source** table and for every `ACTIVE` **enrichment** table whose payload names a source table (see "Table detail Connect panel").
+- The **JSON-editor toggle** SHALL be shown on every `ACTIVE` table regardless of permission, because there it opens a read-only view of the stored definition and writes nothing (see "An ACTIVE table's definition can be read as a JSON document"); on a `PENDING`/`FAILED` table it SHALL be shown only when `canModify`, because there it authors the schema (see "A table draft can be authored as a JSON document"). It follows that an `ACTIVE` table always presents at least one header action, whatever the viewer's permissions are and whether or not Connect can be offered for it.
+- The detail view SHALL offer **no** way to insert rows by hand. Rows reach a table through its row endpoint, and the **Write data** tab of the Connect panel is where a reader learns how to call it (see "Table detail Connect panel"); the `write` permission therefore gates nothing in the detail header.
+- **Add column**, the column details panel, the per-row trash button, **Discard** and **Save** of staged column edits SHALL be shown only when `canModify`. **Add column** belongs to the Columns section above the grid, not to the header (see "A published table's columns are added in a side panel").
+- **Publish**, **Save as draft** and **Discard** SHALL be shown on a `PENDING`/`FAILED` table only when `canModify`, as the JSON-editor toggle is there: they author the schema.
+- Managing who can do what on the table is **not** a header action: it lives in the **Access** tab, whose offer is decided by `canManageRoles` (see "Access tab lists a table's roles").
+- Header controls SHALL be ordered **Delete table, Connect, copy JSON definition, JSON-editor toggle** — the **JSON-editor toggle last**, after the primary **Connect**, with the copy-definition control immediately before the toggle and present only while the JSON view is on (see "The displayed definition is copyable in one action"). **Connect** remains the header's only primary action, and it remains the last **action**; it is not the last control, because the control that follows it acts on the view rather than on the table. The rule is therefore: **actions on the table come before Connect, view controls after it**, so a later header addition has a rule to follow rather than a precedent to guess at. While the JSON view of an `ACTIVE` table is on, only the copy-definition control and the toggle are rendered. While column edits are staged, only **Discard** and **Save** are rendered (see "A published table's column edits are staged until Save"). A not-yet-`ACTIVE` table shows no Connect: while its draft is unchanged its header reads **Delete table, Publish, JSON-editor toggle**, and once the draft is edited **Discard, Save as draft** — see "A table draft's header offers Delete and Publish, and Save as draft and Discard once edited". **Publish** is then the header's only primary action, and the toggle is still the last control of its row.
+
+Because the backend reports `permissions {write:false, modify:false}` for system tables, the modify-gated affordances (Add column, the column panel, the trash button) hide for system tables without a separate check. **Delete table** is gated on `FULL_ADMIN`, which the backend does not scope per-table, so it carries its own explicit `!table.system` check. The JSON-editor toggle is deliberately outside that set on an `ACTIVE` table: it mutates nothing, and a system table is exactly the table whose definition an operator most often needs to read as a document.
+
+#### Scenario: Write-capable, not modify-capable
+
+- **WHEN** a table reports `permissions {write:true, modify:false}`
+- **THEN** the header shows no row-insert action, and no Add column button, trash button or column panel is offered
+
+#### Scenario: Modify-capable, not write-capable
+
+- **WHEN** a table reports `permissions {write:false, modify:true}`
+- **THEN** the Add column button, the column panel and the trash buttons are present
+
+#### Scenario: Neither capability hides every column and row affordance
+
+- **WHEN** a table reports `permissions {write:false, modify:false}`
+- **THEN** no Add column button, trash button or column panel is offered
+
+#### Scenario: Connect is the header's only primary action
+
+- **WHEN** the detail header renders for a user with every permission on an `ACTIVE` table whose columns are unchanged
+- **THEN** **Connect** is the only primary action in the header
+
+#### Scenario: Delete stays admin-only
+
+- **WHEN** a non-system table reports edit permissions but the user is not `FULL_ADMIN`
+- **THEN** the "Delete table" button is absent
+
+#### Scenario: No header action manages access
+
+- **WHEN** a `FULL_ADMIN` opens a non-system `ACTIVE` table's detail page
+- **THEN** the header has no Manage access button, and access is managed from the Access tab
+
+#### Scenario: Manage access is hidden for a system table even for a full admin
+
+- **WHEN** a `FULL_ADMIN` opens a system table's detail page
+- **THEN** the header has no Manage access button, as on any table, while the Access tab remains offered for its read-side grants
+
+#### Scenario: A system table still offers Connect
+
+- **WHEN** a user opens an `ACTIVE` system table's detail page
+- **THEN** **Connect** is present while **Add column** and **Delete table** are both absent
+- **AND** the JSON-editor toggle is present, since it writes nothing
+
+#### Scenario: An enrichment table offers Connect
+
+- **WHEN** a user opens an `ACTIVE` enrichment table's detail page and its payload names a source table
+- **THEN** **Connect** is present as the header's primary action
+
+#### Scenario: Header actions follow the fixed order
+
+- **WHEN** the detail header renders for a user with every permission on an `ACTIVE` table whose columns are unchanged
+- **THEN** the controls appear in the order Delete table, Connect, JSON-editor toggle — the toggle last, after the primary Connect
+- **AND** with the JSON view on, only the copy-definition control and the toggle remain, the toggle last
+
+#### Scenario: Staged column edits replace the header actions
+
+- **WHEN** the working copy of the columns is changed
+- **THEN** the header shows Discard and Save and none of Delete table, Connect or the JSON-editor toggle
+
+#### Scenario: A not-yet-active table shows Publish in their place
+
+- **WHEN** the detail header renders for a `PENDING` or `FAILED` table and the user has `canModify`
+- **THEN** **Publish** is shown, and neither **Connect** nor **Add column** is
+
+### Requirement: A draft marks what cannot be edited once the table is published
+
+On the schema-definition surface the **Type**, **Value** and **Nullable** column headers SHALL each carry a warning marker, a keyboard-reachable control whose accessible name and tooltip read "The field will become read-only after publishing. Selected values can no longer be edited." The marker's icon SHALL NOT contribute a competing name. The **Sensitive** header SHALL carry no marker, because a column's sensitivity can still be changed once the table is live. The markers SHALL appear on the draft surface only: the live column surface and its add-column panel SHALL NOT carry them.
+
+#### Scenario: The three headers are marked
+
+- **WHEN** the schema-definition surface renders
+- **THEN** the Type, Value and Nullable headers each carry a warning marker that can be focused by keyboard
+- **AND** the Sensitive header carries none
+
+#### Scenario: The marker explains itself
+
+- **WHEN** the author focuses or hovers a marker
+- **THEN** a tooltip reads "The field will become read-only after publishing. Selected values can no longer be edited."
+
+#### Scenario: The live surface carries no markers
+
+- **WHEN** the columns grid and the add-column panel of an `ACTIVE` table render
+- **THEN** none of their headers or labels carries the marker

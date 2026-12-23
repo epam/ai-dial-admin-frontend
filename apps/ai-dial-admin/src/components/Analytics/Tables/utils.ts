@@ -1,15 +1,16 @@
-import { KeyedEnrichments } from '@/src/components/Analytics/Tables/models';
+import { KeyedEnrichments, LiveColumnEntry } from '@/src/components/Analytics/Tables/models';
 import {
   ANALYTICS_DESCRIPTION_MAX_LENGTH,
   ANALYTICS_DISPLAY_NAME_MAX_LENGTH,
   ANALYTICS_TAG_MAX_LENGTH,
   PARTITION_NONE,
 } from '@/src/constants/analytics/tables';
-import { ErrorI18nKey } from '@/src/constants/i18n';
+import { AnalyticsTablesI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
 import { AnalyticsEntityField, AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { ApplicationRoute } from '@/src/types/routes';
 import {
   AnalyticsColumnMetadataUpdate,
+  AnalyticsColumnRename,
   AnalyticsSchemaPatch,
   AnalyticsTable,
   AnalyticsTableColumn,
@@ -28,6 +29,7 @@ import {
   KeySelections,
 } from '@/src/models/analytics/tables-ui';
 import {
+  getAnalyticsEnumValueError,
   getAnalyticsEnumValuesError,
   getAnalyticsIdentifierError,
   getAnalyticsLengthError,
@@ -372,47 +374,90 @@ export const buildDraftSchemaDto = (form: DraftSchemaForm, type: AnalyticsTableT
 // A type-shaped placeholder value for the write-rows template, so the example stays valid JSON for the
 // column's actual type instead of always suggesting a string (which the backend would reject for e.g. a
 // numeric or array column).
-const templateValueFor = (type: AnalyticsFieldType): unknown => {
-  switch (type) {
-    case AnalyticsFieldType.Integer:
-    case AnalyticsFieldType.Long:
-    case AnalyticsFieldType.Decimal:
-      return 0;
-    case AnalyticsFieldType.Boolean:
-      return false;
-    case AnalyticsFieldType.Object:
-    case AnalyticsFieldType.Map:
-      return {};
-    case AnalyticsFieldType.Array:
-      return [];
-    default:
-      return '';
-  }
-};
 
-// A one-row starting point for the write-rows JSON editor: every declared column's *source* name as a
-// key (the backend's row-insert endpoint is keyed by the physical ClickHouse column, not the exposed
-// name a rename may have since diverged from) with a type-appropriate empty value, so the user edits
-// values in place rather than typing the row shape from scratch. An enrichment table's grain key is a
-// hidden column — never part of `columns` — but the backend still requires it in each row to identify
-// which entity the enrichment data attaches to, so it's added as a leading field when present.
-export const buildRowsTemplate = (columns: AnalyticsTableColumn[], grainKey?: string): string => {
-  const row: Record<string, unknown> = {};
-  if (grainKey) row[grainKey] = '';
-  columns.forEach((c) => {
-    row[c.source_name] = templateValueFor(c.type);
+export const getEnumEntryErrors = (values: string[], t: Translate): (string | undefined)[] =>
+  values.map((value) => {
+    if (!value.trim()) return t(AnalyticsTablesI18nKey.EnumValueBlank);
+    return getAnalyticsEnumValueError(value, t)?.text;
   });
-  return JSON.stringify([row], null, 2);
+
+export const toColumnEditValues = (column: AnalyticsTableColumn): ColumnEditValues => ({
+  name: column.name,
+  display_name: column.display_name ?? '',
+  tag: column.tag ?? '',
+  description: column.description ?? '',
+  sensitive: Boolean(column.sensitive),
+});
+
+export const columnToRow = (column: AnalyticsTableColumn): ColumnRow => ({
+  id: column.source_name,
+  source_name: column.source_name,
+  name: column.name,
+  type: column.type,
+  element_type: column.element_type ?? '',
+  enum_values: column.enum_values ?? [],
+  tag: column.tag ?? '',
+  display_name: column.display_name ?? '',
+  description: column.description ?? '',
+  nullable: Boolean(column.nullable),
+  sensitive: Boolean(column.sensitive),
+});
+
+const optionalText = (value: string): string | undefined => value.trim() || undefined;
+
+export const withEditValues = (column: AnalyticsTableColumn, values: ColumnEditValues): AnalyticsTableColumn => ({
+  ...column,
+  name: values.name.trim(),
+  display_name: optionalText(values.display_name),
+  tag: optionalText(values.tag),
+  description: optionalText(values.description),
+  sensitive: values.sensitive,
+});
+
+export const getColumnEditErrors = (
+  values: ColumnEditValues,
+  original: AnalyticsTableColumn,
+  otherNames: string[],
+  t: Translate,
+): Pick<ColumnRowError, 'name' | 'tag' | 'display_name' | 'description'> => {
+  const error: Pick<ColumnRowError, 'name' | 'tag' | 'display_name' | 'description'> = {};
+  const name = values.name.trim();
+  const nameError = name === original.name ? null : getAnalyticsIdentifierError(name, otherNames, t);
+  if (nameError) error.name = nameError.text;
+  const tagError = getAnalyticsLengthError(values.tag, ANALYTICS_TAG_MAX_LENGTH, t);
+  if (tagError) error.tag = tagError.text;
+  const displayNameError = getAnalyticsLengthError(values.display_name, ANALYTICS_DISPLAY_NAME_MAX_LENGTH, t);
+  if (displayNameError) error.display_name = displayNameError.text;
+  const descriptionError = getAnalyticsLengthError(values.description, ANALYTICS_DESCRIPTION_MAX_LENGTH, t);
+  if (descriptionError) error.description = descriptionError.text;
+  return error;
 };
 
-// The write-rows editor's content is valid only as a JSON array (of row objects); returns null for
-// unparseable JSON or a parsed non-array, so callers can both submit-guard and disable Insert on the
-// same check.
-export const parseRowsJson = (json: string): Record<string, unknown>[] | null => {
-  try {
-    const parsed = JSON.parse(json);
-    return Array.isArray(parsed) ? (parsed as Record<string, unknown>[]) : null;
-  } catch {
-    return null;
-  }
+export const buildLivePatch = (entries: LiveColumnEntry[]): AnalyticsSchemaPatch | null => {
+  const add: AnalyticsTableColumn[] = [];
+  const drop: string[] = [];
+  const rename: AnalyticsColumnRename[] = [];
+  const update: AnalyticsColumnMetadataUpdate[] = [];
+
+  entries.forEach(({ stored, column, isDeleted }) => {
+    if (!stored) {
+      if (!isDeleted) add.push(column);
+      return;
+    }
+    if (isDeleted) {
+      drop.push(stored.name);
+      return;
+    }
+    const patch = buildColumnEditPatch(stored, toColumnEditValues(column));
+    if (patch?.rename) rename.push(...patch.rename);
+    if (patch?.update) update.push(...patch.update);
+  });
+
+  const patch: AnalyticsSchemaPatch = {
+    ...(add.length ? { add } : {}),
+    ...(drop.length ? { drop } : {}),
+    ...(rename.length ? { rename } : {}),
+    ...(update.length ? { update } : {}),
+  };
+  return Object.keys(patch).length ? patch : null;
 };
