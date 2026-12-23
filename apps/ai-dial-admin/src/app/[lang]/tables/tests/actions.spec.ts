@@ -10,7 +10,6 @@ import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
 import { TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import {
-  addRows,
   createTable,
   defineTableSchema,
   deleteTable,
@@ -107,15 +106,6 @@ describe('Tables server actions', () => {
     await updateTableSchema('events', patch);
 
     expect(analyticsDataApi.updateTableSchema).toHaveBeenCalledWith('events', patch, TOKEN_MOCK);
-  });
-
-  test('addRows passes name, dto + token', async () => {
-    const dto = { rows: [{ id: '1' }] };
-    (analyticsDataApi.addRows as any).mockResolvedValue({ success: true });
-
-    await addRows('events', dto);
-
-    expect(analyticsDataApi.addRows).toHaveBeenCalledWith('events', dto, TOKEN_MOCK);
   });
 
   test('getTableAccess passes name + token', async () => {

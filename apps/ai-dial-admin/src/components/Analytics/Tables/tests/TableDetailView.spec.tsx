@@ -1,5 +1,7 @@
 import { appContextMock } from '@/test-mocks/app-context';
 import { navigationMock } from '@/test-mocks/navigation';
+import { notificationMock } from '@/test-mocks/notification';
+import { GridOptions } from 'ag-grid-community';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -24,7 +26,13 @@ import {
 } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { ApplicationRoute } from '@/src/types/routes';
-import { AnalyticsTable, AnalyticsTableType, PartitionGranularity, TableStatus } from '@/src/models/analytics/table';
+import {
+  AnalyticsTable,
+  AnalyticsTableColumn,
+  AnalyticsTableType,
+  PartitionGranularity,
+  TableStatus,
+} from '@/src/models/analytics/table';
 
 // The view is only reachable with analytics on in practice, so that is the default here; the flag-off
 // case is asserted explicitly below.
@@ -110,12 +118,16 @@ vi.mock('@/src/components/Grid/GridView/GridView', () => ({
     columnDefs,
     additionalGridOptions,
   }: {
-    rowData?: { name: string }[];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    columnDefs?: { headerName?: string; cellRendererParams?: { items?: any[] } }[];
-    additionalGridOptions?: { pinnedTopRowData?: { name: string; type: string; tag?: string }[] };
+    rowData?: AnalyticsTableColumn[];
+    columnDefs?: {
+      headerName?: string;
+      cellRendererParams?: {
+        item?: { id: string; label: string; onClick: (row: AnalyticsTableColumn) => void; hidden?: Function };
+      };
+    }[];
+    additionalGridOptions?: GridOptions<AnalyticsTableColumn>;
   }) => {
-    const items = columnDefs?.find((c) => c.cellRendererParams?.items)?.cellRendererParams?.items ?? [];
+    const deleteItem = columnDefs?.find((c) => c.cellRendererParams?.item)?.cellRendererParams?.item;
     return (
       <div>
         <div>headers: {columnDefs?.map((c) => c.headerName).join('|')}</div>
@@ -129,30 +141,26 @@ vi.mock('@/src/components/Grid/GridView/GridView', () => ({
         </div>
         {rowData?.map((row) => (
           <div key={row.name} aria-label={`row-${row.name}`}>
-            {items
-              .filter((item) => !item.hidden?.({}, { data: row }))
-              .map((item) => (
-                <button key={item.id} onClick={() => item.onClick?.(row)}>
-                  {`${row.name}:${item.label}`}
-                </button>
-              ))}
+            <button
+              onClick={() =>
+                additionalGridOptions?.onCellClicked?.({
+                  colDef: { field: 'name' },
+                  column: { getColId: () => 'name' },
+                  data: row,
+                  node: { rowPinned: null },
+                } as never)
+              }
+            >
+              {`${row.name}:open`}
+            </button>
+            {deleteItem && !deleteItem.hidden?.({}, { data: row }) && (
+              <button onClick={() => deleteItem.onClick(row)}>{`${row.name}:${deleteItem.label}`}</button>
+            )}
           </div>
         ))}
       </div>
     );
   },
-}));
-
-// The popup's own behavior is covered in EditColumnPopup.spec.tsx; here we only assert which column it
-// opens for and the guard props it receives.
-vi.mock('@/src/components/Analytics/Tables/EditColumnPopup', () => ({
-  default: ({ column, renameDisabled, keyedByEnrichment, sensitiveDisabled, isSensitiveLocked }: any) => (
-    <div>
-      {`edit-popup: ${column.name} rename-disabled: ${Boolean(renameDisabled)} keyed-by: ${keyedByEnrichment ?? 'none'} sensitive-disabled: ${Boolean(
-        sensitiveDisabled,
-      )} sensitive-locked: ${Boolean(isSensitiveLocked)}`}
-    </div>
-  ),
 }));
 
 // The draft-schema surface's own behavior (completeness gating, column/key controls) is covered in
@@ -246,27 +254,27 @@ beforeEach(() => {
 });
 
 describe('TableDetailView action gating', () => {
-  test('an admin with full permissions gets Add columns and Add rows as separate buttons, with no dropdown', () => {
+  test('an admin with full permissions gets Delete table and Connect in the header and Add column above the grid', () => {
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
 
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).toBeInTheDocument();
-    expect(screen.queryByText(ButtonsI18nKey.Add)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).toBeInTheDocument();
   });
 
-  test('the toolbar renders in Delete, Add columns, Add rows, Connect order', () => {
+  test('the header offers no way to insert rows by hand', () => {
+    render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
+
+    expect(screen.queryByRole('button', { name: /AddRows|InsertRows/ })).not.toBeInTheDocument();
+  });
+
+  test('the toolbar renders in Delete table, Connect order', () => {
     const { container } = render(
       <TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />,
     );
 
     const text = container.textContent ?? '';
-    const order = [
-      AnalyticsTablesI18nKey.DeleteTable,
-      AnalyticsTablesI18nKey.AddColumns,
-      AnalyticsTablesI18nKey.AddRows,
-      AnalyticsTablesI18nKey.Connect,
-    ].map((key) => text.indexOf(key));
+    const order = [AnalyticsTablesI18nKey.DeleteTable, AnalyticsTablesI18nKey.Connect].map((key) => text.indexOf(key));
 
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(order.every((index) => index >= 0)).toBe(true);
@@ -277,8 +285,7 @@ describe('TableDetailView action gating', () => {
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
 
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).not.toBeInTheDocument();
   });
 
   test('a system table still offers Connect while every mutating action is absent', () => {
@@ -287,9 +294,10 @@ describe('TableDetailView action gating', () => {
 
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).not.toBeInTheDocument();
   });
 
-  test('a not-yet-active table shows Publish in place of Connect and the Add buttons', () => {
+  test('a not-yet-active table shows Publish in place of Connect and Add column', () => {
     render(
       <TableDetailView
         name="dial_usage_log"
@@ -301,25 +309,31 @@ describe('TableDetailView action gating', () => {
 
     expect(screen.getByRole('button', { name: ButtonsI18nKey.Publish })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.Connect })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).not.toBeInTheDocument();
   });
 
-  test('write-only capability shows Add rows but not schema/delete actions', () => {
+  test('write-only capability offers no schema, delete or row-insert action', () => {
     setPerms({ canWrite: true });
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
 
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /AddRows/ })).not.toBeInTheDocument();
   });
 
-  test('modify-only capability shows Add columns but not Add rows', () => {
+  test('modify-only capability shows Add column and the grid delete action', () => {
     setPerms({ canModify: true });
-    render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
+    render(
+      <TableDetailView
+        name="dial_usage_log"
+        initialTable={table({ columns: [{ source_name: 'note', name: 'note', type: AnalyticsFieldType.String }] })}
+        apiBaseUrl=""
+        flightUri=""
+      />,
+    );
 
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `note:${ActionMenuOperationI18nKey.Delete}` })).toBeInTheDocument();
   });
 
   test('delete is hidden when the user cannot delete even with edit permissions', () => {
@@ -335,8 +349,7 @@ describe('TableDetailView action gating', () => {
 
     expect(screen.getByText(AnalyticsTablesI18nKey.SystemReadOnly)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).not.toBeInTheDocument();
   });
 
   test('no header action manages access, since that lives in the Access tab', () => {
@@ -381,7 +394,10 @@ describe('TableDetailView header', () => {
     render(
       <TableDetailView
         name="dial_usage_log"
-        initialTable={table({ description: 'Raw usage events ingested from blob storage, hour by hour.' })}
+        initialTable={table({
+          status: TableStatus.Pending,
+          description: 'Raw usage events ingested from blob storage, hour by hour.',
+        })}
         apiBaseUrl=""
         flightUri=""
       />,
@@ -507,135 +523,14 @@ describe('TableDetailView schema metadata', () => {
   });
 });
 
-describe('TableDetailView write rows', () => {
-  test('opening Add rows prefills the JSON editor with a template keyed by source_name (the physical column), not a renamed exposed name', async () => {
-    const user = userEvent.setup();
-    const columns = [
-      { source_name: 'event_id', name: 'event', type: AnalyticsFieldType.Uuid },
-      { source_name: 'total_money', name: 'total_money', type: AnalyticsFieldType.Decimal },
-    ];
-    render(<TableDetailView name="dial_usage_log" initialTable={table({ columns })} apiBaseUrl="" flightUri="" />);
-
-    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows }));
-
-    const editor = screen.getByLabelText('rows-json') as HTMLTextAreaElement;
-    expect(JSON.parse(editor.value)).toEqual([{ event_id: '', total_money: 0 }]);
-  });
-
-  test('Insert rows is disabled while the JSON is invalid and re-enables once it is a valid array', async () => {
-    const user = userEvent.setup();
-    render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
-
-    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows }));
-    const editor = screen.getByLabelText('rows-json');
-    const insertButton = screen.getByRole('button', { name: AnalyticsTablesI18nKey.InsertRows });
-
-    fireEvent.change(editor, { target: { value: '{ "a": ' } });
-    expect(insertButton).toBeDisabled();
-
-    fireEvent.change(editor, { target: { value: '{"a": 1}' } });
-    expect(insertButton).toBeDisabled();
-
-    fireEvent.change(editor, { target: { value: '[]' } });
-    expect(insertButton).toBeEnabled();
-  });
-});
-
-describe('TableDetailView add columns :: display name and description', () => {
-  // The header trigger and the popup's submit share the "Add columns" label, so every query below is
-  // scoped to the popup itself.
-  const openPopup = async () => {
-    const user = userEvent.setup();
-    render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
-    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns }));
-    return { user, popup: within(screen.getByRole('dialog')) };
-  };
-
-  test('the popup offers a Display name and a Description field on its column row', async () => {
-    const { popup } = await openPopup();
-
-    expect(popup.getByLabelText(AnalyticsTablesI18nKey.DisplayName, { exact: false })).toBeInTheDocument();
-    expect(popup.getByLabelText(AnalyticsTablesI18nKey.Description, { exact: false })).toBeInTheDocument();
-  });
-
-  // The point of the change: metadata authored here reaches the backend in the same request that creates
-  // the column, so no follow-up trip through the edit modal is needed.
-  test('a column added with metadata sends display_name and description in the add patch', async () => {
-    vi.mocked(updateTableSchema).mockResolvedValue({ success: true });
-    const { user, popup } = await openPopup();
-
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.ColumnName, { exact: false }), {
-      target: { value: 'total_tokens' },
-    });
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.DisplayName, { exact: false }), {
-      target: { value: 'Total tokens' },
-    });
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.Description, { exact: false }), {
-      target: { value: 'Prompt plus completion tokens' },
-    });
-    await user.click(popup.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns }));
-
-    expect(updateTableSchema).toHaveBeenCalledWith('dial_usage_log', {
-      add: [
-        expect.objectContaining({
-          source_name: 'total_tokens',
-          name: 'total_tokens',
-          display_name: 'Total tokens',
-          description: 'Prompt plus completion tokens',
-        }),
-      ],
-    });
-  });
-
-  test('a column added without metadata sends neither key', async () => {
-    vi.mocked(updateTableSchema).mockResolvedValue({ success: true });
-    const { user, popup } = await openPopup();
-
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.ColumnName, { exact: false }), {
-      target: { value: 'total_tokens' },
-    });
-    await user.click(popup.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns }));
-
-    const patch = vi.mocked(updateTableSchema).mock.lastCall?.[1];
-    expect(patch?.add?.[0]).not.toHaveProperty('display_name');
-    expect(patch?.add?.[0]).not.toHaveProperty('description');
-  });
-
-  test('an over-cap display name or description disables submit', async () => {
-    const { popup } = await openPopup();
-    const submit = popup.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns });
-
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.ColumnName, { exact: false }), {
-      target: { value: 'total_tokens' },
-    });
-    expect(submit).toBeEnabled();
-
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.DisplayName, { exact: false }), {
-      target: { value: 'a'.repeat(129) },
-    });
-    expect(submit).toBeDisabled();
-
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.DisplayName, { exact: false }), {
-      target: { value: 'Total tokens' },
-    });
-    expect(submit).toBeEnabled();
-
-    fireEvent.change(popup.getByLabelText(AnalyticsTablesI18nKey.Description, { exact: false }), {
-      target: { value: 'b'.repeat(1025) },
-    });
-    expect(submit).toBeDisabled();
-  });
-});
-
 describe('TableDetailView enrichment tables', () => {
   const enrichment = () =>
     table({ type: AnalyticsTableType.Enrichment, source_table: 'dial_usage_log', grain: { grain_key: 'event_id' } });
 
-  test('offers Connect but not Add rows — the enrichment process writes these, but they are readable through the source table', () => {
+  test('offers Connect — the enrichment process writes these rows, but they are readable through the source table', () => {
     render(<TableDetailView name="dial_usage_log" initialTable={enrichment()} apiBaseUrl="" flightUri="" />);
 
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).not.toBeInTheDocument();
   });
 
   test('offers no Connect when the payload names no source table, since no runnable query exists', () => {
@@ -648,34 +543,12 @@ describe('TableDetailView enrichment tables', () => {
   test('still offers the schema and catalog actions, which do apply', () => {
     render(<TableDetailView name="dial_usage_log" initialTable={enrichment()} apiBaseUrl="" flightUri="" />);
 
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable })).toBeInTheDocument();
   });
 });
 
-describe('TableDetailView write rows :: framing and escalation', () => {
-  test('the popup says what it is for before the editor, so a reader is redirected before typing', async () => {
-    const user = userEvent.setup();
-    render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
-
-    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows }));
-
-    const purpose = screen.getByText(AnalyticsTablesI18nKey.AddRowsPurpose);
-    const editor = screen.getByLabelText('rows-json');
-    expect(purpose.compareDocumentPosition(editor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  test('Write rows programmatically closes the popup and opens the Connect panel on Write data', async () => {
-    const user = userEvent.setup();
-    render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
-
-    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows }));
-    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.WriteProgrammatically }));
-
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.InsertRows })).not.toBeInTheDocument();
-    expect(await screen.findByText(AnalyticsTablesI18nKey.ConnectWhoCanWrite)).toBeInTheDocument();
-  });
-
+describe('TableDetailView Connect', () => {
   test('the Connect header button opens the panel on Write data', async () => {
     const user = userEvent.setup();
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
@@ -688,7 +561,7 @@ describe('TableDetailView write rows :: framing and escalation', () => {
 });
 
 describe('TableDetailView lifecycle status', () => {
-  test('an ACTIVE table shows the live grid and add-rows/add-columns actions', () => {
+  test('an ACTIVE table shows the live grid and the Add column action', () => {
     render(
       <TableDetailView
         name="dial_usage_log"
@@ -700,11 +573,10 @@ describe('TableDetailView lifecycle status', () => {
 
     expect(screen.getByText(/^columns:/)).toBeInTheDocument();
     expect(screen.queryByText('draft-schema-editor')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).toBeInTheDocument();
   });
 
-  test('a PENDING table shows the draft schema editor and hides add-rows/add-columns actions', () => {
+  test('a PENDING table shows the draft schema editor and hides the Add column action', () => {
     render(
       <TableDetailView
         name="dial_usage_log"
@@ -716,8 +588,7 @@ describe('TableDetailView lifecycle status', () => {
 
     expect(screen.getByText('draft-schema-editor')).toBeInTheDocument();
     expect(screen.queryByText(/^columns:/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).not.toBeInTheDocument();
   });
 
   test('a FAILED table also shows the draft schema editor', () => {
@@ -839,6 +710,9 @@ describe('TableDetailView lifecycle status', () => {
 });
 
 describe('TableDetailView scan-metadata column guards', () => {
+  const nameField = () => screen.getByRole('textbox', { name: /ColumnName/ });
+  const sensitiveSwitch = () => screen.getByRole('switch', { name: /Sensitive/ });
+
   // The ordering key deliberately excludes both pair columns: an ordering-key column is rename-restricted for
   // its own reason, which would mask whether the pair alone restricts a rename (it must not).
   const scannable = () =>
@@ -892,16 +766,16 @@ describe('TableDetailView scan-metadata column guards', () => {
     expect(screen.getByRole('button', { name: `note:${ActionMenuOperationI18nKey.Delete}` })).toBeInTheDocument();
   });
 
-  test('still offers the edit action for a scan-metadata column, with the sensitive guard set', async () => {
+  test('still opens the panel for a scan-metadata column, with the sensitive guard set', async () => {
     const user = userEvent.setup();
     render(<TableDetailView name="dial_usage_log" initialTable={scannable()} apiBaseUrl="" flightUri="" />);
 
-    await user.click(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Edit}` }));
+    await user.click(screen.getByRole('button', { name: 'event_id:open' }));
 
     // Renaming stays allowed — the backend repoints the stored pair — while `sensitive: true` is refused.
-    expect(screen.getByText(/edit-popup: event_id/)).toBeInTheDocument();
-    expect(screen.getByText(/rename-disabled: false/)).toBeInTheDocument();
-    expect(screen.getByText(/sensitive-disabled: true/)).toBeInTheDocument();
+    expect(nameField()).toHaveValue('event_id');
+    expect(nameField()).toBeEnabled();
+    expect(sensitiveSwitch()).toBeDisabled();
   });
 
   describe('a column that keys an enrichment', () => {
@@ -917,7 +791,7 @@ describe('TableDetailView scan-metadata column guards', () => {
     };
     const enrichment: AnalyticsTable = { ...listed, grain: { grain_key: 'event_id' } };
 
-    test('is locked against rename and drop, and the popup is told which enrichment keys on it', async () => {
+    test('is locked against rename and drop, and the panel names the enrichment that keys on it', async () => {
       const user = userEvent.setup();
       vi.mocked(getTables).mockResolvedValue({ success: true, response: [listed] });
       vi.mocked(getTable).mockResolvedValue({ success: true, response: enrichment });
@@ -927,9 +801,11 @@ describe('TableDetailView scan-metadata column guards', () => {
       expect(
         screen.queryByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Delete}` }),
       ).not.toBeInTheDocument();
-      await user.click(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Edit}` }));
+      await user.click(screen.getByRole('button', { name: 'event_id:open' }));
 
-      expect(screen.getByText(/rename-disabled: true keyed-by: usage_geo/)).toBeInTheDocument();
+      expect(nameField()).toBeDisabled();
+      expect(screen.getByText(AnalyticsTablesI18nKey.ColumnKeysEnrichment)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: ButtonsI18nKey.Delete })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: `note:${ActionMenuOperationI18nKey.Delete}` })).toBeInTheDocument();
     });
 
@@ -940,9 +816,10 @@ describe('TableDetailView scan-metadata column guards', () => {
       render(<TableDetailView name="dial_usage_log" initialTable={activeSource()} apiBaseUrl="" flightUri="" />);
 
       await act(async () => {});
-      await user.click(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Edit}` }));
+      await user.click(screen.getByRole('button', { name: 'event_id:open' }));
 
-      expect(screen.getByText(/rename-disabled: false keyed-by: none/)).toBeInTheDocument();
+      expect(nameField()).toBeEnabled();
+      expect(screen.queryByText(AnalyticsTablesI18nKey.ColumnKeysEnrichment)).not.toBeInTheDocument();
     });
 
     test('stays unlocked when a read throws', async () => {
@@ -951,9 +828,10 @@ describe('TableDetailView scan-metadata column guards', () => {
       render(<TableDetailView name="dial_usage_log" initialTable={activeSource()} apiBaseUrl="" flightUri="" />);
 
       await act(async () => {});
-      await user.click(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Edit}` }));
+      await user.click(screen.getByRole('button', { name: 'event_id:open' }));
 
-      expect(screen.getByText(/rename-disabled: false keyed-by: none/)).toBeInTheDocument();
+      expect(nameField()).toBeEnabled();
+      expect(screen.queryByText(AnalyticsTablesI18nKey.ColumnKeysEnrichment)).not.toBeInTheDocument();
     });
 
     test('reads no listing for a draft table', async () => {
@@ -977,9 +855,10 @@ describe('TableDetailView scan-metadata column guards', () => {
       render(<TableDetailView name="dial_usage_log" initialTable={activeSource()} apiBaseUrl="" flightUri="" />);
 
       await act(async () => {});
-      await user.click(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Edit}` }));
+      await user.click(screen.getByRole('button', { name: 'event_id:open' }));
 
-      expect(screen.getByText(/rename-disabled: false keyed-by: none/)).toBeInTheDocument();
+      expect(nameField()).toBeEnabled();
+      expect(screen.queryByText(AnalyticsTablesI18nKey.ColumnKeysEnrichment)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Delete}` })).toBeInTheDocument();
     });
   });
@@ -988,9 +867,10 @@ describe('TableDetailView scan-metadata column guards', () => {
     const user = userEvent.setup();
     render(<TableDetailView name="dial_usage_log" initialTable={scannable()} apiBaseUrl="" flightUri="" />);
 
-    await user.click(screen.getByRole('button', { name: `total:${ActionMenuOperationI18nKey.Edit}` }));
+    await user.click(screen.getByRole('button', { name: 'note:open' }));
 
-    expect(screen.getByText(/sensitive-disabled: false/)).toBeInTheDocument();
+    expect(nameField()).toBeEnabled();
+    expect(sensitiveSwitch()).toBeEnabled();
   });
 
   test('a column matching neither member keeps its delete action when the table declares no pair', () => {
@@ -1006,6 +886,132 @@ describe('TableDetailView scan-metadata column guards', () => {
     );
 
     expect(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Delete}` })).toBeInTheDocument();
+  });
+});
+
+describe('TableDetailView staged column edits', () => {
+  const columns: AnalyticsTableColumn[] = [
+    { source_name: 'event_id', name: 'event_id', type: AnalyticsFieldType.Uuid },
+    { source_name: 'note', name: 'note', type: AnalyticsFieldType.String },
+  ];
+  const renderLive = () =>
+    render(<TableDetailView name="dial_usage_log" initialTable={table({ columns })} apiBaseUrl="" flightUri="" />);
+
+  const saveButton = () => screen.queryByRole('button', { name: ButtonsI18nKey.Save });
+  const discardButton = () => screen.queryByRole('button', { name: ButtonsI18nKey.Discard });
+
+  const addColumn = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+    await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle }));
+    await user.type(screen.getByRole('textbox', { name: /ColumnName/ }), name);
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Add }));
+  };
+
+  test('adding a column sends nothing and swaps the header for Discard and Save', async () => {
+    const user = userEvent.setup();
+    renderLive();
+
+    await addColumn(user, 'fresh');
+
+    expect(screen.getByText('columns: 3')).toBeInTheDocument();
+    expect(updateTableSchema).not.toHaveBeenCalled();
+    expect(saveButton()).toBeInTheDocument();
+    expect(discardButton()).toBeInTheDocument();
+    [AnalyticsTablesI18nKey.DeleteTable, AnalyticsTablesI18nKey.Connect].forEach((name) =>
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('switch', { name: EntitiesI18nKey.JSONEditor })).not.toBeInTheDocument();
+  });
+
+  test('Save sends every staged change as one patch and returns to the usual header', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateTableSchema).mockResolvedValue({ success: true });
+    vi.mocked(getTable).mockResolvedValue({
+      success: true,
+      response: table({
+        columns: [...columns, { source_name: 'fresh', name: 'fresh', type: AnalyticsFieldType.String }],
+      }),
+    });
+    renderLive();
+
+    await addColumn(user, 'fresh');
+    await user.click(screen.getByRole('button', { name: `event_id:${ActionMenuOperationI18nKey.Delete}` }));
+    await user.click(saveButton() as HTMLElement);
+
+    expect(await screen.findByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
+    expect(updateTableSchema).toHaveBeenCalledOnce();
+    expect(updateTableSchema).toHaveBeenCalledWith('dial_usage_log', {
+      add: [expect.objectContaining({ source_name: 'fresh', name: 'fresh' })],
+      drop: ['event_id'],
+    });
+    expect(notificationMock.showNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: AnalyticsTablesI18nKey.SchemaUpdated }),
+    );
+    expect(saveButton()).not.toBeInTheDocument();
+    expect(screen.getByText('columns: 3')).toBeInTheDocument();
+  });
+
+  test('a refused Save shows the service message and keeps the working copy', async () => {
+    const user = userEvent.setup();
+    vi.mocked(updateTableSchema).mockResolvedValue({ success: false, status: 422, errorMessage: 'column exists' });
+    renderLive();
+
+    await addColumn(user, 'fresh');
+    await user.click(saveButton() as HTMLElement);
+
+    await vi.waitFor(() =>
+      expect(notificationMock.showNotification).toHaveBeenCalledWith(
+        expect.objectContaining({ title: AnalyticsTablesI18nKey.ActionFailed, description: 'column exists' }),
+      ),
+    );
+    expect(saveButton()).toBeInTheDocument();
+    expect(screen.getByText('columns: 3')).toBeInTheDocument();
+  });
+
+  test('Discard, once confirmed, restores the stored columns and the usual header', async () => {
+    const user = userEvent.setup();
+    renderLive();
+
+    await addColumn(user, 'fresh');
+    await user.click(discardButton() as HTMLElement);
+    const buttons = screen.getAllByRole('button', { name: ButtonsI18nKey.Discard });
+    await user.click(buttons[buttons.length - 1]);
+
+    expect(screen.getByText('columns: 2')).toBeInTheDocument();
+    expect(saveButton()).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
+    expect(updateTableSchema).not.toHaveBeenCalled();
+  });
+
+  test('deleting an added column again leaves the usual header', async () => {
+    const user = userEvent.setup();
+    renderLive();
+
+    await addColumn(user, 'fresh');
+    await user.click(screen.getByRole('button', { name: `fresh:${ActionMenuOperationI18nKey.Delete}` }));
+
+    expect(saveButton()).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
+  });
+
+  test('the working copy survives a visit to another tab', async () => {
+    const user = userEvent.setup();
+    renderLive();
+
+    await addColumn(user, 'fresh');
+    await user.click(screen.getByRole('tab', { name: new RegExp(TabsI18nKey.Access) }));
+    await user.click(screen.getByRole('tab', { name: TabsI18nKey.Properties }));
+
+    expect(screen.getByText('columns: 3')).toBeInTheDocument();
+    expect(saveButton()).toBeInTheDocument();
+  });
+
+  test('a viewer who cannot modify the table is offered no staging', () => {
+    setPerms({ canDelete: true });
+    renderLive();
+
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.AddColumnTitle })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `note:${ActionMenuOperationI18nKey.Delete}` })).not.toBeInTheDocument();
+    expect(saveButton()).not.toBeInTheDocument();
   });
 });
 
@@ -1046,7 +1052,7 @@ describe('TableDetailView tabs', () => {
     expect(screen.getByText('draft-schema-editor')).toBeInTheDocument();
   });
 
-  test('keeps the header and every permitted header action above the tab strip while Audit is selected', async () => {
+  test('keeps the header and every permitted header action above the tab strip, and shows no description, while Audit is selected', async () => {
     const user = userEvent.setup();
     navigationMock.setPathname(`${ApplicationRoute.AnalyticsTables}/dial_usage_log`);
     renderView({ status: TableStatus.Active, description: 'Raw usage events.' });
@@ -1054,12 +1060,7 @@ describe('TableDetailView tabs', () => {
     await user.click(screen.getByRole('tab', { name: TabsI18nKey.Audit }));
 
     const propertiesTab = screen.getByRole('tab', { name: TabsI18nKey.Properties });
-    [
-      AnalyticsTablesI18nKey.DeleteTable,
-      AnalyticsTablesI18nKey.AddColumns,
-      AnalyticsTablesI18nKey.AddRows,
-      AnalyticsTablesI18nKey.Connect,
-    ].forEach((label) => {
+    [AnalyticsTablesI18nKey.DeleteTable, AnalyticsTablesI18nKey.Connect].forEach((label) => {
       const action = screen.getByRole('button', { name: label });
       // The action precedes the tab strip in document order — i.e. it is rendered above it, not inside
       // the Properties tab.
@@ -1069,7 +1070,7 @@ describe('TableDetailView tabs', () => {
     expect(within(header).getByText('dial_usage_log')).toBeInTheDocument();
     expect(within(header).getByText(AnalyticsTablesI18nKey.StatusActive)).toBeInTheDocument();
     expect(within(header).getByText(AnalyticsTablesI18nKey.TypeSource)).toBeInTheDocument();
-    expect(screen.getByText('Raw usage events.')).toBeInTheDocument();
+    expect(screen.queryByText('Raw usage events.')).not.toBeInTheDocument();
   });
 
   test('shows the activities list for the table when the Audit tab is selected on an ACTIVE table', async () => {
@@ -1194,12 +1195,7 @@ describe('TableDetailView JSON definition view', () => {
   test('the toggle is the last header control, after every action while the JSON view is off', () => {
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
 
-    [
-      AnalyticsTablesI18nKey.DeleteTable,
-      AnalyticsTablesI18nKey.AddColumns,
-      AnalyticsTablesI18nKey.AddRows,
-      AnalyticsTablesI18nKey.Connect,
-    ].forEach((name) => {
+    [AnalyticsTablesI18nKey.DeleteTable, AnalyticsTablesI18nKey.Connect].forEach((name) => {
       const action = screen.getByRole('button', { name });
       expect(action.compareDocumentPosition(jsonToggle()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
@@ -1211,12 +1207,9 @@ describe('TableDetailView JSON definition view', () => {
 
     await user.click(jsonToggle());
 
-    [
-      AnalyticsTablesI18nKey.DeleteTable,
-      AnalyticsTablesI18nKey.AddColumns,
-      AnalyticsTablesI18nKey.AddRows,
-      AnalyticsTablesI18nKey.Connect,
-    ].forEach((name) => expect(screen.queryByRole('button', { name })).toBeNull());
+    [AnalyticsTablesI18nKey.DeleteTable, AnalyticsTablesI18nKey.Connect].forEach((name) =>
+      expect(screen.queryByRole('button', { name })).toBeNull(),
+    );
     const copy = screen.getByRole('button', { name: copyControlName });
     expect(copy.compareDocumentPosition(jsonToggle()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -1271,12 +1264,7 @@ describe('TableDetailView JSON definition view', () => {
   test('hides every table action while the JSON view is on and restores them when it is turned off', async () => {
     const user = userEvent.setup();
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
-    const names = [
-      AnalyticsTablesI18nKey.DeleteTable,
-      AnalyticsTablesI18nKey.AddColumns,
-      AnalyticsTablesI18nKey.AddRows,
-      AnalyticsTablesI18nKey.Connect,
-    ];
+    const names = [AnalyticsTablesI18nKey.DeleteTable, AnalyticsTablesI18nKey.Connect];
 
     names.forEach((name) => expect(screen.getByRole('button', { name })).toBeInTheDocument());
 

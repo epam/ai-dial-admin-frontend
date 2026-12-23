@@ -1,12 +1,17 @@
 import { describe, expect, test } from 'vitest';
 
+import { LiveColumnEntry } from '@/src/components/Analytics/Tables/models';
+
 import {
   buildColumnEditPatch,
-  buildRowsTemplate,
+  buildLivePatch,
   createColumnRow,
   createDraftSchemaForm,
   createTableForm,
+  columnToRow,
+  getColumnEditErrors,
   getColumnRowErrors,
+  getEnumEntryErrors,
   getGrainKeyFields,
   getIdentityColumnNames,
   getOrderingKeyColumnNames,
@@ -19,10 +24,11 @@ import {
   isNullableLockedType,
   isRenameRestricted,
   isScanMetadataColumn,
-  parseRowsJson,
   reconcileKeySelections,
   tableDetailHref,
+  toColumnEditValues,
   toTableColumns,
+  withEditValues,
 } from '@/src/components/Analytics/Tables/utils';
 import { COLUMN_TYPE_OPTIONS, ELEMENT_TYPE_OPTIONS } from '@/src/constants/analytics/tables';
 import { AnalyticsTablesI18nKey, ErrorI18nKey } from '@/src/constants/i18n';
@@ -871,76 +877,6 @@ describe('isDropRestrictedColumn', () => {
   });
 });
 
-describe('buildRowsTemplate', () => {
-  test('builds a one-row array with each column source_name as a key mapped to a type-appropriate value', () => {
-    const columns: AnalyticsTableColumn[] = [
-      { source_name: 'event_id', name: 'event', type: AnalyticsFieldType.Uuid },
-      { source_name: 'total_money', name: 'total_money', type: AnalyticsFieldType.Decimal },
-      { source_name: 'count', name: 'count', type: AnalyticsFieldType.Integer },
-      { source_name: 'total', name: 'total', type: AnalyticsFieldType.Long },
-      { source_name: 'active', name: 'active', type: AnalyticsFieldType.Boolean },
-      { source_name: 'ts', name: 'ts', type: AnalyticsFieldType.Timestamp },
-      { source_name: 'meta', name: 'meta', type: AnalyticsFieldType.Object },
-      { source_name: 'attrs', name: 'attrs', type: AnalyticsFieldType.Map },
-      { source_name: 'tags', name: 'tags', type: AnalyticsFieldType.Array, element_type: AnalyticsFieldType.String },
-    ];
-    expect(JSON.parse(buildRowsTemplate(columns))).toEqual([
-      {
-        event_id: '',
-        total_money: 0,
-        count: 0,
-        total: 0,
-        active: false,
-        ts: '',
-        meta: {},
-        attrs: {},
-        tags: [],
-      },
-    ]);
-  });
-
-  // The write-rows endpoint is keyed by the physical column, so a renamed column's exposed `name` must
-  // never leak into the template — only its (unchanging) `source_name` may appear as a key.
-  test('keys by source_name, not name, when a column has been renamed since creation', () => {
-    const columns: AnalyticsTableColumn[] = [
-      { source_name: 'event_id', name: 'renamed_event', type: AnalyticsFieldType.String },
-    ];
-    const template = JSON.parse(buildRowsTemplate(columns));
-    expect(template).toEqual([{ event_id: '' }]);
-    expect(template[0]).not.toHaveProperty('renamed_event');
-  });
-
-  // An enrichment table's grain key is a hidden column (never part of `columns`) that the backend still
-  // requires in each inserted row to identify which entity the enrichment data attaches to.
-  test('adds the grain key as a leading field when provided, for an enrichment table', () => {
-    const columns: AnalyticsTableColumn[] = [{ source_name: 'flag', name: 'flag', type: AnalyticsFieldType.Boolean }];
-    expect(JSON.parse(buildRowsTemplate(columns, 'order_id'))).toEqual([{ order_id: '', flag: false }]);
-  });
-
-  test('omits the grain key field when not provided (a source table)', () => {
-    const columns: AnalyticsTableColumn[] = [{ source_name: 'flag', name: 'flag', type: AnalyticsFieldType.Boolean }];
-    expect(JSON.parse(buildRowsTemplate(columns))).toEqual([{ flag: false }]);
-  });
-
-  test('a table with no columns produces a single empty row object', () => {
-    expect(JSON.parse(buildRowsTemplate([]))).toEqual([{}]);
-  });
-});
-
-describe('parseRowsJson', () => {
-  test('parses a valid JSON array of row objects', () => {
-    expect(parseRowsJson('[{"a": 1}, {"a": 2}]')).toEqual([{ a: 1 }, { a: 2 }]);
-  });
-
-  test('returns null for unparseable JSON', () => {
-    expect(parseRowsJson('{ "a": ')).toBeNull();
-  });
-
-  test('returns null for valid JSON that is not an array', () => {
-    expect(parseRowsJson('{"a": 1}')).toBeNull();
-  });
-});
-
 describe('getKeyedEnrichments', () => {
   const source: AnalyticsTable = { name: 'orders', type: AnalyticsTableType.Source };
   const enrichment = (name: string, sourceTable: string, grainKey?: string): AnalyticsTable => ({
@@ -1008,5 +944,170 @@ describe('a column that keys an enrichment', () => {
   test('leaves every other column editable', () => {
     expect(isRenameRestricted(table, column('status'), keyed)).toBe(false);
     expect(isDropRestrictedColumn(table, column('status'), keyed)).toBe(false);
+  });
+});
+
+describe('buildLivePatch', () => {
+  const stored = (name: string, extra: Partial<AnalyticsTableColumn> = {}): AnalyticsTableColumn => ({
+    source_name: name,
+    name,
+    type: AnalyticsFieldType.String,
+    ...extra,
+  });
+  const entry = (
+    column: AnalyticsTableColumn,
+    options: { isAdded?: boolean; isDeleted?: boolean; original?: AnalyticsTableColumn } = {},
+  ): LiveColumnEntry => ({
+    stored: options.isAdded ? null : (options.original ?? column),
+    column,
+    isDeleted: Boolean(options.isDeleted),
+  });
+
+  test('is null while nothing differs from the stored columns', () => {
+    expect(buildLivePatch([entry(stored('a')), entry(stored('b', { tag: 'x' }))])).toBeNull();
+  });
+
+  test('carries every kind of change in one patch', () => {
+    const renamed = stored('total_money');
+    const patch = buildLivePatch([
+      entry(stored('kept')),
+      entry({ ...renamed, name: 'total_cost', display_name: 'Cost' }, { original: renamed }),
+      entry(stored('gone'), { isDeleted: true }),
+      entry(stored('turns', { tag: 'old' }), {}),
+      entry(stored('fresh'), { isAdded: true }),
+    ]);
+
+    expect(patch).toEqual({
+      add: [stored('fresh')],
+      drop: ['gone'],
+      rename: [{ from: 'total_money', to: 'total_cost' }],
+      update: [{ name: 'total_cost', display_name: 'Cost' }],
+    });
+  });
+
+  test('sends only the fields that changed and clears a blanked one', () => {
+    const original = stored('a', { display_name: 'A', tag: 't' });
+    const patch = buildLivePatch([entry({ ...original, display_name: undefined }, { original })]);
+
+    expect(patch).toEqual({ update: [{ name: 'a', display_name: '' }] });
+  });
+
+  test('a restored value leaves nothing to send', () => {
+    const original = stored('a', { description: 'same' });
+    expect(buildLivePatch([entry({ ...original, description: ' same ' }, { original })])).toBeNull();
+  });
+
+  test('an added column that was deleted again sends nothing', () => {
+    expect(buildLivePatch([entry(stored('fresh'), { isAdded: true, isDeleted: true })])).toBeNull();
+  });
+
+  test('a renamed column that was deleted is dropped by its stored name', () => {
+    const original = stored('old');
+    expect(buildLivePatch([entry({ ...original, name: 'new' }, { original, isDeleted: true })])).toEqual({
+      drop: ['old'],
+    });
+  });
+
+  test('an added column carries its final values and no update', () => {
+    const patch = buildLivePatch([entry(stored('fresh', { tag: 'final' }), { isAdded: true })]);
+    expect(patch).toEqual({ add: [stored('fresh', { tag: 'final' })] });
+  });
+
+  test('never carries the type, the values or the nullable flag of a stored column', () => {
+    const original = stored('kind', { type: AnalyticsFieldType.Enum, enum_values: ['a', 'b'], nullable: false });
+    const patch = buildLivePatch([entry({ ...original, description: 'new' }, { original })]);
+
+    expect(patch).toEqual({ update: [{ name: 'kind', description: 'new' }] });
+  });
+});
+
+describe('withEditValues / toColumnEditValues / columnToRow', () => {
+  const column: AnalyticsTableColumn = {
+    source_name: 'src',
+    name: 'exposed',
+    type: AnalyticsFieldType.Enum,
+    enum_values: ['a', 'b'],
+    nullable: true,
+    tag: 'tag',
+  };
+
+  test('read the editable values of a column, defaulting the unset ones to blank', () => {
+    expect(toColumnEditValues(column)).toEqual({
+      name: 'exposed',
+      display_name: '',
+      tag: 'tag',
+      description: '',
+      sensitive: false,
+    });
+  });
+
+  test('write trimmed values back and drop a blanked optional one', () => {
+    const edited = withEditValues(column, {
+      name: ' renamed ',
+      display_name: '  ',
+      tag: '',
+      description: ' text ',
+      sensitive: true,
+    });
+
+    expect(edited).toMatchObject({ source_name: 'src', name: 'renamed', description: 'text', sensitive: true });
+    expect(edited.display_name).toBeUndefined();
+    expect(edited.tag).toBeUndefined();
+    expect(edited.enum_values).toEqual(['a', 'b']);
+  });
+
+  test('a column becomes a row keyed by its physical name', () => {
+    expect(columnToRow(column)).toMatchObject({
+      id: 'src',
+      source_name: 'src',
+      name: 'exposed',
+      type: AnalyticsFieldType.Enum,
+      enum_values: ['a', 'b'],
+      element_type: '',
+      nullable: true,
+    });
+  });
+});
+
+describe('getColumnEditErrors', () => {
+  const t = (key: string) => key;
+  const original: AnalyticsTableColumn = { source_name: 'a', name: 'a', type: AnalyticsFieldType.String };
+  const values = (patch: Partial<ColumnEditValues> = {}): ColumnEditValues => ({
+    name: 'a',
+    display_name: '',
+    tag: '',
+    description: '',
+    sensitive: false,
+    ...patch,
+  });
+
+  test('reports nothing for an untouched column', () => {
+    expect(getColumnEditErrors(values(), original, ['b'], t)).toEqual({});
+  });
+
+  test('validates the name only once it changed', () => {
+    expect(getColumnEditErrors(values({ name: 'b' }), original, ['b'], t).name).toBeDefined();
+    expect(getColumnEditErrors(values({ name: 'not valid!' }), original, [], t).name).toBeDefined();
+  });
+
+  test('reports a metadata value over its length limit', () => {
+    const errors = getColumnEditErrors(
+      values({ tag: 'x'.repeat(500), display_name: 'y'.repeat(500) }),
+      original,
+      [],
+      t,
+    );
+    expect(errors.tag).toBeDefined();
+    expect(errors.display_name).toBeDefined();
+  });
+});
+
+describe('getEnumEntryErrors', () => {
+  const t = (key: string) => key;
+
+  test('flags a blank entry and accepts a valid one', () => {
+    const errors = getEnumEntryErrors(['ok', '  '], t);
+    expect(errors[0]).toBeUndefined();
+    expect(errors[1]).toBe(AnalyticsTablesI18nKey.EnumValueBlank);
   });
 });

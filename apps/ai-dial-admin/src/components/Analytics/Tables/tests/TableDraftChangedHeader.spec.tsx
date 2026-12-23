@@ -409,15 +409,13 @@ describe('TableDetailView — the changed-entity header', () => {
     expect(defineTableSchema).toHaveBeenCalled();
   });
 
-  test("an ACTIVE table's header is untouched", () => {
+  test('an ACTIVE table with unchanged columns keeps its own header, with no draft actions', () => {
     renderView(sourceDraft({ status: TableStatus.Active }));
 
     expect(discardButton()).not.toBeInTheDocument();
     expect(publishButton()).not.toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddRows })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
   });
 });
