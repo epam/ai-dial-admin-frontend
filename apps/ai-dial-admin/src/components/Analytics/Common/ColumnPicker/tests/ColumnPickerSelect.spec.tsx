@@ -89,7 +89,8 @@ describe('ColumnPickerSelect — trigger accessibility', () => {
 
     trigger().focus();
     await user.keyboard('{Enter}');
-    await panel();
+    const dialog = await panel();
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
     trigger().focus();
     await user.keyboard('{Enter}');
 
