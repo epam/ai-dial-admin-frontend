@@ -57,7 +57,7 @@ const TableProperties: FC<Props> = ({ table, grainKeyRow, draft, live, keyedEnri
   const gridContainerRef = useRef<HTMLDivElement>(null);
 
   const isActive = table.status === TableStatus.Active;
-  const { panel, columns } = live;
+  const { panel, columns, deleteColumn, openDetailsPanel } = live;
   const selectedId = panel?.mode === ColumnPanelMode.Details ? panel.id : null;
 
   useEffect(() => {
@@ -80,9 +80,9 @@ const TableProperties: FC<Props> = ({ table, grainKeyRow, draft, live, keyedEnri
   const onOpenColumn = useCallback(
     (column: AnalyticsTableColumn | undefined, node: IRowNode | undefined) => {
       if (!canModify || !column || (node && isPinnedRow(node))) return;
-      live.openDetailsPanel(column.source_name);
+      openDetailsPanel(column.source_name);
     },
-    [canModify, live],
+    [canModify, openDetailsPanel],
   );
 
   const isDeleteHidden = useCallback(
@@ -131,7 +131,7 @@ const TableProperties: FC<Props> = ({ table, grainKeyRow, draft, live, keyedEnri
             {
               ...ONE_ACTION_COLUMN(
                 getDeleteOperation<AnalyticsTableColumn>(
-                  (column) => column && live.deleteColumn(column.source_name),
+                  (column) => column && deleteColumn(column.source_name),
                   isDeleteHidden,
                   'text-error',
                 ),
@@ -141,7 +141,7 @@ const TableProperties: FC<Props> = ({ table, grainKeyRow, draft, live, keyedEnri
           ]
         : []),
     ],
-    [t, canModify, live, isDeleteHidden],
+    [t, canModify, deleteColumn, isDeleteHidden],
   );
 
   useEffect(() => {
