@@ -7,6 +7,7 @@ import { IconPlus } from '@tabler/icons-react';
 
 import ReorderableItem from '@/src/components/Analytics/Tables/ReorderableItem';
 import { nextColumnId } from '@/src/components/Analytics/Tables/utils';
+import { useAnnouncement } from '@/src/components/Analytics/Tables/use-announcement';
 import Drawer from '@/src/components/Common/Drawer/Drawer';
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import { AnalyticsTablesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
@@ -33,7 +34,7 @@ const toEntries = (values: string[]): Entry[] =>
 const EnumValuesPanel: FC<Props> = ({ values, onApply, onClose }) => {
   const t = useI18n();
   const [entries, setEntries] = useState<Entry[]>(() => toEntries(values));
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useAnnouncement();
 
   const entryErrors = useMemo(
     () =>

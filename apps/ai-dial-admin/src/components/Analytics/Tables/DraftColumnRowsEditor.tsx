@@ -10,6 +10,7 @@ import DraftColumnRow from '@/src/components/Analytics/Tables/DraftColumnRow';
 import DraftColumnsHeader from '@/src/components/Analytics/Tables/DraftColumnsHeader';
 import EnumValuesPanel from '@/src/components/Analytics/Tables/EnumValuesPanel';
 import { createColumnRow } from '@/src/components/Analytics/Tables/utils';
+import { useAnnouncement } from '@/src/components/Analytics/Tables/use-announcement';
 import { AnalyticsTablesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { ColumnRow, ColumnRowError } from '@/src/models/analytics/tables-ui';
@@ -23,7 +24,7 @@ interface Props {
 const DraftColumnRowsEditor: FC<Props> = ({ rows, onChange, errors }) => {
   const t = useI18n();
   const [valuesRowId, setValuesRowId] = useState<string | null>(null);
-  const [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useAnnouncement();
 
   const valuesRow = rows.find((row) => row.id === valuesRowId);
 
