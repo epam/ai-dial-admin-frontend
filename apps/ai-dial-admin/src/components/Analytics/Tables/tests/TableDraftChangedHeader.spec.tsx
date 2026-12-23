@@ -1,11 +1,17 @@
 import { appContextMock } from '@/test-mocks/app-context';
 import { saveValidationMock } from '@/test-mocks/save-validation';
 import { JSONEditorError } from '@/src/types/editor';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { defineTableSchema, getTables, updateTable } from '@/src/app/[lang]/tables/actions';
+import {
+  defineTableSchema,
+  getTable,
+  getTables,
+  saveTableSchemaDraft,
+  updateTable,
+} from '@/src/app/[lang]/tables/actions';
 import TableDetailView from '@/src/components/Analytics/Tables/TableDetailView';
 import { AnalyticsTablesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
@@ -45,9 +51,22 @@ vi.mock('@/src/components/Grid/GridView/GridView', () => ({ default: () => <div>
 vi.mock('@/src/components/Analytics/Tables/DraftSchemaEditor', () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   default: ({ draft }: any) => (
-    <button type="button" onClick={() => draft.update('orderingKey', ['event_id', 'request_time'])}>
-      edit-column-form
-    </button>
+    <>
+      <button type="button" onClick={() => draft.update('orderingKey', ['event_id', 'request_time'])}>
+        edit-column-form
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          draft.update('columns', [
+            { ...draft.form.columns[0], type: 'array', element_type: '' },
+            ...draft.form.columns.slice(1),
+          ])
+        }
+      >
+        break-column-form
+      </button>
+    </>
   ),
 }));
 
@@ -88,7 +107,8 @@ const editColumnForm = (user: ReturnType<typeof userEvent.setup>) =>
 const editDocument = (user: ReturnType<typeof userEvent.setup>) =>
   user.click(screen.getByRole('button', { name: 'edit-json' }));
 
-const saveButton = () => screen.queryByRole('button', { name: ButtonsI18nKey.Save });
+const publishButton = () => screen.queryByRole('button', { name: ButtonsI18nKey.Publish });
+const saveDraftButton = () => screen.queryByRole('button', { name: AnalyticsTablesI18nKey.SaveAsDraft });
 const discardButton = () => screen.queryByRole('button', { name: ButtonsI18nKey.Discard });
 const deleteButton = () => screen.queryByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable });
 
@@ -100,9 +120,19 @@ const confirmDiscard = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(buttons[buttons.length - 1]);
 };
 
+// Publish opens a confirmation whose confirm control carries the same label as the header button, so it is
+// addressed through the dialog.
+const publishDialog = () => within(screen.getByRole('dialog', { name: AnalyticsTablesI18nKey.PublishConfirmTitle }));
+const confirmPublish = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(publishButton() as HTMLElement);
+  await user.click(publishDialog().getByRole('button', { name: ButtonsI18nKey.Publish }));
+};
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(getTables).mockResolvedValue({ success: true, response: [] });
+  vi.mocked(getTable).mockResolvedValue({ success: false, status: 500 });
+  vi.mocked(saveTableSchemaDraft).mockResolvedValue({ success: true });
   permissions.value = { ...permissions.value, canDelete: true, canWrite: true, canModify: true, canManageRoles: true };
 });
 
@@ -115,8 +145,8 @@ describe('TableDetailView — the changed-entity header', () => {
     await editDocument(user);
 
     expect(discardButton()).toBeInTheDocument();
-    expect(saveButton()).toBeInTheDocument();
-    expect(deleteButton()).not.toBeInTheDocument();
+    expect(saveDraftButton()).toBeInTheDocument();
+    expect(publishButton()).not.toBeInTheDocument();
     expect(deleteButton()).not.toBeInTheDocument();
     expect(jsonToggle()).not.toBeInTheDocument();
   });
@@ -128,32 +158,47 @@ describe('TableDetailView — the changed-entity header', () => {
     await editColumnForm(user);
 
     expect(discardButton()).toBeInTheDocument();
-    expect(saveButton()).toBeInTheDocument();
-    expect(deleteButton()).not.toBeInTheDocument();
+    expect(saveDraftButton()).toBeInTheDocument();
+    expect(publishButton()).not.toBeInTheDocument();
     expect(deleteButton()).not.toBeInTheDocument();
     expect(jsonToggle()).not.toBeInTheDocument();
   });
 
-  test('an untouched draft keeps its ordinary header actions and offers neither Save nor Discard', () => {
+  test('an untouched draft offers Delete table, Publish and the JSON toggle, in that order, and no Discard', () => {
     renderView();
 
-    expect(deleteButton()).toBeInTheDocument();
-    expect(deleteButton()).toBeInTheDocument();
-    expect(jsonToggle()).toBeInTheDocument();
-    expect(saveButton()).not.toBeInTheDocument();
+    const del = deleteButton() as HTMLElement;
+    const publish = publishButton() as HTMLElement;
+    const toggleControl = jsonToggle() as HTMLElement;
+    expect(del.compareDocumentPosition(publish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(publish.compareDocumentPosition(toggleControl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(discardButton()).not.toBeInTheDocument();
   });
 
-  // The owner's decision (D9): shown when there are changes that make saving meaningful, not when the
-  // status alone argues for a retry. Its own case, not folded into the untouched-draft case above.
-  test('an untouched FAILED draft seeded from its stored definition offers no Save either', () => {
+  test('an untouched draft with no columns offers a disabled Publish', () => {
+    renderView(sourceDraft({ columns: [], ordering_key: [] }));
+
+    expect(publishButton()).toBeDisabled();
+    expect(discardButton()).not.toBeInTheDocument();
+  });
+
+  test('an untouched FAILED draft seeded from its stored definition can be published as it stands', async () => {
+    vi.mocked(defineTableSchema).mockResolvedValue({ success: true });
+    const user = userEvent.setup();
     renderView(sourceDraft({ status: TableStatus.Failed }));
 
-    expect(saveButton()).not.toBeInTheDocument();
+    expect(publishButton()).toBeEnabled();
     expect(discardButton()).not.toBeInTheDocument();
-    expect(deleteButton()).toBeInTheDocument();
-    expect(deleteButton()).toBeInTheDocument();
-    expect(jsonToggle()).toBeInTheDocument();
+
+    await confirmPublish(user);
+
+    expect(defineTableSchema).toHaveBeenCalledWith('dial_usage_log', {
+      columns: [
+        { source_name: 'event_id', name: 'event_id', type: AnalyticsFieldType.Uuid, nullable: false },
+        { source_name: 'request_time', name: 'request_time', type: AnalyticsFieldType.Timestamp, nullable: false },
+      ],
+      ordering_key: ['event_id'],
+    });
   });
 
   test('unresolved parse markers hold the changed header up even though the last parsed document is unchanged', async () => {
@@ -164,8 +209,10 @@ describe('TableDetailView — the changed-entity header', () => {
     await openEditor(user);
 
     expect(discardButton()).toBeInTheDocument();
-    expect(saveButton()).toBeInTheDocument();
+    expect(saveDraftButton()).toBeInTheDocument();
+    expect(publishButton()).not.toBeInTheDocument();
     expect(deleteButton()).not.toBeInTheDocument();
+    expect(jsonToggle()).not.toBeInTheDocument();
   });
 
   test('confirming Discard restores both surfaces and keeps the editor as the active surface', async () => {
@@ -177,10 +224,10 @@ describe('TableDetailView — the changed-entity header', () => {
 
     await confirmDiscard(user);
 
-    expect(saveButton()).not.toBeInTheDocument();
     expect(discardButton()).not.toBeInTheDocument();
+    expect(publishButton()).toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
-    expect(deleteButton()).toBeInTheDocument();
+    expect(jsonToggle()).toBeInTheDocument();
     // Still the active surface: the JSON editor, not the column form.
     expect(screen.getByRole('application', { name: 'JSON editor' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'edit-column-form' })).not.toBeInTheDocument();
@@ -196,7 +243,7 @@ describe('TableDetailView — the changed-entity header', () => {
     await user.click(screen.getByRole('button', { name: ButtonsI18nKey.ContinueEditing }));
 
     expect(discardButton()).toBeInTheDocument();
-    expect(saveButton()).toBeInTheDocument();
+    expect(saveDraftButton()).toBeInTheDocument();
     expect(deleteButton()).not.toBeInTheDocument();
   });
 
@@ -213,19 +260,17 @@ describe('TableDetailView — the changed-entity header', () => {
 
     await user.click(screen.getByRole('button', { name: 'edit-column-form' }));
 
-    expect(saveButton()).not.toBeInTheDocument();
+    expect(publishButton()).not.toBeInTheDocument();
+    expect(saveDraftButton()).not.toBeInTheDocument();
     expect(discardButton()).not.toBeInTheDocument();
-    expect(deleteButton()).toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
   });
 
-  // Replaces the retired "leaving and re-entering the editor keeps the edited document" scenario
-  // (D10): the toggle is only reachable from an unchanged draft, so opening it without writing must
-  // not mark the draft changed, and a later save from the column form must carry that form's own
-  // body alone. Guards against `isDocumentChanged` comparing by reference: that bug would mark the
-  // draft changed the moment the editor opens, even with no edit made.
-  test('opening the editor and leaving it does not change what the column form submits', async () => {
-    vi.mocked(defineTableSchema).mockResolvedValue({ success: true });
+  // The toggle is only reachable from an unchanged draft, so opening it without writing must not mark
+  // the draft changed, and a later save from the column form must carry that form's own body alone.
+  // Guards against `isDocumentChanged` comparing by reference: that bug would mark the draft changed the
+  // moment the editor opens, even with no edit made.
+  test('opening the editor and leaving it does not change what the column form saves', async () => {
     const user = userEvent.setup();
     renderView();
 
@@ -233,15 +278,13 @@ describe('TableDetailView — the changed-entity header', () => {
 
     expect(jsonToggle()).toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
-    expect(deleteButton()).toBeInTheDocument();
-    expect(saveButton()).not.toBeInTheDocument();
     expect(discardButton()).not.toBeInTheDocument();
 
     await openEditor(user);
     await editColumnForm(user);
-    await user.click(saveButton() as HTMLElement);
+    await user.click(saveDraftButton() as HTMLElement);
 
-    expect(defineTableSchema).toHaveBeenCalledWith('dial_usage_log', {
+    expect(saveTableSchemaDraft).toHaveBeenCalledWith('dial_usage_log', {
       columns: [
         { source_name: 'event_id', name: 'event_id', type: AnalyticsFieldType.Uuid, nullable: false },
         { source_name: 'request_time', name: 'request_time', type: AnalyticsFieldType.Timestamp, nullable: false },
@@ -249,12 +292,128 @@ describe('TableDetailView — the changed-entity header', () => {
       ordering_key: ['event_id', 'request_time'],
     });
     expect(updateTable).not.toHaveBeenCalled();
+    expect(defineTableSchema).not.toHaveBeenCalled();
+  });
+
+  test('Save as draft from the column form sends the draft save alone and returns the header to unchanged', async () => {
+    vi.mocked(getTable).mockResolvedValue({
+      success: true,
+      response: sourceDraft({ ordering_key: ['event_id', 'request_time'] }),
+    });
+    const user = userEvent.setup();
+    renderView();
+    await editColumnForm(user);
+
+    await user.click(saveDraftButton() as HTMLElement);
+
+    expect(saveTableSchemaDraft).toHaveBeenCalledOnce();
+    expect(updateTable).not.toHaveBeenCalled();
+    expect(defineTableSchema).not.toHaveBeenCalled();
+    await waitFor(() => expect(saveDraftButton()).not.toBeInTheDocument());
+    expect(discardButton()).not.toBeInTheDocument();
+    expect(deleteButton()).toBeInTheDocument();
+    expect(publishButton()).toBeInTheDocument();
+    expect(jsonToggle()).toBeInTheDocument();
+  });
+
+  test('a saved draft is then published as it is stored', async () => {
+    vi.mocked(getTable).mockResolvedValue({
+      success: true,
+      response: sourceDraft({ ordering_key: ['event_id', 'request_time'] }),
+    });
+    vi.mocked(defineTableSchema).mockResolvedValue({ success: true });
+    const user = userEvent.setup();
+    renderView();
+    await editColumnForm(user);
+    await user.click(saveDraftButton() as HTMLElement);
+    await waitFor(() => expect(saveDraftButton()).not.toBeInTheDocument());
+
+    await confirmPublish(user);
+
+    expect(defineTableSchema).toHaveBeenCalledWith(
+      'dial_usage_log',
+      expect.objectContaining({ ordering_key: ['event_id', 'request_time'] }),
+    );
+  });
+
+  test('a failed save keeps the changed header and the edits', async () => {
+    vi.mocked(saveTableSchemaDraft).mockResolvedValue({ success: false, errorMessage: 'refused' });
+    const user = userEvent.setup();
+    renderView();
+    await editColumnForm(user);
+
+    await user.click(saveDraftButton() as HTMLElement);
+
+    expect(saveDraftButton()).toBeEnabled();
+    expect(discardButton()).toBeInTheDocument();
+    expect(publishButton()).not.toBeInTheDocument();
+  });
+
+  test('Save as draft is disabled while the column form declares something the service would refuse', async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole('button', { name: 'break-column-form' }));
+
+    expect(saveDraftButton()).toBeDisabled();
+    expect(discardButton()).toBeEnabled();
+  });
+
+  test('Save as draft from the JSON editor is never disabled by the column form', async () => {
+    const user = userEvent.setup();
+    renderView(sourceDraft({ columns: [], ordering_key: [] }));
+    await openEditor(user);
+
+    await editDocument(user);
+
+    expect(saveDraftButton()).toBeEnabled();
+  });
+
+  test('Publish asks for confirmation naming the table before it sends anything', async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(publishButton() as HTMLElement);
+
+    expect(publishDialog().getByText('dial_usage_log')).toBeInTheDocument();
+    expect(defineTableSchema).not.toHaveBeenCalled();
+    expect(updateTable).not.toHaveBeenCalled();
+  });
+
+  test('cancelling the confirmation sends nothing and leaves the draft as it was', async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(publishButton() as HTMLElement);
+    await user.click(publishDialog().getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog', { name: AnalyticsTablesI18nKey.PublishConfirmTitle })).not.toBeInTheDocument();
+    expect(defineTableSchema).not.toHaveBeenCalled();
+    expect(updateTable).not.toHaveBeenCalled();
+    expect(deleteButton()).toBeInTheDocument();
+    expect(publishButton()).toBeInTheDocument();
+  });
+
+  test('the JSON editor publishes through the same confirmation, the metadata request first', async () => {
+    vi.mocked(updateTable).mockResolvedValue({ success: true });
+    vi.mocked(defineTableSchema).mockResolvedValue({ success: true });
+    const user = userEvent.setup();
+    renderView();
+    await openEditor(user);
+
+    await user.click(publishButton() as HTMLElement);
+    expect(updateTable).not.toHaveBeenCalled();
+    await user.click(publishDialog().getByRole('button', { name: ButtonsI18nKey.Publish }));
+
+    expect(updateTable).toHaveBeenCalled();
+    expect(defineTableSchema).toHaveBeenCalled();
   });
 
   test("an ACTIVE table's header is untouched", () => {
     renderView(sourceDraft({ status: TableStatus.Active }));
 
     expect(discardButton()).not.toBeInTheDocument();
+    expect(publishButton()).not.toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
     expect(deleteButton()).toBeInTheDocument();
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.AddColumns })).toBeInTheDocument();

@@ -4,15 +4,18 @@ import {
   buildDraftSchemaDto,
   createDraftSchemaForm,
   getColumnRowErrors,
-  getGrainKeyColumnNames,
+  getGrainKeyFields,
   getIdentityColumnNames,
   getOrderingKeyColumnNames,
+  getOrderingKeyFields,
   getPartitionColumnNames,
   getVersionColumnNames,
   hasColumnRowErrors,
+  isDeclaredColumnRow,
   reconcileKeySelections,
   toTableColumns,
 } from '@/src/components/Analytics/Tables/utils';
+import { AnalyticsEntityField } from '@/src/models/analytics/entity';
 import { AnalyticsTable, AnalyticsTableType, DraftSchemaDto } from '@/src/models/analytics/table';
 import { DraftSchemaForm } from '@/src/models/analytics/tables-ui';
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
@@ -22,24 +25,25 @@ type Translate = (key: string, args?: Record<string, string | number>) => string
 interface UseDraftSchemaFormReturn {
   form: DraftSchemaForm;
   update: <K extends keyof DraftSchemaForm>(key: K, value: DraftSchemaForm[K]) => void;
-  orderingOptions: { value: string; label: string }[];
+  orderingFields: AnalyticsEntityField[];
   partitionNames: string[];
   identityNames: string[];
   versionNames: string[];
-  grainOptions: { value: string; label: string }[];
+  grainFields: AnalyticsEntityField[];
   columnErrors: ReturnType<typeof getColumnRowErrors>;
   // The definition already stores a scan-metadata member, which a re-post cannot clear — so neither half may
   // be left empty on re-submission.
   scanPairRequired: boolean;
   scanPairIncomplete: boolean;
   isGranularityMissing: boolean;
-  canMaterialize: boolean;
+  canPublish: boolean;
+  canSaveDraft: boolean;
   buildDto: () => DraftSchemaDto;
   // The DTO the table's stored definition yields — what the live one is compared against, and what the
   // detail view seeds its JSON document from.
   baselineDto: DraftSchemaDto;
   isChanged: boolean;
-  reset: () => void;
+  reset: (saved?: AnalyticsTable) => void;
 }
 
 export const useDraftSchemaForm = (
@@ -58,7 +62,7 @@ export const useDraftSchemaForm = (
     });
 
   const orderingNames = useMemo(() => getOrderingKeyColumnNames(form.columns), [form.columns]);
-  const orderingOptions = orderingNames.map((s) => ({ value: s, label: s }));
+  const orderingFields = useMemo(() => getOrderingKeyFields(form.columns), [form.columns]);
 
   const partitionNames = useMemo(() => getPartitionColumnNames(form.columns), [form.columns]);
   // The column chosen for one role is not offered for the other: a shared column would make the version its own
@@ -72,7 +76,7 @@ export const useDraftSchemaForm = (
     [form.columns, form.identityColumn],
   );
 
-  const grainOptions = getGrainKeyColumnNames(sourceTable?.columns ?? []).map((s) => ({ value: s, label: s }));
+  const grainFields = useMemo(() => getGrainKeyFields(sourceTable?.columns ?? []), [sourceTable?.columns]);
 
   const columnErrors = getColumnRowErrors(form.columns, { sourceNames: [], names: [] }, t);
   const invalidColumns = hasColumnRowErrors(columnErrors);
@@ -90,13 +94,22 @@ export const useDraftSchemaForm = (
   // Without it the request builder would leave the partition out silently.
   const isGranularityMissing = isSource && Boolean(form.partitionColumn) && !form.granularity;
 
-  const canMaterialize = isSource
+  const canPublish = isSource
     ? !invalidColumns &&
       validColumns.length > 0 &&
       validOrdering.length > 0 &&
       !scanPairIncomplete &&
       !isGranularityMissing
     : !invalidColumns && Boolean(form.grainKey.trim());
+
+  const hasDeclaredColumnErrors = hasColumnRowErrors(
+    columnErrors.filter((_, index) => isDeclaredColumnRow(form.columns[index])),
+  );
+  const isPairHalfDeclared = Boolean(form.identityColumn) !== Boolean(form.versionColumn);
+
+  const canSaveDraft = isSource
+    ? !hasDeclaredColumnErrors && !isPairHalfDeclared && !isGranularityMissing
+    : !hasDeclaredColumnErrors;
 
   const buildDto = (): DraftSchemaDto => buildDraftSchemaDto(form, table.type);
 
@@ -114,21 +127,22 @@ export const useDraftSchemaForm = (
     [form, table.type, baselineDto],
   );
 
-  const reset = useCallback(() => setForm(createDraftSchemaForm(table)), [table]);
+  const reset = useCallback((saved: AnalyticsTable = table) => setForm(createDraftSchemaForm(saved)), [table]);
 
   return {
     form,
     update,
-    orderingOptions,
+    orderingFields,
     partitionNames,
     identityNames,
     versionNames,
-    grainOptions,
+    grainFields,
     columnErrors,
     scanPairRequired,
     scanPairIncomplete,
     isGranularityMissing,
-    canMaterialize,
+    canPublish,
+    canSaveDraft,
     buildDto,
     baselineDto,
     isChanged,

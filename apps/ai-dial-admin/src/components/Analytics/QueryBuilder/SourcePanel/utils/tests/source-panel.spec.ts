@@ -7,7 +7,6 @@ import {
   getDraftHref,
   getGroupKey,
   getQueryGroupKey,
-  groupColumnsByTag,
   groupQueriesByTag,
   resolveDraftTable,
   toSourceTables,
@@ -102,28 +101,6 @@ describe('filterSavedQueries', () => {
 
   test('applies the search and the scope together', () => {
     expect(ids(filterSavedQueries(queries, 'adoption', QueryScopeFilter.Personal))).toEqual([]);
-  });
-});
-
-describe('groupColumnsByTag', () => {
-  const fields = [field('chat_id', 'identity'), field('cost', 'cost'), field('raw'), field('trace_id', 'identity')];
-
-  test('groups by tag in first-seen order and lists untagged columns apart', () => {
-    const tree = groupColumnsByTag(fields);
-
-    expect(tree.groups.map((group) => group.tag)).toEqual(['identity', 'cost']);
-    expect(tree.groups[0].fields.map((entry) => entry.name)).toEqual(['chat_id', 'trace_id']);
-    expect(tree.untagged.map((entry) => entry.name)).toEqual(['raw']);
-  });
-
-  test('follows the table tag order and appends tags it does not name', () => {
-    const tree = groupColumnsByTag([...fields, field('model', 'deployment')], ['cost', 'missing', 'identity']);
-
-    expect(tree.groups.map((group) => group.tag)).toEqual(['cost', 'identity', 'deployment']);
-  });
-
-  test('returns an empty tree for no columns', () => {
-    expect(groupColumnsByTag([])).toEqual({ groups: [], untagged: [] });
   });
 });
 

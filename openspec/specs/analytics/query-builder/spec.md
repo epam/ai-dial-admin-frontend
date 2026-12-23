@@ -1038,8 +1038,9 @@ The Show columns chip SHALL hold the columns a row query returns and SHALL state
 A row query with no Show columns chip SHALL request no explicit columns, which returns the service's
 default projection.
 
-The popup SHALL list the schema's fields as a tree grouped by tag, each field with a checkbox, a
-sensitive field with its marker; fields without a tag SHALL be listed after the groups. A group
+The popup SHALL list the schema's fields as a tree grouped by tag, each field with a checkbox, its
+type at the trailing edge and, for a sensitive field, its marker; fields without a tag SHALL be listed after
+the groups. A group
 SHALL carry a checkbox that selects or clears all its fields, a count of how many of its fields are
 selected, and SHALL be collapsible. An entry above the tree SHALL select or clear every field. A
 checkbox over a partly selected set SHALL show the mixed state. Every field the service accepts in a
@@ -1068,6 +1069,11 @@ removes the chip. The serialized query SHALL request the selected fields in sche
 
 - **WHEN** some but not all fields of a group are selected
 - **THEN** the group's checkbox shows the mixed state and its count shows how many are selected
+
+#### Scenario: A field shows its type
+
+- **WHEN** the popup lists a field
+- **THEN** the field's type is shown at the trailing edge of its row
 
 #### Scenario: Nothing selected cannot be applied
 
@@ -1500,4 +1506,3 @@ draft is specified in `analytics/saved-queries`.
 
 - **WHEN** a caller without Analytics access opens `/queries`
 - **THEN** the page resolves to the 403 page
-

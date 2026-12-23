@@ -277,10 +277,18 @@ export class AnalyticsDataApi extends AnalyticsServiceApi {
   }
 
   // Defines the complete physical schema of a not-yet-materialized table AND materializes it (issues
-  // CREATE TABLE, flips to ACTIVE) in one atomic call — there is no separate draft-save/materialize step.
+  // CREATE TABLE, flips to ACTIVE) in one atomic call.
   defineTableSchema(name: string, dto: DraftSchemaDto, token: Token): Promise<ServerActionResponse> {
     return this.sdkAction(token, (init) =>
       this.sdk.defineTableSchema(encodeURIComponent(name), { ...init, body: toWire(dto) }),
+    );
+  }
+
+  // Stores the schema as a draft, replacing the stored one as a whole: no CREATE TABLE, status unchanged,
+  // and the body may be incomplete as long as what it declares is valid.
+  saveTableSchemaDraft(name: string, dto: DraftSchemaDto, token: Token): Promise<ServerActionResponse> {
+    return this.sdkAction(token, (init) =>
+      this.sdk.replaceTableSchemaDraft(encodeURIComponent(name), { ...init, body: toWire(dto) }),
     );
   }
 

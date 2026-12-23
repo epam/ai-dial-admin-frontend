@@ -18,6 +18,7 @@ import {
   getTable,
   getTableAccess,
   getTables,
+  saveTableSchemaDraft,
   listTableBackfillRuns,
   startTableBackfill,
   putTableAccessEntry,
@@ -88,6 +89,15 @@ describe('Tables server actions', () => {
     await defineTableSchema('events', schema);
 
     expect(analyticsDataApi.defineTableSchema).toHaveBeenCalledWith('events', schema, TOKEN_MOCK);
+  });
+
+  test('saveTableSchemaDraft passes name, schema dto + token', async () => {
+    const schema = { columns: [], ordering_key: ['ts'] };
+    (analyticsDataApi.saveTableSchemaDraft as any).mockResolvedValue({ success: true });
+
+    await saveTableSchemaDraft('events', schema);
+
+    expect(analyticsDataApi.saveTableSchemaDraft).toHaveBeenCalledWith('events', schema, TOKEN_MOCK);
   });
 
   test('updateTableSchema passes name, patch + token', async () => {

@@ -2,11 +2,17 @@ import { appContextMock } from '@/test-mocks/app-context';
 import { notificationMock } from '@/test-mocks/notification';
 import { saveValidationMock } from '@/test-mocks/save-validation';
 import { JSONEditorError } from '@/src/types/editor';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { defineTableSchema, getTable, getTables, updateTable } from '@/src/app/[lang]/tables/actions';
+import {
+  defineTableSchema,
+  getTable,
+  getTables,
+  saveTableSchemaDraft,
+  updateTable,
+} from '@/src/app/[lang]/tables/actions';
 import TableDetailView from '@/src/components/Analytics/Tables/TableDetailView';
 import { AnalyticsTablesI18nKey, ButtonsI18nKey, EntitiesI18nKey } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
@@ -96,7 +102,8 @@ const renderView = (initialTable: AnalyticsTable = sourceDraft()) =>
 const area = () => screen.getByLabelText('json document') as HTMLTextAreaElement;
 const queryArea = () => screen.queryByLabelText('json document');
 const documentOf = () => JSON.parse(area().value);
-const saveButton = () => screen.getByRole('button', { name: ButtonsI18nKey.Save });
+const publishButton = () => screen.getByRole('button', { name: ButtonsI18nKey.Publish });
+const saveDraftButton = () => screen.getByRole('button', { name: AnalyticsTablesI18nKey.SaveAsDraft });
 const toggle = () => screen.getByRole('switch');
 
 const openEditor = async (user: ReturnType<typeof userEvent.setup>) => user.click(toggle());
@@ -107,7 +114,18 @@ const write = async (user: ReturnType<typeof userEvent.setup>, next: any) => {
   await user.paste(JSON.stringify(next, null, 4));
 };
 
-const save = (user: ReturnType<typeof userEvent.setup>) => user.click(saveButton());
+const publish = (user: ReturnType<typeof userEvent.setup>) => user.click(publishButton());
+
+const saveDraft = (user: ReturnType<typeof userEvent.setup>) => user.click(saveDraftButton());
+
+const publishConfirmed = async (user: ReturnType<typeof userEvent.setup>) => {
+  await publish(user);
+  await user.click(
+    within(screen.getByRole('dialog', { name: AnalyticsTablesI18nKey.PublishConfirmTitle })).getByRole('button', {
+      name: ButtonsI18nKey.Publish,
+    }),
+  );
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -116,11 +134,10 @@ beforeEach(() => {
   vi.mocked(getTables).mockResolvedValue({ success: true, response: [] });
   vi.mocked(updateTable).mockResolvedValue({ success: true });
   vi.mocked(defineTableSchema).mockResolvedValue({ success: true });
+  vi.mocked(saveTableSchemaDraft).mockResolvedValue({ success: true });
 });
 
 describe('TableDetailView — entering the JSON editor on a draft', () => {
-  // Renamed: an untouched PENDING draft's header offers no Save at all (see
-  // TableDraftChangedHeader.spec.tsx) — this case's body never queried it and still holds.
   test('offers the toggle on an untouched PENDING table', () => {
     renderView();
 
@@ -143,10 +160,10 @@ describe('TableDetailView — entering the JSON editor on a draft', () => {
 
     await openEditor(user);
 
-    // The toggle swaps in the read-only stored definition, not the draft's editable document: no Save
+    // The toggle swaps in the read-only stored definition, not the draft's editable document: no Publish
     // ever appears for an ACTIVE table, toggled or not.
     expect(area()).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Save })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Publish })).not.toBeInTheDocument();
   });
 
   test('activating the editor replaces the column-by-column surface', async () => {
@@ -241,7 +258,7 @@ describe('TableDetailView — the document is seeded once and kept', () => {
     await openEditor(user);
     await write(user, { ...documentOf(), description: 'Edited in the editor.', retention_days: 7 });
     await user.click(toggle());
-    await save(user);
+    await publishConfirmed(user);
 
     expect(defineTableSchema).toHaveBeenCalledWith(
       'dial_usage_log',
@@ -252,40 +269,39 @@ describe('TableDetailView — the document is seeded once and kept', () => {
 });
 
 describe('TableDetailView — saving the draft document', () => {
-  test("the column form's completeness rules do not gate Save in the editor", async () => {
+  test("the column form's completeness rules gate neither Save as draft nor Publish in the editor", async () => {
     const user = userEvent.setup();
-    // No columns and no ordering key: the column form would refuse to submit this draft — and an
-    // unchanged draft offers no Save at all to check that against, so the claim is proved once inside
-    // the editor with a change registered.
     renderView(sourceDraft({ columns: [], ordering_key: [], partition_by: undefined }));
-    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Save })).not.toBeInTheDocument();
+    expect(publishButton()).toBeDisabled();
 
     await openEditor(user);
+
+    expect(publishButton()).toBeEnabled();
     await write(user, { ...documentOf(), description: 'Edited in the editor.' });
 
-    expect(saveButton()).toBeEnabled();
-    await save(user);
+    expect(saveDraftButton()).toBeEnabled();
+    await saveDraft(user);
 
     expect(updateTable).toHaveBeenCalledOnce();
-    expect(defineTableSchema).toHaveBeenCalledOnce();
+    expect(saveTableSchemaDraft).toHaveBeenCalledOnce();
+    expect(defineTableSchema).not.toHaveBeenCalled();
   });
 
-  test('the metadata request is sent before the schema request, each with its own members', async () => {
+  test('the metadata request is sent before the draft save, each with its own members', async () => {
     const user = userEvent.setup();
     renderView();
 
     await openEditor(user);
-    // A changed draft is a precondition for the header to offer Save at all; editing only the
-    // metadata half of the document keeps the schema body exactly as seeded.
+    // Editing only the metadata half of the document keeps the schema body exactly as seeded.
     await write(user, { ...documentOf(), description: 'Raw usage events, edited.' });
-    await save(user);
+    await saveDraft(user);
 
     expect(updateTable).toHaveBeenCalledWith('dial_usage_log', {
       description: 'Raw usage events, edited.',
       tag_order: ['core', 'billing'],
     });
     // Exact, not `objectContaining`: the schema body must carry no catalog metadata at all.
-    expect(defineTableSchema).toHaveBeenCalledWith('dial_usage_log', {
+    expect(saveTableSchemaDraft).toHaveBeenCalledWith('dial_usage_log', {
       columns: [
         { source_name: 'event_id', name: 'event_id', type: AnalyticsFieldType.Uuid, nullable: false },
         { source_name: 'request_time', name: 'request_time', type: AnalyticsFieldType.Timestamp, nullable: false },
@@ -294,19 +310,68 @@ describe('TableDetailView — saving the draft document', () => {
       partition_by: { column: 'request_time', granularity: PartitionGranularity.Day },
     });
     expect(vi.mocked(updateTable).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(defineTableSchema).mock.invocationCallOrder[0],
+      vi.mocked(saveTableSchemaDraft).mock.invocationCallOrder[0],
     );
+    expect(defineTableSchema).not.toHaveBeenCalled();
   });
 
-  test('a successful save refreshes the view onto the activated table', async () => {
-    vi.mocked(getTable).mockResolvedValue({ success: true, response: sourceDraft({ status: TableStatus.Active }) });
+  test('a successful save keeps the author on the editor, with the header of an unchanged draft', async () => {
+    vi.mocked(getTable).mockResolvedValue({
+      success: true,
+      response: sourceDraft({ description: 'Edited in the editor.' }),
+    });
     const user = userEvent.setup();
     renderView();
 
     await openEditor(user);
     await write(user, { ...documentOf(), description: 'Edited in the editor.' });
-    await save(user);
+    await saveDraft(user);
 
+    expect(notificationMock.showNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ title: AnalyticsTablesI18nKey.DraftSaved }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.SaveAsDraft })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Discard })).not.toBeInTheDocument();
+    expect(publishButton()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.DeleteTable })).toBeInTheDocument();
+    expect(toggle()).toBeInTheDocument();
+    expect(documentOf()).toMatchObject({ description: 'Edited in the editor.' });
+  });
+
+  test('the column form follows what the editor saved, so toggling back shows the saved draft as unchanged', async () => {
+    vi.mocked(getTable).mockResolvedValue({
+      success: true,
+      response: sourceDraft({ ordering_key: ['event_id', 'request_time'] }),
+    });
+    const user = userEvent.setup();
+    renderView();
+
+    await openEditor(user);
+    await write(user, { ...documentOf(), ordering_key: ['event_id', 'request_time'] });
+    await saveDraft(user);
+    await waitFor(() => expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.SaveAsDraft })).toBeNull());
+    await user.click(toggle());
+
+    expect(screen.getByText('draft-schema-editor')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.SaveAsDraft })).not.toBeInTheDocument();
+  });
+
+  test('publishing an unchanged document sends the metadata request, then the schema, and activates the table', async () => {
+    vi.mocked(getTable).mockResolvedValue({ success: true, response: sourceDraft({ status: TableStatus.Active }) });
+    const user = userEvent.setup();
+    renderView();
+
+    await openEditor(user);
+    await publishConfirmed(user);
+
+    expect(updateTable).toHaveBeenCalledOnce();
+    expect(defineTableSchema).toHaveBeenCalledOnce();
+    expect(saveTableSchemaDraft).not.toHaveBeenCalled();
+    expect(vi.mocked(updateTable).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(defineTableSchema).mock.invocationCallOrder[0],
+    );
     expect(notificationMock.showNotification).toHaveBeenCalledWith(
       expect.objectContaining({ title: AnalyticsTablesI18nKey.TableActive }),
     );
@@ -314,7 +379,7 @@ describe('TableDetailView — saving the draft document', () => {
     expect(queryArea()).not.toBeInTheDocument();
   });
 
-  test('a failed metadata update blocks the schema request and reports the service error', async () => {
+  test('a failed metadata update blocks the draft save and reports the service error', async () => {
     vi.mocked(updateTable).mockResolvedValue({
       success: false,
       errorHeader: 'Conflict',
@@ -326,9 +391,9 @@ describe('TableDetailView — saving the draft document', () => {
 
     await openEditor(user);
     await write(user, { ...documentOf(), description: 'Edited in the editor.' });
-    await save(user);
+    await saveDraft(user);
 
-    expect(defineTableSchema).not.toHaveBeenCalled();
+    expect(saveTableSchemaDraft).not.toHaveBeenCalled();
     expect(notificationMock.showNotification).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'AnalyticsTables.ActionFailed',
@@ -338,8 +403,8 @@ describe('TableDetailView — saving the draft document', () => {
     );
   });
 
-  test('a failed schema request leaves the document on the draft surface for a retry', async () => {
-    vi.mocked(defineTableSchema).mockResolvedValue({
+  test('a failed draft save leaves the document on the draft surface for a retry', async () => {
+    vi.mocked(saveTableSchemaDraft).mockResolvedValue({
       success: false,
       errorHeader: 'Unprocessable entity',
       errorMessage: 'ordering_key references an unknown column',
@@ -349,17 +414,18 @@ describe('TableDetailView — saving the draft document', () => {
 
     await openEditor(user);
     await write(user, { ...documentOf(), description: 'Second attempt.' });
-    await save(user);
+    await saveDraft(user);
 
     expect(notificationMock.showNotification).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'AnalyticsTables.ActionFailed' }),
     );
     expect(documentOf()).toMatchObject({ description: 'Second attempt.' });
+    expect(screen.getByRole('button', { name: ButtonsI18nKey.Discard })).toBeInTheDocument();
 
-    await save(user);
+    await saveDraft(user);
 
     expect(updateTable).toHaveBeenCalledTimes(2);
-    expect(defineTableSchema).toHaveBeenCalledTimes(2);
+    expect(saveTableSchemaDraft).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -375,9 +441,10 @@ describe('TableDetailView — a document that does not parse', () => {
     renderView();
 
     await openEditor(user);
-    await save(user);
+    await saveDraft(user);
 
     expect(updateTable).not.toHaveBeenCalled();
+    expect(saveTableSchemaDraft).not.toHaveBeenCalled();
     expect(defineTableSchema).not.toHaveBeenCalled();
     expect(notificationMock.showNotification).toHaveBeenCalledTimes(2);
     expect(saveValidationMock.dispatch).toHaveBeenCalledWith(
@@ -408,13 +475,13 @@ describe("TableDetailView — pasting another environment's table response", () 
 
     await openEditor(user);
     await write(user, readResponse);
-    await save(user);
+    await saveDraft(user);
 
     expect(updateTable).toHaveBeenCalledWith('conversation_insights', {
       description: 'Copied from dev.',
       tag_order: ['core'],
     });
-    expect(defineTableSchema).toHaveBeenCalledWith('conversation_insights', {
+    expect(saveTableSchemaDraft).toHaveBeenCalledWith('conversation_insights', {
       grain_key: 'conversation_id',
       cardinality: 'zero_or_one',
       columns: [{ source_name: 'sentiment', name: 'sentiment', type: 'string' }],

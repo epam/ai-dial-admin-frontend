@@ -4,11 +4,11 @@ import { FC, useMemo } from 'react';
 
 import { ErrorText, GhostButton, LiveRegionPoliteness, Spinner } from '@epam/ai-dial-ui-kit';
 
+import { groupColumnsByTag } from '@/src/components/Analytics/Common/ColumnPicker/utils';
 import ColumnRow from '@/src/components/Analytics/QueryBuilder/SourcePanel/ColumnRow';
 import TagGroup from '@/src/components/Analytics/QueryBuilder/SourcePanel/TagGroup';
 import { useSourcePanel } from '@/src/components/Analytics/QueryBuilder/SourcePanel/context';
 import { ColumnLoadStatus, SourceTable } from '@/src/components/Analytics/QueryBuilder/SourcePanel/models';
-import { groupColumnsByTag } from '@/src/components/Analytics/QueryBuilder/SourcePanel/utils/source-panel';
 import { BasicI18nKey, QuerySourcePanelI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 

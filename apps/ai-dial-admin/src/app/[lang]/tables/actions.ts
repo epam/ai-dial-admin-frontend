@@ -56,6 +56,10 @@ export async function defineTableSchema(name: string, dto: DraftSchemaDto): Prom
   return analyticsDataApi.defineTableSchema(name, dto, await token());
 }
 
+export async function saveTableSchemaDraft(name: string, dto: DraftSchemaDto): Promise<ServerActionResponse> {
+  return analyticsDataApi.saveTableSchemaDraft(name, dto, await token());
+}
+
 export async function updateTableSchema(name: string, patch: AnalyticsSchemaPatch): Promise<ServerActionResponse> {
   return analyticsDataApi.updateTableSchema(name, patch, await token());
 }

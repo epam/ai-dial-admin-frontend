@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import DraftSchemaEditor from '@/src/components/Analytics/Tables/DraftSchemaEditor';
 import { createColumnRow } from '@/src/components/Analytics/Tables/utils';
 import { useDraftSchemaForm } from '@/src/components/Analytics/Tables/use-draft-schema-form';
-import { AnalyticsTablesI18nKey } from '@/src/constants/i18n';
+import { AnalyticsTablesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { AnalyticsTable, AnalyticsTableType, PartitionGranularity, TableStatus } from '@/src/models/analytics/table';
 import { DraftSchemaForm } from '@/src/models/analytics/tables-ui';
 
@@ -52,6 +52,7 @@ vi.mock('@epam/ai-dial-ui-kit', async (importOriginal) => {
 // hands it. A hand-built fixture keeps these tests focused on rendering/wiring, not on the hook's own
 // validation/DTO logic (covered in use-draft-schema-form.spec.ts).
 interface DraftOverrides extends Partial<DraftSchemaForm> {
+  canPublish?: boolean;
   identityNames?: string[];
   versionNames?: string[];
   scanPairRequired?: boolean;
@@ -60,8 +61,15 @@ interface DraftOverrides extends Partial<DraftSchemaForm> {
 }
 
 const fixtureDraft = (overrides?: DraftOverrides): ReturnType<typeof useDraftSchemaForm> => {
-  const { identityNames, versionNames, scanPairRequired, scanPairIncomplete, isGranularityMissing, ...formOverrides } =
-    overrides ?? {};
+  const {
+    canPublish,
+    identityNames,
+    versionNames,
+    scanPairRequired,
+    scanPairIncomplete,
+    isGranularityMissing,
+    ...formOverrides
+  } = overrides ?? {};
   const form: DraftSchemaForm = {
     columns: [createColumnRow()],
     orderingKey: [],
@@ -75,16 +83,17 @@ const fixtureDraft = (overrides?: DraftOverrides): ReturnType<typeof useDraftSch
   return {
     form,
     update: vi.fn(),
-    orderingOptions: [],
+    orderingFields: [],
     partitionNames: [],
     identityNames: identityNames ?? [],
     versionNames: versionNames ?? [],
-    grainOptions: [],
+    grainFields: [],
     columnErrors: [{}],
     scanPairRequired: scanPairRequired ?? false,
     scanPairIncomplete: scanPairIncomplete ?? false,
     isGranularityMissing: isGranularityMissing ?? false,
-    canMaterialize: false,
+    canPublish: canPublish ?? false,
+    canSaveDraft: true,
     baselineDto: { columns: [] } as DraftSchemaDto,
     isChanged: false,
     reset: vi.fn(),
@@ -223,10 +232,22 @@ describe('DraftSchemaEditor source', () => {
     );
   });
 
-  test('renders no Save submit button — that trigger lives in the detail view header', () => {
+  test('renders no Publish submit button — that trigger lives in the detail view header', () => {
     render(<DraftSchemaEditor table={source} draft={fixtureDraft()} />);
-    expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.Publish })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'AnalyticsTables.Materialize' })).not.toBeInTheDocument();
+  });
+
+  test('says why Publish is unavailable while the draft is incomplete', () => {
+    render(<DraftSchemaEditor table={source} draft={fixtureDraft({ canPublish: false })} />);
+
+    expect(screen.getByText(AnalyticsTablesI18nKey.PublishUnavailable)).toBeInTheDocument();
+  });
+
+  test('shows no banner once the draft can be published', () => {
+    render(<DraftSchemaEditor table={source} draft={fixtureDraft({ canPublish: true })} />);
+
+    expect(screen.queryByText(AnalyticsTablesI18nKey.PublishUnavailable)).not.toBeInTheDocument();
   });
 
   test('renders both scan-metadata selects, each with its info tooltip', () => {
@@ -323,7 +344,7 @@ describe('DraftSchemaEditor source', () => {
     ].forEach((hint) => expect(screen.getByRole('button', { name: hint })).toBeInTheDocument());
   });
 
-  test('states the keys are fixed after creation once, in the Keys group note', () => {
+  test('states once, in the Keys group note, that selected values cannot be edited after publishing', () => {
     render(<DraftSchemaEditor table={source} draft={fixtureDraft({ partitionColumn: 'event_time' })} />);
 
     expect(screen.getByText(AnalyticsTablesI18nKey.Keys)).toBeInTheDocument();

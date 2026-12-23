@@ -22,7 +22,7 @@ describe('useDraftSchemaForm source', () => {
   test('starts with one empty column row and Materialize disabled', () => {
     const { result } = renderHook(() => useDraftSchemaForm(source, null, t));
     expect(result.current.form.columns).toHaveLength(1);
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
   });
 
   test('Materialize enables once a valid column and its ordering key are set', () => {
@@ -33,10 +33,10 @@ describe('useDraftSchemaForm source', () => {
         { ...result.current.form.columns[0], source_name: 'ts', name: 'ts', type: AnalyticsFieldType.Timestamp },
       ]),
     );
-    expect(result.current.canMaterialize).toBe(false); // no ordering key yet
+    expect(result.current.canPublish).toBe(false); // no ordering key yet
 
     act(() => result.current.update('orderingKey', ['ts']));
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
   });
 
   test('buildDto includes only the ordering-key entries backed by a declared column', () => {
@@ -79,7 +79,7 @@ describe('useDraftSchemaForm source', () => {
     );
     act(() => result.current.update('orderingKey', ['ts']));
 
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
     expect(result.current.buildDto()).toEqual({
       columns: [
         {
@@ -105,20 +105,20 @@ describe('useDraftSchemaForm source', () => {
       ]),
     );
     act(() => result.current.update('orderingKey', ['ts']));
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
 
     act(() => result.current.update('columns', [{ ...result.current.form.columns[0], display_name: 'a'.repeat(129) }]));
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
 
     act(() =>
       result.current.update('columns', [
         { ...result.current.form.columns[0], display_name: '', description: 'b'.repeat(1025) },
       ]),
     );
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
 
     act(() => result.current.update('columns', [{ ...result.current.form.columns[0], description: '' }]));
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
   });
 
   test('retyping the selected partition column away from Date/Timestamp clears both it and the granularity', () => {
@@ -207,21 +207,21 @@ describe('useDraftSchemaForm source', () => {
       ]),
     );
     act(() => result.current.update('orderingKey', ['seen_at']));
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
     expect(result.current.scanPairIncomplete).toBe(false);
 
     act(() => result.current.update('identityColumn', 'seen_at'));
     expect(result.current.scanPairIncomplete).toBe(true);
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
 
     act(() => result.current.update('versionColumn', 'seen_at'));
     expect(result.current.scanPairIncomplete).toBe(false);
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
 
     act(() => result.current.update('versionColumn', ''));
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
     act(() => result.current.update('identityColumn', ''));
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
   });
 
   test('buildDto carries both scan-metadata members when set and neither when unset', () => {
@@ -302,7 +302,7 @@ describe('useDraftSchemaForm source', () => {
     // acceptable here because the stored value would survive the re-post.
     expect(result.current.form.identityColumn).toBe('');
     expect(result.current.scanPairIncomplete).toBe(true);
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
   });
 
   test('an invalid column row keeps Materialize disabled regardless of the ordering key', () => {
@@ -315,7 +315,7 @@ describe('useDraftSchemaForm source', () => {
     );
     act(() => result.current.update('orderingKey', ['Bad Name']));
 
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
   });
 });
 
@@ -333,12 +333,12 @@ describe('useDraftSchemaForm — granularity of a chosen partition column', () =
 
   test('a chosen partition column without a granularity blocks Materialize', () => {
     const result = withTimestamp();
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
 
     act(() => result.current.update('partitionColumn', 'ts'));
 
     expect(result.current.isGranularityMissing).toBe(true);
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
   });
 
   test('choosing a granularity clears the block and puts the partition in the request', () => {
@@ -348,7 +348,7 @@ describe('useDraftSchemaForm — granularity of a chosen partition column', () =
     act(() => result.current.update('granularity', PartitionGranularity.Month));
 
     expect(result.current.isGranularityMissing).toBe(false);
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
     expect(result.current.buildDto()).toMatchObject({ partition_by: { column: 'ts', granularity: 'month' } });
   });
 
@@ -377,15 +377,15 @@ describe('useDraftSchemaForm enrichment', () => {
     expect(result.current.buildDto()).not.toHaveProperty('version_column');
     // The all-or-nothing gate is source-only, so it never blocks an enrichment.
     expect(result.current.scanPairIncomplete).toBe(false);
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
   });
 
   test('Materialize is disabled without a grain key and enables once one is set', () => {
     const { result } = renderHook(() => useDraftSchemaForm(enrichment, null, t));
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
 
     act(() => result.current.update('grainKey', 'order_id'));
-    expect(result.current.canMaterialize).toBe(true);
+    expect(result.current.canPublish).toBe(true);
   });
 
   test('grain-key options come from the referenced source table, not the draft columns', () => {
@@ -394,7 +394,7 @@ describe('useDraftSchemaForm enrichment', () => {
       columns: [{ source_name: 'order_id', name: 'order_id', type: AnalyticsFieldType.Uuid }],
     };
     const { result } = renderHook(() => useDraftSchemaForm(enrichment, sourceWithColumns, t));
-    expect(result.current.grainOptions).toEqual([{ value: 'order_id', label: 'order_id' }]);
+    expect(result.current.grainFields.map((f) => f.name)).toEqual(['order_id']);
   });
 
   test('buildDto always carries the hardcoded zero_or_one cardinality', () => {
@@ -428,7 +428,7 @@ describe('useDraftSchemaForm — key selections', () => {
       { source_name: 'closed_at', name: 'closed_at', type: AnalyticsFieldType.Timestamp, nullable: true },
     ]);
 
-    expect(result.current.orderingOptions.map((o) => o.value)).toEqual(['id', 'seen_at']);
+    expect(result.current.orderingFields.map((f) => f.name)).toEqual(['id', 'seen_at']);
     expect(result.current.partitionNames).toEqual(['seen_at']);
   });
 
@@ -440,7 +440,7 @@ describe('useDraftSchemaForm — key selections', () => {
     };
     const { result } = renderHook(() => useDraftSchemaForm(stored, null, t));
 
-    expect(result.current.canMaterialize).toBe(false);
+    expect(result.current.canPublish).toBe(false);
     expect(result.current.buildDto()).not.toHaveProperty('ordering_key');
   });
 
@@ -507,7 +507,7 @@ describe('useDraftSchemaForm enrichment grain key', () => {
     };
     const { result } = renderHook(() => useDraftSchemaForm(enrichment, src, t));
 
-    expect(result.current.grainOptions).toEqual([{ value: 'id', label: 'id' }]);
+    expect(result.current.grainFields.map((f) => f.name)).toEqual(['id']);
   });
 });
 
@@ -634,5 +634,110 @@ describe('useDraftSchemaForm — changed state', () => {
     );
 
     expect(result.current.baselineDto).toEqual(initialBaseline);
+  });
+});
+
+describe('useDraftSchemaForm canSaveDraft', () => {
+  const namedRow = (overrides: Partial<ColumnRow> = {}): ColumnRow => ({
+    ...createColumnRow(),
+    source_name: 'ts',
+    name: 'ts',
+    type: AnalyticsFieldType.Timestamp,
+    ...overrides,
+  });
+
+  test('an untouched, empty draft can be saved', () => {
+    const { result } = renderHook(() => useDraftSchemaForm(source, null, t));
+    expect(result.current.canSaveDraft).toBe(true);
+    expect(result.current.canPublish).toBe(false);
+  });
+
+  test('a draft with columns and no ordering key can be saved', () => {
+    const { result } = renderHook(() => useDraftSchemaForm(source, null, t));
+    act(() => result.current.update('columns', [namedRow()]));
+    expect(result.current.canSaveDraft).toBe(true);
+    expect(result.current.canPublish).toBe(false);
+  });
+
+  test('an enrichment with no grain key can be saved', () => {
+    const { result } = renderHook(() => useDraftSchemaForm(enrichment, null, t));
+    expect(result.current.canSaveDraft).toBe(true);
+    expect(result.current.canPublish).toBe(false);
+  });
+
+  test('a blank row, even a half-typed one, does not block the save', () => {
+    const { result } = renderHook(() => useDraftSchemaForm(source, null, t));
+    act(() =>
+      result.current.update('columns', [
+        namedRow(),
+        { ...createColumnRow(), type: AnalyticsFieldType.Array, element_type: '' },
+      ]),
+    );
+    expect(result.current.canSaveDraft).toBe(true);
+    expect(result.current.buildDto().columns).toHaveLength(1);
+  });
+
+  test.each([
+    ['an Array row with no element type', { type: AnalyticsFieldType.Array, element_type: '' }],
+    ['an Enum row with no values', { type: AnalyticsFieldType.Enum, enum_values: [] }],
+    ['a name that breaks the identifier grammar', { name: '1 bad name' }],
+  ])('%s blocks the save until it is corrected', (_label, overrides) => {
+    const { result } = renderHook(() => useDraftSchemaForm(source, null, t));
+    act(() => result.current.update('columns', [namedRow(overrides as Partial<ColumnRow>)]));
+    expect(result.current.canSaveDraft).toBe(false);
+
+    act(() => result.current.update('columns', [namedRow()]));
+    expect(result.current.canSaveDraft).toBe(true);
+  });
+
+  test('a partition column without a granularity blocks the save', () => {
+    const { result } = renderHook(() => useDraftSchemaForm(source, null, t));
+    act(() => result.current.update('columns', [namedRow()]));
+    act(() => result.current.update('partitionColumn', 'ts'));
+    expect(result.current.canSaveDraft).toBe(false);
+
+    act(() => result.current.update('granularity', PartitionGranularity.Month));
+    expect(result.current.canSaveDraft).toBe(true);
+  });
+
+  test('exactly one of the identity and version columns blocks the save', () => {
+    const { result } = renderHook(() => useDraftSchemaForm(source, null, t));
+    act(() =>
+      result.current.update('columns', [
+        namedRow(),
+        namedRow({ source_name: 'id', name: 'id', type: AnalyticsFieldType.String }),
+      ]),
+    );
+    act(() => result.current.update('identityColumn', 'id'));
+    expect(result.current.canSaveDraft).toBe(false);
+
+    act(() => result.current.update('versionColumn', 'ts'));
+    expect(result.current.canSaveDraft).toBe(true);
+
+    act(() => result.current.update('versionColumn', ''));
+    act(() => result.current.update('identityColumn', ''));
+    expect(result.current.canSaveDraft).toBe(true);
+  });
+
+  test('the baseline moves to the saved table while the author keeps the rows they typed', () => {
+    const { result, rerender } = renderHook(({ table }) => useDraftSchemaForm(table, null, t), {
+      initialProps: { table: source },
+    });
+    act(() => result.current.update('columns', [namedRow(), createColumnRow()]));
+    act(() => result.current.update('orderingKey', ['ts']));
+    const rowIds = result.current.form.columns.map((row) => row.id);
+    expect(result.current.isChanged).toBe(true);
+
+    rerender({
+      table: {
+        ...source,
+        status: TableStatus.Pending,
+        columns: [{ source_name: 'ts', name: 'ts', type: AnalyticsFieldType.Timestamp, nullable: false }],
+        ordering_key: ['ts'],
+      },
+    });
+
+    expect(result.current.isChanged).toBe(false);
+    expect(result.current.form.columns.map((row) => row.id)).toEqual(rowIds);
   });
 });

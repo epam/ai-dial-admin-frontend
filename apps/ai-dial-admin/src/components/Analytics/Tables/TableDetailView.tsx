@@ -27,6 +27,7 @@ import {
   deleteTable,
   getTable,
   getTables,
+  saveTableSchemaDraft,
   updateTable,
   updateTableSchema,
 } from '@/src/app/[lang]/tables/actions';
@@ -51,8 +52,10 @@ import { TABLE_TYPE_LABEL } from '@/src/components/Analytics/Tables/constants';
 import { KeyedEnrichments, RestrictionKind } from '@/src/components/Analytics/Tables/models';
 import { useDraftSchemaForm } from '@/src/components/Analytics/Tables/use-draft-schema-form';
 import {
+  buildDraftSchemaDto,
   buildRowsTemplate,
   createColumnRow,
+  createDraftSchemaForm,
   getColumnRowErrors,
   hasColumnRowErrors,
   getKeyedEnrichments,
@@ -125,6 +128,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
   const [table, setTable] = useState<AnalyticsTable>(initialTable);
   const [activeTab, setActiveTab] = useState<EntityViewTab>(EntityViewTab.Properties);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isPublishConfirmOpen, setIsPublishConfirmOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [writeOpen, setWriteOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
@@ -225,9 +229,10 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
     t,
   );
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<AnalyticsTable | undefined> => {
     const read = await getTable(name);
     if (read?.response) setTable(read.response);
+    return read?.response;
   }, [name]);
 
   const goToCatalog = () => router.push(ApplicationRoute.AnalyticsTables);
@@ -271,7 +276,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
   );
 
   const onSubmitDefineSchema = () => {
-    if (draft.canMaterialize) void onDefineSchema(draft.buildDto());
+    if (draft.canPublish) void onDefineSchema(draft.buildDto());
   };
 
   // The document carries catalog metadata the schema endpoint does not accept, so a save from the
@@ -288,17 +293,63 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
     await onDefineSchema(schema);
   };
 
-  // Editor mode's only client-side gate is that the document parses: EntityJsonEditor forwards a
-  // successful parse only, so with markers present the stored document is the last good one and an
-  // ungated save would send stale content.
-  const onTryToSave = () => {
+  // After a save the table is what was stored, so the surface the author did not edit must follow it: it
+  // still holds the stored state from before the save and would otherwise read as a change. The surface
+  // the author edited keeps its own rows, ids and order.
+  const syncSurfacesToSaved = (saved: AnalyticsTable) => {
+    if (draftDocument)
+      setDraftDocument(buildDraftDocument(saved, buildDraftSchemaDto(createDraftSchemaForm(saved), saved.type)));
+    if (isEditorEnabled) draft.reset(saved);
+  };
+
+  const onSaveDraftSchema = async (dto: DraftSchemaDto): Promise<boolean> => {
+    const res = await saveTableSchemaDraft(name, dto);
+    if (!res.success) {
+      notifyFailed(res);
+      return false;
+    }
+    showNotification(getSuccessNotification(t(AnalyticsTablesI18nKey.DraftSaved)));
+    const saved = await reload();
+    if (saved) syncSurfacesToSaved(saved);
+    return true;
+  };
+
+  const onSaveDraft = async () => {
     if (!isEditorEnabled) {
-      onSubmitDefineSchema();
+      if (draft.canSaveDraft) await onSaveDraftSchema(draft.buildDto());
       return;
     }
     if (jsonErrors?.length) {
       const errorNotifications = showEditorErrorNotifications(jsonErrors, showNotification, t);
       dispatch({ type: ValidationActionType.SetJsonEditorNotifications, errors: errorNotifications });
+      return;
+    }
+    if (!draftDocument) return;
+    const { update, schema } = splitDraftDocument(draftDocument);
+    const res = await updateTable(name, update);
+    if (!res.success) {
+      notifyFailed(res);
+      return;
+    }
+    await onSaveDraftSchema(schema);
+  };
+
+  // Editor mode's only client-side gate is that the document parses: EntityJsonEditor forwards a
+  // successful parse only, so with markers present the stored document is the last good one and an
+  // ungated publish would send stale content.
+  const onTryToPublish = () => {
+    if (isEditorEnabled && jsonErrors?.length) {
+      const errorNotifications = showEditorErrorNotifications(jsonErrors, showNotification, t);
+      dispatch({ type: ValidationActionType.SetJsonEditorNotifications, errors: errorNotifications });
+      return;
+    }
+    setIsPublishConfirmOpen(true);
+  };
+
+  const onConfirmPublish = () => {
+    setIsPublishConfirmOpen(false);
+    if (!isEditorEnabled) {
+      onSubmitDefineSchema();
       return;
     }
     if (draftDocument) void onSubmitDocument(draftDocument);
@@ -542,9 +593,10 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
           <>
             {isChangeBarShown && (
               <ChangedEntityButtons
-                disableSave={!isEditorEnabled && !draft.canMaterialize}
+                saveLabel={t(AnalyticsTablesI18nKey.SaveAsDraft)}
+                disableSave={!isEditorEnabled && !draft.canSaveDraft}
                 onDiscard={onDiscard}
-                onSave={onTryToSave}
+                onSave={onSaveDraft}
               />
             )}
             {isJsonViewOnly && (
@@ -601,7 +653,17 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
                     <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />
                   </>
                 ) : (
-                  canModify && <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />
+                  <>
+                    {canModify && (
+                      <Button
+                        variant={ButtonVariant.Primary}
+                        label={t(ButtonsI18nKey.Publish)}
+                        disabled={!isEditorEnabled && !draft.canPublish}
+                        onClick={onTryToPublish}
+                      />
+                    )}
+                    {canModify && <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />}
+                  </>
                 )}
               </>
             )}
@@ -644,6 +706,26 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
           confirmLabel={t(AnalyticsTablesI18nKey.DeleteTable)}
           onConfirm={() => void onConfirmDelete()}
           onClose={() => setConfirmOpen(false)}
+        />
+      )}
+
+      {isPublishConfirmOpen && (
+        <ConfirmationPopup
+          open={isPublishConfirmOpen}
+          variant={ConfirmationPopupVariant.Info}
+          header={t(AnalyticsTablesI18nKey.PublishConfirmTitle)}
+          description={
+            <div className="flex flex-col gap-y-2">
+              <span>{t(AnalyticsTablesI18nKey.PublishConfirmDescription)}</span>
+              <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
+                <span className="text-secondary shrink-0">{t(AnalyticsTablesI18nKey.Name)}:</span>
+                <EllipsisTooltip text={name} />
+              </div>
+            </div>
+          }
+          confirmLabel={t(ButtonsI18nKey.Publish)}
+          onConfirm={onConfirmPublish}
+          onClose={() => setIsPublishConfirmOpen(false)}
         />
       )}
 

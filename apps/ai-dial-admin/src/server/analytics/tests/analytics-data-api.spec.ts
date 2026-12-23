@@ -351,6 +351,29 @@ describe('Server :: AnalyticsDataApi', () => {
     expect(await sentBody()).toEqual(schema);
   });
 
+  test('saveTableSchemaDraft PUTs the schema to /v1/tables/{name}/schema without materializing', async () => {
+    const schema = { columns: [], ordering_key: ['ts'] };
+    fetch.mockResponseOnce(JSON.stringify({ success: true }));
+
+    await instance.saveTableSchemaDraft('events', schema, TOKEN_MOCK);
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.objectContaining({ url: expect.stringContaining('/v1/tables/events/schema'), method: 'PUT' }),
+      expect.anything(),
+    );
+    expect(await sentBody()).toEqual(schema);
+  });
+
+  test('saveTableSchemaDraft does not send an omitted member as null', async () => {
+    fetch.mockResponseOnce(JSON.stringify({ success: true }));
+
+    await instance.saveTableSchemaDraft('events', { columns: [] }, TOKEN_MOCK);
+
+    const body = await sentBody();
+    expect(body).not.toHaveProperty('ordering_key');
+    expect(body).not.toHaveProperty('partition_by');
+  });
+
   test('getTable returns the scan-metadata pair as sent by the service', async () => {
     const table = {
       name: 'events',

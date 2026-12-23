@@ -42,6 +42,15 @@ describe('ColumnsPanel', () => {
     expect(within(dialog).queryByRole('button', { name: 'Buttons.Remove' })).toBeNull();
   });
 
+  test('shows each column type at the trailing edge of its row', async () => {
+    const user = userEvent.setup();
+    renderChipBar();
+    const dialog = await openAdd(user, SHOW_COLUMNS);
+
+    expect(within(dialog).getByText('decimal')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('string').length).toBeGreaterThan(0);
+  });
+
   test('marks a group and All as mixed while only part of their columns is selected', async () => {
     const user = userEvent.setup();
     renderChipBar();

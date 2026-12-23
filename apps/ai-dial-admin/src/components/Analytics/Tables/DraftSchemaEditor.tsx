@@ -2,9 +2,11 @@
 
 import { FC } from 'react';
 
-import { Select } from '@epam/ai-dial-ui-kit';
+import { Notification, NotificationType, NotificationVariant, Select } from '@epam/ai-dial-ui-kit';
+import { IconAlertTriangleFilled } from '@tabler/icons-react';
 
-import ColumnRowsEditor from '@/src/components/Analytics/Tables/ColumnRowsEditor';
+import DraftColumnRowsEditor from '@/src/components/Analytics/Tables/DraftColumnRowsEditor';
+import ColumnPickerSelect from '@/src/components/Analytics/Common/ColumnPicker/ColumnPickerSelect';
 import KeyFieldLabel from '@/src/components/Analytics/Tables/KeyFieldLabel';
 import { useDraftSchemaForm } from '@/src/components/Analytics/Tables/use-draft-schema-form';
 import { PARTITION_GRANULARITY_OPTIONS } from '@/src/constants/analytics/tables';
@@ -18,25 +20,25 @@ interface Props {
   draft: ReturnType<typeof useDraftSchemaForm>;
 }
 
-// No submit control here — Save lives in TableDetailView's header, driven by the same `draft`.
+// No submit control here — Publish lives in TableDetailView's header, driven by the same `draft`.
 const DraftSchemaEditor: FC<Props> = ({ table, draft }) => {
   const t = useI18n();
   const isSource = table.type === AnalyticsTableType.Source;
   const {
     form,
     update,
-    orderingOptions,
+    orderingFields,
     partitionNames,
     identityNames,
     versionNames,
-    grainOptions,
+    grainFields,
     columnErrors,
     scanPairRequired,
     scanPairIncomplete,
     isGranularityMissing,
   } = draft;
 
-  // The pair is all-or-nothing: mark whichever half is still empty, so the disabled Save has a visible cause.
+  // The pair is all-or-nothing: mark whichever half is still empty, so the disabled Publish has a visible cause.
   // Once the table stores a pair, clearing both is not an escape route either — hence the separate message.
   const pairError = scanPairIncomplete
     ? t(scanPairRequired ? AnalyticsTablesI18nKey.ScanPairRequired : AnalyticsTablesI18nKey.ScanPairIncomplete)
@@ -50,35 +52,46 @@ const DraftSchemaEditor: FC<Props> = ({ table, draft }) => {
         <p className="dial-small-text text-error">{t(AnalyticsTablesI18nKey.ActivationFailedHint)}</p>
       )}
 
+      {!draft.canPublish && (
+        <Notification
+          variant={NotificationVariant.Info}
+          type={NotificationType.SectionMessage}
+          message={t(AnalyticsTablesI18nKey.PublishUnavailable)}
+        />
+      )}
+
       <div className="flex flex-col gap-2">
         <span className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.Columns)}</span>
-        <ColumnRowsEditor rows={form.columns} errors={columnErrors} onChange={(rows) => update('columns', rows)} />
+        <DraftColumnRowsEditor rows={form.columns} errors={columnErrors} onChange={(rows) => update('columns', rows)} />
       </div>
 
       <div className="flex flex-col gap-1">
         <span className="dial-small-semi-text text-primary">{t(AnalyticsTablesI18nKey.Keys)}</span>
         {/* The one sentence every key shares — stated here so no individual hint has to carry it. */}
-        <p className="dial-small-text text-secondary">{t(AnalyticsTablesI18nKey.KeysNote)}</p>
+        <p className="flex items-center gap-2 dial-small-text text-secondary">
+          <IconAlertTriangleFilled className="shrink-0 text-warning-icon" size={14} aria-hidden />
+          {t(AnalyticsTablesI18nKey.KeysNote)}
+        </p>
       </div>
 
       {isSource ? (
         <>
-          <Select
+          <ColumnPickerSelect
+            isMultiple
+            isRequired
             id="draft-ordering-key"
-            multiple
             className={STANDARD_CONTROL_WIDTH}
-            labelProps={{
-              label: (
-                <KeyFieldLabel
-                  label={t(AnalyticsTablesI18nKey.OrderingKey)}
-                  hint={t(AnalyticsTablesI18nKey.OrderingKeyHint)}
-                />
-              ),
-              required: true,
-            }}
-            options={orderingOptions}
-            value={form.orderingKey}
-            onChange={(v) => update('orderingKey', v as string[])}
+            ariaLabel={t(AnalyticsTablesI18nKey.OrderingKey)}
+            label={
+              <KeyFieldLabel
+                label={t(AnalyticsTablesI18nKey.OrderingKey)}
+                hint={t(AnalyticsTablesI18nKey.OrderingKeyHint)}
+              />
+            }
+            placeholder={t(AnalyticsTablesI18nKey.SelectOrderingKey)}
+            fields={orderingFields}
+            selected={form.orderingKey}
+            onChange={(v) => update('orderingKey', v)}
           />
           <Select
             id="draft-partition-col"
@@ -162,18 +175,19 @@ const DraftSchemaEditor: FC<Props> = ({ table, draft }) => {
           />
         </>
       ) : (
-        <Select
+        <ColumnPickerSelect
+          isRequired
+          isSearchable
           id="draft-grain-key"
           className={STANDARD_CONTROL_WIDTH}
-          labelProps={{
-            label: (
-              <KeyFieldLabel label={t(AnalyticsTablesI18nKey.GrainKey)} hint={t(AnalyticsTablesI18nKey.GrainKeyHint)} />
-            ),
-            required: true,
-          }}
-          options={grainOptions}
-          value={form.grainKey}
-          onChange={(v) => update('grainKey', v as string)}
+          ariaLabel={t(AnalyticsTablesI18nKey.GrainKey)}
+          label={
+            <KeyFieldLabel label={t(AnalyticsTablesI18nKey.GrainKey)} hint={t(AnalyticsTablesI18nKey.GrainKeyHint)} />
+          }
+          placeholder={t(AnalyticsTablesI18nKey.SelectGrainKey)}
+          fields={grainFields}
+          selected={form.grainKey ? [form.grainKey] : []}
+          onChange={([name]) => update('grainKey', name ?? '')}
         />
       )}
     </div>
