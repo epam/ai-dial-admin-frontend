@@ -907,40 +907,42 @@ the consumption response, and their deltas from its previous-window measures.
 
 ### Requirement: The caller count is over the principal, so key traffic is not one caller
 
-The fifth card SHALL count distinct **principal references** over the window: the identity-provider
-user id on a call authenticated by a token, and the project the key belongs to on a call
-authenticated by an API key. Both branches of traffic are therefore counted, which is why the card
-is named for callers rather than users.
+The fifth card SHALL count distinct **principals** over the window: the anonymized user hash on a call
+authenticated by a token, and the project the key belongs to on a call authenticated by an API key,
+which carries no hash. Both branches of traffic are therefore counted, which is why the card is named
+for callers rather than users. A distinct count over the hash alone would fold all key traffic into one
+bucket and report it as a single caller.
 
-Where the principal reference is available it SHALL NOT count the anonymized user hash. That field is populated only on token calls and empty
-on every key call, so a distinct count over it folds all key traffic into one bucket and reports it
-as a single caller — measured on the live dataset, the overwhelming majority of rows counted as
-one.
+Two keys of the same project SHALL count once. The card therefore answers "how many distinct principals
+called" and not "how many keys were used".
 
-Two keys of the same project SHALL count once, because the log records no key identifier. The card
-therefore answers "how many distinct principals called" and not "how many keys were used".
+Both values SHALL be read from the usage log itself, and no request on the page SHALL name a column of
+an enrichment to count callers. The identity enrichment states the same principal
+(`usage_client_identity.user_ref`), but it holds a row per call: joining it over a month of a large
+environment exceeded the service's query budget, so the card failed. The two counts agree wherever the
+identity provider yields a hash for every user it yields an id for. Where it does not, a user without a
+hash counts as the call's project, and calls that carry neither count together as one caller.
 
-The principal reference comes from an enrichment provisioned per environment, and the service
-withholds catalogued-sensitive columns by role, so the column is not always there. The page SHALL
-read the usage log schema before it issues a request and, where the schema does not serve the
-column — or cannot be read — SHALL count the anonymized user hash instead and name no principal
-reference in any request: the service rejects a query that names a column it does not serve as an
-unknown field, which failed every read on the page rather than only the card. Where the column is
-served but empty on a row, that row SHALL fall back to the hash as well. Where the schema serves
-neither column, the page SHALL ask for no caller count and SHALL NOT draw the caller card.
+The service withholds columns by role. The page SHALL read the usage log schema before it issues a
+request, and the caller count SHALL name no column a schema it has read does not serve, because the service
+rejects such a query as naming an unknown field. Where the schema serves no `project_id`, the card SHALL
+count the user hash alone. Where it serves no `user_hash`, the page SHALL ask for no caller count and SHALL
+NOT draw the caller card: projects alone are not callers.
+
+Where the schema cannot be read, the card SHALL count by user or project all the same. Both are columns of
+the log in every environment, and the hash alone would state a count that is too low without saying so. For
+a role from which one of them is withheld, the count then fails and the card shows no figure.
 
 The caller count SHALL be read by requests of its own, apart from every other figure: one count per
 compared window, for the card's value and delta, and one per bucket of the current window, for its
 sparkline. Those requests SHALL ask for nothing but the count, and no other read on the page SHALL ask
 for it — the totals, the time series, the share chart, the breakdown tab and the heatmap included.
-Counting it over the principal reference joins the identity table over the whole window: a page that
-issued that join from every read at once exceeded the service's query budget on a week of a large
-environment, and a figure read beside it waited for the join. The caller card SHALL load on its own
-requests, while every other card and the time series show as soon as their reads arrive.
+A distinct count over the whole window is a cost no other figure on the page needs. The caller card SHALL
+load on its own requests, while every other card and the time series show as soon as their reads arrive.
 
 #### Scenario: Only the caller card's reads count callers
 
-- **GIVEN** comparison is on and the schema serves the principal reference
+- **GIVEN** comparison is on and the schema serves `user_hash` and `project_id`
 - **WHEN** the dashboard loads
 - **THEN** the caller count is asked for by a count read per window and a bucketed read of the current window
 - **AND** those reads ask for nothing else
@@ -953,18 +955,31 @@ requests, while every other card and the time series show as soon as their reads
 - **THEN** every card but the caller card shows its figure
 - **AND** the caller card alone shows as loading
 
-#### Scenario: A schema without the principal reference still loads the dashboard
+#### Scenario: No request joins the identity enrichment
 
-- **GIVEN** the usage log schema served to the current user has no `usage_client_identity.user_ref`
+- **GIVEN** the usage log schema serves `usage_client_identity.user_ref` as well as `user_hash` and `project_id`
 - **WHEN** the dashboard loads
-- **THEN** no request names that column
+- **THEN** the caller count reads `user_hash`, or `project_id` on a call without one
+- **AND** no request names a `usage_client_identity` column
+
+#### Scenario: A schema without the project still loads the dashboard
+
+- **GIVEN** the usage log schema served to the current user has no `project_id`
+- **WHEN** the dashboard loads
+- **THEN** no caller count names that column
 - **AND** the caller card counts distinct user hashes
 
-#### Scenario: A schema with neither caller column hides the caller card
+#### Scenario: An unreadable schema does not fold key traffic into one caller
 
-- **GIVEN** the usage log schema served to the current user has neither `usage_client_identity.user_ref` nor `user_hash`
+- **GIVEN** the usage log schema cannot be read
 - **WHEN** the dashboard loads
-- **THEN** no request names either column
+- **THEN** the caller count reads `user_hash`, or `project_id` on a call without one
+
+#### Scenario: A schema without the user hash hides the caller card
+
+- **GIVEN** the usage log schema served to the current user has no `user_hash`
+- **WHEN** the dashboard loads
+- **THEN** no request names that column
 - **AND** the caller card is not drawn, while the other cards load
 
 #### Scenario: Key traffic is not folded into a single caller

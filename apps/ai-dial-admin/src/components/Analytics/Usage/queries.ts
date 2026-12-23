@@ -12,8 +12,8 @@ import {
   ROW_KEY_SEPARATOR,
   BUCKET_ROW_LIMIT,
   USAGE_ENTITY,
+  USAGE_PROJECT_FIELD,
   USAGE_USER_HASH_FIELD,
-  USAGE_USER_REF_FIELD,
 } from '@/src/components/Analytics/Usage/constants';
 import { BreakdownTab, CallerSource, UsageView } from '@/src/components/Analytics/Usage/models';
 import { isPricedView } from '@/src/components/Analytics/Usage/utils/views';
@@ -200,17 +200,19 @@ export const buildFilter = (scope: QueryScope, extra: QueryFilterNode[] = []): Q
   return { op: QueryLogicalOperator.And, args: clauses };
 };
 
-const callerExpr = (source: CallerSource): QueryExpr => {
-  if (source === CallerSource.Principal) {
-    return fn('if', [
-      fn('not_empty', [field(USAGE_USER_REF_FIELD)]),
-      field(USAGE_USER_REF_FIELD),
-      field(USAGE_USER_HASH_FIELD),
-    ]);
-  }
-
-  return field(source === CallerSource.Reference ? USAGE_USER_REF_FIELD : USAGE_USER_HASH_FIELD);
-};
+/**
+ * The user on a token call, the project on an API-key one. Both are columns of the log itself:
+ * `usage_client_identity.user_ref` states the same principal, but reading it joins a row per call,
+ * which does not finish within the service's query budget over a month of a large environment.
+ */
+const callerExpr = (source: CallerSource): QueryExpr =>
+  source === CallerSource.Principal
+    ? fn('if', [
+        fn('not_empty', [field(USAGE_USER_HASH_FIELD)]),
+        field(USAGE_USER_HASH_FIELD),
+        field(USAGE_PROJECT_FIELD),
+      ])
+    : field(USAGE_USER_HASH_FIELD);
 
 export const CALLS_ALIAS = 'calls';
 export const SPEND_ALIAS = 'spend';
@@ -261,16 +263,6 @@ const pricedOnly = (column: string): QueryExpr =>
 const commonMeasures = ({ view, callerSource = CallerSource.Hash }: QueryScope) => {
   const measures = [
     { expr: fn('count', []), as: CALLS_ALIAS },
-    /*
-     * The principal, falling back to the anonymized hash.
-     *
-     * `user_hash` alone is set only on token calls and empty on every API-key one, so counting it
-     * folds all key traffic into a single bucket. `user_ref` covers both branches — but it comes
-     * from an enrichment that is provisioned per environment rather than shipped with the service.
-     * Where that enrichment is absent the schema has no such column and the query naming it fails,
-     * and where it is present but unpopulated the column is null on every row; the hash covers both.
-     * The fallback costs nothing where the enrichment is there: the two agree row by row.
-     */
     ...(callerSource === CallerSource.None ? [] : [callersMeasure(callerSource)]),
     {
       expr: fn('sum', [

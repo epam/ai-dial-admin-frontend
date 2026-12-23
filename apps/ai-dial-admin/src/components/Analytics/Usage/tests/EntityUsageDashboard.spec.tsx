@@ -78,29 +78,42 @@ describe('EntityUsageDashboard', () => {
     }
   });
 
-  test('counts callers by the principal reference where the schema serves it', async () => {
+  test('counts callers by user or project, and reads no enrichment in any request', async () => {
     renderModel();
 
     await settled();
 
-    expect(queriesSent().some((query) => JSON.stringify(query.select).includes('usage_client_identity.user_ref'))).toBe(
-      true,
-    );
+    expect(queriesSent().some((query) => /user_hash.*project_id/.test(JSON.stringify(query.select)))).toBe(true);
+    for (const query of queriesSent()) {
+      expect(JSON.stringify(query)).not.toContain('usage_client_identity');
+    }
   });
 
-  test('names no principal reference in any request where the schema lacks it', async () => {
+  test('counts callers by the hash alone where the schema lacks the project', async () => {
     callerSourceMock.mockResolvedValue(CallerSource.Hash);
     renderModel();
 
     await settled();
 
-    expect(queriesSent().length).toBeGreaterThan(0);
-    for (const query of queriesSent()) {
-      expect(JSON.stringify(query)).not.toContain('usage_client_identity.user_ref');
+    const callerSelects = queriesSent()
+      .map((query) => JSON.stringify(query.select))
+      .filter((select) => select.includes('user_hash'));
+    expect(callerSelects.length).toBeGreaterThan(0);
+    for (const select of callerSelects) {
+      expect(select).not.toContain('project_id');
     }
   });
 
-  test('asks for no caller count and draws no caller card where the log serves neither column', async () => {
+  test('counts callers by user or project where the caller source cannot be read', async () => {
+    callerSourceMock.mockRejectedValue(new Error('unreachable'));
+    renderModel();
+
+    await settled();
+
+    expect(queriesSent().some((query) => /user_hash.*project_id/.test(JSON.stringify(query.select)))).toBe(true);
+  });
+
+  test('asks for no caller count and draws no caller card where the log serves no user hash', async () => {
     callerSourceMock.mockResolvedValue(CallerSource.None);
     renderModel();
 
