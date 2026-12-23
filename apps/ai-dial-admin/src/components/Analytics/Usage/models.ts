@@ -46,7 +46,6 @@ export enum HeatmapMetric {
 
 export enum CallerSource {
   Principal = 'principal',
-  Reference = 'reference',
   Hash = 'hash',
   None = 'none',
 }

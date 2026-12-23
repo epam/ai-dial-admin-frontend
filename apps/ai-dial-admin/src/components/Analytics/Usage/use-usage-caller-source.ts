@@ -16,7 +16,7 @@ export const useUsageCallerSource = (): CallerSource | null => {
         const source = await getUsageCallerSource();
         if (isCurrent) setCallerSource(source);
       } catch {
-        if (isCurrent) setCallerSource(CallerSource.Hash);
+        if (isCurrent) setCallerSource(CallerSource.Principal);
       }
     };
 
