@@ -11,9 +11,9 @@ interface Props {
 }
 
 const LimitDetails: FC<Props> = ({ label, details, className }) => (
-  <Tooltip tooltip={details}>
+  <Tooltip tooltip={details} asChild>
     <span
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- focus is how the tooltip is reached from the keyboard
       tabIndex={0}
       className={classNames(
         'dial-small-text inline-block max-w-full truncate rounded align-bottom',

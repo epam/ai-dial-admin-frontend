@@ -14,5 +14,6 @@ describe('LimitDetails', () => {
     expect(screen.getByText('2 conditions')).toHaveFocus();
     expect(screen.queryByRole('button')).toBeNull();
     expect(await screen.findByRole('tooltip')).toHaveTextContent("region = 'EU'");
+    expect(screen.getByText('2 conditions')).toHaveAccessibleDescription("region = 'EU'");
   });
 });
