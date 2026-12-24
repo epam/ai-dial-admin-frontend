@@ -176,7 +176,7 @@ describe('ExportConfig — Analytics scope', () => {
     vi.mocked(exportAnalyticsConfig).mockResolvedValue({
       success: false,
       status: 403,
-      errorMessage: 'sensitive_column_not_entitled',
+      errorMessage: 'column_not_entitled',
       requestId: 'r-9',
     });
     const user = await selectAnalyticsCustom();
@@ -186,11 +186,7 @@ describe('ExportConfig — Analytics scope', () => {
     await user.click(screen.getByRole('button', { name: 'confirm-preview' }));
 
     await vi.waitFor(() =>
-      expect(getErrorNotification).toHaveBeenCalledWith(
-        ExportI18nKey.ErrorTitle,
-        'sensitive_column_not_entitled',
-        'r-9',
-      ),
+      expect(getErrorNotification).toHaveBeenCalledWith(ExportI18nKey.ErrorTitle, 'column_not_entitled', 'r-9'),
     );
     expect(downloadFile).not.toHaveBeenCalled();
   });

@@ -505,7 +505,7 @@ describe('PipelinePreview — a failed run', () => {
   });
 
   test('explains no access in place of the tab and offers no run control', () => {
-    renderTab({ preview: failed('sensitive_column_not_entitled', 'reads dial_usage_log.user_email', 403) });
+    renderTab({ preview: failed('column_not_entitled', 'reads dial_usage_log.user_email', 403) });
 
     expect(screen.getByText(key('NoAccessTitle'))).toBeInTheDocument();
     expect(screen.getByText('reads dial_usage_log.user_email')).toBeInTheDocument();

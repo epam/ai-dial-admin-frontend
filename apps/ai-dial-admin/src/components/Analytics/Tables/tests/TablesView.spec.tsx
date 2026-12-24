@@ -57,7 +57,6 @@ const permissions = {
   canManageRoles: true,
   canWrite: true,
   canModify: true,
-  canChangeSensitive: true,
   isRowsRestricted: false,
   isColumnsRestricted: false,
 };

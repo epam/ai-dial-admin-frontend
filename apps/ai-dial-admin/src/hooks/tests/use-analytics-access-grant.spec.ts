@@ -11,7 +11,6 @@ vi.mock('@/src/app/[lang]/tables/actions', () => ({ getTables: vi.fn() }));
 const permissions = (grant?: boolean): TablePermissions => ({
   get: true,
   read: true,
-  sensitive: false,
   write: false,
   modify: false,
   rows_restricted: false,

@@ -1,30 +1,34 @@
-import { escapeRegExp } from 'lodash';
+import { escapeRegExp, isEqual } from 'lodash';
 import type { editor, IRange } from 'monaco-editor';
 
+import { ChipTranslate, FilterChipOperator } from '@/src/components/Analytics/QueryBuilder/Chips/models';
+import { parseFilterRoot } from '@/src/components/Analytics/QueryBuilder/utils/deserialize';
+import { fieldDisplayName } from '@/src/components/Analytics/QueryBuilder/utils/fields';
 import { serializeNode } from '@/src/components/Analytics/QueryBuilder/utils/serialize';
+import { RowsCellKind } from '@/src/components/Analytics/Tables/access/models';
+import { QueryBuilderI18nKey, QueryChipsI18nKey } from '@/src/constants/i18n';
 import { AnalyticsEntityField } from '@/src/models/analytics/entity';
-import { QueryFilterNode, QueryOperator } from '@/src/models/analytics/query';
 import {
+  QueryExpr,
+  QueryExprType,
+  QueryFilterNode,
+  QueryGroup,
+  QueryLogicalOperator,
+  QueryOperator,
+  QueryPredicate,
+  QueryValueExpr,
+  QueryValueType,
+} from '@/src/models/analytics/query';
+import {
+  FilterGroupNode,
   FilterNode,
   FilterNodeKind,
   FilterOperandKind,
   FilterPredicateNode,
 } from '@/src/models/analytics/query-builder';
-import { AnalyticsTableColumn } from '@/src/models/analytics/table';
 
-// The table's own stored columns as the filter editor's fields — sensitive ones included, because the
-// service validates a row policy against what the table stores, not against what the viewer sees.
-export const columnsToFields = (tableName: string, columns: AnalyticsTableColumn[]): AnalyticsEntityField[] =>
-  columns.map((column) => ({
-    name: column.name,
-    type: column.type,
-    enum_values: column.enum_values,
-    source: tableName,
-    tag: column.tag,
-    display_name: column.display_name,
-    description: column.description,
-    sensitive: column.sensitive,
-  }));
+// The service refuses a row limit that calls a function, so none is offered.
+const NO_FUNCTIONS: [] = [];
 
 // Only the shape is checked here; the service judges the rest.
 export const parseFilterJson = (text: string): QueryFilterNode | null => {
@@ -56,19 +60,141 @@ export const findNamedField = (message: string | undefined, filter: QueryFilterN
   return (message.match(/[A-Za-z_][\w.]*/g) ?? []).find((word) => json.includes(`"name":"${word}"`)) ?? null;
 };
 
-const hasBlankLiteral = (node: FilterPredicateNode): boolean => {
-  if (node.rightKind !== FilterOperandKind.Literal || node.isNull) return false;
-  if (node.op === QueryOperator.In) return !node.value.split(',').some((item) => item.trim());
+const EQUALITY_OPERATORS: QueryOperator[] = [QueryOperator.Eq, QueryOperator.Ne];
 
-  return !node.value.trim();
+const isGroupNode = (node: QueryFilterNode): node is QueryGroup =>
+  Object.values(QueryLogicalOperator).includes(node.op as QueryLogicalOperator);
+
+const normalizeRowFilter = (node: QueryFilterNode): QueryFilterNode => {
+  if (isGroupNode(node)) {
+    const args = node.args.map(normalizeRowFilter);
+
+    return node.op !== QueryLogicalOperator.Not && args.length === 1 ? args[0] : { ...node, args };
+  }
+
+  const { op, args } = node;
+  const isCallerFirst =
+    EQUALITY_OPERATORS.includes(op) &&
+    args.length === 2 &&
+    args[0].type === QueryExprType.Param &&
+    args[1].type === QueryExprType.Field;
+
+  return isCallerFirst ? { ...node, args: [args[1], args[0]] } : node;
 };
 
-// Serialization skips a condition with no column and a group with no members, and keeps a blank literal as an
-// empty string that matches no row. For a row limit that widens or empties what the role reads, so such a tree is
-// not storable as shown. The root may be empty: there is then nothing to store at all.
-export const hasUnfinishedCondition = (node: FilterNode, isRoot = true): boolean => {
-  if (node.kind === FilterNodeKind.Predicate) return serializeNode(node, []) === null || hasBlankLiteral(node);
-  if (!node.children.length) return !isRoot;
+export const parseRowFilter = (filter: QueryFilterNode | null): FilterGroupNode =>
+  parseFilterRoot(filter ? normalizeRowFilter(filter) : undefined, NO_FUNCTIONS);
 
-  return node.children.some((child) => hasUnfinishedCondition(child, false));
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
+
+const isWellFormed = (node: unknown): boolean => {
+  if (!isRecord(node) || !Array.isArray(node.args)) return false;
+  if (isGroupNode(node as unknown as QueryFilterNode)) return node.args.every(isWellFormed);
+
+  return node.args.every(
+    (arg) =>
+      isRecord(arg) && (arg.type !== QueryExprType.Array || (Array.isArray(arg.items) && arg.items.every(isRecord))),
+  );
+};
+
+const isChipCondition = (node: FilterNode): boolean => {
+  if (node.kind !== FilterNodeKind.Predicate) return false;
+  if (!Object.values<string>(FilterChipOperator).includes(node.op)) return false;
+  if (node.rightKind === FilterOperandKind.Param) return EQUALITY_OPERATORS.includes(node.op);
+  if (node.isNull) return EQUALITY_OPERATORS.includes(node.op);
+
+  return typeof node.value === 'string' && node.value.trim() !== '';
+};
+
+export const isRowFilterChippable = (filter: QueryFilterNode): boolean => {
+  if (!isWellFormed(filter)) return false;
+
+  const tree = parseRowFilter(filter);
+  if (!tree.children.length || !tree.children.every(isChipCondition)) return false;
+
+  const saved = serializeNode(tree, NO_FUNCTIONS);
+
+  return !!saved && isEqual(normalizeRowFilter(saved), normalizeRowFilter(filter));
+};
+
+export const rowsCellKind = (filter?: QueryFilterNode): RowsCellKind => {
+  if (!filter) return RowsCellKind.All;
+  if (!isRowFilterChippable(filter)) return RowsCellKind.Custom;
+
+  const { op, children } = parseRowFilter(filter);
+  if (children.length > 1) return RowsCellKind.Conditions;
+
+  return op === QueryLogicalOperator.Not ? RowsCellKind.Custom : RowsCellKind.Condition;
+};
+
+export const conditionCount = (filter: QueryFilterNode): number => parseRowFilter(filter).children.length;
+
+const OPERATOR_LABELS: Record<QueryOperator, QueryBuilderI18nKey> = {
+  [QueryOperator.Eq]: QueryBuilderI18nKey.OperatorEq,
+  [QueryOperator.Ne]: QueryBuilderI18nKey.OperatorNe,
+  [QueryOperator.Co]: QueryBuilderI18nKey.OperatorCo,
+  [QueryOperator.Nc]: QueryBuilderI18nKey.OperatorNc,
+  [QueryOperator.Ico]: QueryBuilderI18nKey.OperatorCo,
+  [QueryOperator.Inc]: QueryBuilderI18nKey.OperatorNc,
+  [QueryOperator.Lt]: QueryBuilderI18nKey.OperatorLt,
+  [QueryOperator.Gt]: QueryBuilderI18nKey.OperatorGt,
+  [QueryOperator.Le]: QueryBuilderI18nKey.OperatorLe,
+  [QueryOperator.Ge]: QueryBuilderI18nKey.OperatorGe,
+  [QueryOperator.In]: QueryBuilderI18nKey.OperatorIn,
+};
+
+const summarizeValue = ({ value }: QueryValueExpr): string => (value === null ? 'null' : `'${value}'`);
+
+const summarizeExpr = (expr: QueryExpr, fields: AnalyticsEntityField[]): string => {
+  switch (expr.type) {
+    case QueryExprType.Field:
+      return fieldDisplayName(fields, expr.name);
+    case QueryExprType.Param:
+      return expr.name;
+    case QueryExprType.Value:
+      return summarizeValue(expr);
+    case QueryExprType.Array:
+      return expr.items.map(summarizeValue).join(', ');
+    default:
+      return `${expr.name}(${(expr.args ?? []).map((arg) => summarizeExpr(arg, fields)).join(', ')})`;
+  }
+};
+
+const summarizeCondition = ({ op, args }: QueryPredicate, fields: AnalyticsEntityField[], t: ChipTranslate): string => {
+  const [left, right] = args;
+  const subject = left ? summarizeExpr(left, fields) : '';
+  const isNullCheck =
+    EQUALITY_OPERATORS.includes(op) && right?.type === QueryExprType.Value && right.value_type === QueryValueType.Null;
+  if (isNullCheck) {
+    const key = op === QueryOperator.Eq ? QueryChipsI18nKey.OperatorIsEmpty : QueryChipsI18nKey.OperatorIsNotEmpty;
+
+    return `${subject} ${t(key).toLowerCase()}`;
+  }
+
+  return [subject, t(OPERATOR_LABELS[op] ?? op).toLowerCase(), right && summarizeExpr(right, fields)]
+    .filter(Boolean)
+    .join(' ');
+};
+
+export const summarizeFilter = (filter: QueryFilterNode, fields: AnalyticsEntityField[], t: ChipTranslate): string => {
+  const node = normalizeRowFilter(filter);
+  if (!isGroupNode(node)) return summarizeCondition(node, fields, t);
+
+  const parts = node.args.map((child) => {
+    const summary = summarizeFilter(child, fields, t);
+
+    return isGroupNode(child) && child.args.length > 1 ? `(${summary})` : summary;
+  });
+
+  return node.op === QueryLogicalOperator.Not ? `not ${parts.join(' ')}` : parts.join(` ${node.op} `);
+};
+
+export const conditionLabel = (
+  predicate: FilterPredicateNode,
+  fields: AnalyticsEntityField[],
+  t: ChipTranslate,
+): string => {
+  const filter = serializeNode(predicate, NO_FUNCTIONS);
+
+  return filter ? summarizeFilter(filter, fields, t) : '';
 };

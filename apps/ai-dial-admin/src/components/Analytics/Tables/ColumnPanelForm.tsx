@@ -2,25 +2,14 @@
 
 import { FC } from 'react';
 
-import {
-  Badge,
-  ErrorText,
-  Input,
-  Label,
-  Select,
-  Switch,
-  Textarea,
-  TextareaResize,
-  Tooltip,
-} from '@epam/ai-dial-ui-kit';
-import { IconLock } from '@tabler/icons-react';
+import { Badge, ErrorText, Input, Label, Select, Switch, Textarea, TextareaResize } from '@epam/ai-dial-ui-kit';
 
 import EnumValuesList from '@/src/components/Analytics/Tables/EnumValuesList';
 import { ColumnPanelMode } from '@/src/components/Analytics/Tables/models';
 import { useEnumEntries } from '@/src/components/Analytics/Tables/use-enum-entries';
 import { isNullableLockedType } from '@/src/components/Analytics/Tables/utils';
 import { COLUMN_TYPE_OPTIONS, ELEMENT_TYPE_OPTIONS } from '@/src/constants/analytics/tables';
-import { AnalyticsTableAccessI18nKey, AnalyticsTablesI18nKey } from '@/src/constants/i18n';
+import { AnalyticsTablesI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { ColumnRow, ColumnRowError } from '@/src/models/analytics/tables-ui';
@@ -34,7 +23,6 @@ interface Props {
   isNameLocked: boolean;
   keyedByEnrichment?: string;
   isSensitiveDisabled: boolean;
-  isSensitiveLocked: boolean;
   onChange: (patch: Partial<ColumnRow>) => void;
   onTypeChange: (type: AnalyticsFieldType) => void;
 }
@@ -48,7 +36,6 @@ const ColumnPanelForm: FC<Props> = ({
   isNameLocked,
   keyedByEnrichment,
   isSensitiveDisabled,
-  isSensitiveLocked,
   onChange,
   onTypeChange,
 }) => {
@@ -56,11 +43,6 @@ const ColumnPanelForm: FC<Props> = ({
   const isAdd = mode === ColumnPanelMode.Add;
   const isNullableLocked = isNullableLockedType(row.type);
   const nameError = errors.source_name || errors.name;
-
-  const getSensitiveCaption = (): string | undefined => {
-    if (isSensitiveDisabled) return t(AnalyticsTablesI18nKey.ScanColumnNotSensitive);
-    if (isSensitiveLocked) return t(AnalyticsTableAccessI18nKey.SensitiveLocked);
-  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -152,21 +134,14 @@ const ColumnPanelForm: FC<Props> = ({
         caption={isAdd ? t(AnalyticsTablesI18nKey.ColumnNullableLater) : undefined}
         onChange={(value) => onChange({ nullable: value })}
       />
-      <div className="flex items-start gap-2">
-        <Switch
-          id="column-panel-sensitive"
-          labelProps={{ label: t(AnalyticsTablesI18nKey.Sensitive) }}
-          isOn={row.sensitive}
-          disabled={isSensitiveDisabled || isSensitiveLocked}
-          caption={getSensitiveCaption()}
-          onChange={(value) => onChange({ sensitive: value })}
-        />
-        {isSensitiveLocked && (
-          <Tooltip tooltip={t(AnalyticsTableAccessI18nKey.SensitiveLocked)}>
-            <IconLock size={16} className="text-secondary" aria-hidden />
-          </Tooltip>
-        )}
-      </div>
+      <Switch
+        id="column-panel-sensitive"
+        labelProps={{ label: t(AnalyticsTablesI18nKey.Sensitive) }}
+        isOn={row.sensitive}
+        disabled={isSensitiveDisabled}
+        caption={isSensitiveDisabled ? t(AnalyticsTablesI18nKey.ScanColumnNotSensitive) : undefined}
+        onChange={(value) => onChange({ sensitive: value })}
+      />
     </div>
   );
 };

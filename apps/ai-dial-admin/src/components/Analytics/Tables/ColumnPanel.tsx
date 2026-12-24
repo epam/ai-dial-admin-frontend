@@ -34,7 +34,6 @@ interface Props {
   isNameLocked?: boolean;
   keyedByEnrichment?: string;
   isSensitiveDisabled?: boolean;
-  isSensitiveLocked?: boolean;
   canDelete?: boolean;
   onAdd: (column: AnalyticsTableColumn) => void;
   onApply: (values: ColumnEditValues) => void;
@@ -49,7 +48,6 @@ const ColumnPanel: FC<Props> = ({
   isNameLocked = false,
   keyedByEnrichment,
   isSensitiveDisabled = false,
-  isSensitiveLocked = false,
   canDelete = false,
   onAdd,
   onApply,
@@ -140,7 +138,6 @@ const ColumnPanel: FC<Props> = ({
             isNameLocked={isNameLocked}
             keyedByEnrichment={keyedByEnrichment}
             isSensitiveDisabled={isSensitiveDisabled}
-            isSensitiveLocked={isSensitiveLocked}
             onChange={onChange}
             onTypeChange={onTypeChange}
           />
@@ -160,7 +157,7 @@ const ColumnPanel: FC<Props> = ({
             onClick={onClose}
           />
           <Button
-            variant={ButtonVariant.Primary}
+            variant={ButtonVariant.Neutral}
             label={t(isAdd ? ButtonsI18nKey.Add : ButtonsI18nKey.Apply)}
             disabled={!canSubmit}
             onClick={onSubmit}

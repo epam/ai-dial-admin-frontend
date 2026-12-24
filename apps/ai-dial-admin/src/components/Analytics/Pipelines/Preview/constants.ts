@@ -32,7 +32,7 @@ export const FAILURE_CODES = {
   validation: 'pipeline_validation_failed',
   budget: 'pipeline_preview_budget_exceeded',
   storage: 'clickhouse_unavailable',
-  noAccess: ['sensitive_column_not_entitled', 'row_policy_confined', 'pipeline_access_denied', 'forbidden'],
+  noAccess: ['column_not_entitled', 'row_policy_confined', 'pipeline_access_denied', 'forbidden'],
 } as const;
 
 export const HTTP_FORBIDDEN = 403;
