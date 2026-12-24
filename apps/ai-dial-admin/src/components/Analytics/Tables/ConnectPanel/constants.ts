@@ -1,5 +1,6 @@
+import { ConnectFormatRule, ConnectSection, SnippetValue } from '@/src/components/Analytics/Tables/ConnectPanel/models';
+import { AnalyticsTablesI18nKey } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
-import { ConnectFormatRule, SnippetValue } from '@/src/components/Analytics/Tables/ConnectPanel/models';
 
 // Shown in place of the endpoint when the deployment configures no public Analytics URL. Deliberately
 // not a plausible host: a copied snippet should fail on an obviously unreplaced placeholder rather than
@@ -66,7 +67,18 @@ export const CONNECT_FORMAT_RULE_ORDER: ConnectFormatRule[] = [
 // Platform-owned columns: the backend fills them and rejects a row that names one.
 export const PLATFORM_COLUMN_PREFIX = '_';
 
-// Snippet-bar labels. Language identifiers rather than UI prose, so they stay out of i18n — the same
-// reason a file extension is not translated.
-export const SNIPPET_LANGUAGE_PYTHON = 'python';
-export const SNIPPET_LANGUAGE_SHELL = 'shell';
+export const CONNECT_SECTION_TITLE_KEY: Record<ConnectSection, AnalyticsTablesI18nKey> = {
+  [ConnectSection.Authentication]: AnalyticsTablesI18nKey.ConnectAuth,
+  [ConnectSection.ReadData]: AnalyticsTablesI18nKey.ConnectReadData,
+  [ConnectSection.ReadAccess]: AnalyticsTablesI18nKey.ConnectAccess,
+  [ConnectSection.ReadPython]: AnalyticsTablesI18nKey.ConnectPython,
+  [ConnectSection.ReadCurl]: AnalyticsTablesI18nKey.ConnectCurl,
+  [ConnectSection.ReadFlight]: AnalyticsTablesI18nKey.ConnectFlight,
+  [ConnectSection.WriteData]: AnalyticsTablesI18nKey.ConnectWriteData,
+  [ConnectSection.WriteAccess]: AnalyticsTablesI18nKey.ConnectAccess,
+  [ConnectSection.WritePython]: AnalyticsTablesI18nKey.ConnectPython,
+  [ConnectSection.WriteCurl]: AnalyticsTablesI18nKey.ConnectCurl,
+  [ConnectSection.WriteFormats]: AnalyticsTablesI18nKey.ConnectDataFormats,
+  [ConnectSection.WriteTroubleshooting]: AnalyticsTablesI18nKey.ConnectTroubleshooting,
+  [ConnectSection.WriteManualInsert]: AnalyticsTablesI18nKey.ConnectManualInsert,
+};
