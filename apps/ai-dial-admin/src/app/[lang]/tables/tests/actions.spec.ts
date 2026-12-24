@@ -10,6 +10,7 @@ import { getUserToken } from '@/src/utils/auth/auth-request';
 import { getIsEnableAuthToggle } from '@/src/utils/env/get-auth-toggle';
 import { TOKEN_MOCK } from '@/src/utils/tests/mock/api.mock';
 import {
+  addRows,
   createTable,
   defineTableSchema,
   deleteTable,
@@ -62,6 +63,15 @@ describe('Tables server actions', () => {
     await createTable(dto);
 
     expect(analyticsDataApi.createTable).toHaveBeenCalledWith(dto, TOKEN_MOCK);
+  });
+
+  test('addRows passes name, rows + token and returns the result', async () => {
+    const dto = { rows: [{ event_id: 'a' }] };
+    const refused = { success: false, errorMessage: 'unknown column' };
+    vi.mocked(analyticsDataApi.addRows).mockResolvedValue(refused);
+
+    expect(await addRows('events', dto)).toEqual(refused);
+    expect(analyticsDataApi.addRows).toHaveBeenCalledWith('events', dto, TOKEN_MOCK);
   });
 
   test('updateTable passes name, dto + token', async () => {

@@ -2,7 +2,7 @@ import { appContextMock } from '@/test-mocks/app-context';
 import { navigationMock } from '@/test-mocks/navigation';
 import { notificationMock } from '@/test-mocks/notification';
 import { GridOptions } from 'ag-grid-community';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -562,14 +562,36 @@ describe('TableDetailView enrichment tables', () => {
 });
 
 describe('TableDetailView Connect', () => {
-  test('the Connect header button opens the panel on Write data', async () => {
+  const openConnect = async () => {
     const user = userEvent.setup();
     render(<TableDetailView name="dial_usage_log" initialTable={table()} apiBaseUrl="" flightUri="" />);
-
     await user.click(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect }));
+    await screen.findByText(AnalyticsTablesI18nKey.ConnectNoWriteRoles);
+    return user;
+  };
 
-    expect(await screen.findByText(AnalyticsTablesI18nKey.ConnectWhoCanWrite)).toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectWhoCanRead)).not.toBeInTheDocument();
+  test('the Connect header button opens the dialog, and closing it returns focus to the button', async () => {
+    const user = await openConnect();
+    expect(screen.getByRole('dialog', { name: AnalyticsTablesI18nKey.ConnectTitle })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toHaveFocus());
+  });
+
+  test('a viewer who can write to the table is offered the manual insert', async () => {
+    setPerms({ canWrite: true });
+    await openConnect();
+
+    expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.InsertRows })).toBeInTheDocument();
+  });
+
+  test('a viewer who cannot write to the table is not offered the manual insert', async () => {
+    setPerms({ canWrite: false });
+    await openConnect();
+
+    expect(screen.queryByRole('button', { name: AnalyticsTablesI18nKey.InsertRows })).not.toBeInTheDocument();
   });
 });
 

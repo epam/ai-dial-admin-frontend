@@ -4072,62 +4072,71 @@ export default {
     AccessLoadFailed: 'Could not load access.',
     RolesLoadFailed: 'Could not load roles.',
     Connect: 'Connect',
-    ConnectTitle: 'Connect to {name}',
-    ConnectTabWrite: 'Write data',
-    ConnectTabRead: 'Read data',
-    ConnectSystemReadOnly:
-      'This table is fed by the platform and does not accept row writes, so only the read path is shown.',
-    ConnectEnrichmentReadOnly:
-      'The rows of an enrichment are produced by the enrichment process rather than written by a client, so only the read path is shown.',
+    ConnectTitle: 'Connect table',
     ConnectAuth: 'Authentication',
     ConnectAuthHint:
       'Every example here takes the same DIAL API key. Keep it in the environment so it never lands in the script or your shell history.',
     ConnectBaseUrlHint: 'Replace <analytics-base-url> with your DIAL Analytics endpoint.',
     ConnectFlightUriHint: 'Replace <analytics-host> with the host serving the Flight SQL port.',
-    ConnectWhoCanWrite: 'Who can write',
-    ConnectWriteRolesHint: 'To write rows here, the key must carry one of these roles:',
+    ConnectWriteRolesHint: 'To write rows here, the key must carry one of these roles or full administrator access:',
     ConnectRolesLoading: 'Loading roles…',
     ConnectNoWriteRoles:
-      'No roles are configured for this table, so as configured only a key with administrator access can write to it. A full administrator grants roles under Manage access.',
-    ConnectAdminWrites:
-      'A key with administrator access can write here as well, but a role scoped to this table is the better choice for a job that only appends rows. A full administrator grants roles under Manage access.',
-    ConnectWhoCanRead: 'Who can read',
-    ConnectReadScope:
-      'Reading is not restricted per table. Any key with analytics access can query this table, and there is no read-only role scoped to a single table.',
-    ConnectRowLimits: 'Row limits',
+      'No roles with write permission are configured for this table. Only a key with full administrator access can write to it.',
+    ConnectWriteRoleNeeded: 'To write rows here, the key must carry a role with write access to this table.',
+    ConnectReadRolesHint: 'To read rows here, the key must carry one of these roles:',
+    ConnectNoReadRoles:
+      'No roles with read permission are configured for this table. A key with administrator access or general analytics access can still read it.',
+    ConnectReadRoleNeeded: 'To read rows here, the key must carry a role with read access to this table.',
+    ConnectAdminReads:
+      'An administrator key can also read, but a table-scoped role is the better choice for a read-only job.',
+    ConnectGrantRoles: 'A full administrator grants roles under the',
+    ConnectGrantRolesTab: 'tab.',
+    ConnectGrantRolesSourceTab: 'tab of {source}.',
     ConnectRestLimits:
-      'Without an explicit LIMIT a query runs with LIMIT 100. An explicit LIMIT above 1000 is rejected, not reduced — page with OFFSET to read further.',
+      'Without an explicit LIMIT a query runs with LIMIT 100. An explicit LIMIT above 1000 is rejected, not reduced – page with OFFSET to read further.',
     ConnectFlightLimits:
-      'Flight SQL instead clamps an oversized LIMIT to its configured cap rather than rejecting it. A query whose result exceeds that cap fails outright instead of streaming a partial page.',
-    ConnectFormats: 'Value formats in this table',
+      'Flight SQL clamps an oversized LIMIT to its configured cap rather than rejecting it. A query whose result exceeds that cap fails outright instead of streaming a partial page.',
     ConnectFormatTimestamp:
-      '{columns} — send as ISO-8601 with Z or an explicit offset, e.g. 2026-01-15T10:00:00.000Z. This is the same form queries return, so a value read back can be written unchanged.',
-    ConnectFormatDate: '{columns} — send as YYYY-MM-DD.',
+      '{columns} – send as ISO-8601 with Z or an explicit offset, e.g. 2026-01-15T10:00:00.000Z. This is the same form queries return, so a value read back can be written unchanged.',
+    ConnectFormatDate: '{columns} – send as YYYY-MM-DD.',
     ConnectFormatDecimal:
-      '{columns} — quoted, so the digits arrive exactly. A plain number is accepted too, but passes through a float and loses precision beyond what a double carries.',
+      '{columns} – quoted, so the digits arrive exactly. A plain number is accepted too, but passes through a float and loses precision beyond what a double carries.',
     ConnectFormatArray:
-      '{columns} — a JSON array of the element type. Array columns are never null; send [] for empty.',
+      '{columns} – a JSON array of the element type. Array columns are never null; send [] for empty.',
     ConnectFormatMap:
-      '{columns} — a JSON object whose keys and values are all strings. Map columns are never null; send an empty object for none, and omit a key rather than sending it as null.',
+      '{columns} – a JSON object whose keys and values are all strings. Map columns are never null; send an empty object for none, and omit a key rather than sending it as null.',
     ConnectBatchLimit: 'One request carries up to 10000 rows; send more than that in batches.',
-    ConnectRejected: 'If a row is rejected',
     ConnectUnknownColumn:
-      '"unknown column" — the row names something this table does not have. Check it against the Name column in the grid, not Display name, and drop any field starting with an underscore; the platform fills those in.',
-    ConnectRequiredColumns:
-      '422 "is not nullable and must be present with a non-null value" — every row must carry {columns}, each with a non-null value.',
-    ConnectForbidden: '403 forbidden — the key carries none of the write roles listed above.',
+      '– the row names something this table does not have. Check it against the Name column in the grid, not Display name, and drop any field starting with an underscore; the platform fills those in.',
+    ConnectRequiredColumns: '– every row must carry {columns}, each with a non-null value.',
+    ConnectForbidden: '– the key has no write access to this table.',
     ConnectPython: 'Python',
-    ConnectPythonHint: 'Python 3.11 or newer, standard library only — nothing to install.',
     ConnectCurl: 'cURL',
-    ConnectFlight: 'Flight SQL — into pandas',
+    ConnectFlight: 'Flight SQL – into pandas',
     ConnectFlightHint:
-      'Arrow Flight SQL lands results straight in a typed pandas frame. It needs its own packages, and takes the same key — the driver sends it as a gRPC call header, which is why the option name is lower-cased.',
-    ConnectFlightReadOnly: 'Flight SQL cannot write — it is a read endpoint only.',
-    ConnectQuery: 'The example query',
-    ConnectProjectionNote:
-      'The query selects a few columns to keep the example short. Any column of the table can be selected instead — the grid on this page lists them all.',
+      'Arrow Flight SQL lands results straight in a typed pandas frame. It needs its own packages, and takes the same key – the driver sends it as a gRPC call header, which is why the option name is lower-cased.',
+    ConnectFlightReadOnly: 'Flight SQL cannot write – it is a read endpoint only.',
     ConnectEnrichmentColumns:
-      'An enrichment is queried through {source}, the table it enriches. Every column of {name} is available there as "{name}.<column>" — one quoted name, dot included — and any column of {source} can be selected in the same query.',
+      'An enrichment is queried through {source}, the table it enriches. Every column of {name} is available there as "{name}.<column>" – one quoted name, dot included – and any column of {source} you have access to can be selected in the same query.',
+    ConnectNavigation: 'Sections',
+    ConnectReadData: 'Read data',
+    ConnectWriteData: 'Write data',
+    ConnectAccess: 'Access',
+    ConnectDataFormats: 'Data formats',
+    ConnectTroubleshooting: 'Troubleshooting',
+    ConnectManualInsert: 'Manual insert',
+    ConnectShellBlock: 'Shell',
+    ConnectPythonBlock: 'Python (template)',
+    ConnectCurlBlock: 'cURL (template)',
+    ConnectUnknownColumnTitle: '"Unknown column"',
+    ConnectRequiredColumnsTitle: '"Error 422: is not nullable and must be present with a non-null value"',
+    ConnectForbiddenTitle: '"Error 403: forbidden"',
+    ConnectManualInsertHint:
+      'Inserts rows by hand – useful for checking that the schema accepts what you expect. Ongoing ingestion goes through the table’s row endpoint.',
+    ConnectManualInsertField: 'Rows to insert',
+    InsertRows: 'Insert rows',
+    RowsInserted: 'Rows inserted.',
+    InvalidRowsJson: 'Rows must be a valid JSON array of objects.',
     JsonDefinition: 'JSON definition',
   },
   AnalyticsTableAccess: {

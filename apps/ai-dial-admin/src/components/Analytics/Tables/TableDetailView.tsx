@@ -123,7 +123,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
   const isActive = table.status === TableStatus.Active;
   // While an ACTIVE table's definition is shown as JSON, the header offers only copying it and leaving the view.
   const isJsonViewOnly = isActive && isEditorEnabled;
-  const { canDelete, canModify, canManageRoles, isRowsRestricted, isColumnsRestricted } =
+  const { canDelete, canModify, canWrite, canManageRoles, isRowsRestricted, isColumnsRestricted } =
     useAnalyticsTablePermissions(table);
   // Read with the view: the tab's presence depends on it.
   const access = useTableAccess(name, canManageRoles && isActive && featureFlags.analyticsEnabled);
@@ -642,6 +642,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
           table={table}
           apiBaseUrl={apiBaseUrl}
           flightUri={flightUri}
+          canWrite={canWrite}
           onClose={() => setConnectOpen(false)}
         />
       )}
