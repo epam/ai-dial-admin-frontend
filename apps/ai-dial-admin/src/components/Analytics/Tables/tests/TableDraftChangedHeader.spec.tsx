@@ -28,7 +28,6 @@ const permissions = vi.hoisted(() => ({
     canWrite: true,
     canModify: true,
     canManageRoles: true,
-    canChangeSensitive: true,
     isRowsRestricted: false,
   },
 }));

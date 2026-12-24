@@ -20,7 +20,6 @@ const table = (over: Partial<AnalyticsTable> = {}): AnalyticsTable => ({
 const perms = (write: boolean, modify: boolean, over: Partial<TablePermissions> = {}): TablePermissions => ({
   get: true,
   read: true,
-  sensitive: false,
   write,
   modify,
   rows_restricted: false,
@@ -36,7 +35,7 @@ describe('useAnalyticsTablePermissions', () => {
   test('full admin on a fully-permitted table can do everything', () => {
     ctx.isFullAdmin = true;
     const { result } = renderHook(() =>
-      useAnalyticsTablePermissions(table({ permissions: perms(true, true, { sensitive: true, grant: true }) })),
+      useAnalyticsTablePermissions(table({ permissions: perms(true, true, { grant: true }) })),
     );
     expect(result.current).toEqual({
       canCreate: true,
@@ -44,7 +43,6 @@ describe('useAnalyticsTablePermissions', () => {
       canManageRoles: true,
       canWrite: true,
       canModify: true,
-      canChangeSensitive: true,
       isRowsRestricted: false,
       isColumnsRestricted: false,
     });
@@ -58,7 +56,6 @@ describe('useAnalyticsTablePermissions', () => {
       canManageRoles: false,
       canWrite: false,
       canModify: false,
-      canChangeSensitive: false,
       isRowsRestricted: false,
       isColumnsRestricted: false,
     });
@@ -85,21 +82,6 @@ describe('useAnalyticsTablePermissions', () => {
     expect(result.current.canWrite).toBe(false);
     expect(result.current.canModify).toBe(false);
     expect(result.current.canManageRoles).toBe(true);
-  });
-
-  test('modify without the sensitive clearance cannot change sensitivity', () => {
-    const { result } = renderHook(() =>
-      useAnalyticsTablePermissions(table({ permissions: perms(false, true, { sensitive: false }) })),
-    );
-    expect(result.current.canModify).toBe(true);
-    expect(result.current.canChangeSensitive).toBe(false);
-  });
-
-  test('the sensitive clearance without modify cannot change sensitivity', () => {
-    const { result } = renderHook(() =>
-      useAnalyticsTablePermissions(table({ permissions: perms(false, false, { sensitive: true }) })),
-    );
-    expect(result.current.canChangeSensitive).toBe(false);
   });
 
   test('a confining row policy is reported as rows restricted', () => {
@@ -144,7 +126,6 @@ describe('useAnalyticsTablePermissions', () => {
     expect(result.current.canWrite).toBe(false);
     expect(result.current.canModify).toBe(false);
     expect(result.current.canManageRoles).toBe(false);
-    expect(result.current.canChangeSensitive).toBe(false);
     expect(result.current.isRowsRestricted).toBe(false);
     expect(result.current.isColumnsRestricted).toBe(false);
   });
@@ -159,7 +140,6 @@ describe('useAnalyticsTablePermissions', () => {
       canManageRoles: true,
       canWrite: true,
       canModify: true,
-      canChangeSensitive: true,
       isRowsRestricted: false,
       isColumnsRestricted: false,
     });

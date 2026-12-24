@@ -1,28 +1,27 @@
+import { FilterChipForm } from '@/src/components/Analytics/QueryBuilder/Chips/models';
 import { QueryFilterNode } from '@/src/models/analytics/query';
-import { TableGrantKey } from '@/src/models/analytics/table';
+import { TableColumnPolicy, TableGrantKey } from '@/src/models/analytics/table';
 import { ConfigEntityOrigin } from '@/src/types/config-file-entity';
 
 export enum PrivilegeMark {
-  Stored = 'stored',
-  Implied = 'implied',
+  Granted = 'granted',
+  Included = 'included',
   None = 'none',
 }
 
-export type MarkedPrivilege = Exclude<TableGrantKey, TableGrantKey.Sensitive>;
-
 export enum RowsCellKind {
-  Policy = 'policy',
   All = 'all',
-  None = 'none',
+  Condition = 'condition',
+  Conditions = 'conditions',
+  Custom = 'custom',
 }
 
 export interface RoleRow {
   role: string;
-  marks: Record<MarkedPrivilege, PrivilegeMark>;
-  isSensitive: boolean;
-  rowsKind: RowsCellKind;
+  marks: Record<TableGrantKey, PrivilegeMark>;
+  isReader: boolean;
   filter?: QueryFilterNode;
-  columns: string[] | null;
+  columns: TableColumnPolicy | null;
   warnings: string[];
 }
 
@@ -32,37 +31,37 @@ export interface CatalogRole {
   origin: ConfigEntityOrigin;
 }
 
-// `get` is the stored flag: while `read` or `modify` is on, the Get card shows as held without changing it.
-export interface RoleSelection {
-  get: boolean;
-  read: boolean;
-  write: boolean;
-  modify: boolean;
-  sensitive: boolean;
+export enum SchemaAccess {
+  None = 'none',
+  Get = 'get',
+  Modify = 'modify',
 }
 
-export enum RowsMode {
+export enum ColumnsAccess {
   All = 'all',
-  Some = 'some',
+  NonSensitive = 'non_sensitive',
+  Specific = 'specific',
 }
 
-export enum ColumnsMode {
+export enum RowsAccess {
   All = 'all',
-  Some = 'some',
+  Specific = 'specific',
 }
 
 export interface EntryDraft {
-  selection: RoleSelection;
-  rowsMode: RowsMode;
-  filter: QueryFilterNode | null;
-  columnsMode: ColumnsMode;
+  schemaAccess: SchemaAccess;
+  canRead: boolean;
+  canWrite: boolean;
+  columnsAccess: ColumnsAccess;
   columns: string[];
+  rowsAccess: RowsAccess;
+  filter: QueryFilterNode | null;
 }
 
-export enum DrawerPhase {
-  Editing = 'editing',
-  SavedWithBanner = 'saved-with-banner',
-  Conflict = 'conflict',
+export interface EntryLocks {
+  isSystem: boolean;
+  isEveryone: boolean;
+  isEnrichment: boolean;
 }
 
 export enum AccessChangeOutcome {
@@ -78,12 +77,22 @@ export enum AccessStatus {
   Failed = 'failed',
 }
 
-export enum RowLimitView {
-  Visual = 'visual',
+export enum RowAccessView {
+  Builder = 'builder',
   Json = 'json',
 }
 
-export enum RowLimitNote {
-  TooDeep = 'too-deep',
-  InvalidJson = 'invalid-json',
+export interface RolePanelTarget {
+  id: number;
+  role: string | null;
+}
+
+export enum OperandType {
+  Value = 'value',
+  CallerValue = 'caller-value',
+}
+
+export interface RowConditionValues extends FilterChipForm {
+  operandType: OperandType;
+  callerValue: string;
 }

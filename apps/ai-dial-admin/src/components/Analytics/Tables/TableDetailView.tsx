@@ -28,6 +28,8 @@ import {
   splitDraftDocument,
 } from '@/src/components/Analytics/Tables/draft-document';
 import AccessTab from '@/src/components/Analytics/Tables/access/AccessTab';
+import RolePanel from '@/src/components/Analytics/Tables/access/RolePanel';
+import { useRolePanel } from '@/src/components/Analytics/Tables/access/use-role-panel';
 import { useTableAccess } from '@/src/components/Analytics/Tables/access/use-table-access';
 import RestrictedBadge from '@/src/components/Analytics/Tables/RestrictedBadge';
 import TableAudit from '@/src/components/Analytics/Tables/TableAudit';
@@ -117,7 +119,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
   const isActive = table.status === TableStatus.Active;
   // While an ACTIVE table's definition is shown as JSON, the header offers only copying it and leaving the view.
   const isJsonViewOnly = isActive && isEditorEnabled;
-  const { canDelete, canModify, canWrite, canManageRoles, canChangeSensitive, isRowsRestricted, isColumnsRestricted } =
+  const { canDelete, canModify, canWrite, canManageRoles, isRowsRestricted, isColumnsRestricted } =
     useAnalyticsTablePermissions(table);
   // Read with the view: the tab's presence depends on it.
   const access = useTableAccess(name, canManageRoles && isActive && featureFlags.analyticsEnabled);
@@ -374,6 +376,8 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
   // The selected tab can stop being offered (the access read was refused on a reload).
   const selectedTab = tabs.some((tab) => tab.id === activeTab) ? activeTab : EntityViewTab.Properties;
 
+  const rolePanel = useRolePanel(isActive && selectedTab === EntityViewTab.Access && !isEditorEnabled);
+
   // `entity` is handed the document object exactly as EntityJsonEditor last produced it, and stored by
   // reference: the component keeps that same object in `lastEntityFromEditorRef` and skips its reseeding
   // effect while `entity` is identical to it. Deriving, cloning or normalizing the object here would make
@@ -429,11 +433,10 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
           <AccessTab
             tableName={name}
             columns={columns}
-            isSystem={isSystem}
-            sourceTable={table.type === AnalyticsTableType.Enrichment ? (table.source_table ?? '') : undefined}
+            sourceTable={isEnrichment ? (table.source_table ?? '') : undefined}
             enrichments={enrichments}
-            hasEnrichmentsFailed={hasEnrichmentsFailed}
             access={access}
+            panel={rolePanel}
           />
         </div>
       )}
@@ -479,7 +482,7 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
 
   return (
     <DetailPage
-      bodyClassName={classNames('flex flex-col', isColumnPanelShown && 'rounded-tr-xl')}
+      bodyClassName={classNames('flex flex-col', (isColumnPanelShown || rolePanel.target) && 'rounded-tr-xl')}
       header={
         <>
           <DetailHeader
@@ -563,15 +566,27 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
         </>
       }
       aside={
-        isColumnPanelShown && (
-          <TableColumnPanel
-            table={table}
-            live={live}
-            keyedEnrichments={keyedEnrichments}
-            canModify={canModify}
-            canChangeSensitive={canChangeSensitive}
-          />
-        )
+        <>
+          {isColumnPanelShown && (
+            <TableColumnPanel table={table} live={live} keyedEnrichments={keyedEnrichments} canModify={canModify} />
+          )}
+          {rolePanel.target && (
+            <RolePanel
+              key={rolePanel.target.id}
+              tableName={name}
+              columns={columns}
+              isSystem={isSystem}
+              isEnrichment={isEnrichment}
+              enrichments={enrichments}
+              hasEnrichmentsFailed={hasEnrichmentsFailed}
+              access={access}
+              role={rolePanel.target.role}
+              onStored={rolePanel.onStored}
+              onDelete={rolePanel.requestRemoval}
+              onClose={rolePanel.close}
+            />
+          )}
+        </>
       }
       modals={
         <>

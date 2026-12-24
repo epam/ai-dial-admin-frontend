@@ -92,7 +92,6 @@ const permissions = {
   canManageRoles: true,
   canWrite: true,
   canModify: true,
-  canChangeSensitive: true,
   isRowsRestricted: false,
   isColumnsRestricted: false,
 };
@@ -110,7 +109,23 @@ vi.mock('@/src/components/Analytics/Tables/access/use-table-access', () => ({
     return accessState;
   },
 }));
-vi.mock('@/src/components/Analytics/Tables/access/AccessTab', () => ({ default: () => <div>access-tab</div> }));
+vi.mock('@/src/components/Analytics/Tables/access/AccessTab', () => ({
+  default: ({ panel }: { panel: { openRole: (role: string) => void } }) => (
+    <div>
+      <span>access-tab</span>
+      <button onClick={() => panel.openRole('team-x')}>open team-x</button>
+      <button onClick={() => panel.openRole('team-y')}>open team-y</button>
+    </div>
+  ),
+}));
+vi.mock('@/src/components/Analytics/Tables/access/RolePanel', () => ({
+  default: ({ role, onClose }: { role: string; onClose: () => void }) => (
+    <section aria-label="role panel">
+      <span>{role}</span>
+      <button onClick={onClose}>close panel</button>
+    </section>
+  ),
+}));
 
 vi.mock('@/src/components/Grid/GridView/GridView', () => ({
   default: ({
@@ -220,7 +235,6 @@ const setPerms = (over: Partial<typeof permissions>) =>
       canManageRoles: false,
       canWrite: false,
       canModify: false,
-      canChangeSensitive: false,
       isRowsRestricted: false,
       isColumnsRestricted: false,
     },
@@ -236,7 +250,6 @@ beforeEach(() => {
     canManageRoles: true,
     canWrite: true,
     canModify: true,
-    canChangeSensitive: true,
     isRowsRestricted: false,
     isColumnsRestricted: false,
   });
@@ -1362,6 +1375,46 @@ describe('TableDetailView Access tab', () => {
 
     expect(screen.getByText('access-tab')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: AnalyticsTablesI18nKey.Connect })).toBeInTheDocument();
+  });
+
+  const openPanel = async () => {
+    const user = userEvent.setup();
+    renderView();
+    await user.click(screen.getByRole('tab', { name: new RegExp(TabsI18nKey.Access) }));
+    await user.click(screen.getByRole('button', { name: 'open team-x' }));
+    expect(screen.getByRole('region', { name: 'role panel' })).toHaveTextContent('team-x');
+
+    return user;
+  };
+  const panel = () => screen.queryByRole('region', { name: 'role panel' });
+
+  test('opens the role panel beside the grid and moves it to another role', async () => {
+    const user = await openPanel();
+    expect(screen.getByText('access-tab')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'open team-y' }));
+    expect(panel()).toHaveTextContent('team-y');
+
+    await user.click(screen.getByRole('button', { name: 'close panel' }));
+    expect(panel()).toBeNull();
+  });
+
+  test('closes the role panel when the tab changes, also after returning', async () => {
+    const user = await openPanel();
+    await user.click(screen.getByRole('tab', { name: new RegExp(TabsI18nKey.Properties) }));
+    expect(panel()).toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: new RegExp(TabsI18nKey.Access) }));
+    expect(screen.getByText('access-tab')).toBeInTheDocument();
+    expect(panel()).toBeNull();
+  });
+
+  test('closes the role panel when the JSON editor is switched on', async () => {
+    const user = await openPanel();
+    await user.click(screen.getByRole('switch'));
+
+    expect(screen.getByLabelText('definition-json')).toBeInTheDocument();
+    expect(panel()).toBeNull();
   });
 
   test('is not offered when the access read was refused', () => {

@@ -27,10 +27,11 @@ export default [
     },
   },
   {
-    // The templates, the column panel beside a page, and the audit pages that still lay themselves out.
+    // The templates, the panels beside a page, and the audit pages that still lay themselves out.
     files: [
       'src/components/Common/PageTemplates/**/*.tsx',
       'src/components/Analytics/Tables/ColumnPanel.tsx',
+      'src/components/Analytics/Tables/access/RolePanel.tsx',
       'src/components/ActivityAudit/View/AuditView.tsx',
       'src/components/ActivityAudit/Rollback/SystemRollback.tsx',
     ],

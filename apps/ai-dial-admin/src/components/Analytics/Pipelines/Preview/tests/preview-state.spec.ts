@@ -88,7 +88,7 @@ describe('getFailureKind', () => {
     ['pipeline_validation_failed', PreviewFailureKind.Validation],
     ['pipeline_preview_budget_exceeded', PreviewFailureKind.Budget],
     ['clickhouse_unavailable', PreviewFailureKind.Storage],
-    ['sensitive_column_not_entitled', PreviewFailureKind.NoAccess],
+    ['column_not_entitled', PreviewFailureKind.NoAccess],
     ['row_policy_confined', PreviewFailureKind.NoAccess],
     ['pipeline_access_denied', PreviewFailureKind.NoAccess],
     ['forbidden', PreviewFailureKind.NoAccess],
@@ -170,7 +170,7 @@ describe('getFailureKind for a model run', () => {
     expect(getFailureKind({ code: 'pipeline_validation_failed', isModelRun: true })).toBe(
       PreviewFailureKind.Validation,
     );
-    expect(getFailureKind({ code: 'sensitive_column_not_entitled', status: 403, isModelRun: true })).toBe(
+    expect(getFailureKind({ code: 'column_not_entitled', status: 403, isModelRun: true })).toBe(
       PreviewFailureKind.NoAccess,
     );
   });

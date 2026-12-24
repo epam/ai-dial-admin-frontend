@@ -23,6 +23,7 @@ const ACCESS_CONFLICT = 'access_conflict';
 export interface SaveEntryResult {
   outcome: AccessChangeOutcome;
   result?: TableAccessEntryResult;
+  stored?: TableAccessEntry;
   errorMessage?: string;
 }
 
@@ -123,18 +124,15 @@ export const useTableAccess = (name: string, isEnabled: boolean): TableAccessSta
         return { outcome: AccessChangeOutcome.Failed, errorMessage: res.errorMessage };
       }
 
-      const stored = res.response;
-      if (stored) {
-        generation.current = stored.generation;
-        setRoles(({ [role]: _replaced, ...rest }) =>
-          isEntryEmpty(stored)
-            ? rest
-            : { ...rest, [role]: { privileges: stored.privileges, rows: stored.rows, columns: stored.columns } },
-        );
+      const result = res.response;
+      const saved = result && { privileges: result.privileges, rows: result.rows, columns: result.columns };
+      if (result && saved) {
+        generation.current = result.generation;
+        setRoles(({ [role]: _replaced, ...rest }) => (isEntryEmpty(result) ? rest : { ...rest, [role]: saved }));
       }
-      await reload();
+      const config = await reload();
 
-      return { outcome: AccessChangeOutcome.Done, result: res.response };
+      return { outcome: AccessChangeOutcome.Done, result, stored: config ? config.roles[role] : saved };
     },
     [name, notifyError, reload, t],
   );
