@@ -7,7 +7,7 @@ import ConnectAuthSection from '@/src/components/Analytics/Tables/ConnectPanel/C
 import ConnectManualInsert from '@/src/components/Analytics/Tables/ConnectPanel/ConnectManualInsert';
 import ConnectNavigation from '@/src/components/Analytics/Tables/ConnectPanel/ConnectNavigation';
 import ConnectReadSections from '@/src/components/Analytics/Tables/ConnectPanel/ConnectReadSections';
-import ConnectWriteRoles from '@/src/components/Analytics/Tables/ConnectPanel/ConnectWriteRoles';
+import ConnectRoles from '@/src/components/Analytics/Tables/ConnectPanel/ConnectRoles';
 import ConnectWriteSections from '@/src/components/Analytics/Tables/ConnectPanel/ConnectWriteSections';
 import {
   buildConnectSnippets,
@@ -15,8 +15,8 @@ import {
   buildRequiredColumns,
   isEnrichmentRead,
 } from '@/src/components/Analytics/Tables/ConnectPanel/connect-snippets';
+import { useAccessRoles } from '@/src/components/Analytics/Tables/ConnectPanel/use-access-roles';
 import { useSectionNavigation } from '@/src/components/Analytics/Tables/ConnectPanel/use-section-navigation';
-import { useWriteRoles } from '@/src/components/Analytics/Tables/ConnectPanel/use-write-roles';
 import { getConnectSections, isReadOnlyTable } from '@/src/components/Analytics/Tables/ConnectPanel/utils';
 import { AnalyticsTablesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
@@ -45,7 +45,7 @@ const ConnectPanel: FC<Props> = ({ table, apiBaseUrl, flightUri, canWrite, onClo
   const formatNotes = useMemo(() => buildFormatNotes(table), [table]);
   const requiredColumns = useMemo(() => buildRequiredColumns(table), [table]);
 
-  const { roles, isLoading, isAccessReadable } = useWriteRoles(table.name, isReadOnly);
+  const { readRoles, writeRoles, isLoading, isAccessReadable } = useAccessRoles(enrichment?.sourceTable ?? table.name);
   const { contentRef, currentSection, registerHeading, onSelectSection, onScroll } = useSectionNavigation(sections);
 
   return (
@@ -71,6 +71,18 @@ const ConnectPanel: FC<Props> = ({ table, apiBaseUrl, flightUri, canWrite, onClo
           snippets={snippets}
           isBaseUrlPlaceholder={isBaseUrlPlaceholder}
           isFlightUriPlaceholder={!flightUri?.trim()}
+          access={
+            <ConnectRoles
+              roles={readRoles}
+              isLoading={isLoading}
+              isAccessReadable={isAccessReadable}
+              hintKey={AnalyticsTablesI18nKey.ConnectReadRolesHint}
+              emptyKey={AnalyticsTablesI18nKey.ConnectNoReadRoles}
+              unreadableKey={AnalyticsTablesI18nKey.ConnectReadRoleNeeded}
+              adminKey={AnalyticsTablesI18nKey.ConnectAdminReads}
+              sourceTable={enrichment?.sourceTable}
+            />
+          }
           enrichment={enrichment}
           registerHeading={registerHeading}
         />
@@ -80,7 +92,16 @@ const ConnectPanel: FC<Props> = ({ table, apiBaseUrl, flightUri, canWrite, onClo
             formatNotes={formatNotes}
             requiredColumns={requiredColumns}
             isBaseUrlPlaceholder={isBaseUrlPlaceholder}
-            access={<ConnectWriteRoles roles={roles} isLoading={isLoading} isAccessReadable={isAccessReadable} />}
+            access={
+              <ConnectRoles
+                roles={writeRoles}
+                isLoading={isLoading}
+                isAccessReadable={isAccessReadable}
+                hintKey={AnalyticsTablesI18nKey.ConnectWriteRolesHint}
+                emptyKey={AnalyticsTablesI18nKey.ConnectNoWriteRoles}
+                unreadableKey={AnalyticsTablesI18nKey.ConnectWriteRoleNeeded}
+              />
+            }
             manualInsert={canWrite ? <ConnectManualInsert table={table} /> : undefined}
             registerHeading={registerHeading}
           />

@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { getTableAccess } from '@/src/app/[lang]/tables/actions';
 import ConnectPanel from '@/src/components/Analytics/Tables/ConnectPanel/ConnectPanel';
-import { AnalyticsTablesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
+import { AnalyticsTableAccessI18nKey, AnalyticsTablesI18nKey, TabsI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { AnalyticsTable, AnalyticsTableType, TableGrantKey } from '@/src/models/analytics/table';
 
@@ -122,10 +122,13 @@ describe('ConnectPanel :: sections', () => {
 
     const read = within(getSection(AnalyticsTablesI18nKey.ConnectReadData));
     const write = within(getSection(AnalyticsTablesI18nKey.ConnectWriteData));
-    expect(read.getByText(AnalyticsTablesI18nKey.ConnectReadScope)).toBeInTheDocument();
+    expect(read.getByText(AnalyticsTablesI18nKey.ConnectReadRolesHint)).toBeInTheDocument();
+    expect(read.getByText('analytics-reader')).toBeInTheDocument();
+    expect(read.getByText(AnalyticsTablesI18nKey.ConnectAdminReads)).toBeInTheDocument();
     expect(read.queryByText('analytics-writer')).not.toBeInTheDocument();
+    expect(write.getByText(AnalyticsTablesI18nKey.ConnectWriteRolesHint)).toBeInTheDocument();
     expect(write.getByText('analytics-writer')).toBeInTheDocument();
-    expect(write.queryByText(AnalyticsTablesI18nKey.ConnectReadScope)).not.toBeInTheDocument();
+    expect(write.queryByText('analytics-reader')).not.toBeInTheDocument();
   });
 
   test('offers Flight SQL under Read data only, since it cannot write', async () => {
@@ -167,19 +170,51 @@ describe('ConnectPanel :: sections', () => {
 });
 
 describe('ConnectPanel :: roles', () => {
-  test('lists the roles whose entry holds write, and no other role', async () => {
+  test('points at the Access tab for granting a role in both groups', async () => {
+    renderPanel();
+    await screen.findByText('analytics-writer');
+
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectGrantRoles)).toHaveLength(2);
+    expect(screen.getAllByText(TabsI18nKey.Access)).toHaveLength(2);
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectGrantRolesTab)).toHaveLength(2);
+  });
+
+  test('names the everyone grantee instead of its stored symbol', async () => {
+    vi.mocked(getTableAccess).mockResolvedValue({
+      success: true,
+      response: {
+        generation: 1,
+        roles: { '*': { privileges: [TableGrantKey.Read], rows: null, columns: null } },
+        ineffective_grants: [],
+      },
+    });
     renderPanel();
 
-    expect(await screen.findByText('analytics-writer')).toBeInTheDocument();
-    expect(screen.queryByText('analytics-reader')).not.toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectAdminWrites)).toBeInTheDocument();
+    expect(await screen.findByText(AnalyticsTableAccessI18nKey.EveryoneLabel)).toBeInTheDocument();
+    expect(screen.queryByText('*')).not.toBeInTheDocument();
+  });
+
+  test('names the consequence when no role grants read access', async () => {
+    vi.mocked(getTableAccess).mockResolvedValue({
+      success: true,
+      response: {
+        generation: 1,
+        roles: { 'analytics-writer': { privileges: [TableGrantKey.Write], rows: null, columns: null } },
+        ineffective_grants: [],
+      },
+    });
+    renderPanel();
+
+    expect(await screen.findByText(AnalyticsTablesI18nKey.ConnectNoReadRoles)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectReadRolesHint)).not.toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectAdminReads)).not.toBeInTheDocument();
   });
 
   test('shows a loading state while the access request is in flight', () => {
     vi.mocked(getTableAccess).mockReturnValue(new Promise(() => undefined));
     renderPanel();
 
-    expect(screen.getByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading })).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading })).toHaveLength(2);
   });
 
   test('names the consequence when no role grants write access', async () => {
@@ -201,9 +236,12 @@ describe('ConnectPanel :: roles', () => {
     renderPanel();
 
     await waitForElementToBeRemoved(() =>
-      screen.queryByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading }),
+      screen.queryAllByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading }),
     );
     expect(screen.queryByText('analytics-writer')).not.toBeInTheDocument();
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectReadRoleNeeded)).toBeInTheDocument();
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectWriteRoleNeeded)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectNoWriteRoles)).not.toBeInTheDocument();
     expect(showNotification).not.toHaveBeenCalled();
     // The rest of the panel is unaffected — the snippets are the point of the panel, not the roles.
     expect(screen.getByRole('list', { name: AnalyticsTablesI18nKey.ConnectWriteData })).toBeInTheDocument();
@@ -393,16 +431,29 @@ describe('ConnectPanel :: read-only tables', () => {
   };
 
   test.each([
-    ['a system table', { ...table, system: true }],
-    ['an enrichment', enrichmentTable],
-  ])('offers the read path only for %s and requests no access list, whatever the permission', (_kind, readOnly) => {
-    renderPanel({ table: readOnly, canWrite: true });
+    ['a system table', { ...table, system: true }, table.name],
+    ['an enrichment', enrichmentTable, 'widget_events'],
+  ])(
+    'offers the read path only for %s, with the read roles of the table it is read through',
+    async (_kind, readOnly, accessTable) => {
+      renderPanel({ table: readOnly, canWrite: true });
+      await screen.findByText('analytics-reader');
 
-    expect(getEntries()).toEqual(READ_ENTRIES);
-    expect(getHeadings()).toEqual([AnalyticsTablesI18nKey.ConnectAuth, AnalyticsTablesI18nKey.ConnectReadData]);
-    expect(getBlocks().some((block) => block.includes('/rows'))).toBe(false);
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(getTableAccess).not.toHaveBeenCalled();
+      expect(getEntries()).toEqual(READ_ENTRIES);
+      expect(getHeadings()).toEqual([AnalyticsTablesI18nKey.ConnectAuth, AnalyticsTablesI18nKey.ConnectReadData]);
+      expect(getBlocks().some((block) => block.includes('/rows'))).toBe(false);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByText('analytics-writer')).not.toBeInTheDocument();
+      expect(getTableAccess).toHaveBeenCalledExactlyOnceWith(accessTable);
+    },
+  );
+
+  test('sends the reader of an enrichment to the Access tab of its source table', async () => {
+    renderPanel({ table: enrichmentTable });
+    await screen.findByText('analytics-reader');
+
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectGrantRolesSourceTab)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectGrantRolesTab)).not.toBeInTheDocument();
   });
 
   test('explains how the columns of an enrichment are addressed before the first read example', () => {

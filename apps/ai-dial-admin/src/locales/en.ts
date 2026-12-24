@@ -4078,14 +4078,20 @@ export default {
       'Every example here takes the same DIAL API key. Keep it in the environment so it never lands in the script or your shell history.',
     ConnectBaseUrlHint: 'Replace <analytics-base-url> with your DIAL Analytics endpoint.',
     ConnectFlightUriHint: 'Replace <analytics-host> with the host serving the Flight SQL port.',
-    ConnectWriteRolesHint: 'To write rows here, the key must carry one of these roles:',
+    ConnectWriteRolesHint: 'To write rows here, the key must carry one of these roles or full administrator access:',
     ConnectRolesLoading: 'Loading roles…',
     ConnectNoWriteRoles:
-      'No roles are configured for this table, so as configured only a key with administrator access can write to it. A full administrator grants roles under Manage access.',
-    ConnectAdminWrites:
-      'A key with administrator access can write here as well, but a role scoped to this table is the better choice for a job that only appends rows. A full administrator grants roles under Manage access.',
-    ConnectReadScope:
-      'Reading is not restricted per table. Any key with analytics access can query this table, and there is no read-only role scoped to a single table.',
+      'No roles can write to this table yet. Only a key with full administrator access can write to it.',
+    ConnectWriteRoleNeeded: 'To write rows here, the key must carry a role with write access to this table.',
+    ConnectReadRolesHint: 'To read rows here, the key must carry one of these roles:',
+    ConnectNoReadRoles:
+      'No roles are granted read access to this table yet. A key with administrator access or general analytics access can still read it.',
+    ConnectReadRoleNeeded: 'To read rows here, the key must carry a role with read access to this table.',
+    ConnectAdminReads:
+      'An administrator key can also read, but a table-scoped role is the better choice for a read-only job.',
+    ConnectGrantRoles: 'A full administrator grants roles under the',
+    ConnectGrantRolesTab: 'tab.',
+    ConnectGrantRolesSourceTab: 'tab of {source}.',
     ConnectRestLimits:
       'Without an explicit LIMIT a query runs with LIMIT 100. An explicit LIMIT above 1000 is rejected, not reduced – page with OFFSET to read further.',
     ConnectFlightLimits:
@@ -4103,7 +4109,7 @@ export default {
     ConnectUnknownColumn:
       '– the row names something this table does not have. Check it against the Name column in the grid, not Display name, and drop any field starting with an underscore; the platform fills those in.',
     ConnectRequiredColumns: '– every row must carry {columns}, each with a non-null value.',
-    ConnectForbidden: '– the key carries none of the write roles listed above.',
+    ConnectForbidden: '– the key has no write access to this table.',
     ConnectPython: 'Python',
     ConnectCurl: 'cURL',
     ConnectFlight: 'Flight SQL – into pandas',
@@ -4111,7 +4117,7 @@ export default {
       'Arrow Flight SQL lands results straight in a typed pandas frame. It needs its own packages, and takes the same key – the driver sends it as a gRPC call header, which is why the option name is lower-cased.',
     ConnectFlightReadOnly: 'Flight SQL cannot write – it is a read endpoint only.',
     ConnectEnrichmentColumns:
-      'An enrichment is queried through {source}, the table it enriches. Every column of {name} is available there as "{name}.<column>" – one quoted name, dot included – and any column of {source} can be selected in the same query.',
+      'An enrichment is queried through {source}, the table it enriches. Every column of {name} is available there as "{name}.<column>" – one quoted name, dot included – and any column of {source} you have access to can be selected in the same query.',
     ConnectNavigation: 'Sections',
     ConnectReadData: 'Read data',
     ConnectWriteData: 'Write data',

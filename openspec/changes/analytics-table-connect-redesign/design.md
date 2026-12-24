@@ -60,13 +60,16 @@ as two statements, which is why `CodeSnippet` scrolls today; the new look is app
 becomes a text button **Copy** whose accessible name adds the section and the block's language, because "Copy Shell"
 repeats several times in one dialog.
 
+**An enrichment lists the read roles of its source table.** The service decides who reads an enrichment by the source
+table's access, so the enrichment's own entries would name the wrong roles.
+
 ## Risks / Trade-offs
 
 - [One click writes real rows] → The section says what it is for, needs the write permission, and starts from an empty
   row. A table of only strings and numbers still accepts that row; a confirmation was left out as the design has none.
 - [Closing the dialog drops typed JSON] → Stated in the spec; the text is a hand check, not authored content.
-- [The read-access text may mislead where per-table read grants are used] → Accepted for this change; the wording is one
-  locale string.
+- [A key with analytics-wide read access reads the table without a listed role] → The console cannot read that mapping, so
+  the list cannot name it; only the empty case mentions it.
 - [The parallel access change touches the same files] → No shared requirement; the second to merge rebases.
 
 ## Migration Plan

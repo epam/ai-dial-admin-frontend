@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, ReactNode } from 'react';
 
 import ConnectCodeBlock from '@/src/components/Analytics/Tables/ConnectPanel/ConnectCodeBlock';
 import ConnectHeading from '@/src/components/Analytics/Tables/ConnectPanel/ConnectHeading';
@@ -17,6 +17,7 @@ interface Props {
   snippets: ConnectSnippets;
   isBaseUrlPlaceholder: boolean;
   isFlightUriPlaceholder: boolean;
+  access: ReactNode;
   enrichment?: ConnectEnrichmentRead;
   registerHeading: RegisterHeading;
 }
@@ -25,6 +26,7 @@ const ConnectReadSections: FC<Props> = ({
   snippets,
   isBaseUrlPlaceholder,
   isFlightUriPlaceholder,
+  access,
   enrichment,
   registerHeading,
 }) => {
@@ -35,7 +37,7 @@ const ConnectReadSections: FC<Props> = ({
       <ConnectHeading id={ConnectSection.ReadData} registerHeading={registerHeading} />
 
       <ConnectSubsection id={ConnectSection.ReadAccess} registerHeading={registerHeading}>
-        <p>{t(AnalyticsTablesI18nKey.ConnectReadScope)}</p>
+        {access}
       </ConnectSubsection>
 
       <ConnectSubsection id={ConnectSection.ReadPython} registerHeading={registerHeading}>

@@ -15,6 +15,8 @@ header button, a place next to the write instructions.
 - New section **Manual insert**: a JSON field with a generated row and an **Insert rows** button, only for a viewer with
   the `write` permission on the table.
 - Code blocks take the new look: the language label and a **Copy** button above the block.
+- **Read data** lists the roles that can read the table, instead of saying that reading is not restricted per table. The
+  notes about administrators and about granting roles match the service and point at the **Access** tab.
 - Row limits move under the examples they apply to; the rejection list becomes **Troubleshooting**, the value formats
   become **Data formats**.
 - Removed texts, absent from the design: why a system or enrichment table is read-only, the note that the read example
@@ -29,8 +31,6 @@ Where the design repeats a block by mistake, the change follows the meaning: no 
 
 ## Non-goals
 
-- Changing the statement about read access. It stays as the design words it; whether it still matches the service's
-  per-table read grants is a separate question.
 - The Access tab and the access contract, which the change `analytics-table-access-redesign` covers.
 - Validating inserted values against column types, inserting from a file, or a row form.
 - Changing the content of the generated examples.

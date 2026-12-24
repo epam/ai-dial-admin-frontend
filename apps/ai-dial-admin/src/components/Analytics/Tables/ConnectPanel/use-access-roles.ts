@@ -1,34 +1,35 @@
 import { useEffect, useState } from 'react';
 
 import { getTableAccess } from '@/src/app/[lang]/tables/actions';
-import { TableGrantKey } from '@/src/models/analytics/table';
+import { TableAccessEntry, TableGrantKey } from '@/src/models/analytics/table';
 
-interface WriteRoles {
-  roles: string[];
+interface AccessRoles {
+  readRoles: string[];
+  writeRoles: string[];
   isLoading: boolean;
   isAccessReadable: boolean;
 }
 
-export const useWriteRoles = (tableName: string, isReadOnly: boolean): WriteRoles => {
-  const [roles, setRoles] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(!isReadOnly);
+const getRolesWith = (key: TableGrantKey, roles: Record<string, TableAccessEntry>): string[] =>
+  Object.entries(roles)
+    .filter(([, entry]) => entry.privileges.includes(key))
+    .map(([role]) => role);
+
+export const useAccessRoles = (tableName: string): AccessRoles => {
+  const [roles, setRoles] = useState<Record<string, TableAccessEntry>>({});
+  const [isLoading, setIsLoading] = useState(true);
   const [isAccessReadable, setIsAccessReadable] = useState(true);
 
   // Loaded on open rather than with the page: most visits never open the panel, and a caller holding
   // no application role gets a 403 here — an expected outcome, so it degrades quietly.
   useEffect(() => {
-    if (isReadOnly) return;
     let isCurrent = true;
     const loadAccess = async () => {
       setIsLoading(true);
       try {
         const access = await getTableAccess(tableName);
         if (!isCurrent) return;
-        setRoles(
-          Object.entries(access.response?.roles ?? {})
-            .filter(([, entry]) => entry.privileges.includes(TableGrantKey.Write))
-            .map(([role]) => role),
-        );
+        setRoles(access.response?.roles ?? {});
         setIsAccessReadable(Boolean(access.response));
       } catch {
         if (isCurrent) setIsAccessReadable(false);
@@ -40,7 +41,12 @@ export const useWriteRoles = (tableName: string, isReadOnly: boolean): WriteRole
     return () => {
       isCurrent = false;
     };
-  }, [tableName, isReadOnly]);
+  }, [tableName]);
 
-  return { roles, isLoading, isAccessReadable };
+  return {
+    readRoles: getRolesWith(TableGrantKey.Read, roles),
+    writeRoles: getRolesWith(TableGrantKey.Write, roles),
+    isLoading,
+    isAccessReadable,
+  };
 };

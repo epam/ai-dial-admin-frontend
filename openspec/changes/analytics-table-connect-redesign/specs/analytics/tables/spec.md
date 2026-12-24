@@ -138,7 +138,7 @@ The panel assumes the deployment has API-key authentication and the Flight endpo
 
 - **WHEN** the panel opens for an `ACTIVE` enrichment table
 - **THEN** the navigation lists Authentication and Read data with its four sections, and no Write data entry, write snippet or write-role list is present
-- **AND** no request is made for the table's access lists
+- **AND** the Access section of Read data lists the roles that can read it
 
 #### Scenario: An enrichment table offers no Connect action
 
@@ -173,13 +173,13 @@ The panel assumes the deployment has API-key authentication and the Flight endpo
 
 - **WHEN** the panel opens for a `system` table
 - **THEN** no Write data entry, write snippet or write-role list is present
-- **AND** no request is made for the table's access lists
+- **AND** the Access section of Read data lists the roles that can read it
 
 #### Scenario: Each group carries only its own authorization
 
 - **WHEN** the panel renders for a source table a client can write
-- **THEN** the Access section of Write data names the roles a key must carry to write to this table and states no read rule
-- **AND** the Access section of Read data names no role
+- **THEN** the Access section of Write data names the roles whose entry holds `write` and states no read rule
+- **AND** the Access section of Read data names the roles whose entry holds `read` and states no write rule
 
 #### Scenario: Flight SQL appears only under Read data
 
@@ -230,7 +230,7 @@ A nullable column SHALL still receive a value rather than a null, so the snippet
 - Every projected column SHALL be quoted, not only the enrichment column that has to be, so that one `SELECT` list does not mix quoted and bare names for no reason a reader can see.
 - Where the rules above yield no column at all — a table declaring no ordering key or one naming only platform columns, an enrichment with neither a grain key nor a non-platform column — the projection SHALL be `*`, so no snippet is ever generated with an empty projection.
 
-For an **enrichment** the **Read data** group SHALL state, before its first example, that the query reads through the table it enriches, that every column of the enrichment is reachable as `"<enrichment>.<column>"`, and that any column of the source table may be selected in the same query. That statement SHALL **name** the source table rather than referring to it by a pronoun: two tables are in play, so "that table" resolves against either.
+For an **enrichment** the **Read data** group SHALL state, before its first example, that the query reads through the table it enriches, that every column of the enrichment is reachable as `"<enrichment>.<column>"`, and that any column of the source table the caller has access to may be selected in the same query. That statement SHALL **name** the source table rather than referring to it by a pronoun: two tables are in play, so "that table" resolves against either.
 
 Snippets SHALL read each endpoint from an environment variable whose default is the corresponding configured public endpoint: `DIAL_ANALYTICS_BASE_URL` for the REST surfaces and `DIAL_ANALYTICS_FLIGHT_SQL_URL` for Flight SQL, with the key in `DIAL_API_KEY`. When an endpoint is not configured its default SHALL be a visible placeholder — `<analytics-base-url>` and `grpc://<analytics-host>:32010` respectively — and the panel SHALL show a note to replace it, positioned with **every** export block that carries it — the REST endpoint's export block is repeated above each REST example, and `curl` cannot carry an inline default the way the Python examples can, so a reader working from any one of them SHALL be told the value is a placeholder.
 
@@ -249,7 +249,7 @@ Rules that are not per-column SHALL be stated separately from the per-column lis
 - **REST** (`/v1/queries/execute-sql`) — a query with no `LIMIT` runs with a default of 100; an explicit `LIMIT` above 1 000 is **rejected**, not reduced.
 - **Flight SQL** — an oversized `LIMIT` is **clamped** to the endpoint's cap, never rejected; a query whose result exceeds that cap fails outright and returns no partial page. The cap is deployment-configured, so the panel SHALL describe it rather than printing a number.
 
-**Troubleshooting**, placed after the write snippets because the generated snippet already satisfies the rules above, SHALL surface the likeliest rejections as a list, each opening with the message the caller sees, emphasized, followed by what to change: an unknown column, a missing or null value in a non-nullable column, and an authorization failure. The authorization failure SHALL be stated as the `403 forbidden` the backend actually returns, never as "not authorized". The non-nullable rejection (`422`, "column '<col>' is not nullable and must be present with a non-null value") SHALL name this table's non-nullable, non-platform columns, and SHALL be omitted when the table has none. The unknown-column rejection SHALL be presented as one message covering both a mistaken display name and a `_`-prefixed platform column, because the backend does not distinguish them.
+**Troubleshooting**, placed after the write snippets because the generated snippet already satisfies the rules above, SHALL surface the likeliest rejections as a list, each opening with the message the caller sees, emphasized, followed by what to change: an unknown column, a missing or null value in a non-nullable column, and an authorization failure. The authorization failure SHALL be stated as the `403 forbidden` the backend actually returns, never as "not authorized", with the reason that the key has no write access to this table; it SHALL NOT refer to the role list, which may be empty or absent. The non-nullable rejection (`422`, "column '<col>' is not nullable and must be present with a non-null value") SHALL name this table's non-nullable, non-platform columns, and SHALL be omitted when the table has none. The unknown-column rejection SHALL be presented as one message covering both a mistaken display name and a `_`-prefixed platform column, because the backend does not distinguish them.
 
 #### Scenario: Write snippets key by the physical source name
 
@@ -390,24 +390,40 @@ Rules that are not per-column SHALL be stated separately from the per-column lis
 
 The panel SHALL instruct the user to supply a DIAL API key through a `DIAL_API_KEY` environment variable rather than pasting it into the script. Every surface the panel shows takes the same key in the same `Api-Key` header; the Flight SQL client sends it as a gRPC call header, which is why its driver option carries the lower-cased name. The panel SHALL NOT render, echo, or offer to generate an actual key; the value in every snippet SHALL be a placeholder.
 
-The panel SHALL read this table's access lists when it opens. The **Access** section of **Write data** SHALL render the `write` role names as the roles a key must carry to write rows to this table. These are the only role names the panel SHALL render.
+The panel SHALL read the access lists when it opens: those of the table itself, or, for an enrichment, those of its source table, because the source table's access decides who reads the enrichment. The **Access** section of **Read data** SHALL render the names of the roles whose entry holds `read`, and the **Access** section of **Write data** the names of the roles whose entry holds `write`. These are the only role names the panel SHALL render. The role `*` SHALL be shown as **Everyone (all authenticated users)**.
 
 The panel SHALL NOT name the analytics backend's application roles. Those are derived by that service from a provider-role mapping this application cannot read, they are not names an operator can attach to a key, and the similarly named role this application holds is a different service's notion of the same word. Where the panel must refer to that level of access it SHALL do so descriptively.
 
 For the same reason the panel SHALL NOT present the current viewer's own per-table permissions as a statement about the key the snippets will use: `permissions` describes this console session, while the snippets run under a key the user supplies.
 
-That section SHALL state that a key with administrator access can write to this table regardless of the list, together with the note that a role scoped to this table is the better choice for a job that only appends rows. It SHALL offer no step or instruction for obtaining such a key. Where the panel points at role management it SHALL attribute it to a full administrator rather than implying an on-screen control, since the **Access** tab is offered only to those who can manage roles. The panel SHALL offer no access-management control of its own.
+The **Access** section of **Write data** SHALL introduce its list by saying that a key must carry one of these roles or full administrator access. The **Access** section of **Read data** SHALL introduce its list by saying that a key must carry one of these roles, and SHALL follow the list with the note that an administrator key can also read, but a table-scoped role is the better choice for a read-only job. The panel SHALL offer no step or instruction for obtaining an administrator key.
 
-When the `write` list is empty the panel SHALL say so and name the consequence — that as configured, only a key with administrator access can write to this table.
+Both sections SHALL close by saying that a full administrator grants roles under the **Access** tab, with the tab's name emphasized; for an enrichment the sentence SHALL name the source table whose tab it is. The panel SHALL offer no access-management control of its own.
 
-The **Access** section of **Read data** SHALL state that reading is not restricted per table, that any key with analytics access can query this table, and that no read-only role is scoped to a single table.
+When no role holds `write` the panel SHALL say that no roles can write to this table yet and that only a key with full administrator access can. When no role holds `read` it SHALL say that no roles are granted read access yet and that a key with administrator access or general analytics access can still read the table. Neither statement SHALL claim that the table has no roles at all, since roles of the other kind may exist.
 
-While the access request is in flight the panel SHALL show a loading state in place of the role list, and SHALL render every other part of the panel immediately. When the request fails — including the `403` returned to a caller holding neither application role — the panel SHALL omit the role list, keep every other part rendered, and SHALL NOT surface an error notification. Because that failure hides the role names from exactly the reader who cannot yet write, the panel SHALL NOT be described as guaranteeing that reader an answer.
+While the access request is in flight the panel SHALL show a loading state in place of the role list, and SHALL render every other part of the panel immediately. When the request fails — including the `403` returned to a caller holding neither application role — the panel SHALL replace each role list with the statement that the key must carry a role with read, or write, access to this table, keep every other part rendered, and SHALL NOT surface an error notification. Because that failure hides the role names from exactly the reader who cannot yet write, the panel SHALL NOT be described as guaranteeing that reader an answer.
 
 #### Scenario: Write roles are listed
 
 - **WHEN** the panel opens for a table whose `write` access list contains `analytics-writer`
-- **THEN** the Access section of Write data lists `analytics-writer` as a role a key must carry to write to this table
+- **THEN** the Access section of Write data lists `analytics-writer` as a role that lets a key write to this table
+
+#### Scenario: Read roles are listed
+
+- **WHEN** the panel opens for a table on which `analytics-reader` holds `read` and `analytics-writer` holds only `write`
+- **THEN** the Access section of Read data lists `analytics-reader` and not `analytics-writer`
+
+#### Scenario: Read roles of an enrichment come from its source table
+
+- **WHEN** the panel opens for an enrichment of `widget_events`
+- **THEN** the Access section of Read data lists the roles that hold `read` on `widget_events`
+- **AND** it says that a full administrator grants roles under the **Access** tab of `widget_events`
+
+#### Scenario: The everyone grantee is named
+
+- **WHEN** the `read` list contains `*`
+- **THEN** the Access section of Read data shows **Everyone (all authenticated users)**, not `*`
 
 #### Scenario: No internal service name is exposed
 
@@ -421,8 +437,8 @@ While the access request is in flight the panel SHALL show a loading state in pl
 
 #### Scenario: Administrator access is a caution, not an option
 
-- **WHEN** the Access section of Write data renders
-- **THEN** it states that a key with administrator access can write to this table regardless of the list, and that a scoped role is the better choice for a job that only appends rows
+- **WHEN** the Access section of Read data lists its roles
+- **THEN** it states that an administrator key can also read, and that a table-scoped role is the better choice for a read-only job
 - **AND** it offers no step or instruction for obtaining such a key
 
 #### Scenario: Role management is attributed, not pointed at
@@ -430,15 +446,15 @@ While the access request is in flight the panel SHALL show a loading state in pl
 - **WHEN** the panel refers to granting a role
 - **THEN** it attributes that to a full administrator rather than directing the reader to a control that may not be rendered for them
 
-#### Scenario: Read scope is stated under Read data
+#### Scenario: Empty read list names its consequence
 
-- **WHEN** the Access section of Read data renders
-- **THEN** it states that reading is not restricted per table and that no read-only role is scoped to a single table
+- **WHEN** the panel opens for a table on which no role holds `read`
+- **THEN** the Access section of Read data states that no roles are granted read access yet, and that a key with administrator access or general analytics access can still read the table
 
 #### Scenario: Empty write list names its consequence
 
 - **WHEN** the panel opens for a table whose `write` access list is empty
-- **THEN** the Access section of Write data states that as configured, only a key with administrator access can write to this table
+- **THEN** the Access section of Write data states that no roles can write to this table yet and that only a key with full administrator access can
 - **AND** it does not present using such a key as the resolution
 
 #### Scenario: Access is loading
@@ -449,7 +465,7 @@ While the access request is in flight the panel SHALL show a loading state in pl
 #### Scenario: Access is unreadable
 
 - **WHEN** the request for the table's access lists fails
-- **THEN** the role list is omitted, no error notification is shown, and every section and snippet still renders
+- **THEN** each role list is replaced by the statement that the key must carry a role with read, or write, access, no error notification is shown, and every section and snippet still renders
 
 #### Scenario: No key is ever rendered
 

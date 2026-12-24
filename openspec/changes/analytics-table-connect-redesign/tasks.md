@@ -13,10 +13,11 @@ All paths are under `apps/ai-dial-admin/src/`.
 - [x] 2.1 Restyle `components/Common/CodeSnippet/CodeSnippet.tsx`: language label and text **Copy** button above the block, with an accessible name that tells blocks apart; keep horizontal scrolling. Do not add props to `CopyButton` for it
 - [x] 2.2 Add `ConnectPanel/use-section-navigation.ts`: heading refs, scroll to a section with focus and reduced motion, the current section from scrolling, and holding a chosen section until the user scrolls
 - [x] 2.3 Add `ConnectPanel/ConnectNavigation.tsx`: a named `nav` with indented entries and `aria-current`, hidden below the tablet breakpoint
-- [x] 2.4 Rebuild `ConnectPanel.tsx` on the kit `Popup` with the title **Connect table**, the fixed list and the scrolling content; keep loading the access lists only for a table a client can write; delete `use-modal-focus.ts`
+- [x] 2.4 Rebuild `ConnectPanel.tsx` on the kit `Popup` with the title **Connect table**, the fixed list and the scrolling content; load the access lists of the table, or of the source table for an enrichment; delete `use-modal-focus.ts`
 - [x] 2.5 Replace `ConnectReadTab.tsx` and `ConnectWriteTab.tsx` with `ConnectReadSections.tsx` and `ConnectWriteSections.tsx`: section order, row limits under their examples, **Data formats** and **Troubleshooting** as lists, the enrichment explanation before the first read example, the placeholder notes beside each setup block
 - [x] 2.6 Update the `AnalyticsTables` keys in `constants/i18n.ts` and `locales/en.ts`: section titles and block labels added, the removed notices and tab names deleted
 - [x] 2.7 Component tests in `Tables/tests/ConnectPanel.spec.tsx`, plus specs for `ConnectNavigation`, `use-section-navigation` and `CodeSnippet`, covering the scenarios of the dialog, the navigation and the role list
+- [x] 2.8 Show the roles that can read and the roles that can write through `ConnectRoles.tsx` and `use-access-roles.ts`, with their loading, empty and unreadable cases, and point at the **Access** tab for granting roles
 
 ## 3. Manual insert
 
