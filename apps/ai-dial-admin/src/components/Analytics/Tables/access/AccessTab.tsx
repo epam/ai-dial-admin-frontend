@@ -279,7 +279,6 @@ const AccessTab: FC<Props> = ({ tableName, columns, sourceTable, enrichments, ac
           <GridView
             columnDefs={columnDefs}
             rowData={rows}
-            getRowId={(params) => params.data.role}
             onGridReady={onGridReady}
             additionalGridOptions={additionalGridOptions}
           />
