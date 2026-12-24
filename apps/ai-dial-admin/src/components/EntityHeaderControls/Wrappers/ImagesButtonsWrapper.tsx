@@ -1,11 +1,12 @@
-import { OutlinedButton, PrimaryButton } from '@epam/ai-dial-ui-kit';
-import { IconBlocks, IconPlayerPause, IconPlus } from '@tabler/icons-react';
+import { PrimaryButton } from '@epam/ai-dial-ui-kit';
+import { IconBlocks, IconPlayerPause, IconPlus, IconTrashX } from '@tabler/icons-react';
 import classNames from 'classnames';
 import { useRouter } from 'next/navigation';
 import { FC, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
+import AdaptiveHeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/AdaptiveHeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { createContainer, createImage, deleteImage, installImage, stopBuild } from '@/src/app/actions/deployments';
 import AddVersionModal from '@/src/components/Assets/Modals/AddVersionModal';
 import { getVersionsPerName } from '@/src/components/Assets/utils';
@@ -240,13 +241,46 @@ const ImagesButtonsWrapper: FC<ImagesButtonsWrapperProps> = ({
     setContainerClassNames(
       classNames(SELECT_ENTITY_HEADER_CLASS, (isTablet || isMobile) && SELECT_ENTITY_MOBILE_HEADER_CLASS),
     );
-    // The versions select fills its row, so on desktop the buttons must not shrink and wrap their labels.
     setButtonsClassNames(isTablet || isMobile ? SELECT_ENTITY_MOBILE_HEADER_BUTTONS_CLASS : 'shrink-0');
   }, [isTablet, isMobile]);
 
+  const deleteAction: AdaptiveHeaderAction = {
+    id: 'delete',
+    label: t(ButtonsI18nKey.Delete),
+    icon: <IconTrashX {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+    onClick: onOpenDeleteModal,
+    appearance: 'danger',
+  };
+
+  const trailing: AdaptiveHeaderAction[] = [];
+  if (image.buildStatus === IMAGE_STATUS.BUILDING) {
+    trailing.push({
+      id: 'stop',
+      label: t(ButtonsI18nKey.Stop),
+      icon: <IconPlayerPause {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+      onClick: onOpenStopModal,
+    });
+  }
+  if (image.buildStatus === IMAGE_STATUS.BUILT) {
+    trailing.push({
+      id: 'create-container',
+      label: t(CreateI18nKey.CreateContainer, { type: getTranslatedType(getRouteByType(image.$type), t) }),
+      icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+      onClick: onOpenCreateModal,
+    });
+  }
+  if (allowEditing) {
+    trailing.push({
+      id: 'install',
+      label: t(ButtonsI18nKey.Install),
+      icon: <IconBlocks {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+      onClick: onOpenInstallModal,
+    });
+  }
+
   return (
     <>
-      <div className={containerClassNames}>
+      <div className={classNames(containerClassNames, 'min-w-0 flex-1')}>
         {isReadOnlyAdmin ? (
           <div className="flex flex-row items-center w-full gap-x-4 flex-wrap">
             {!jsonConfiguration?.isEditorEnabled && (
@@ -271,52 +305,25 @@ const ImagesButtonsWrapper: FC<ImagesButtonsWrapperProps> = ({
             </ChangedEntityButtons>
           </div>
         ) : (
-          <div className="flex flex-row items-center w-full gap-x-4">
+          <div className="flex flex-row items-center justify-end w-full min-w-0 gap-x-4">
             {!jsonConfiguration?.isEditorEnabled && (
-              <div className="flex-1 flex flex-row items-center gap-3">
-                {/* Select 2.0 draws the label in the content slot; shrink the field to that text, not the collapsed input. */}
-                <div className="shrink-0 [&_.dial-kit-select]:!w-auto [&_[aria-label=input-container]]:!w-auto">
-                  <VersionsSelect
-                    selected={image.id}
-                    versions={versions}
-                    onChange={onVersionChange}
-                    onClick={onOpenCreteNewVersionModal}
-                  />
-                </div>
-                <RemoveButton
-                  className={buttonsClassNames}
-                  label={t(ButtonsI18nKey.Delete)}
-                  onClick={onOpenDeleteModal}
-                />
-                {image.buildStatus === IMAGE_STATUS.BUILDING && (
-                  <OutlinedButton
-                    className={buttonsClassNames}
-                    label={t(ButtonsI18nKey.Stop)}
-                    iconBefore={<IconPlayerPause {...BASE_BUTTON_ICON_PROPS} />}
-                    onClick={onOpenStopModal}
-                  />
-                )}
-                {image.buildStatus === IMAGE_STATUS.BUILT && (
-                  <OutlinedButton
-                    className={buttonsClassNames}
-                    label={t(CreateI18nKey.CreateContainer, {
-                      type: getTranslatedType(getRouteByType(image.$type), t),
-                    })}
-                    iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
-                    onClick={onOpenCreateModal}
-                  />
-                )}
-                {allowEditing && (
-                  <OutlinedButton
-                    className={buttonsClassNames}
-                    label={t(ButtonsI18nKey.Install)}
-                    iconBefore={<IconBlocks {...BASE_BUTTON_ICON_PROPS} />}
-                    onClick={onOpenInstallModal}
-                    disabled={image.buildStatus === IMAGE_STATUS.BUILDING}
-                  />
-                )}
+              <AdaptiveHeaderActions
+                actions={{ trailing }}
+                deleteAction={deleteAction}
+                prefix={
+                  // Select 2.0 draws the label in the content slot; shrink the field to that text, not the collapsed input.
+                  <div className="shrink-0 [&_.dial-kit-select]:!w-auto [&_[aria-label=input-container]]:!w-auto">
+                    <VersionsSelect
+                      selected={image.id}
+                      versions={versions}
+                      onChange={onVersionChange}
+                      onClick={onOpenCreteNewVersionModal}
+                    />
+                  </div>
+                }
+              >
                 {children}
-              </div>
+              </AdaptiveHeaderActions>
             )}
             {!jsonConfiguration?.hideJsonEditorButton && <JsonToggles {...jsonConfiguration} />}{' '}
           </div>

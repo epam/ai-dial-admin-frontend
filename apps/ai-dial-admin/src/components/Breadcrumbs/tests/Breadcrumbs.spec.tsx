@@ -84,7 +84,6 @@ describe('Components - Breadcrumbs', () => {
 
       expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
         MenuI18nKey.Applications,
-        'public',
         'team',
         'MyApp',
       ]);
@@ -132,17 +131,17 @@ describe('Components - Breadcrumbs', () => {
     });
 
     test('Should collapse the middle of a deep trail behind a menu', () => {
-      navigationMock.setSearchParams('path=public%2Fteam%2Fsub%2FMyApp__1.0');
+      navigationMock.setSearchParams('path=public%2Fteam%2Fgroup%2Fsub%2FMyApp__1.0');
 
       render(<Breadcrumbs mobile={false} />);
 
       expect(screen.getByRole('button', { name: 'Show hidden path segments' })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'public' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'team' })).toBeNull();
       expect(screen.getByRole('button', { name: 'sub' })).toBeInTheDocument();
     });
 
     test('keeps the collapsed middle and final copy control in the detail header', () => {
-      navigationMock.setSearchParams('path=public%2Fteam%2Fsub%2FMyApp__1.0');
+      navigationMock.setSearchParams('path=public%2Fteam%2Fgroup%2Fsub%2FMyApp__1.0');
 
       render(<Breadcrumbs mobile={false} isDetail />);
 

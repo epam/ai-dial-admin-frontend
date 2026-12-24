@@ -5,14 +5,7 @@ import { Dispatch, FC, SetStateAction, useCallback, useEffect, useMemo, useState
 import { useRouter } from 'next/navigation';
 
 import classNames from 'classnames';
-import {
-  Button,
-  ButtonAppearance,
-  ButtonVariant,
-  ConfirmationPopupVariant,
-  ConfirmationPopup,
-  EllipsisTooltip,
-} from '@epam/ai-dial-ui-kit';
+import { ConfirmationPopupVariant, ConfirmationPopup, EllipsisTooltip } from '@epam/ai-dial-ui-kit';
 
 import { IconPlugConnected } from '@tabler/icons-react';
 
@@ -50,7 +43,10 @@ import {
   createDraftSchemaForm,
   getKeyedEnrichments,
 } from '@/src/components/Analytics/Tables/utils';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
+import AdaptiveHeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/AdaptiveHeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import ChangedEntityButtons from '@/src/components/EntityHeaderControls/Buttons/ChangedEntityButtons';
 import { showEditorErrorNotifications } from '@/src/components/EntityHeaderControls/Buttons/utils';
 import DetailHeader from '@/src/components/EntityHeaderControls/DetailHeader';
@@ -59,7 +55,7 @@ import HeaderTabs from '@/src/components/EntityHeaderControls/Tabs/HeaderTabs';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { useAnalyticsTablePermissions } from '@/src/hooks/use-analytics-table-permissions';
 import { AnalyticsTablesI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
-import { DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -459,121 +455,115 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
   const isColumnPanelShown =
     isActive && canModify && live.panel != null && !isEditorEnabled && selectedTab === EntityViewTab.Properties;
 
+  const standingActions: AdaptiveHeaderAction[] = [];
+  // Not permission-gated: a reader who cannot yet write is the one who needs to learn which role to ask
+  // for. An enrichment gets the read-only panel — see canConnect.
+  if (isActive && canConnect) {
+    standingActions.push({
+      id: 'connect',
+      label: t(AnalyticsTablesI18nKey.Connect),
+      icon: <IconPlugConnected {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+      onClick: () => setConnectOpen(true),
+      appearance: 'primary',
+    });
+  }
+  if (!isActive && canModify) {
+    standingActions.push({
+      id: 'publish',
+      label: t(ButtonsI18nKey.Publish),
+      onClick: onTryToPublish,
+      disabled: !isEditorEnabled && !draft.canPublish,
+      appearance: 'primary',
+    });
+  }
+
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full relative">
-      <DetailHeader
-        statusBadges={
-          <>
-            <TableStatusBadge status={table.status} />
-            {isRowsRestricted && <RestrictedBadge kind={RestrictionKind.Rows} hasTooltip />}
-            {isColumnsRestricted && <RestrictedBadge kind={RestrictionKind.Columns} hasTooltip />}
-            <IdentityTag label={t(TABLE_TYPE_LABEL[table.type])} />
-            {isSystem && <IdentityTag label={t(AnalyticsTablesI18nKey.SystemReadOnly)} />}
-          </>
-        }
-      >
-        {/* `isActive` alone, not `isActive && canConnect`: on an active table the JSON-editor toggle
+    <DetailPage
+      bodyClassName={classNames('flex flex-col', isColumnPanelShown && 'rounded-tr-xl')}
+      header={
+        <>
+          <DetailHeader
+            statusBadges={
+              <>
+                <TableStatusBadge status={table.status} />
+                {isRowsRestricted && <RestrictedBadge kind={RestrictionKind.Rows} hasTooltip />}
+                {isColumnsRestricted && <RestrictedBadge kind={RestrictionKind.Columns} hasTooltip />}
+                <IdentityTag label={t(TABLE_TYPE_LABEL[table.type])} />
+                {isSystem && <IdentityTag label={t(AnalyticsTablesI18nKey.SystemReadOnly)} />}
+              </>
+            }
+          >
+            {/* `isActive` alone, not `isActive && canConnect`: on an active table the JSON-editor toggle
             is always in the container, so an enrichment with no source table viewed by a caller with
             no permissions still gets actions. Every other child keeps its own gate. */}
-        {(isActive || canDelete || canModify) && (
-          <>
-            {isDraftChangeBarShown && (
-              <ChangedEntityButtons
-                saveLabel={t(AnalyticsTablesI18nKey.SaveAsDraft)}
-                disableSave={!isEditorEnabled && !draft.canSaveDraft}
-                onDiscard={onDiscard}
-                onSave={onSaveDraft}
-              />
-            )}
-            {isLiveChangeBarShown && (
-              <ChangedEntityButtons
-                saveLabel={t(ButtonsI18nKey.Save)}
-                disableSave={false}
-                onDiscard={live.reset}
-                onSave={onSaveColumns}
-              />
-            )}
-            {isJsonViewOnly && (
+            {(isActive || canDelete || canModify) && (
               <>
-                <CopyButton
-                  buttonLabel={t(ButtonsI18nKey.Copy)}
-                  valueLabel={t(AnalyticsTablesI18nKey.JsonDefinition)}
-                  value={copyValue}
-                />
-                <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />
-              </>
-            )}
-            {!isChangeBarShown && !isJsonViewOnly && (
-              <>
-                {canDelete && (
-                  <Button
-                    variant={ButtonVariant.Danger}
-                    appearance={ButtonAppearance.Outlined}
-                    label={t(AnalyticsTablesI18nKey.DeleteTable)}
-                    onClick={() => setConfirmOpen(true)}
+                {isDraftChangeBarShown && (
+                  <ChangedEntityButtons
+                    saveLabel={t(AnalyticsTablesI18nKey.SaveAsDraft)}
+                    disableSave={!isEditorEnabled && !draft.canSaveDraft}
+                    onDiscard={onDiscard}
+                    onSave={onSaveDraft}
                   />
                 )}
-                {isActive ? (
+                {isLiveChangeBarShown && (
+                  <ChangedEntityButtons
+                    saveLabel={t(ButtonsI18nKey.Save)}
+                    disableSave={false}
+                    onDiscard={live.reset}
+                    onSave={onSaveColumns}
+                  />
+                )}
+                {isJsonViewOnly && (
                   <>
-                    {/* Not permission-gated: a reader who cannot yet write is the one who needs to learn
-                          which role to ask for. An enrichment gets the read-only panel — see canConnect. */}
-                    {canConnect && (
-                      <Button
-                        variant={ButtonVariant.Primary}
-                        label={t(AnalyticsTablesI18nKey.Connect)}
-                        onClick={() => setConnectOpen(true)}
-                        iconBefore={<IconPlugConnected size={18} aria-hidden />}
-                      />
-                    )}
-                    {/* Not permission-gated: on an active table it opens a read-only view of the stored
-                          definition and writes nothing, and a system table is the one whose definition is
-                          most often read as a document. */}
+                    <CopyButton
+                      buttonLabel={t(ButtonsI18nKey.Copy)}
+                      valueLabel={t(AnalyticsTablesI18nKey.JsonDefinition)}
+                      value={copyValue}
+                    />
                     <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />
                   </>
-                ) : (
+                )}
+                {!isChangeBarShown && !isJsonViewOnly && (
                   <>
-                    {canModify && (
-                      <Button
-                        variant={ButtonVariant.Primary}
-                        label={t(ButtonsI18nKey.Publish)}
-                        disabled={!isEditorEnabled && !draft.canPublish}
-                        onClick={onTryToPublish}
-                      />
+                    <AdaptiveHeaderActions
+                      actions={{ trailing: standingActions }}
+                      deleteAction={
+                        canDelete
+                          ? {
+                              id: 'delete',
+                              label: t(AnalyticsTablesI18nKey.DeleteTable),
+                              onClick: () => setConfirmOpen(true),
+                              appearance: 'danger',
+                            }
+                          : undefined
+                      }
+                    />
+                    {/* Not permission-gated on an active table: it opens a read-only view of the stored
+                      definition and writes nothing, and a system table is the one whose definition is most
+                      often read as a document. */}
+                    {(isActive || canModify) && (
+                      <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />
                     )}
-                    {canModify && <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />}
                   </>
                 )}
               </>
             )}
-          </>
-        )}
-      </DetailHeader>
-      {isActive && featureFlags.analyticsEnabled && (
-        <div className="flex min-w-0">
-          <HeaderTabs
-            isEditorEnabled={isEditorEnabled}
-            tabs={tabs}
-            activeTab={selectedTab}
-            onChangeActiveTab={setActiveTab}
-          />
-        </div>
-      )}
-      <div className="flex min-h-0 flex-1 gap-4">
-        <div
-          className={classNames(
-            DETAIL_VIEW_SCROLL_CLASS_NAME,
-            'flex min-w-0 flex-col',
-            isColumnPanelShown && 'rounded-tr-xl',
+          </DetailHeader>
+          {isActive && featureFlags.analyticsEnabled && (
+            <div className="flex min-w-0">
+              <HeaderTabs
+                isEditorEnabled={isEditorEnabled}
+                tabs={tabs}
+                activeTab={selectedTab}
+                onChangeActiveTab={setActiveTab}
+              />
+            </div>
           )}
-        >
-          {/* Clamped rather than ellipsised: a description is written to be read, and a tooltip asks for a
-              hover no keyboard can give. */}
-          {table.description && !isActive && !isEditorEnabled && (
-            <ClampedDescription text={table.description} className="mb-6 text-primary dial-small-text" />
-          )}
-          {isActive ? activeSurface : draftSurface}
-        </div>
-        {isColumnPanelShown && (
+        </>
+      }
+      aside={
+        isColumnPanelShown && (
           <TableColumnPanel
             table={table}
             live={live}
@@ -581,59 +571,67 @@ const TableDetailView: FC<Props> = ({ name, initialTable, apiBaseUrl, flightUri 
             canModify={canModify}
             canChangeSensitive={canChangeSensitive}
           />
-        )}
-      </div>
-
-      {confirmOpen && (
-        <ConfirmationPopup
-          open={confirmOpen}
-          variant={ConfirmationPopupVariant.Danger}
-          header={t(AnalyticsTablesI18nKey.DeleteConfirmTitle)}
-          description={
-            <div className="flex flex-col gap-y-2">
-              <span>{t(AnalyticsTablesI18nKey.DeleteConfirmDescription)}</span>
-              <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
-                <span className="text-secondary shrink-0">{t(AnalyticsTablesI18nKey.Name)}:</span>
-                <EllipsisTooltip text={name} />
-              </div>
-            </div>
-          }
-          confirmLabel={t(AnalyticsTablesI18nKey.DeleteTable)}
-          onConfirm={() => void onConfirmDelete()}
-          onClose={() => setConfirmOpen(false)}
-        />
+        )
+      }
+      modals={
+        <>
+          {confirmOpen && (
+            <ConfirmationPopup
+              open={confirmOpen}
+              variant={ConfirmationPopupVariant.Danger}
+              header={t(AnalyticsTablesI18nKey.DeleteConfirmTitle)}
+              description={
+                <div className="flex flex-col gap-y-2">
+                  <span>{t(AnalyticsTablesI18nKey.DeleteConfirmDescription)}</span>
+                  <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
+                    <span className="text-secondary shrink-0">{t(AnalyticsTablesI18nKey.Name)}:</span>
+                    <EllipsisTooltip text={name} />
+                  </div>
+                </div>
+              }
+              confirmLabel={t(AnalyticsTablesI18nKey.DeleteTable)}
+              onConfirm={() => void onConfirmDelete()}
+              onClose={() => setConfirmOpen(false)}
+            />
+          )}
+          {isPublishConfirmOpen && (
+            <ConfirmationPopup
+              open={isPublishConfirmOpen}
+              variant={ConfirmationPopupVariant.Info}
+              header={t(AnalyticsTablesI18nKey.PublishConfirmTitle)}
+              description={
+                <div className="flex flex-col gap-y-2">
+                  <span>{t(AnalyticsTablesI18nKey.PublishConfirmDescription)}</span>
+                  <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
+                    <span className="text-secondary shrink-0">{t(AnalyticsTablesI18nKey.Name)}:</span>
+                    <EllipsisTooltip text={name} />
+                  </div>
+                </div>
+              }
+              confirmLabel={t(ButtonsI18nKey.Publish)}
+              onConfirm={onConfirmPublish}
+              onClose={() => setIsPublishConfirmOpen(false)}
+            />
+          )}
+          {connectOpen && (
+            <ConnectPanel
+              table={table}
+              apiBaseUrl={apiBaseUrl}
+              flightUri={flightUri}
+              canWrite={canWrite}
+              onClose={() => setConnectOpen(false)}
+            />
+          )}
+        </>
+      }
+    >
+      {/* Clamped rather than ellipsised: a description is written to be read, and a tooltip asks for a
+              hover no keyboard can give. */}
+      {table.description && !isActive && !isEditorEnabled && (
+        <ClampedDescription text={table.description} className="mb-6 text-primary dial-small-text" />
       )}
-
-      {isPublishConfirmOpen && (
-        <ConfirmationPopup
-          open={isPublishConfirmOpen}
-          variant={ConfirmationPopupVariant.Info}
-          header={t(AnalyticsTablesI18nKey.PublishConfirmTitle)}
-          description={
-            <div className="flex flex-col gap-y-2">
-              <span>{t(AnalyticsTablesI18nKey.PublishConfirmDescription)}</span>
-              <div className="flex flex-row items-center gap-x-1 text-primary dial-small-text">
-                <span className="text-secondary shrink-0">{t(AnalyticsTablesI18nKey.Name)}:</span>
-                <EllipsisTooltip text={name} />
-              </div>
-            </div>
-          }
-          confirmLabel={t(ButtonsI18nKey.Publish)}
-          onConfirm={onConfirmPublish}
-          onClose={() => setIsPublishConfirmOpen(false)}
-        />
-      )}
-
-      {connectOpen && (
-        <ConnectPanel
-          table={table}
-          apiBaseUrl={apiBaseUrl}
-          flightUri={flightUri}
-          canWrite={canWrite}
-          onClose={() => setConnectOpen(false)}
-        />
-      )}
-    </div>
+      {isActive ? activeSurface : draftSurface}
+    </DetailPage>
   );
 };
 

@@ -610,12 +610,8 @@ const FileManager: FC<Props> = ({
     <>
       <DialFileManager
         // The library pads the tree's bottom only (`pb-6`); without a tree title, give it vertical padding instead.
-        className={classNames(
-          'bg-transparent',
-          isListing && 'overflow-visible',
-          !label && '[&_div:has(>[role=tree])]:!py-4',
-        )}
-        gridClassName={isListing ? 'gap-px overflow-visible' : undefined}
+        className={classNames('bg-transparent', !label && '[&_div:has(>[role=tree])]:!py-4')}
+        gridClassName={isListing ? 'gap-0' : undefined}
         path={filePath}
         defaultPath={ROOT_PATH}
         items={filteredFiles as []}
@@ -641,7 +637,7 @@ const FileManager: FC<Props> = ({
             label,
           ),
           ...(isListing && {
-            containerClassName: 'min-h-0 w-[360px] shrink-0 h-full rounded-tl-xl bg-layer-raised-subtle shadow-md',
+            containerClassName: 'min-h-0 w-[360px] shrink-0 h-full border-r border-tertiary bg-transparent shadow-none',
           }),
           getItemIcon: getUnitIcon,
         }}
@@ -669,7 +665,7 @@ const FileManager: FC<Props> = ({
         customUploadFileAction={customUploadFileAction}
         maxNewFolderDepth={MAX_FOLDER_NESTING_DEPTH + 1}
         onNewFolderDepthExceeded={handleFolderNestingDepthExceeded}
-        contentClassName={classNames('gap-0 px-0 pb-0', isListing && 'bg-layer-raised-subtle shadow-md')}
+        contentClassName="gap-0 px-0 pb-0"
       />
       {destinationRequest && (
         <MoveDestinationPanel

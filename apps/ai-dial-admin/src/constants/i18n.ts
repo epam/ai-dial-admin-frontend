@@ -3664,7 +3664,6 @@ export enum AnalyticsPipelinesI18nKey {
   EnableConfirmDescription = 'AnalyticsPipelines.EnableConfirmDescription',
   DisableConfirmDescription = 'AnalyticsPipelines.DisableConfirmDescription',
   EnabledChanged = 'AnalyticsPipelines.EnabledChanged',
-  ToggleBlockedByEdits = 'AnalyticsPipelines.ToggleBlockedByEdits',
   AddGroupKey = 'AnalyticsPipelines.AddGroupKey',
   AddMeasure = 'AnalyticsPipelines.AddMeasure',
   ProgressStatus = 'AnalyticsPipelines.ProgressStatus',

@@ -9,8 +9,7 @@ import { createPortal } from 'react-dom';
 import { GhostButton, GhostIconButton, Switch, Tabs, ElementSize } from '@epam/ai-dial-ui-kit';
 
 import { getRun } from '@/src/app/[lang]/runs/actions';
-import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
-import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
+import ListPage from '@/src/components/Common/PageTemplates/ListPage';
 import CompareRunTag from '@/src/components/Runs/Compare/CompareRunTag';
 import CompareTabsContent from '@/src/components/Runs/Compare/CompareTabsContent';
 import CompareRowDetailBottomPanel from '@/src/components/Runs/Compare/ExecutionResults/RowCompareDetails/CompareRowDetailBottomPanel';
@@ -410,9 +409,12 @@ const CompareView: FC<Props> = ({ runId, comparedRunId: comparedRunIdProp }) => 
   useEffect(() => () => sidebarRef.current.closeSidebar(), []);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 min-w-0 h-full overflow-hidden">
-      <PageHeader title={t(RunsI18nKey.RunComparison)} />
-      <ListingSurface className="flex flex-col gap-4 overflow-hidden p-6">
+    <>
+      <ListPage
+        title={t(RunsI18nKey.RunComparison)}
+        hasHelp={false}
+        bodyClassName="flex flex-col gap-4 overflow-hidden p-6"
+      >
         <div className="flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             {runs.map((compareRun, position) => (
@@ -491,7 +493,7 @@ const CompareView: FC<Props> = ({ runId, comparedRunId: comparedRunIdProp }) => 
             setSummaryState={setSummaryState}
           />
         </div>
-      </ListingSurface>
+      </ListPage>
       {selectRunModalConfig &&
         createPortal(
           <SelectCompareRunModal
@@ -503,7 +505,7 @@ const CompareView: FC<Props> = ({ runId, comparedRunId: comparedRunIdProp }) => 
           />,
           document.body,
         )}
-    </div>
+    </>
   );
 };
 

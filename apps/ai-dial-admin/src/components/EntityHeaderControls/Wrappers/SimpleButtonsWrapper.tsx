@@ -6,7 +6,6 @@ import { createPortal } from 'react-dom';
 import { IconTrashX } from '@tabler/icons-react';
 import classNames from 'classnames';
 
-import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
 import AdaptiveHeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/AdaptiveHeaderActions';
 import { AdaptiveHeaderActionsConfig } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import ChangedEntityButtons from '@/src/components/EntityHeaderControls/Buttons/ChangedEntityButtons';
@@ -18,7 +17,6 @@ import { ButtonsI18nKey } from '@/src/constants/i18n';
 import {
   BASE_BUTTON_ICON_PROPS,
   SELECT_ENTITY_HEADER_CLASS,
-  SELECT_ENTITY_MOBILE_HEADER_BUTTONS_CLASS,
   SELECT_ENTITY_MOBILE_HEADER_CLASS,
 } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -38,8 +36,6 @@ export interface SimpleButtonsWrapperProps<T> {
   isChanged: boolean;
   jsonConfiguration?: JsonConfiguration;
   children?: ReactNode;
-  leadingActions?: ReactNode;
-  /** When set, replaces leadingActions + children with overflow-aware actions (Delete stays owned here). */
   adaptiveActions?: AdaptiveHeaderActionsConfig;
   entity: T;
   etag?: string;
@@ -58,7 +54,6 @@ const SimpleButtonsWrapper = <T extends object>({
   etag,
   jsonConfiguration,
   children,
-  leadingActions,
   adaptiveActions,
   isChanged,
   isSaving,
@@ -80,7 +75,6 @@ const SimpleButtonsWrapper = <T extends object>({
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [containerClassName, setContainerClassName] = useState(SELECT_ENTITY_HEADER_CLASS);
-  const [buttonsClassName, setButtonsClassName] = useState('');
   const isDisableSave = useMemo(
     () => (isEditorEnabled ? false : !isValid || !!isSaving || !!isSaveDisabled),
     [isEditorEnabled, isValid, isSaving, isSaveDisabled],
@@ -98,7 +92,6 @@ const SimpleButtonsWrapper = <T extends object>({
     setContainerClassName(
       classNames(SELECT_ENTITY_HEADER_CLASS, (isTablet || isMobile) && SELECT_ENTITY_MOBILE_HEADER_CLASS),
     );
-    setButtonsClassName(classNames((isTablet || isMobile) && SELECT_ENTITY_MOBILE_HEADER_BUTTONS_CLASS));
   }, [isTablet, isMobile]);
 
   const onStartDiscard = useCallback(() => {
@@ -120,7 +113,7 @@ const SimpleButtonsWrapper = <T extends object>({
     () => ({
       id: 'delete',
       label: t(ButtonsI18nKey.Delete),
-      icon: <IconTrashX {...BASE_BUTTON_ICON_PROPS} />,
+      icon: <IconTrashX {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
       onClick: onOpenModal,
       appearance: 'danger' as const,
     }),
@@ -129,7 +122,7 @@ const SimpleButtonsWrapper = <T extends object>({
 
   return (
     <>
-      <div className={classNames(containerClassName, adaptiveActions && 'min-w-0 flex-1 lg:h-auto lg:min-h-[35px]')}>
+      <div className={classNames(containerClassName, 'min-w-0 flex-1')}>
         {!isReadOnlyAdmin && isChanged && (
           <ChangedEntityButtons disableSave={isDisableSave} onDiscard={onStartDiscard} onSave={onTryToSave} />
         )}
@@ -138,20 +131,11 @@ const SimpleButtonsWrapper = <T extends object>({
             jsonConfiguration && <JsonToggleWithFormats view={view} {...jsonConfiguration} />
           ) : (
             <div className="flex flex-row items-center w-full min-w-0 gap-x-4">
-              {!isEditorEnabled &&
-                (adaptiveActions ? (
-                  <AdaptiveHeaderActions
-                    actions={adaptiveActions}
-                    deleteAction={deleteAction}
-                    buttonsClassName={buttonsClassName}
-                  />
-                ) : (
-                  <div className="flex-1 flex flex-row gap-x-4 justify-center">
-                    {leadingActions}
-                    <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
-                    {children}
-                  </div>
-                ))}
+              {!isEditorEnabled && (
+                <AdaptiveHeaderActions actions={adaptiveActions} deleteAction={deleteAction}>
+                  {children}
+                </AdaptiveHeaderActions>
+              )}
               {jsonConfiguration && <JsonToggleWithFormats view={view} {...jsonConfiguration} />}
             </div>
           )}

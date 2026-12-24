@@ -121,6 +121,29 @@
   .ag-select-list {
     @apply bg-layer-raised;
   }
+
+  // Row text starts 40px from the pane's edge; selection, drag and expander columns keep their own inset.
+  .ag-header-cell.ag-column-first,
+  .ag-header-group-cell.ag-column-first,
+  .ag-cell.ag-column-first {
+    &:not(
+      [col-id='dial-kit-grid-selection'],
+      [col-id='ag-Grid-SelectionColumn'],
+      [col-id='checkboxColumn'],
+      [col-id='radioColumn'],
+      [col-id='draggableColumn'],
+      [col-id='expanderColumn']
+    ) {
+      padding-left: 40px;
+    }
+  }
+
+  // The file manager draws row icons at 20px and has no size option; listings use 24px for every row icon.
+  .dial-kit-file-icon svg,
+  .unit-folder-icon svg {
+    width: 24px;
+    height: 24px;
+  }
 }
 
 // The file manager grid design draws row dividers at half weight (header divider stays 1px).

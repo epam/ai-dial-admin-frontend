@@ -1,10 +1,10 @@
 'use client';
 
-import classNames from 'classnames';
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { moveSkills, removeSkill } from '@/src/app/[lang]/skills/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import SkillExplorer from '@/src/components/Assets/Artifacts/Skills/Explorer/SkillExplorer';
 import { useSkillStaging } from '@/src/components/Assets/Artifacts/Skills/Explorer/use-skill-staging';
 import SkillAssetProperties from '@/src/components/Assets/Artifacts/Skills/View/Properties';
@@ -12,7 +12,6 @@ import SkillHeader from '@/src/components/EntityHeaderControls/SkillHeader';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { ROOT_FOLDER } from '@/src/constants/file';
 import { ErrorI18nKey } from '@/src/constants/i18n';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useSkillFolder } from '@/src/context/assets/SkillFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
@@ -131,24 +130,26 @@ const SkillView: FC<Props> = ({ skill: originalSkill }) => {
   );
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SkillHeader
-        view={ApplicationRoute.Skills}
-        entity={selectedSkill}
-        etag={originalSkill.etag}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        onRemove={onRemoveSkill}
-        getAssetContext={useSkillFolder}
-      />
-      <div className={classNames(DETAIL_VIEW_SCROLL_CLASS_NAME, 'flex flex-col')}>
-        <SkillAssetProperties skill={selectedSkill} />
-        <div className="detail-body flex flex-col flex-1 min-h-0">
-          <SkillExplorer skillPath={originalSkill.path} staging={staging} isReadOnly={isReadOnlyAdmin} />
-        </div>
+    <DetailPage
+      bodyClassName="flex flex-col"
+      header={
+        <SkillHeader
+          view={ApplicationRoute.Skills}
+          entity={selectedSkill}
+          etag={originalSkill.etag}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          onRemove={onRemoveSkill}
+          getAssetContext={useSkillFolder}
+        />
+      }
+    >
+      <SkillAssetProperties skill={selectedSkill} />
+      <div className="detail-body flex flex-col flex-1 min-h-0">
+        <SkillExplorer skillPath={originalSkill.path} staging={staging} isReadOnly={isReadOnlyAdmin} />
       </div>
-    </div>
+    </DetailPage>
   );
 };
 

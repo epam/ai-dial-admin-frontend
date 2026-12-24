@@ -102,9 +102,7 @@ const UsageLog: FC<Props> = ({ route, className, entity, entityView, onTimeFilte
   const sourceTabs = (
     <Tabs tabs={tabs} activeTabId={activeTab} onTabChange={onChangeActiveTab} ariaLabel={t(TabsI18nKey.ListLabel)} />
   );
-  const pageTabs = isListingPage ? (
-    <div className="flex h-10 min-w-0 shrink-0 items-end px-6">{sourceTabs}</div>
-  ) : undefined;
+  const pageTabs = isListingPage ? sourceTabs : undefined;
 
   return (
     <div className={classNames('flex flex-col size-full', className)}>

@@ -2,17 +2,17 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import PropertiesTabContent from '@/src/components/EntityTabs/PropertiesTabContent';
-import { DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { ApplicationRoute } from '@/src/types/routes';
 
 describe('PropertiesTabContent', () => {
   test('keeps metadata and detail content in separate sections inside the detail surface', () => {
     render(
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
+      <DetailPage header={null}>
         <PropertiesTabContent entity={{}} view={ApplicationRoute.Models} headerPrefix={<span>Metadata</span>}>
           <span>Properties</span>
         </PropertiesTabContent>
-      </div>,
+      </DetailPage>,
     );
 
     const metadata = screen.getByText('Metadata').closest('.detail-metadata');

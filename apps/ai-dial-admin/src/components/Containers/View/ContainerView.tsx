@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getContainer, getContainerPods, updateContainer } from '@/src/app/actions/deployments';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import ContainersHeader from '@/src/components/EntityHeaderControls/ContainersHeader';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -37,7 +38,6 @@ import { decodeVariables } from '@/src/utils/deployments/variables';
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getDeploymentsViewTabs, getTabStatusProps } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -311,51 +311,51 @@ const ContainerView: FC<Props> = ({
 
   return (
     <>
-      <div className={ENTITY_VIEW_CLASS_NAME}>
-        <ContainersHeader
-          tabs={tabs}
-          activeTab={activeTab}
-          onChangeActiveTab={setActiveTab}
-          route={route}
-          container={selectedContainer}
-          transport={selectedContainer.transport}
-          image={image}
-          isChanged={isChanged}
-          isRedeployRequired={isRedeployRequired}
-          onSave={onSave}
-          onDiscard={onDiscard}
-          jsonConfiguration={jsonConfiguration}
-          createEntity={createEntity}
-          createToolset={createToolset}
-          entityNames={entityNames}
-          toolsetNames={toolsetNames}
-          assetNames={assetNames}
-        />
-
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-          {isEditorEnabled ? (
-            <EntityJsonEditor
-              key={discardKey}
-              entity={selectedContainer}
-              setSelectedEntity={setSelectedContainer}
-              setIsChanged={setIsChanged}
-              ignoredFields={CONTAINER_IGNORED_FIELDS}
-            />
-          ) : (
-            <TabsContent
-              activeTab={activeTab}
-              route={route}
-              selectedContainer={selectedContainer}
-              events={events}
-              onChange={setSelectedContainer}
-              pods={pods}
-              restarts={restarts}
-              image={image}
-              {...props}
-            />
-          )}
-        </div>
-      </div>
+      <DetailPage
+        header={
+          <ContainersHeader
+            tabs={tabs}
+            activeTab={activeTab}
+            onChangeActiveTab={setActiveTab}
+            route={route}
+            container={selectedContainer}
+            transport={selectedContainer.transport}
+            image={image}
+            isChanged={isChanged}
+            isRedeployRequired={isRedeployRequired}
+            onSave={onSave}
+            onDiscard={onDiscard}
+            jsonConfiguration={jsonConfiguration}
+            createEntity={createEntity}
+            createToolset={createToolset}
+            entityNames={entityNames}
+            toolsetNames={toolsetNames}
+            assetNames={assetNames}
+          />
+        }
+      >
+        {isEditorEnabled ? (
+          <EntityJsonEditor
+            key={discardKey}
+            entity={selectedContainer}
+            setSelectedEntity={setSelectedContainer}
+            setIsChanged={setIsChanged}
+            ignoredFields={CONTAINER_IGNORED_FIELDS}
+          />
+        ) : (
+          <TabsContent
+            activeTab={activeTab}
+            route={route}
+            selectedContainer={selectedContainer}
+            events={events}
+            onChange={setSelectedContainer}
+            pods={pods}
+            restarts={restarts}
+            image={image}
+            {...props}
+          />
+        )}
+      </DetailPage>
     </>
   );
 };

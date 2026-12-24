@@ -1,6 +1,5 @@
 import { ColDef } from 'ag-grid-community';
 
-import { ASSET_TYPE_ICONS } from '@/src/components/Assets/BaseAssetList/constants';
 import DisplayNameCellRenderer from '@/src/components/Grid/CellRenderers/DisplayNameCellRenderer';
 import { EntityHrefGetter } from '@/src/components/Grid/CellRenderers/models';
 import { AUTHOR_COLUMN, CREATED_AT_COLUMN, UPDATED_AT_COLUMN } from '@/src/constants/grid-columns/base-columns';
@@ -13,18 +12,17 @@ import { ApplicationRoute } from '@/src/types/routes';
 import { getCostObjectOfRecord } from '@/src/utils/policies/path';
 
 const COST_OBJECT_COL_ID = 'costObject';
-const ASSET_ICON_SIZE = 28;
 
 /** Assignments are stored under a cost object, shown as a column instead of a folder. */
 export const isCostObjectView = (view: ApplicationRoute): boolean =>
   view === ApplicationRoute.PlatformPolicyAssignments;
 
-const getNameColumn = (view: ApplicationRoute, getHref: EntityHrefGetter, nameHeader: string): ColDef => ({
+const getNameColumn = (getHref: EntityHrefGetter, nameHeader: string): ColDef => ({
   field: 'name',
   colId: 'name',
   headerName: nameHeader,
   cellRenderer: DisplayNameCellRenderer,
-  cellRendererParams: { typeIcon: ASSET_TYPE_ICONS[view], iconSize: ASSET_ICON_SIZE, getHref },
+  cellRendererParams: { getHref },
   filterValueGetter: ({ data }) => displayNameFilterValue(data),
   ...nameColumnSizing,
 });
@@ -44,7 +42,7 @@ export const getFlatAssetColumns = (
   getHref: EntityHrefGetter,
   labels: ColumnLabels,
 ): ColDef[] => {
-  const nameColumn = getNameColumn(view, getHref, labels.name);
+  const nameColumn = getNameColumn(getHref, labels.name);
   if (source === AssetSource.ConfigFile) {
     return [nameColumn];
   }

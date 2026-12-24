@@ -63,7 +63,6 @@ describe('UsageLog', () => {
     const header = screen.getByRole('banner');
     expect(header).toHaveClass('h-16', 'px-6');
     expect(header).toContainElement(screen.getByRole('button', { name: ButtonsI18nKey.Refresh }));
-    expect(header.nextElementSibling).toHaveClass('h-10');
     expect(header.nextElementSibling).toContainElement(screen.getByRole('tablist'));
   });
 

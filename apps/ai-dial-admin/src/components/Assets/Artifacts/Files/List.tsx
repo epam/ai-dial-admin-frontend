@@ -14,8 +14,7 @@ import {
   getImportNotificationContent,
 } from '@/src/components/Assets/utils';
 import FileManager from '@/src/components/Common/FileManager/FileManager';
-import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
-import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
+import ListPage from '@/src/components/Common/PageTemplates/ListPage';
 import { createEmptyFile } from '@/src/components/Common/FileManager/utils';
 import { getFormDataForImport } from '@/src/components/EntityListView/HeaderButtons/utils';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
@@ -242,25 +241,22 @@ const FilesList = () => {
 
   return (
     <>
-      <div className="flex size-full min-h-0 flex-col">
-        <PageHeader title={t(MenuI18nKey.Files)} help={<HelpButton isPageHeader />} />
-        <div className="min-h-0 flex-1">
-          <FileManager
-            isListing
-            columnDefs={FILES_GRID_COLUMNS}
-            customUploadFileAction={handleImportModalOpen}
-            customDeleteItemsAction={handleDeleteModalOpen}
-            getContext={() => useFileFolder()}
-            onCreateFolder={handleCreateFolder}
-            onMoveItems={handleMoveFiles}
-            onExport={onExport}
-            view={ApplicationRoute.Files}
-            movingItems={movingItems}
-            movedItems={movedItems}
-            folderToRefetch={folderToRefetch}
-          />
-        </div>
-      </div>
+      <ListPage title={t(MenuI18nKey.Files)}>
+        <FileManager
+          isListing
+          columnDefs={FILES_GRID_COLUMNS}
+          customUploadFileAction={handleImportModalOpen}
+          customDeleteItemsAction={handleDeleteModalOpen}
+          getContext={() => useFileFolder()}
+          onCreateFolder={handleCreateFolder}
+          onMoveItems={handleMoveFiles}
+          onExport={onExport}
+          view={ApplicationRoute.Files}
+          movingItems={movingItems}
+          movedItems={movedItems}
+          folderToRefetch={folderToRefetch}
+        />
+      </ListPage>
       <Modals
         view={ApplicationRoute.Files}
         getContext={() => useFileFolder()}

@@ -3459,7 +3459,6 @@ export default {
     DisableConfirmDescription:
       'The pipeline stops running until it is enabled again. Its queued work and any backfill run are held and continue once it is enabled.',
     EnabledChanged: 'Pipeline updated',
-    ToggleBlockedByEdits: 'Save or discard your changes first',
     Kind: 'Kind',
     KindEnrich: 'Enrich',
     KindAggregate: 'Aggregate',

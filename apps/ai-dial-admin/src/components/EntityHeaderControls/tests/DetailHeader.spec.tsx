@@ -34,7 +34,7 @@ describe('DetailHeader', () => {
     expect(readOnly.closest('.hidden')).toHaveClass('lg:flex');
     expect(help.closest('.hidden')).toHaveClass('lg:flex');
     expect(action.closest('header')).toHaveClass('h-16', 'px-6', 'items-center');
-    expect(action.parentElement).toHaveClass('min-w-0', 'lg:flex-1');
+    expect(action.parentElement).toHaveClass('min-w-0', 'lg:shrink-0');
   });
 
   test('omits the read-only status and Help when they do not apply', () => {

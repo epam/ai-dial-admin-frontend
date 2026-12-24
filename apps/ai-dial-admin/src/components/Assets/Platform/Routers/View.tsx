@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeRouter, updateRouter } from '@/src/app/[lang]/platform-routers/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { isPluginUrl } from '@/src/components/BaseControls/BaseUrlControl/utils';
 import { useCustomTranslatorValidation } from '@/src/components/BaseControls/InterfacesField/use-custom-translator-validation';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
@@ -14,7 +15,6 @@ import { useParametersTabGuard } from '@/src/components/EntityView/hooks/use-par
 import EntityViewModals from '@/src/components/EntityView/Modals/EntityViewModals';
 import { isAssetUnavailable } from '@/src/components/EntityView/Roles/utils';
 import { EntitiesI18nKey } from '@/src/constants/i18n';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useRoutersFolder } from '@/src/context/assets/RoutersFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -245,62 +245,63 @@ const RouterView: FC<Props> = ({
   }, [isIframeDirty, onDiscard, onDiscardIframe]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformRouters}
-        entity={selectedRouter}
-        etag={etag}
-        isChanged={isChanged || isIframeDirty}
-        isSaving={isIframeSaving}
-        isSaveDisabled={!isIframeValid || hasPluginOverrideConflict || hasInvalidTranslatorUrl}
-        onDiscard={onDiscardChanges}
-        onSave={onSaveChanges}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={onChangeActiveTab}
-        onRemove={removeRouter}
-        getAssetContext={useRoutersFolder}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled && activeTab !== EntityViewTab.Parameters ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedRouter}
-            setSelectedEntity={setSelectedRouter}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            key={discardKey}
-            activeTab={activeTab}
-            selectedRouter={selectedRouter}
-            roles={roles}
-            translators={translators}
-            plugins={plugins}
-            catalogSchemas={catalogSchemas}
-            schemes={schemes}
-            linkTargets={linkTargets}
-            isEditorEnabled={isEditorEnabled}
-            isChanged={isChanged}
-            discardKey={discardKey}
-            frameRef={frameRef}
-            frameCallbacks={frameCallbacks}
-            onSave={onSaveChanges}
-            onChange={setSelectedRouter}
-          />
-        )}
-      </div>
-
-      <EntityViewModals
-        isModalOpen={isModalOpen}
-        modalType={modalType}
-        handleConfirm={onModalConfirm}
-        handleClose={onModalClose}
-        handleCancel={onModalCancel}
-      />
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformRouters}
+          entity={selectedRouter}
+          etag={etag}
+          isChanged={isChanged || isIframeDirty}
+          isSaving={isIframeSaving}
+          isSaveDisabled={!isIframeValid || hasPluginOverrideConflict || hasInvalidTranslatorUrl}
+          onDiscard={onDiscardChanges}
+          onSave={onSaveChanges}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={onChangeActiveTab}
+          onRemove={removeRouter}
+          getAssetContext={useRoutersFolder}
+        />
+      }
+      modals={
+        <EntityViewModals
+          isModalOpen={isModalOpen}
+          modalType={modalType}
+          handleConfirm={onModalConfirm}
+          handleClose={onModalClose}
+          handleCancel={onModalCancel}
+        />
+      }
+    >
+      {isEditorEnabled && activeTab !== EntityViewTab.Parameters ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedRouter}
+          setSelectedEntity={setSelectedRouter}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          key={discardKey}
+          activeTab={activeTab}
+          selectedRouter={selectedRouter}
+          roles={roles}
+          translators={translators}
+          plugins={plugins}
+          catalogSchemas={catalogSchemas}
+          schemes={schemes}
+          linkTargets={linkTargets}
+          isEditorEnabled={isEditorEnabled}
+          isChanged={isChanged}
+          discardKey={discardKey}
+          frameRef={frameRef}
+          frameCallbacks={frameCallbacks}
+          onSave={onSaveChanges}
+          onChange={setSelectedRouter}
+        />
+      )}
+    </DetailPage>
   );
 };
 

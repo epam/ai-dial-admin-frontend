@@ -104,7 +104,6 @@ import DisplayNameCellRenderer from '@/src/components/Grid/CellRenderers/Display
 import { EntityHrefGetter } from '@/src/components/Grid/CellRenderers/models';
 import { displayNameFilterValue } from '@/src/constants/grid-columns/formatters';
 import { getFileManagerDateColumn } from '@/src/components/Common/FileManager/date-columns';
-import { ASSET_TYPE_ICONS } from './constants';
 import { CreateAssetRoute, CrudAssetRoute } from './types';
 
 /**
@@ -125,7 +124,7 @@ import { CreateAssetRoute, CrudAssetRoute } from './types';
  * the one layout where the date column is hidden.
  */
 export const getAssetNameColumn =
-  (headerName: string, view?: ApplicationRoute, getItemHref?: EntityHrefGetter) =>
+  (headerName: string, getItemHref?: EntityHrefGetter) =>
   (
     dateLocale: Intl.LocalesArgument,
     dateOptions: Intl.DateTimeFormatOptions | undefined,
@@ -146,7 +145,7 @@ export const getAssetNameColumn =
             {renderFileManagerName(params)}
           </div>
         ) : (
-          <DisplayNameCellRenderer {...params} typeIcon={view && ASSET_TYPE_ICONS[view]} getHref={getItemHref} />
+          <DisplayNameCellRenderer {...params} getHref={getItemHref} />
         ),
     };
   };
@@ -176,7 +175,7 @@ export const getGridColumns = (view: ApplicationRoute, getItemHref?: EntityHrefG
 
   // Cast once: ui-kit accepts a column factory wherever a `ColDef` is declared and resolves it in
   // `useFileManagerColumns`, but that union is not in ag-grid's own type.
-  const NAME_COLUMN_DEF = getAssetNameColumn('Name', view, getItemHref) as unknown as ColDef;
+  const NAME_COLUMN_DEF = getAssetNameColumn('Name', getItemHref) as unknown as ColDef;
 
   // Skills and projects are unversioned, so they share a metadata-only column set.
   if (view === ApplicationRoute.Skills || view === ApplicationRoute.Projects) {

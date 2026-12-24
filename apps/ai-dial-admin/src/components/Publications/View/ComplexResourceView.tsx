@@ -8,6 +8,7 @@ import { Notification, NotificationType, NotificationVariant, TabStatus } from '
 import { getRules } from '@/src/app/[lang]/folders-storage/actions';
 import { getContextLimits, getProjectManifest } from '@/src/app/[lang]/projects/actions';
 import { updatePublication } from '@/src/app/actions/publications';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { useProjectStaging } from '@/src/components/Assets/Artifacts/Projects/View/use-project-staging';
 import { useSkillStaging } from '@/src/components/Assets/Artifacts/Skills/Explorer/use-skill-staging';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
@@ -38,7 +39,6 @@ import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getPublicationViewTabs, getTabStatusProps } from '@/src/utils/tabs/utils';
 import { addTrailingSlash } from '@/src/utils/url';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import ComplexResourceTabsContent from './ComplexResourceTabsContent';
 
 import { getFormDataForPublication } from './utils';
@@ -287,46 +287,47 @@ const ComplexResourcePublicationView = <T extends Publication>({ view, publicati
   }, [publication.resourceIssues, t]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <PublicationsHeader
-        view={view}
-        entity={selectedPublication}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        warning={warning}
-        onChangeActiveTab={setActiveTab}
-        getAssetContext={() => folderContext}
-      />
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
+    <DetailPage
+      header={
+        <PublicationsHeader
+          view={view}
+          entity={selectedPublication}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          warning={warning}
+          onChangeActiveTab={setActiveTab}
+          getAssetContext={() => folderContext}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedPublication}
+          setSelectedEntity={setSelectedPublication}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        !warning && (
+          <ComplexResourceTabsContent
             key={discardKey}
-            entity={selectedPublication}
-            setSelectedEntity={setSelectedPublication}
-            setIsChanged={setIsChanged}
+            view={view}
+            activeTab={activeTab}
+            selectedPublication={selectedPublication}
+            onChange={onChangePublication as (publication: Publication) => void}
+            isPermissionsChanged={isPermissionsChanged}
+            currentRules={currentRules}
+            skillStaging={skillStaging}
+            projectStaging={projectStaging}
+            projectLimits={projectLimits}
           />
-        ) : (
-          !warning && (
-            <ComplexResourceTabsContent
-              key={discardKey}
-              view={view}
-              activeTab={activeTab}
-              selectedPublication={selectedPublication}
-              onChange={onChangePublication as (publication: Publication) => void}
-              isPermissionsChanged={isPermissionsChanged}
-              currentRules={currentRules}
-              skillStaging={skillStaging}
-              projectStaging={projectStaging}
-              projectLimits={projectLimits}
-            />
-          )
-        )}
-      </div>
-    </div>
+        )
+      )}
+    </DetailPage>
   );
 };
 

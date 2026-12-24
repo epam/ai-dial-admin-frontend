@@ -7,6 +7,7 @@ import { Notification, NotificationType, NotificationVariant, TabStatus } from '
 
 import { getRules } from '@/src/app/[lang]/folders-storage/actions';
 import { updatePublication } from '@/src/app/actions/publications';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import ResourceAuthButtons from '@/src/components/Assets/Resources/Auth/ResourceAuthButtons';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import PublicationsHeader from '@/src/components/EntityHeaderControls/PublicationsHeader';
@@ -36,7 +37,6 @@ import { addTrailingSlash } from '@/src/utils/url';
 import TabsContent from './TabsContent';
 import { getCorrectPublication, getFormDataForPublication } from './utils';
 import { signInToolset, signOutToolset } from '@/src/app/[lang]/assets-toolsets/actions';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props<T> {
   view: ApplicationRoute;
@@ -216,64 +216,65 @@ const PublicationView = <T extends Publication>({ view, publication, application
   }, [publication.resourceIssues, t]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <PublicationsHeader
-        view={view}
-        entity={selectedPublication}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        warning={warning}
-        onChangeActiveTab={setActiveTab}
-        getAssetContext={() => folderContext}
-      >
-        {view === ApplicationRoute.ToolsetPublications &&
-          toolset &&
-          !isChanged &&
-          toolset.auth_settings?.authentication_type &&
-          toolset.auth_settings?.authentication_type !== ToolsetAuthType.NONE && (
-            <ResourceAuthButtons
-              selectedToolset={toolset}
-              oAuthCode={oAuthCode}
-              publicationName={publication.requestName}
-              publicationPath={publication.path}
-              view={ApplicationRoute.Publications}
-              publicationType={ResourceType.TOOLSET}
-              signInToolset={signInToolset}
-              signOutToolset={signOutToolset}
-            />
-          )}
-      </PublicationsHeader>
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
+    <DetailPage
+      header={
+        <PublicationsHeader
+          view={view}
+          entity={selectedPublication}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          warning={warning}
+          onChangeActiveTab={setActiveTab}
+          getAssetContext={() => folderContext}
+        >
+          {view === ApplicationRoute.ToolsetPublications &&
+            toolset &&
+            !isChanged &&
+            toolset.auth_settings?.authentication_type &&
+            toolset.auth_settings?.authentication_type !== ToolsetAuthType.NONE && (
+              <ResourceAuthButtons
+                selectedToolset={toolset}
+                oAuthCode={oAuthCode}
+                publicationName={publication.requestName}
+                publicationPath={publication.path}
+                view={ApplicationRoute.Publications}
+                publicationType={ResourceType.TOOLSET}
+                signInToolset={signInToolset}
+                signOutToolset={signOutToolset}
+              />
+            )}
+        </PublicationsHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedPublication}
+          setSelectedEntity={setSelectedPublication}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        !warning && (
+          <TabsContent
             key={discardKey}
-            entity={selectedPublication}
-            setSelectedEntity={setSelectedPublication}
-            setIsChanged={setIsChanged}
+            view={view}
+            activeTab={activeTab}
+            selectedPublication={selectedPublication}
+            originalPublication={publication}
+            applicationSchemes={applicationSchemes}
+            onChange={onChangePublication}
+            isPermissionsChanged={isPermissionsChanged}
+            currentRules={currentRules}
+            addedFiles={addedFiles}
+            setAddedFiles={setAddedFiles}
           />
-        ) : (
-          !warning && (
-            <TabsContent
-              key={discardKey}
-              view={view}
-              activeTab={activeTab}
-              selectedPublication={selectedPublication}
-              originalPublication={publication}
-              applicationSchemes={applicationSchemes}
-              onChange={onChangePublication}
-              isPermissionsChanged={isPermissionsChanged}
-              currentRules={currentRules}
-              addedFiles={addedFiles}
-              setAddedFiles={setAddedFiles}
-            />
-          )
-        )}
-      </div>
-    </div>
+        )
+      )}
+    </DetailPage>
   );
 };
 

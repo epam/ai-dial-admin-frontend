@@ -3,11 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconLogin, IconLogout } from '@tabler/icons-react';
 
 import LoginPopup from '@/src/components/Toolsets/Auth/LoginPopup';
 import LogoutConfirmationPopup from '@/src/components/Toolsets/Auth/LogoutConfirmationPopup';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { ToolsetI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -245,27 +246,33 @@ const AuthButtons: FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const authType = selectedToolset.authSettings?.authenticationType;
+  const actions = useMemo(() => {
+    const result: AdaptiveHeaderAction[] = [];
+    if (authType && authType !== ToolsetAuthType.NONE) {
+      if (isUserLevelSignedIn || isOrgLevelSignedIn) {
+        result.push({
+          id: 'log-out',
+          label: t(ToolsetI18nKey.LogOut),
+          icon: <IconLogout {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+          onClick: onLogout,
+        });
+      }
+      if (!isToolsetFullSignedIn) {
+        result.push({
+          id: 'log-in',
+          label: t(ToolsetI18nKey.LogIn),
+          icon: <IconLogin {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+          onClick: () => setIsLoginModalOpen(true),
+        });
+      }
+    }
+    return result;
+  }, [authType, isUserLevelSignedIn, isOrgLevelSignedIn, isToolsetFullSignedIn, onLogout, t]);
+
   return (
     <>
-      {selectedToolset.authSettings?.authenticationType &&
-      selectedToolset.authSettings?.authenticationType !== ToolsetAuthType.NONE ? (
-        <>
-          {(isUserLevelSignedIn || isOrgLevelSignedIn) && (
-            <OutlinedButton
-              label={t(ToolsetI18nKey.LogOut)}
-              iconBefore={<IconLogout {...BASE_BUTTON_ICON_PROPS} />}
-              onClick={onLogout}
-            />
-          )}
-          {!isToolsetFullSignedIn && (
-            <OutlinedButton
-              label={t(ToolsetI18nKey.LogIn)}
-              iconBefore={<IconLogin {...BASE_BUTTON_ICON_PROPS} />}
-              onClick={() => setIsLoginModalOpen(true)}
-            />
-          )}
-        </>
-      ) : null}
+      <HeaderActions actions={actions} />
       {isLoginModalOpen && (
         <LoginPopup
           type={selectedToolset.authSettings?.authenticationType}

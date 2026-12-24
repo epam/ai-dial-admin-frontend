@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getCoreRole, removeRole, updateCoreRole, updateRole } from '@/src/app/[lang]/roles/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -24,7 +25,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getRoleTabs } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -136,40 +136,41 @@ const RolesView: FC<Props> = ({ originalRole, etag, keys, ...props }) => {
   }, [selectedFormat, selectedRole, originalRole.name, etag, dispatch, showNotification, t, router]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.Roles}
-        entity={selectedRole}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeRole}
-      />
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedRole}
-            setSelectedEntity={setSelectedRole}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            isSkipRefresh={isSkipRefresh}
-            activeTab={activeTab}
-            selectedFormat={selectedFormat}
-            selectedRole={selectedRole}
-            keys={keys}
-            onChange={onChangeRole}
-            {...props}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.Roles}
+          entity={selectedRole}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeRole}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedRole}
+          setSelectedEntity={setSelectedRole}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          isSkipRefresh={isSkipRefresh}
+          activeTab={activeTab}
+          selectedFormat={selectedFormat}
+          selectedRole={selectedRole}
+          keys={keys}
+          onChange={onChangeRole}
+          {...props}
+        />
+      )}
+    </DetailPage>
   );
 };
 

@@ -53,7 +53,6 @@ interface Props {
 }
 
 const SELECT_RADIO_GROUP_NAME = 'flat-asset-selection';
-const SELECT_ICON_SIZE = 28;
 
 /**
  * The flat grid behind a listing's Platform and config.json tabs, and its Public tab where that is flat too: no
@@ -144,7 +143,6 @@ const FlatAssetGrid: FC<Props> = ({
                   cellRendererParams: {
                     groupName: SELECT_RADIO_GROUP_NAME,
                     idField: 'name',
-                    iconSize: SELECT_ICON_SIZE,
                   },
                   tooltipValueGetter: () => undefined,
                 }

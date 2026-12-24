@@ -24,7 +24,10 @@ beforeEach(() => {
 });
 
 vi.mock('@/src/hooks/use-is-mobile-screen', () => ({ useIsMobileScreen: () => false }));
-vi.mock('@/src/hooks/use-is-tablet-screen', () => ({ useIsOnlyTabletScreen: () => false }));
+vi.mock('@/src/hooks/use-is-tablet-screen', () => ({
+  useIsOnlyTabletScreen: () => false,
+  useIsTabletScreen: () => false,
+}));
 
 const { showNotification } = notificationMock;
 
@@ -36,7 +39,8 @@ vi.mock('@/src/locales/client', () => ({
   useCurrentLocale: () => 'en',
 }));
 
-vi.mock('@epam/ai-dial-ui-kit', () => ({
+vi.mock('@epam/ai-dial-ui-kit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@epam/ai-dial-ui-kit')>()),
   NotificationVariant: { Info: 'info' },
   ButtonAppearance: { Outlined: 'outlined' },
   Notification: ({ message }: { message: ReactNode }) => <div>{message}</div>,

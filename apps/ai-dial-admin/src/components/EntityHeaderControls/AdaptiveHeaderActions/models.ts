@@ -1,16 +1,21 @@
 import { ReactNode } from 'react';
 
-export type AdaptiveHeaderActionAppearance = 'link' | 'neutral' | 'danger' | 'ghost' | 'primary';
+import { DropdownItem } from '@epam/ai-dial-ui-kit';
+
+export type AdaptiveHeaderActionAppearance = 'link' | 'neutral' | 'tonal' | 'danger' | 'ghost' | 'primary';
 
 export interface AdaptiveHeaderAction {
   id: string;
   label: string;
-  icon: ReactNode;
-  onClick: () => void;
+  icon?: ReactNode;
+  onClick?: () => void;
+  /** Makes the action a dropdown button in the row and a submenu in the overflow menu. */
+  items?: DropdownItem[];
   disabled?: boolean;
   appearance?: AdaptiveHeaderActionAppearance;
   /** When expanded, render a vertical divider after this action. */
   dividerAfter?: boolean;
+  className?: string;
 }
 
 export interface AdaptiveHeaderActionsConfig {

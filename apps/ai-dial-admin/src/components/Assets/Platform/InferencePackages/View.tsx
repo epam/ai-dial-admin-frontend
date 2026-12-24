@@ -4,11 +4,11 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removePackage, updatePackage } from '@/src/app/[lang]/platform-inference-packages/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import TabsContent from '@/src/components/Assets/Platform/InferencePackages/TabsContent';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
 import { usePackagesFolder } from '@/src/context/assets/PackagesFolderContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -94,35 +94,35 @@ const InferencePackageView: FC<Props> = ({ etag, originalEntity }) => {
   }, [selectedEntity, etag, showNotification, t, fetchFiles, filePath, router]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ROUTE}
-        entity={headerEntity}
-        etag={etag}
-        isChanged={isChanged}
-        isSaving={isSaving}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        jsonConfiguration={jsonConfiguration}
-        onRemove={removePackage}
-        getAssetContext={usePackagesFolder}
-        hasValidityBadge={false}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedEntity}
-            setSelectedEntity={setSelectedEntity}
-            setIsChanged={setIsChanged}
-            ignoredFields={IGNORED_JSON_FIELDS}
-          />
-        ) : (
-          <TabsContent entity={selectedEntity} onChange={setSelectedEntity} />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ROUTE}
+          entity={headerEntity}
+          etag={etag}
+          isChanged={isChanged}
+          isSaving={isSaving}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          jsonConfiguration={jsonConfiguration}
+          onRemove={removePackage}
+          getAssetContext={usePackagesFolder}
+          hasValidityBadge={false}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedEntity}
+          setSelectedEntity={setSelectedEntity}
+          setIsChanged={setIsChanged}
+          ignoredFields={IGNORED_JSON_FIELDS}
+        />
+      ) : (
+        <TabsContent entity={selectedEntity} onChange={setSelectedEntity} />
+      )}
+    </DetailPage>
   );
 };
 
