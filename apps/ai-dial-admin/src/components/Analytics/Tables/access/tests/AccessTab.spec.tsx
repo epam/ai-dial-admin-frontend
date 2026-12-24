@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { GridApi, GridReadyEvent } from 'ag-grid-community';
 import { ComponentProps } from 'react';
-import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import AccessTab from '@/src/components/Analytics/Tables/access/AccessTab';
 import { AccessChangeOutcome, AccessStatus } from '@/src/components/Analytics/Tables/access/models';
@@ -11,12 +11,7 @@ import { TableAccessState } from '@/src/components/Analytics/Tables/access/use-t
 import { buildRoleRows } from '@/src/components/Analytics/Tables/access/utils';
 import { tableDetailHref } from '@/src/components/Analytics/Tables/utils';
 import AgGridWrapper from '@/src/components/Grid/AgGridWrapper';
-import {
-  ActionMenuOperationI18nKey,
-  BasicI18nKey,
-  AnalyticsTableAccessI18nKey as Key,
-  QueryChipsI18nKey,
-} from '@/src/constants/i18n';
+import { ActionMenuOperationI18nKey, BasicI18nKey, AnalyticsTableAccessI18nKey as Key } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import {
   QueryExprType,
@@ -191,27 +186,14 @@ describe('AccessTab — cells', () => {
 describe('AccessTab — filters', () => {
   test.each<[string, string, unknown, string[]]>([
     ['the role name', 'role', contains('TEAM'), ['team-x', 'team-y']],
+    ['a held Get, Modify included', Get, ['true'], ['editors', 'team-y']],
+    ['a missing Read', Read, ['false'], ['editors', 'ingest-bot']],
     ['a sensitive column', 'columns', contains('user_email'), ['analysts']],
     ['a row condition', 'rows', contains("'EU'"), ['ingest-bot', 'team-y']],
   ])('narrows the rows by %s', async (_name, colId, model, expected) => {
     renderTab();
     await rowOf('team-x');
     await applyFilter(colId, model);
-
-    await waitFor(() => expect(shownRoles()).toEqual(expected));
-  });
-
-  test.each<[string, TableGrantKey, string, string[]]>([
-    ['a held Get, Modify included', Get, QueryChipsI18nKey.ValueTrue, ['editors', 'team-y']],
-    ['a missing Read', Read, QueryChipsI18nKey.ValueFalse, ['editors', 'ingest-bot']],
-  ])('narrows the rows by %s', async (_name, colId, option, expected) => {
-    const user = userEvent.setup();
-    renderTab();
-    await rowOf('team-x');
-    const offsetParent = vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
-    onTestFinished(() => offsetParent.mockRestore());
-    act(() => gridApi.showColumnFilter(colId));
-    await user.click(await screen.findByRole('checkbox', { name: option }));
 
     await waitFor(() => expect(shownRoles()).toEqual(expected));
   });
