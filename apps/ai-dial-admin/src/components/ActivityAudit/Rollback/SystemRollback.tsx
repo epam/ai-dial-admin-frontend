@@ -223,7 +223,7 @@ const SystemRollback: FC = () => {
         </div>
       </DetailHeader>
       <div className="flex flex-col min-h-0 flex-1 relative">
-        <div className="px-6">
+        <div className="px-3">
           <Tabs
             tabs={tabs}
             activeTabId={selectedTab}

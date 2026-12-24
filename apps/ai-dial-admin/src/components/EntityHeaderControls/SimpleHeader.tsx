@@ -25,7 +25,6 @@ interface Props<T> extends SimpleButtonsWrapperProps<T> {
   tabs?: TabItem[];
   activeTab?: EntityViewTab;
   children?: ReactNode;
-  leadingActions?: ReactNode;
   tabsTrailing?: ReactNode;
   statusBadges?: ReactNode;
   /** An entity can carry validity fields without wanting the badge (datasets); defaults to shown. */
@@ -37,7 +36,6 @@ interface Props<T> extends SimpleButtonsWrapperProps<T> {
 const SimpleEntityHeader = <T extends Entity>({
   jsonConfiguration,
   children,
-  leadingActions,
   adaptiveActions,
   tabs,
   activeTab,
@@ -66,12 +64,7 @@ const SimpleEntityHeader = <T extends Entity>({
           </>
         }
       >
-        <SimpleButtonsWrapper
-          jsonConfiguration={jsonConfiguration}
-          leadingActions={leadingActions}
-          adaptiveActions={adaptiveActions}
-          {...props}
-        >
+        <SimpleButtonsWrapper jsonConfiguration={jsonConfiguration} adaptiveActions={adaptiveActions} {...props}>
           {children}
         </SimpleButtonsWrapper>
       </DetailHeader>

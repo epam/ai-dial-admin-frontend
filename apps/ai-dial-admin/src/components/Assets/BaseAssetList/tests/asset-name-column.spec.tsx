@@ -3,8 +3,6 @@ import type { ColDef, ICellRendererParams } from 'ag-grid-community';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
-import { ApplicationRoute } from '@/src/types/routes';
-import { ASSET_TYPE_ICONS } from '../constants';
 import { getAssetNameColumn } from '../utils';
 
 const column = (): ColDef => getAssetNameColumn('Name')(undefined, undefined, false);
@@ -58,11 +56,8 @@ describe('getAssetNameColumn', () => {
   });
 
   test('links an asset row name to the address the getter returns', () => {
-    const cellRenderer = getAssetNameColumn('Name', ApplicationRoute.Prompts, () => '/prompts/summarize-text')(
-      undefined,
-      undefined,
-      false,
-    ).cellRenderer as (p: ICellRendererParams) => React.ReactNode;
+    const cellRenderer = getAssetNameColumn('Name', () => '/prompts/summarize-text')(undefined, undefined, false)
+      .cellRenderer as (p: ICellRendererParams) => React.ReactNode;
     render(
       <>
         {cellRenderer(
@@ -75,11 +70,9 @@ describe('getAssetNameColumn', () => {
   });
 
   test('renders no link on a folder row even with a getter', () => {
-    const cellRenderer = getAssetNameColumn('Name', ApplicationRoute.Prompts, () => '/prompts/x')(
-      undefined,
-      undefined,
-      false,
-    ).cellRenderer as (p: ICellRendererParams) => React.ReactNode;
+    const cellRenderer = getAssetNameColumn('Name', () => '/prompts/x')(undefined, undefined, false).cellRenderer as (
+      p: ICellRendererParams,
+    ) => React.ReactNode;
     render(<>{cellRenderer(params({ name: 'team', path: 'public/team', nodeType: DialFileNodeType.FOLDER }))}</>);
 
     expect(screen.queryByRole('link')).toBeNull();
@@ -91,25 +84,10 @@ describe('getAssetNameColumn', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
-  test('shows the initials fallback for a view without a type icon', () => {
-    const cellRenderer = getAssetNameColumn('Name', ApplicationRoute.PlatformModels)(undefined, undefined, false)
-      .cellRenderer as (p: ICellRendererParams) => React.ReactNode;
-    render(<>{cellRenderer(params({ name: 'gpt', displayName: 'Gpt', nodeType: DialFileNodeType.ITEM }))}</>);
+  test('shows an avatar with the initials of the first two words for an asset row', () => {
+    renderCell({ name: 'summarize-text', displayName: 'Summarize Text', nodeType: DialFileNodeType.ITEM });
 
-    expect(screen.getByText('GP')).toBeInTheDocument();
-  });
-
-  test('maps exactly the six asset views to a type icon', () => {
-    expect(Object.keys(ASSET_TYPE_ICONS).sort()).toEqual(
-      [
-        ApplicationRoute.AssetsApplications,
-        ApplicationRoute.AssetsToolsets,
-        ApplicationRoute.Prompts,
-        ApplicationRoute.Skills,
-        ApplicationRoute.Projects,
-        ApplicationRoute.Conversations,
-      ].sort(),
-    );
+    expect(screen.getByText('ST')).toBeInTheDocument();
   });
 
   test('sorts and filters on the label the row actually shows', () => {

@@ -14,6 +14,7 @@ import {
   getImportNotificationContent,
 } from '@/src/components/Assets/utils';
 import FileManager from '@/src/components/Common/FileManager/FileManager';
+import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
 import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
 import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
 import { createEmptyFile } from '@/src/components/Common/FileManager/utils';
@@ -244,7 +245,7 @@ const FilesList = () => {
     <>
       <div className="flex size-full min-h-0 flex-col">
         <PageHeader title={t(MenuI18nKey.Files)} help={<HelpButton isPageHeader />} />
-        <div className="min-h-0 flex-1">
+        <ListingSurface>
           <FileManager
             isListing
             columnDefs={FILES_GRID_COLUMNS}
@@ -259,7 +260,7 @@ const FilesList = () => {
             movedItems={movedItems}
             folderToRefetch={folderToRefetch}
           />
-        </div>
+        </ListingSurface>
       </div>
       <Modals
         view={ApplicationRoute.Files}

@@ -4,11 +4,12 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ConfirmationPopup, PrimaryButton } from '@epam/ai-dial-ui-kit';
+import { ConfirmationPopup } from '@epam/ai-dial-ui-kit';
 import { IconRefresh } from '@tabler/icons-react';
 import { cloneDeep } from 'lodash';
 
 import { getCoreKey, removeKey, updateCoreKey, updateKey } from '@/src/app/[lang]/keys/actions';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { ButtonsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
@@ -169,10 +170,16 @@ const KeyView: FC<Props> = ({ originalKey, etag, ...props }) => {
           onRemove={removeKey}
         >
           {!isReadOnlyAdmin && (
-            <PrimaryButton
-              label={t(ButtonsI18nKey.Rotate)}
-              iconBefore={<IconRefresh {...BASE_BUTTON_ICON_PROPS} />}
-              onClick={() => setIsRotateModalOpen(true)}
+            <HeaderActions
+              actions={[
+                {
+                  id: 'rotate',
+                  label: t(ButtonsI18nKey.Rotate),
+                  icon: <IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+                  onClick: () => setIsRotateModalOpen(true),
+                  appearance: 'primary',
+                },
+              ]}
             />
           )}
         </SimpleEntityHeader>

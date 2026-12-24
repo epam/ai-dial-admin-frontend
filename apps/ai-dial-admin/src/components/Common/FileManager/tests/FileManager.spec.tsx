@@ -86,17 +86,14 @@ describe('FileManager', () => {
     expect(props.treeOptions?.hideRootsIcon).toBe(true);
   });
 
-  test('configures separate listing panes and 56px grid rows', () => {
+  test('joins the listing panes with a separator and uses 56px grid rows', () => {
     renderFileManager(ApplicationRoute.AssetsApplications, undefined, true);
 
     const props = dialFileManagerPropsSpy.mock.calls.at(-1)?.[0] as ComponentProps<typeof DialFileManager>;
-    expect(props.gridClassName).toBe('gap-px overflow-visible');
-    expect(props.className).toContain('overflow-visible');
+    expect(props.gridClassName).toBe('gap-0');
     expect(props.treeOptions?.containerClassName).toContain('w-[360px]');
-    expect(props.treeOptions?.containerClassName).toContain('rounded-tl-xl');
-    expect(props.treeOptions?.containerClassName).toContain('bg-layer-raised-subtle shadow-md');
-    expect(props.contentClassName).toContain('bg-layer-raised-subtle shadow-md');
-    expect(props.contentClassName).not.toContain('rounded-tl-xl');
+    expect(props.treeOptions?.containerClassName).toContain('border-r border-tertiary bg-transparent shadow-none');
+    expect(props.contentClassName).not.toContain('shadow-md');
     expect(props.gridOptions?.additionalGridOptions?.rowHeight).toBe(56);
     expect(props.gridOptions?.containerClassName).toContain('file-manager-grid-listing');
     expect(props.gridOptions?.className).toContain('listing-page-grid');

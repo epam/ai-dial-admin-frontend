@@ -30,14 +30,9 @@ const PublicationsHeader = <T extends Publication>({
   return (
     <div className="flex flex-col">
       <DetailHeader>
-        <div className="flex items-center gap-x-2">
+        <PublicationsButtonsWrapper jsonConfiguration={jsonConfiguration} {...props} isOnlyDeleteAvailable={!!warning}>
           {children}
-          <PublicationsButtonsWrapper
-            jsonConfiguration={jsonConfiguration}
-            {...props}
-            isOnlyDeleteAvailable={!!warning}
-          />
-        </div>
+        </PublicationsButtonsWrapper>
       </DetailHeader>
       {warning ? (
         warning

@@ -17,17 +17,4 @@ describe('ListingSurface', () => {
       'rounded-tl-xl',
     );
   });
-
-  test('leaves the background and shadow to split file-manager panes', () => {
-    render(
-      <ListingSurface isSplit>
-        <span>File manager</span>
-      </ListingSurface>,
-    );
-
-    const surface = screen.getByText('File manager').parentElement;
-    expect(surface).not.toHaveClass('bg-layer-raised-subtle');
-    expect(surface).not.toHaveClass('shadow-md');
-    expect(surface).not.toHaveClass('rounded-tl-xl');
-  });
 });

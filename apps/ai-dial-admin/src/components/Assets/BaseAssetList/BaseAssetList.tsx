@@ -18,6 +18,7 @@ import {
   getVersionsPerName,
 } from '@/src/components/Assets/utils';
 import FileManager from '@/src/components/Common/FileManager/FileManager';
+import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
 import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
 import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
 import { getFormDataForImport } from '@/src/components/EntityListView/HeaderButtons/utils';
@@ -530,35 +531,41 @@ const BaseAssetList: FC<Props> = ({ view, runners, translators, isUnsafeImportEn
     [view],
   );
 
+  const fileManager = (
+    <FileManager
+      isListing
+      columnDefs={columnDefs}
+      getContext={getContext}
+      view={view}
+      onCreateFolder={handleCreateFolder}
+      customDownloadItemsAction={handleExportModalOpen}
+      customUploadFileAction={handleImportModalOpen}
+      customCreateNewItemAction={handleCreateModalOpen}
+      customDuplicateAction={handleDuplicateModalOpen}
+      customDeleteItemsAction={handleDeleteModalOpen}
+      onMoveItems={handleMoveItems}
+      onOpenInNewTab={handleOpenInNewTab}
+      onPathChange={handlePathChange}
+      onSelectedPathsChange={handleSelectedPathsChange}
+      selectedPaths={selectedPaths}
+      emptyStateTitle={emptyStateContent.title}
+      emptyStateDescription={emptyStateContent.description}
+      movingItems={movingItems}
+      movedItems={movedItems}
+      folderToRefetch={folderToRefetch}
+    />
+  );
+
   return (
     <>
-      <div className="flex size-full min-h-0 flex-col">
-        {!hasPublicTree(view) && <PageHeader title={t(getFileManagerLabel(view))} help={<HelpButton isPageHeader />} />}
-        <div className="min-h-0 flex-1">
-          <FileManager
-            isListing
-            columnDefs={columnDefs}
-            getContext={getContext}
-            view={view}
-            onCreateFolder={handleCreateFolder}
-            customDownloadItemsAction={handleExportModalOpen}
-            customUploadFileAction={handleImportModalOpen}
-            customCreateNewItemAction={handleCreateModalOpen}
-            customDuplicateAction={handleDuplicateModalOpen}
-            customDeleteItemsAction={handleDeleteModalOpen}
-            onMoveItems={handleMoveItems}
-            onOpenInNewTab={handleOpenInNewTab}
-            onPathChange={handlePathChange}
-            onSelectedPathsChange={handleSelectedPathsChange}
-            selectedPaths={selectedPaths}
-            emptyStateTitle={emptyStateContent.title}
-            emptyStateDescription={emptyStateContent.description}
-            movingItems={movingItems}
-            movedItems={movedItems}
-            folderToRefetch={folderToRefetch}
-          />
+      {hasPublicTree(view) ? (
+        fileManager
+      ) : (
+        <div className="flex size-full min-h-0 flex-col">
+          <PageHeader title={t(getFileManagerLabel(view))} help={<HelpButton isPageHeader />} />
+          <ListingSurface>{fileManager}</ListingSurface>
         </div>
-      </div>
+      )}
       <Modals
         view={view}
         isModalOpen={isModalOpen}

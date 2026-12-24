@@ -1,8 +1,8 @@
 import { ICellRendererParams } from 'ag-grid-community';
 
-import { Avatar, Checkbox, EllipsisTooltip } from '@epam/ai-dial-ui-kit';
+import { Avatar, Checkbox, DIAL_ICON_SIZE, EllipsisTooltip } from '@epam/ai-dial-ui-kit';
 
-import { getAvatarInitials } from '@/src/components/Grid/CellRenderers/utils';
+import { getAvatarInitials, getAvatarTextClassName } from '@/src/components/Grid/CellRenderers/utils';
 
 export interface CheckboxNameCellRendererParams extends ICellRendererParams {
   /** Prefix of the checkbox ids, so rows of two grids on one page never share an id. */
@@ -20,7 +20,7 @@ const CheckboxNameCellRenderer = ({
   node,
   groupName,
   idField = 'id',
-  iconSize = 40,
+  iconSize = DIAL_ICON_SIZE.LG,
 }: CheckboxNameCellRendererParams) => {
   const name = (value as string) ?? '';
   const rowId = (data?.[idField] as string) || node.id || name;
@@ -42,7 +42,7 @@ const CheckboxNameCellRenderer = ({
             initials={getAvatarInitials(name)}
             size={iconSize}
             className={iconClassName}
-            textClassName={iconSize < 40 ? 'dial-small-text-semi' : 'dial-h3-text'}
+            textClassName={getAvatarTextClassName(iconSize)}
           />
         )}
       </span>

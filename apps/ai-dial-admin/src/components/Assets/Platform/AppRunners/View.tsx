@@ -4,11 +4,12 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ButtonAppearance, ButtonVariant, ButtonDropdown, DropdownItem } from '@epam/ai-dial-ui-kit';
+import { DropdownItem } from '@epam/ai-dial-ui-kit';
 import { JSONSchema7 } from 'json-schema';
 
 import { getResolvedRunnerSchema, removeRunner, updateRunner } from '@/src/app/[lang]/platform-app-runners/actions';
 import CreateSeededAsset from '@/src/components/Assets/Modals/CreateSeededAsset';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -202,12 +203,7 @@ const AppRunnerAssetView: FC<Props> = ({
         onRemove={removeRunner}
         getAssetContext={useAppRunnersFolder}
       >
-        <ButtonDropdown
-          label={t(ButtonsI18nKey.Create)}
-          items={createItems}
-          variant={ButtonVariant.Neutral}
-          appearance={ButtonAppearance.Outlined}
-        />
+        <HeaderActions actions={[{ id: 'create', label: t(ButtonsI18nKey.Create), items: createItems }]} />
       </SimpleEntityHeader>
 
       <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>

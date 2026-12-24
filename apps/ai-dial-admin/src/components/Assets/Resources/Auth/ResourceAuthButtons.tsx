@@ -3,9 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconLogin, IconLogout } from '@tabler/icons-react';
 
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { ToolsetI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -269,27 +270,30 @@ const ResourceAuthButtons: FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const authType = selectedToolset.auth_settings?.authentication_type;
+  const actions: AdaptiveHeaderAction[] = [];
+  if (authType && authType !== ToolsetAuthType.NONE) {
+    if (isUserLevelSignedIn || isOrgLevelSignedIn) {
+      actions.push({
+        id: 'log-out',
+        label: t(ToolsetI18nKey.LogOut),
+        icon: <IconLogout {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: onLogout,
+      });
+    }
+    if (!isToolsetFullSignedIn) {
+      actions.push({
+        id: 'log-in',
+        label: t(ToolsetI18nKey.LogIn),
+        icon: <IconLogin {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: () => setIsLoginModalOpen(true),
+      });
+    }
+  }
+
   return (
     <>
-      {selectedToolset.auth_settings?.authentication_type &&
-      selectedToolset.auth_settings?.authentication_type !== ToolsetAuthType.NONE ? (
-        <>
-          {(isUserLevelSignedIn || isOrgLevelSignedIn) && (
-            <OutlinedButton
-              label={t(ToolsetI18nKey.LogOut)}
-              iconBefore={<IconLogout {...BASE_BUTTON_ICON_PROPS} />}
-              onClick={onLogout}
-            />
-          )}
-          {!isToolsetFullSignedIn && (
-            <OutlinedButton
-              label={t(ToolsetI18nKey.LogIn)}
-              iconBefore={<IconLogin {...BASE_BUTTON_ICON_PROPS} />}
-              onClick={() => setIsLoginModalOpen(true)}
-            />
-          )}
-        </>
-      ) : null}
+      <HeaderActions actions={actions} />
       {isLoginModalOpen && (
         <ResourceLoginPopup
           type={selectedToolset.auth_settings?.authentication_type}

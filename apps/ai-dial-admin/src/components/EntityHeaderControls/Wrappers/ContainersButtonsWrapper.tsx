@@ -1,11 +1,12 @@
-import { ButtonAppearance, ButtonVariant, ButtonDropdown, OutlinedButton, DropdownItem } from '@epam/ai-dial-ui-kit';
-import { IconPlayerPause, IconPlayerPlay, IconPlus } from '@tabler/icons-react';
+import { DropdownItem } from '@epam/ai-dial-ui-kit';
+import { IconPlayerPause, IconPlayerPlay, IconPlus, IconTrashX } from '@tabler/icons-react';
 import classNames from 'classnames';
 import { useRouter } from 'next/navigation';
 import { FC, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
+import AdaptiveHeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/AdaptiveHeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { deleteContainer, runContainer, stopContainer } from '@/src/app/actions/deployments';
 import { AssetFolderContextMap } from '@/src/components/Assets/BaseAssetList/utils';
 import CreateSeededAsset from '@/src/components/Assets/Modals/CreateSeededAsset';
@@ -20,7 +21,6 @@ import { ButtonsI18nKey, CreateI18nKey, EntitiesI18nKey } from '@/src/constants/
 import {
   BASE_BUTTON_ICON_PROPS,
   SELECT_ENTITY_HEADER_CLASS,
-  SELECT_ENTITY_MOBILE_HEADER_BUTTONS_CLASS,
   SELECT_ENTITY_MOBILE_HEADER_CLASS,
 } from '@/src/constants/main-layout';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
@@ -100,7 +100,6 @@ const ContainersButtonsWrapper: FC<ContainersButtonsWrapperProps> = ({
   const isTablet = useIsOnlyTabletScreen();
   const isMobile = useIsMobileScreen();
   const [containerClassNames, setContainerClassNames] = useState(SELECT_ENTITY_HEADER_CLASS);
-  const [buttonsClassNames, setButtonsClassNames] = useState('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -166,7 +165,6 @@ const ContainersButtonsWrapper: FC<ContainersButtonsWrapperProps> = ({
     setContainerClassNames(
       classNames(SELECT_ENTITY_HEADER_CLASS, (isTablet || isMobile) && SELECT_ENTITY_MOBILE_HEADER_CLASS),
     );
-    setButtonsClassNames(classNames((isTablet || isMobile) && SELECT_ENTITY_MOBILE_HEADER_BUTTONS_CLASS));
   }, [isTablet, isMobile]);
 
   const onStartDiscard = useCallback(() => {
@@ -204,9 +202,49 @@ const ContainersButtonsWrapper: FC<ContainersButtonsWrapperProps> = ({
     ];
   }, [container, createLabelEntity, onOpenCreateModal, onOpenCreteAssetModal, route, t]);
 
+  const createAction: AdaptiveHeaderAction = {
+    id: 'create',
+    disabled: !isValid,
+    ...(hasAdminCreate
+      ? { label: t(ButtonsI18nKey.Create), items: createOptions }
+      : {
+          label: t(CreateI18nKey.CreateEntity, { entity: getTranslatedAssetEntity(route, container, t) }),
+          icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+          onClick: onOpenCreteAssetModal,
+        }),
+  };
+
+  const deleteAction: AdaptiveHeaderAction = {
+    id: 'delete',
+    label: t(ButtonsI18nKey.Delete),
+    icon: <IconTrashX {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+    onClick: onOpenDeleteModal,
+    appearance: 'danger',
+  };
+
+  const isStoppable =
+    container.status === CONTAINER_STATUS.RUNNING ||
+    container.status === CONTAINER_STATUS.PENDING ||
+    container.status === CONTAINER_STATUS.FAILED;
+
+  const lifecycleAction: AdaptiveHeaderAction = isStoppable
+    ? {
+        id: 'stop',
+        label: t(ButtonsI18nKey.Stop),
+        icon: <IconPlayerPause {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: handleStopContainer,
+      }
+    : {
+        id: 'run',
+        label: t(ButtonsI18nKey.Run),
+        icon: <IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: handleRunContainer,
+        disabled: isImageNotInstalled(image),
+      };
+
   return (
     <>
-      <div className={containerClassNames}>
+      <div className={classNames(containerClassNames, 'min-w-0 flex-1')}>
         {isReadOnlyAdmin ? (
           !jsonConfiguration.hideJsonEditorButton && <JsonToggles {...jsonConfiguration} />
         ) : isChanged ? (
@@ -217,57 +255,14 @@ const ContainersButtonsWrapper: FC<ContainersButtonsWrapperProps> = ({
             saveLabel={t(isRedeployRequired ? ButtonsI18nKey.SaveAndRedeploy : ButtonsI18nKey.Save)}
           />
         ) : (
-          <div className="flex flex-row items-center w-full gap-x-4">
+          <div className="flex flex-row items-center justify-end w-full min-w-0 gap-x-4">
             {!jsonConfiguration.isEditorEnabled && (
-              <div className="flex flex-row gap-3">
-                {isCreateAvailable &&
-                  (hasAdminCreate ? (
-                    <ButtonDropdown
-                      label={t(ButtonsI18nKey.Create)}
-                      items={createOptions}
-                      variant={ButtonVariant.Neutral}
-                      appearance={ButtonAppearance.Outlined}
-                      disabled={!isValid}
-                    />
-                  ) : (
-                    <OutlinedButton
-                      className={buttonsClassNames}
-                      label={t(CreateI18nKey.CreateEntity, {
-                        entity: getTranslatedAssetEntity(route, container, t),
-                      })}
-                      iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
-                      onClick={onOpenCreteAssetModal}
-                      disabled={!isValid}
-                    />
-                  ))}
-
-                <RemoveButton
-                  className={buttonsClassNames}
-                  label={t(ButtonsI18nKey.Delete)}
-                  onClick={onOpenDeleteModal}
-                />
-                <>
-                  {container.status === CONTAINER_STATUS.RUNNING ||
-                  container.status === CONTAINER_STATUS.PENDING ||
-                  container.status === CONTAINER_STATUS.FAILED ? (
-                    <OutlinedButton
-                      className={buttonsClassNames}
-                      label={t(ButtonsI18nKey.Stop)}
-                      iconBefore={<IconPlayerPause {...BASE_BUTTON_ICON_PROPS} />}
-                      onClick={handleStopContainer}
-                    />
-                  ) : (
-                    <OutlinedButton
-                      className={buttonsClassNames}
-                      label={t(ButtonsI18nKey.Run)}
-                      iconBefore={<IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} />}
-                      onClick={handleRunContainer}
-                      disabled={isImageNotInstalled(image)}
-                    />
-                  )}
-                </>
+              <AdaptiveHeaderActions
+                actions={{ leading: isCreateAvailable ? [createAction] : [], trailing: [lifecycleAction] }}
+                deleteAction={deleteAction}
+              >
                 {children}
-              </div>
+              </AdaptiveHeaderActions>
             )}
             {!jsonConfiguration.hideJsonEditorButton && <JsonToggles {...jsonConfiguration} />}
           </div>

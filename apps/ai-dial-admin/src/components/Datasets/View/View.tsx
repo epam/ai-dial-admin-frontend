@@ -3,7 +3,7 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ConfirmationPopup, OutlinedButton } from '@epam/ai-dial-ui-kit';
+import { ConfirmationPopup } from '@epam/ai-dial-ui-kit';
 import { useRouter } from 'next/navigation';
 
 import {
@@ -14,6 +14,7 @@ import {
   updateTestCases,
 } from '@/src/app/[lang]/datasets/actions';
 import { DatasetTestCasesActions } from '@/src/components/Datasets/TestCases/TestCasesList';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -229,7 +230,15 @@ const DatasetView: FC<Props> = ({ originalDataset, etag: initialEtag, isSchemaRe
           hasValidityBadge={false}
         >
           {!isPublic && (
-            <OutlinedButton label={t(DatasetsI18nKey.MakePublic)} onClick={() => setIsMakePublicOpen(true)} />
+            <HeaderActions
+              actions={[
+                {
+                  id: 'make-public',
+                  label: t(DatasetsI18nKey.MakePublic),
+                  onClick: () => setIsMakePublicOpen(true),
+                },
+              ]}
+            />
           )}
         </SimpleEntityHeader>
 

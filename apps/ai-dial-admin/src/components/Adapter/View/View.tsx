@@ -4,12 +4,12 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconPlus } from '@tabler/icons-react';
 import { cloneDeep } from 'lodash';
 
 import { removeAdapter, updateAdapter } from '@/src/app/[lang]/adapters/actions';
 import { createModel } from '@/src/app/[lang]/models/actions';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import CreateEntity from '@/src/components/EntityListView/CreateEntity/CreateEntity';
@@ -111,10 +111,15 @@ const AdapterView: FC<Props> = ({ originalAdapter, modelsNames, etag }) => {
         onChangeActiveTab={setActiveTab}
         onRemove={removeAdapter}
       >
-        <OutlinedButton
-          label={`${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Model)}`}
-          iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
-          onClick={() => setIsModalOpen(true)}
+        <HeaderActions
+          actions={[
+            {
+              id: 'create',
+              label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Model)}`,
+              icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+              onClick: () => setIsModalOpen(true),
+            },
+          ]}
         />
       </SimpleEntityHeader>
 

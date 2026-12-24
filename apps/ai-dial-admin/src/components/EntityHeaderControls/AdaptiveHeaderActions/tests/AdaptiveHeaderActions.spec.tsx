@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import AdaptiveHeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/AdaptiveHeaderActions';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
+import { DetailHeaderContext } from '@/src/context/DetailHeaderContext';
 
 const dropdownItemsSpy = vi.fn();
 
@@ -15,11 +17,6 @@ vi.mock('@epam/ai-dial-ui-kit', async () => {
       dropdownItemsSpy(items);
       return <div data-testid="overflow-dropdown">{children}</div>;
     },
-    IconButton: ({ 'aria-label': ariaLabel, icon }: { 'aria-label'?: string; icon: React.ReactNode }) => (
-      <button type="button" aria-label={ariaLabel}>
-        {icon}
-      </button>
-    ),
   };
 });
 
@@ -55,9 +52,9 @@ const stubResizeObserver = (available: number, needed: number) => {
         this.callback = callback;
       }
       observe(target: Element) {
-        Object.defineProperty(target, 'clientWidth', { configurable: true, value: available });
         const measure = target.querySelector('[aria-hidden="true"]') as HTMLElement | null;
         if (measure) {
+          Object.defineProperty(target, 'clientWidth', { configurable: true, value: available });
           Object.defineProperty(measure, 'scrollWidth', { configurable: true, value: needed });
         }
         this.callback([], this as unknown as ResizeObserver);
@@ -203,5 +200,68 @@ describe('AdaptiveHeaderActions', () => {
 
     expect(screen.queryByRole('button', { name: ButtonsI18nKey.ShowMore })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export' })).toBeInTheDocument();
+  });
+
+  test('lists declared actions between trailing ones and Delete in the menu', () => {
+    stubResizeObserver(200, 500);
+    const items = [{ key: 'all', label: 'All traces' }];
+
+    render(
+      <AdaptiveHeaderActions
+        actions={{ trailing: [{ id: 'export', label: 'Export' }] }}
+        deleteAction={{ id: 'delete', label: ButtonsI18nKey.Delete, appearance: 'danger' }}
+      >
+        <HeaderActions actions={[{ id: 'traces', label: 'Traces', items }]} />
+      </AdaptiveHeaderActions>,
+    );
+
+    expect(dropdownItemsSpy.mock.lastCall?.[0]).toEqual([
+      expect.objectContaining({ key: 'export', danger: false }),
+      expect.objectContaining({ key: 'traces', children: items }),
+      expect.objectContaining({ key: 'delete', danger: true }),
+    ]);
+  });
+
+  test('follows declared actions as they change and unmount', () => {
+    stubResizeObserver(800, 300);
+    const renderWith = (label?: string) => (
+      <AdaptiveHeaderActions>{label && <HeaderActions actions={[{ id: 'run', label }]} />}</AdaptiveHeaderActions>
+    );
+
+    const { rerender } = render(renderWith('Run'));
+    expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument();
+
+    rerender(renderWith('Stop'));
+    expect(screen.queryByRole('button', { name: 'Run' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeInTheDocument();
+
+    rerender(renderWith());
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  test('renders declared actions as plain buttons outside the adaptive row', () => {
+    render(<HeaderActions actions={[{ id: 'run', label: 'Run' }]} />);
+
+    expect(screen.getByRole('button', { name: 'Run' })).toBeInTheDocument();
+  });
+
+  test.each([
+    [800, false],
+    [500, true],
+  ])('with a %ipx title block, collapsed is %s', (titleWidth, isCollapsed) => {
+    stubResizeObserver(100, 500);
+    const title = document.createElement('div');
+    Object.defineProperty(title, 'clientWidth', { configurable: true, get: () => titleWidth });
+    const badges = document.createElement('div');
+    Object.defineProperty(badges, 'offsetWidth', { value: 50 });
+    title.append(document.createElement('div'), badges);
+
+    render(
+      <DetailHeaderContext.Provider value={{ current: title }}>
+        <AdaptiveHeaderActions actions={{ trailing: [{ id: 'export', label: 'Export' }] }} />
+      </DetailHeaderContext.Provider>,
+    );
+
+    expect(screen.queryByRole('button', { name: ButtonsI18nKey.ShowMore }) !== null).toBe(isCollapsed);
   });
 });

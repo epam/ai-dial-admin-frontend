@@ -1,6 +1,5 @@
 'use client';
 
-import { PrimaryButton } from '@epam/ai-dial-ui-kit';
 import { IconRefresh } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -8,6 +7,7 @@ import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { removeKey, rotateKey, updateKey } from '@/src/app/[lang]/platform-keys/actions';
 import JsonPanes from '@/src/components/Assets/Platform/PolicyJson/JsonPanes';
 import JsonRecordPane from '@/src/components/Assets/Platform/PolicyJson/JsonRecordPane';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -222,10 +222,16 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
   );
 
   const rotateButton = !isReadOnlyAdmin && (
-    <PrimaryButton
-      label={t(ButtonsI18nKey.Rotate)}
-      iconBefore={<IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
-      onClick={() => setIsRotateModalOpen(true)}
+    <HeaderActions
+      actions={[
+        {
+          id: 'rotate',
+          label: t(ButtonsI18nKey.Rotate),
+          icon: <IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+          onClick: () => setIsRotateModalOpen(true),
+          appearance: 'primary',
+        },
+      ]}
     />
   );
 

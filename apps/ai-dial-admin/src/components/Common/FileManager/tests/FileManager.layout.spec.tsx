@@ -6,20 +6,19 @@ import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderCont
 import { ApplicationRoute } from '@/src/types/routes';
 
 describe('FileManager listing layout', () => {
-  test('keeps the pane gap and shadows outside clipping containers', () => {
+  test('separates the tree from the content with a border only', () => {
     const context = { files: [], fetchFiles: vi.fn() } as unknown as AssetsFolderContextReader;
     render(
       <FileManager view={ApplicationRoute.AssetsApplications} columnDefs={[]} getContext={() => context} isListing />,
     );
 
     const tree = screen.getByRole('complementary', { name: 'File Manager Tree Navigation' });
-    const split = tree.parentElement;
-    expect(tree).toHaveClass('rounded-tl-xl', 'bg-layer-raised-subtle', 'shadow-md');
-    expect(split).toHaveClass('gap-px', 'overflow-visible');
-    expect(split).not.toHaveClass('overflow-hidden');
-    expect(split?.parentElement).toHaveClass('overflow-visible');
-    expect(tree.nextElementSibling).toHaveClass('bg-layer-raised-subtle', 'shadow-md');
-    expect(tree.nextElementSibling).not.toHaveClass('rounded-tl-xl');
+    expect(tree).toHaveClass('border-r', 'border-tertiary', 'bg-transparent', 'shadow-none');
+    expect(tree).not.toHaveClass('bg-layer-raised-subtle');
+    expect(tree).not.toHaveClass('shadow-md');
+    expect(tree.parentElement).toHaveClass('gap-0');
+    expect(tree.nextElementSibling).not.toHaveClass('bg-layer-raised-subtle');
+    expect(tree.nextElementSibling).not.toHaveClass('shadow-md');
     const grid = screen.getByRole('region', { name: 'File Manager Grid View' });
     expect(grid).toHaveClass('rounded-none', 'shadow-none');
     expect(grid).not.toHaveClass('rounded-xl');

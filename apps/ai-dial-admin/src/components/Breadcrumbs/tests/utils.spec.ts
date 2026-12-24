@@ -200,15 +200,15 @@ describe('Breadcrumbs :: enrichDetailsWithFolderBreadcrumbs', () => {
   test('Should put the folders between the section and the entity', () => {
     const result = enrichDetailsWithFolderBreadcrumbs([section, entity], 'public/team/');
 
-    expect(result.map((crumb) => crumb.name)).toEqual(['assets-applications', 'public', 'team', 'MyApp']);
-    expect(result.map((crumb) => crumb.href)).toEqual(['/assets-applications', 'public/', 'public/team/', '']);
+    expect(result.map((crumb) => crumb.name)).toEqual(['assets-applications', 'team', 'MyApp']);
+    expect(result.map((crumb) => crumb.href)).toEqual(['/assets-applications', 'public/team/', '']);
   });
 
   test('Should report the folder path of the crumb that is clicked', () => {
     const onFolderClick = vi.fn();
 
     const result = enrichDetailsWithFolderBreadcrumbs([section, entity], 'public/team/', onFolderClick);
-    result[2].callback?.(result[2].href);
+    result[1].callback?.(result[1].href);
 
     expect(onFolderClick).toHaveBeenCalledWith('public/team/');
   });
@@ -216,7 +216,17 @@ describe('Breadcrumbs :: enrichDetailsWithFolderBreadcrumbs', () => {
   test('Should keep every folder of a deep folder trail', () => {
     const result = enrichDetailsWithFolderBreadcrumbs([section, entity], 'public/a/b/c/d/');
 
-    expect(result.map((crumb) => crumb.name)).toEqual(['assets-applications', 'public', 'a', 'b', 'c', 'd', 'MyApp']);
+    expect(result.map((crumb) => crumb.name)).toEqual(['assets-applications', 'a', 'b', 'c', 'd', 'MyApp']);
+  });
+
+  test('Should not show the public root for an entity that lives directly in it', () => {
+    expect(enrichDetailsWithFolderBreadcrumbs([section, entity], 'public/')).toEqual([section, entity]);
+  });
+
+  test('Should keep a nested folder that is itself called public', () => {
+    const result = enrichDetailsWithFolderBreadcrumbs([section, entity], 'public/team/public/');
+
+    expect(result.map((crumb) => crumb.name)).toEqual(['assets-applications', 'team', 'public', 'MyApp']);
   });
 
   test('Should leave the breadcrumbs as they are without a folder', () => {

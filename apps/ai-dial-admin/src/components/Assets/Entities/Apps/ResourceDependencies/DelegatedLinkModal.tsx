@@ -73,7 +73,7 @@ const DelegatedLinkModal: FC<Props> = ({ isEdit, initialValues, otherLinkIds, ta
         sortable: false,
         suppressMovable: true,
         cellRenderer: RadioNameCellRenderer,
-        cellRendererParams: { groupName: 'delegated-link-target', idField: 'key', iconSize: 32 },
+        cellRendererParams: { groupName: 'delegated-link-target', idField: 'key' },
         tooltipValueGetter: () => undefined,
       },
     ],

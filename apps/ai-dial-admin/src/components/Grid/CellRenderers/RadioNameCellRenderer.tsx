@@ -1,8 +1,8 @@
 import { ICellRendererParams } from 'ag-grid-community';
 
-import { Avatar, EllipsisTooltip, Radio } from '@epam/ai-dial-ui-kit';
+import { Avatar, DIAL_ICON_SIZE, EllipsisTooltip, Radio } from '@epam/ai-dial-ui-kit';
 
-import { getAvatarInitials } from '@/src/components/Grid/CellRenderers/utils';
+import { getAvatarInitials, getAvatarTextClassName } from '@/src/components/Grid/CellRenderers/utils';
 
 export interface RadioNameCellRendererParams extends ICellRendererParams {
   /** Radio group name shared by every row, so the browser treats the column as one radio group. */
@@ -19,7 +19,7 @@ const RadioNameCellRenderer = ({
   node,
   groupName,
   idField = 'id',
-  iconSize = 40,
+  iconSize = DIAL_ICON_SIZE.LG,
 }: RadioNameCellRendererParams) => {
   const name = (value as string) ?? '';
   const rowId = (data?.[idField] as string) || node.id || name;
@@ -41,7 +41,7 @@ const RadioNameCellRenderer = ({
             initials={getAvatarInitials(name)}
             size={iconSize}
             className={iconClassName}
-            textClassName={iconSize < 40 ? 'dial-small-semi-text' : 'dial-h3-text'}
+            textClassName={getAvatarTextClassName(iconSize)}
           />
         )}
       </span>

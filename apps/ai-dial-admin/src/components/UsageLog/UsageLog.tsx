@@ -103,7 +103,7 @@ const UsageLog: FC<Props> = ({ route, className, entity, entityView, onTimeFilte
     <Tabs tabs={tabs} activeTabId={activeTab} onTabChange={onChangeActiveTab} ariaLabel={t(TabsI18nKey.ListLabel)} />
   );
   const pageTabs = isListingPage ? (
-    <div className="flex h-10 min-w-0 shrink-0 items-end px-6">{sourceTabs}</div>
+    <div className="flex h-10 min-w-0 shrink-0 items-end px-3">{sourceTabs}</div>
   ) : undefined;
 
   return (

@@ -2,11 +2,10 @@
 
 import { FC, useMemo } from 'react';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
-
 import Tryout from '@/public/images/icons/tryout.svg';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import DeploymentTryOut from '@/src/components/TryOut/Deployment/DeploymentTryOut';
-import { useOpenTryOutSidebar } from '@/src/components/TryOut/hooks/use-try-out-sidebar';
+import { useTryOutSidebar } from '@/src/components/TryOut/hooks/use-try-out-sidebar';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
 import { SaveValidationContextProvider } from '@/src/context/SaveValidationContext';
 import { useI18n } from '@/src/locales/client';
@@ -27,9 +26,20 @@ const DeploymentTryOutButton: FC<Props> = ({ deployment }) => {
     ),
     [deployment],
   );
-  const onOpenTryOutSidebar = useOpenTryOutSidebar(content);
+  const { open } = useTryOutSidebar();
 
-  return <OutlinedButton label={t(ButtonsI18nKey.TryOut)} iconBefore={<Tryout />} onClick={onOpenTryOutSidebar} />;
+  return (
+    <HeaderActions
+      actions={[
+        {
+          id: 'try-out',
+          label: t(ButtonsI18nKey.TryOut),
+          icon: <Tryout aria-hidden />,
+          onClick: () => open(content),
+        },
+      ]}
+    />
+  );
 };
 
 export default DeploymentTryOutButton;

@@ -3,12 +3,12 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconPlayerPlay } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 
 import { getDataset, updateDataset, updateTestCases } from '@/src/app/[lang]/datasets/actions';
 import { removeTestSuite, runTestSuite, updateTestSuite } from '@/src/app/[lang]/test-suites/actions';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -257,11 +257,16 @@ const TestSuiteView: FC<Props> = ({ originalTestSuite, etag }) => {
             activeTab === EntityViewTab.Trends ? <TrendsPreviewRunsBadge runCount={trendsRunCount} /> : undefined
           }
         >
-          <OutlinedButton
-            label={t(ButtonsI18nKey.Run)}
-            iconBefore={<IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} />}
-            onClick={onStartRunTestSuite}
-            disabled={!selectedTestSuite.valid}
+          <HeaderActions
+            actions={[
+              {
+                id: 'run',
+                label: t(ButtonsI18nKey.Run),
+                icon: <IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+                onClick: onStartRunTestSuite,
+                disabled: !selectedTestSuite.valid,
+              },
+            ]}
           />
         </SimpleEntityHeader>
 

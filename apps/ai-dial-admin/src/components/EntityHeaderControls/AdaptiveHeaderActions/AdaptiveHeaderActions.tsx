@@ -1,158 +1,156 @@
 'use client';
 
-import { FC, ReactNode, useEffect, useRef, useState } from 'react';
+import { FC, ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import {
-  ButtonAppearance,
-  DangerButton,
-  Dropdown,
-  GhostButton,
-  IconButton,
-  LinkButton,
-  OutlinedButton,
-  PrimaryButton,
-  DropdownItem,
-} from '@epam/ai-dial-ui-kit';
-import { IconDotsVertical } from '@tabler/icons-react';
-import classNames from 'classnames';
+import { Dropdown, DropdownItem, GhostIconButton } from '@epam/ai-dial-ui-kit';
+import { IconDots } from '@tabler/icons-react';
 
+import HeaderActionButton from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActionButton';
 import {
   AdaptiveHeaderAction,
   AdaptiveHeaderActionsConfig,
 } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
+import { useDetailHeaderTitle } from '@/src/context/DetailHeaderContext';
+import { HeaderActionsContext } from '@/src/context/HeaderActionsContext';
+import { useIsTabletScreen } from '@/src/hooks/use-is-tablet-screen';
 import { useI18n } from '@/src/locales/client';
 
+interface RegisteredActions {
+  id: string;
+  actions: AdaptiveHeaderAction[];
+}
+
 interface Props {
-  actions: AdaptiveHeaderActionsConfig;
+  actions?: AdaptiveHeaderActionsConfig;
   deleteAction?: AdaptiveHeaderAction;
-  buttonsClassName?: string;
   /** Rendered before actions inside the right-aligned group (stays visible when actions collapse). */
   prefix?: ReactNode;
+  /** May declare further actions with `HeaderActions`; stays mounted when the row collapses. */
+  children?: ReactNode;
 }
 
 const GAP_PX = 16;
+const TITLE_GAP_PX = 12;
+const MIN_TITLE_WIDTH_PX = 240;
 
-const renderExpandedAction = (action: AdaptiveHeaderAction, buttonsClassName?: string) => {
-  const key = action.id;
-  const common = {
-    label: action.label,
-    iconBefore: action.icon,
-    onClick: action.onClick,
-    disabled: action.disabled,
-    className: classNames('shrink-0', buttonsClassName),
-  };
+const getSpareTitleWidth = (title: HTMLElement): number =>
+  Array.from(title.children)
+    .slice(1)
+    .reduce((spare, badge) => {
+      const width = (badge as HTMLElement).offsetWidth;
+      return width > 0 ? spare - width - TITLE_GAP_PX : spare;
+    }, title.clientWidth - MIN_TITLE_WIDTH_PX);
 
-  let button;
-  if (action.appearance === 'link') {
-    button = <LinkButton key={key} {...common} />;
-  } else if (action.appearance === 'danger') {
-    button = <DangerButton key={key} {...common} appearance={ButtonAppearance.Outlined} />;
-  } else if (action.appearance === 'ghost') {
-    button = <GhostButton key={key} {...common} />;
-  } else if (action.appearance === 'primary') {
-    button = <PrimaryButton key={key} {...common} />;
-  } else {
-    button = <OutlinedButton key={key} {...common} />;
-  }
-
-  if (!action.dividerAfter) {
-    return button;
-  }
-
-  return (
-    <div key={key} className="flex items-center gap-x-4 shrink-0">
-      {button}
-      <div className="w-px h-6 bg-control-neutral-hover-muted" aria-hidden />
-    </div>
-  );
-};
-
-const AdaptiveHeaderActions: FC<Props> = ({ actions, deleteAction, buttonsClassName, prefix }) => {
+const AdaptiveHeaderActions: FC<Props> = ({ actions, deleteAction, prefix, children }) => {
   const t = useI18n();
+  const isTablet = useIsTabletScreen();
+  const titleRef = useDetailHeaderTitle();
   const containerRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const prefixRef = useRef<HTMLDivElement>(null);
   const [isCompact, setIsCompact] = useState(false);
+  const [registered, setRegistered] = useState<RegisteredActions[]>([]);
 
-  const leading = actions.leading ?? [];
-  const trailing = actions.trailing ?? [];
+  const registry = useMemo(
+    () => ({
+      register: (id: string, next: AdaptiveHeaderAction[]) =>
+        setRegistered((current) =>
+          current.some((entry) => entry.id === id)
+            ? current.map((entry) => (entry.id === id ? { id, actions: next } : entry))
+            : [...current, { id, actions: next }],
+        ),
+      unregister: (id: string) => setRegistered((current) => current.filter((entry) => entry.id !== id)),
+    }),
+    [],
+  );
+
+  const leading = actions?.leading ?? [];
+  const trailing = [...(actions?.trailing ?? []), ...registered.flatMap((entry) => entry.actions)];
+  const removal = deleteAction ? [deleteAction] : [];
   const hasPrefix = prefix != null;
+  const rowActions = [...leading, ...removal, ...trailing];
+  const menuActions = [...leading, ...trailing, ...removal];
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = containerRef.current;
     const measure = measureRef.current;
     if (!container || !measure) {
       return;
     }
+    const title = isTablet ? null : titleRef?.current;
 
     const update = () => {
       const prefixWidth = prefixRef.current?.offsetWidth ?? 0;
-      const prefixGap = prefixWidth > 0 ? GAP_PX : 0;
-      setIsCompact(measure.scrollWidth + prefixWidth + prefixGap > container.clientWidth);
+      const needed = measure.scrollWidth + (prefixWidth > 0 ? prefixWidth + GAP_PX : 0);
+      const available = container.clientWidth + (title ? getSpareTitleWidth(title) : 0);
+      setIsCompact(needed > Math.max(available, 0) + 1);
     };
 
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(container);
+    [container, measure, prefixRef.current, title, ...(title?.children ?? [])].forEach(
+      (element) => element && observer.observe(element),
+    );
     return () => observer.disconnect();
-  }, [leading.length, trailing.length, deleteAction?.label, hasPrefix]);
+  }, [isTablet, titleRef, hasPrefix]);
 
-  const renderExpandedActions = () => [
-    ...leading.map((action) => renderExpandedAction(action, buttonsClassName)),
-    ...(deleteAction ? [renderExpandedAction(deleteAction, buttonsClassName)] : []),
-    ...trailing.map((action) => renderExpandedAction(action, buttonsClassName)),
-  ];
+  const renderRow = () => rowActions.map((action) => <HeaderActionButton key={action.id} action={action} />);
 
-  const menuActions = [...leading, ...trailing, ...(deleteAction ? [deleteAction] : [])];
-  const dropdownItems: DropdownItem[] = menuActions.map((action) => ({
-    key: action.id,
-    disabled: action.disabled,
-    label: (
-      <div className="text-secondary flex-row flex size-full gap-3 items-center">
-        {action.icon}
-        <span className="text-primary dial-small-text">{action.label}</span>
-      </div>
-    ),
-    onClick: action.onClick,
-  }));
+  const menuItems = menuActions.map(
+    (action): DropdownItem => ({
+      key: action.id,
+      label: action.label,
+      icon: action.icon,
+      disabled: action.disabled,
+      danger: action.appearance === 'danger',
+      children: action.items,
+      onClick: action.onClick,
+    }),
+  );
 
   return (
-    <div
-      ref={containerRef}
-      className="relative flex-1 min-w-0 flex flex-row items-center justify-end"
-      style={{ gap: GAP_PX }}
-    >
+    <HeaderActionsContext.Provider value={registry}>
       <div
-        ref={measureRef}
-        className="absolute left-0 top-0 opacity-0 pointer-events-none -z-10 flex flex-row items-center whitespace-nowrap"
+        ref={containerRef}
+        className="relative flex-1 min-w-0 flex flex-row items-center justify-end"
         style={{ gap: GAP_PX }}
-        aria-hidden
       >
-        {renderExpandedActions()}
+        <div
+          ref={measureRef}
+          className="absolute left-0 top-0 invisible pointer-events-none -z-10 flex w-max flex-row items-center whitespace-nowrap"
+          style={{ gap: GAP_PX }}
+          aria-hidden
+          inert
+        >
+          {renderRow()}
+        </div>
+
+        {hasPrefix ? (
+          <div ref={prefixRef} className="shrink-0">
+            {prefix}
+          </div>
+        ) : null}
+
+        {isCompact ? (
+          <Dropdown items={menuItems} listClassName="min-w-[200px]" placement="bottom-end">
+            <GhostIconButton
+              aria-label={t(ButtonsI18nKey.ShowMore)}
+              icon={<IconDots {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
+              className="shrink-0"
+            />
+          </Dropdown>
+        ) : (
+          rowActions.length > 0 && (
+            <div className="flex flex-row items-center" style={{ gap: GAP_PX }}>
+              {renderRow()}
+            </div>
+          )
+        )}
+        {children}
       </div>
-
-      {prefix ? (
-        <div ref={prefixRef} className="shrink-0">
-          {prefix}
-        </div>
-      ) : null}
-
-      {isCompact ? (
-        <Dropdown items={dropdownItems} listClassName="min-w-[200px]" placement="bottom-end">
-          <IconButton
-            aria-label={t(ButtonsI18nKey.ShowMore)}
-            icon={<IconDotsVertical {...BASE_BUTTON_ICON_PROPS} />}
-            className="inline-flex items-center justify-center border border-primary rounded size-10 shrink-0 text-primary p-0"
-          />
-        </Dropdown>
-      ) : (
-        <div className="flex flex-row items-center" style={{ gap: GAP_PX }}>
-          {renderExpandedActions()}
-        </div>
-      )}
-    </div>
+    </HeaderActionsContext.Provider>
   );
 };
 

@@ -24,11 +24,11 @@ const FoldersStorage: FC<Props> = ({ initialPath }) => {
       <PageHeader title={t(MenuI18nKey.FoldersStorage)}>
         {!isReadOnlyAdmin && !isUnitMode && <NewUnitButton />}
       </PageHeader>
-      <ListingSurface isSplit className="flex gap-px overflow-hidden">
-        <aside className="min-h-0 w-[360px] shrink-0 rounded-tl-xl bg-layer-raised-subtle py-4 px-3 shadow-md">
+      <ListingSurface className="flex overflow-hidden">
+        <aside className="min-h-0 w-[360px] shrink-0 border-r border-tertiary py-4 px-3">
           <FolderList context={useRuleFolder} initialPath={initialPath} />
         </aside>
-        <div className="min-h-0 min-w-0 flex-1 bg-layer-raised-subtle px-6 py-4 shadow-md">
+        <div className="min-h-0 min-w-0 flex-1 px-6 py-4">
           <FolderInfo isReadonly={isReadOnlyAdmin} />
         </div>
       </ListingSurface>

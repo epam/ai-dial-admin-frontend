@@ -44,20 +44,7 @@ describe('DisplayNameCellRenderer', () => {
     expect(screen.getByText('gpt-4-turbo')).toBeInTheDocument();
   });
 
-  test('shows the type icon instead of the entity icon and initials when one is supplied', () => {
-    const TypeIcon = () => <svg role="img" aria-label="type icon" />;
-    render(
-      <DisplayNameCellRenderer
-        {...params({ displayName: 'Chat', name: 'chat', iconUrl: 'files/chat.png' })}
-        typeIcon={TypeIcon}
-      />,
-    );
-
-    expect(screen.getByRole('img', { name: 'type icon' })).toBeInTheDocument();
-    expect(screen.queryByText('CH')).not.toBeInTheDocument();
-  });
-
-  test('shows the initials fallback when no type icon or iconUrl is supplied', () => {
+  test('shows the initials fallback when no iconUrl is supplied', () => {
     render(<DisplayNameCellRenderer {...params({ displayName: 'Chat', name: 'chat' })} />);
 
     expect(screen.getByText('CH')).toBeInTheDocument();
@@ -69,7 +56,14 @@ describe('DisplayNameCellRenderer', () => {
     expect(screen.getByText('CH').closest(`[style*="${iconSize}px"]`)).not.toBeNull();
   });
 
+  test('renders a 24px avatar by default', () => {
+    render(<DisplayNameCellRenderer {...params({ name: 'Chat' })} />);
+
+    expect(screen.getByText('CH').closest('[style*="24px"]')).not.toBeNull();
+  });
+
   test.each([
+    [24, 'dial-tiny-semi-text'],
     [28, 'dial-small-semi-text'],
     [40, 'dial-h3-text'],
   ])('renders appropriately sized initials for a %ipx avatar', (iconSize, textClass) => {

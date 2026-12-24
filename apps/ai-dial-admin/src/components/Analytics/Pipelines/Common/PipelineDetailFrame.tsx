@@ -2,13 +2,7 @@
 
 import { FC, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
-import {
-  Button,
-  ButtonAppearance,
-  ButtonVariant,
-  ConfirmationPopup,
-  ConfirmationPopupVariant,
-} from '@epam/ai-dial-ui-kit';
+import { ConfirmationPopup, ConfirmationPopupVariant } from '@epam/ai-dial-ui-kit';
 import classNames from 'classnames';
 import { IconAlertTriangleFilled } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
@@ -42,6 +36,8 @@ import { hasDeadLetters } from '@/src/components/Analytics/Pipelines/Failures/fa
 import { usePipelineFailures } from '@/src/components/Analytics/Pipelines/Failures/use-pipeline-failures';
 import { usePipelineResume } from '@/src/components/Analytics/Pipelines/Common/use-pipeline-resume';
 import { PipelineFormState } from '@/src/components/Analytics/Pipelines/Common/use-pipeline-form';
+import AdaptiveHeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/AdaptiveHeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import ChangedEntityButtons from '@/src/components/EntityHeaderControls/Buttons/ChangedEntityButtons';
 import DetailHeader from '@/src/components/EntityHeaderControls/DetailHeader';
 import JsonToggle from '@/src/components/EntityHeaderControls/JsonToggle/JsonToggle';
@@ -315,18 +311,15 @@ const PipelineDetailFrame: FC<Props> = ({ pipeline, form, children, hasGroups = 
     pipeline.enabled ? AnalyticsPipelinesI18nKey.DisablePipeline : AnalyticsPipelinesI18nKey.EnablePipeline,
   );
 
-  const toggleProps = {
-    label: toggleLabel,
-    disabled: isChanged || isSaving,
-    title: isChanged ? t(AnalyticsPipelinesI18nKey.ToggleBlockedByEdits) : undefined,
-    onClick: () => setIsTogglePromptOpen(true),
-  };
-
   // Disabling stops a pipeline; deleting destroys it. Only the second is destructive, so only the second
   // is drawn in danger — two red buttons side by side said they were the same weight.
-  const enabledToggle = (
-    <Button variant={pipeline.enabled ? ButtonVariant.Neutral : ButtonVariant.Primary} {...toggleProps} />
-  );
+  const enabledToggle: AdaptiveHeaderAction = {
+    id: 'toggle-enabled',
+    label: toggleLabel,
+    disabled: isChanged || isSaving,
+    onClick: () => setIsTogglePromptOpen(true),
+    appearance: pipeline.enabled ? 'neutral' : 'primary',
+  };
 
   // One fallback for both conditions: with analytics disabled, or while the JSON editor holds the
   // view, the Properties body is everything below the identity row — no strip, and no Audit tab to
@@ -366,19 +359,23 @@ const PipelineDetailFrame: FC<Props> = ({ pipeline, form, children, hasGroups = 
               focusable stays reachable behind the hidden row. */}
         {isFullAdmin && !isEditorEnabled && (
           <div
-            className={classNames('flex flex-row items-center gap-3', isChangeBarShown && 'invisible')}
+            className={classNames('flex min-w-0 flex-row items-center gap-3', isChangeBarShown && 'invisible')}
             inert={isChangeBarShown}
           >
-            {isBackfillAvailable && (
-              <Button variant={ButtonVariant.Neutral} label={t(BackfillI18nKey.Title)} onClick={backfill.open} />
-            )}
-            <Button
-              variant={ButtonVariant.Danger}
-              appearance={ButtonAppearance.Outlined}
-              label={t(AnalyticsPipelinesI18nKey.DeletePipeline)}
-              onClick={() => setIsDeletePromptOpen(true)}
+            <AdaptiveHeaderActions
+              actions={{
+                leading: isBackfillAvailable
+                  ? [{ id: 'backfill', label: t(BackfillI18nKey.Title), onClick: backfill.open }]
+                  : [],
+                trailing: [enabledToggle],
+              }}
+              deleteAction={{
+                id: 'delete',
+                label: t(AnalyticsPipelinesI18nKey.DeletePipeline),
+                onClick: () => setIsDeletePromptOpen(true),
+                appearance: 'danger',
+              }}
             />
-            {enabledToggle}
           </div>
         )}
         {/* After the actions, so it lands where they were rather than pushing the row left. */}

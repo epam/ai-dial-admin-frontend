@@ -1,18 +1,19 @@
 'use client';
 
-import { FC, useCallback, useEffect, useState } from 'react';
+import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { IconTrashX } from '@tabler/icons-react';
 import classNames from 'classnames';
 
-import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
+import AdaptiveHeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/AdaptiveHeaderActions';
 import { showEditorErrorNotifications } from '@/src/components/EntityHeaderControls/Buttons/utils';
 import JsonToggles from '@/src/components/EntityHeaderControls/JsonToggle/JsonToggle';
 import DeleteConfirmationModal from '@/src/components/EntityView/Modals/Delete/Delete';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
 import {
+  BASE_BUTTON_ICON_PROPS,
   SELECT_ENTITY_HEADER_CLASS,
-  SELECT_ENTITY_MOBILE_HEADER_BUTTONS_CLASS,
   SELECT_ENTITY_MOBILE_HEADER_CLASS,
 } from '@/src/constants/main-layout';
 import { AssetsFolderContextReader } from '@/src/context/assets/AssetsFolderContext';
@@ -63,7 +64,6 @@ const AssetButtonsWrapper: FC<AssetButtonsWrapperProps> = ({
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [containerClassName, setContainerClassName] = useState(SELECT_ENTITY_HEADER_CLASS);
-  const [buttonsClassName, setButtonsClassName] = useState('');
 
   const onOpenModal = useCallback(() => {
     setIsModalOpen(true);
@@ -77,7 +77,6 @@ const AssetButtonsWrapper: FC<AssetButtonsWrapperProps> = ({
     setContainerClassName(
       classNames(SELECT_ENTITY_HEADER_CLASS, (isTablet || isMobile) && SELECT_ENTITY_MOBILE_HEADER_CLASS),
     );
-    setButtonsClassName(classNames((isTablet || isMobile) && SELECT_ENTITY_MOBILE_HEADER_BUTTONS_CLASS));
   }, [isTablet, isMobile]);
 
   const onStartDiscard = useCallback(() => {
@@ -95,9 +94,20 @@ const AssetButtonsWrapper: FC<AssetButtonsWrapperProps> = ({
     }
   }, [jsonErrors, showNotification, t, dispatch, onSave]);
 
+  const deleteAction = useMemo(
+    () => ({
+      id: 'delete',
+      label: t(ButtonsI18nKey.Delete),
+      icon: <IconTrashX {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+      onClick: onOpenModal,
+      appearance: 'danger' as const,
+    }),
+    [t, onOpenModal],
+  );
+
   return (
     <>
-      <div className={containerClassName}>
+      <div className={classNames(containerClassName, 'min-w-0 flex-1')}>
         {!isReadOnlyAdmin && isChanged && (
           <AssetChangedEntityButtons
             onDiscard={onStartDiscard}
@@ -111,12 +121,9 @@ const AssetButtonsWrapper: FC<AssetButtonsWrapperProps> = ({
           {isReadOnlyAdmin ? (
             <JsonToggles isEditorEnabled={isEditorEnabled} onToggleEditor={jsonConfiguration?.onToggleEditor} />
           ) : (
-            <div className="flex flex-row items-center w-full gap-x-4">
+            <div className="flex flex-row items-center justify-end w-full min-w-0 gap-x-4">
               {!isEditorEnabled && (
-                <div className="flex-1 flex flex-row gap-x-4 justify-center">
-                  <RemoveButton className={buttonsClassName} label={t(ButtonsI18nKey.Delete)} onClick={onOpenModal} />
-                  {children}
-                </div>
+                <AdaptiveHeaderActions deleteAction={deleteAction}>{children}</AdaptiveHeaderActions>
               )}
               <JsonToggles isEditorEnabled={isEditorEnabled} onToggleEditor={jsonConfiguration?.onToggleEditor} />
             </div>

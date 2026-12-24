@@ -4,16 +4,11 @@ import { FC, ReactNode } from 'react';
 interface Props {
   children: ReactNode;
   className?: string;
-  isSplit?: boolean;
 }
 
-const ListingSurface: FC<Props> = ({ children, className, isSplit = false }) => (
+const ListingSurface: FC<Props> = ({ children, className }) => (
   <div
-    className={classNames(
-      'relative min-h-0 min-w-0 flex-1',
-      !isSplit && 'rounded-tl-xl bg-layer-raised-subtle shadow-md',
-      className,
-    )}
+    className={classNames('relative min-h-0 min-w-0 flex-1 rounded-tl-xl bg-layer-raised-subtle shadow-md', className)}
   >
     {children}
   </div>

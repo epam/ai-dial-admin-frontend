@@ -125,7 +125,6 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
   );
 
   const isFlatPublicActive = activeSource === AssetSource.Public && hasFlatPublic(view);
-  const isPublicTreeActive = activeSource === AssetSource.Public && !hasFlatPublic(view);
   const canCreate = !isReadOnlyAdmin && (activeSource === AssetSource.Platform || isFlatPublicActive);
   const createNames = useMemo(
     () => (isFlatPublicActive ? flatPublic.rows : platform.rows).map((row) => row.name),
@@ -169,7 +168,7 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
         {createButton}
       </PageHeader>
       {hasTabs && (
-        <div className="flex h-10 min-w-0 shrink-0 items-end px-6">
+        <div className="flex h-10 min-w-0 shrink-0 items-end px-3">
           <div className="min-w-0 flex-1">
             <Tabs
               ariaLabel={t(AssetTabsI18nKey.TabsLabel)}
@@ -181,7 +180,6 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
         </div>
       )}
       <ListingSurface
-        isSplit={isPublicTreeActive}
         className={classNames({
           '[&_.ag-body-viewport]:pb-16': isMobileScreen && isBulkActionsVisible,
         })}
