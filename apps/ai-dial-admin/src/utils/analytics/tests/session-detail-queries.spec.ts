@@ -35,6 +35,7 @@ import {
   QueryValueExpr,
   QueryValueType,
 } from '@/src/models/analytics/query';
+import { col, field, fn, fnIf, value } from '@/src/utils/analytics/query-build';
 import {
   buildSessionDetailQuery,
   buildSessionRatedResponsesQuery,
@@ -634,6 +635,25 @@ describe('buildSessionTraceFiguresQuery', () => {
 
     expect(names).not.toContain(UsageLogField.ChatId);
     expect(names).not.toContain(UsageLogField.ProjectId);
+  });
+
+  test('sums tokens only over the hops that carry a price of their own', () => {
+    const { select } = buildSessionTraceFiguresQuery(PAGE_TRACE_IDS, window(), SESSION_TRACE_PAGE_SIZE, true);
+    const pricedSum = (name: UsageLogField, alias: SessionTraceFigureField) =>
+      col(
+        fn('sum', [
+          fnIf(
+            fn('not_empty', [fn('to_string', [field(UsageLogField.DeploymentPrice)])]),
+            field(name),
+            value(QueryValueType.Integer, '0'),
+          ),
+        ]),
+        alias,
+      );
+
+    expect(select).toContainEqual(pricedSum(UsageLogField.TotalTokens, SessionTraceFigureField.Tokens));
+    expect(select).toContainEqual(pricedSum(UsageLogField.PromptTokens, SessionTraceFigureField.PromptTokens));
+    expect(select).toContainEqual(pricedSum(UsageLogField.CachedPromptTokens, SessionTraceFigureField.CachedTokens));
   });
 
   test('counts failures with a conditional sum rather than a filter', () => {
