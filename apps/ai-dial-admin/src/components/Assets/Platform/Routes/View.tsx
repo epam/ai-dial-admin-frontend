@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeRoute, updateRoute } from '@/src/app/[lang]/platform-routes/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -21,7 +22,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -112,41 +112,41 @@ const RouteAssetView: FC<Props> = ({ etag, originalRoute, roles, optionWarnings,
   }, [selectedRoute, etag, showNotification, t, router, fetchFiles]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformRoutes}
-        entity={selectedRoute}
-        etag={etag}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeRoute}
-        getAssetContext={useRoutesFolder}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedRoute}
-            setSelectedEntity={setSelectedRoute}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            activeTab={activeTab}
-            selectedRoute={selectedRoute}
-            originalRoute={originalRoute}
-            roles={roles}
-            onChange={setSelectedRoute}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformRoutes}
+          entity={selectedRoute}
+          etag={etag}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeRoute}
+          getAssetContext={useRoutesFolder}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedRoute}
+          setSelectedEntity={setSelectedRoute}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          activeTab={activeTab}
+          selectedRoute={selectedRoute}
+          originalRoute={originalRoute}
+          roles={roles}
+          onChange={setSelectedRoute}
+        />
+      )}
+    </DetailPage>
   );
 };
 

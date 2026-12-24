@@ -31,7 +31,7 @@ const HeaderTabs: FC<Props> = ({ isEditorEnabled = false, tabs, activeTab, onCha
 
   return (
     showTabs && (
-      <div className="flex-1 min-w-0 px-6">
+      <div className="flex-1 min-w-0 px-3">
         <Tabs
           tabs={tabs}
           activeTabId={activeTab}

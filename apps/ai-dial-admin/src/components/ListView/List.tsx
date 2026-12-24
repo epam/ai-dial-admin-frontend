@@ -6,11 +6,9 @@ import { GridApi, GridReadyEvent } from 'ag-grid-community';
 import classNames from 'classnames';
 import { MouseEvent, ReactNode, useCallback, useEffect, useState } from 'react';
 
-import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
-import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
+import ListPage from '@/src/components/Common/PageTemplates/ListPage';
 import GridView, { GridViewProps } from '@/src/components/Grid/GridView/GridView';
 import { ICON_ROW_HEIGHT } from '@/src/components/Grid/constants';
-import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
 import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
@@ -124,15 +122,27 @@ const ListEntities = <T extends object>({
     </>
   );
 
+  if (isListingPage && listLabel) {
+    return (
+      <ListPage
+        title={listLabel}
+        tabs={pageTabs}
+        bodyClassName="flex flex-col"
+        actions={
+          <>
+            {listLabelAddon}
+            {headerActions}
+          </>
+        }
+      >
+        {body}
+      </ListPage>
+    );
+  }
+
   return (
     <div className="flex flex-col size-full">
-      {listLabel && isListingPage && (
-        <PageHeader title={listLabel} help={<HelpButton isPageHeader />}>
-          {listLabelAddon}
-          {headerActions}
-        </PageHeader>
-      )}
-      {listLabel && !isListingPage && (
+      {listLabel && (
         <div className="flex flex-row justify-between mb-3 items-center h-[40px] min-w-0 gap-4">
           <div className="flex items-center gap-3 shrink-0">
             <h1 className="dial-h1-text">{listLabel}</h1>
@@ -142,8 +152,7 @@ const ListEntities = <T extends object>({
           <div className="flex gap-4 items-center min-w-0 flex-1 justify-end">{headerActions}</div>
         </div>
       )}
-      {isListingPage && pageTabs}
-      {isListingPage ? <ListingSurface className="flex flex-col">{body}</ListingSurface> : body}
+      {body}
     </div>
   );
 };

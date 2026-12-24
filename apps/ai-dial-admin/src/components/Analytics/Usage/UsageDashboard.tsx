@@ -2,9 +2,7 @@
 
 import { FC, ReactNode, useCallback, useState } from 'react';
 
-import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
-import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
-import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
+import ListPage from '@/src/components/Common/PageTemplates/ListPage';
 import UsageControls from '@/src/components/Analytics/Usage/Controls/UsageControls';
 import { PAGE_SCOPE, VIEW_BREAKDOWN_TABS } from '@/src/components/Analytics/Usage/constants';
 import { CallerSource, ComparePeriod, UsageView } from '@/src/components/Analytics/Usage/models';
@@ -39,37 +37,34 @@ const UsageDashboard: FC<Props> = ({ callerSource, switcher }) => {
   const onRefresh = useCallback(() => setRefreshToken((token) => token + 1), []);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <PageHeader title={t(MenuI18nKey.Dashboard)} help={<HelpButton isPageHeader />} />
-      <ListingSurface className="flex flex-col gap-5 overflow-auto p-6">
-        <UsageControls
-          leadingControl={switcher}
-          view={view}
-          onViewChange={setView}
-          compare={compare}
-          onCompareChange={setCompare}
-          timePeriod={timeFilter.timePeriod}
-          onTimePeriodChange={timeFilter.onTimePeriodChange}
-          timeRange={timeFilter.timeRange}
-          onTimeRangeChange={timeFilter.onTimeRangeChange}
-          isRefreshing={isRefreshing}
-          onRefresh={onRefresh}
-        />
+    <ListPage title={t(MenuI18nKey.Dashboard)} bodyClassName="flex flex-col gap-5 overflow-auto p-6">
+      <UsageControls
+        leadingControl={switcher}
+        view={view}
+        onViewChange={setView}
+        compare={compare}
+        onCompareChange={setCompare}
+        timePeriod={timeFilter.timePeriod}
+        onTimePeriodChange={timeFilter.onTimePeriodChange}
+        timeRange={timeFilter.timeRange}
+        onTimeRangeChange={timeFilter.onTimeRangeChange}
+        isRefreshing={isRefreshing}
+        onRefresh={onRefresh}
+      />
 
-        <UsageBlock
-          view={view}
-          scope={PAGE_SCOPE}
-          tabs={VIEW_BREAKDOWN_TABS[view]}
-          windows={windows}
-          resolution={resolution}
-          compare={compare}
-          refreshToken={refreshToken}
-          notice={notice}
-          onRefreshingChange={setIsRefreshing}
-          callerSource={callerSource}
-        />
-      </ListingSurface>
-    </div>
+      <UsageBlock
+        view={view}
+        scope={PAGE_SCOPE}
+        tabs={VIEW_BREAKDOWN_TABS[view]}
+        windows={windows}
+        resolution={resolution}
+        compare={compare}
+        refreshToken={refreshToken}
+        notice={notice}
+        onRefreshingChange={setIsRefreshing}
+        callerSource={callerSource}
+      />
+    </ListPage>
   );
 };
 

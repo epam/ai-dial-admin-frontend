@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeInterceptor, updateInterceptor } from '@/src/app/[lang]/platform-interceptors/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -21,7 +22,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 import { useInterceptorInterfaceValidation } from './use-interceptor-interface-validation';
 
@@ -119,43 +119,43 @@ const InterceptorAssetView: FC<Props> = ({
   ]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformInterceptors}
-        entity={selectedInterceptor}
-        etag={etag}
-        isChanged={isChanged}
-        isSaveDisabled={hasInvalidTranslatorUrl || hasPluginOverrideConflict}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeInterceptor}
-        getAssetContext={useInterceptorsFolder}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedInterceptor}
-            setSelectedEntity={setSelectedInterceptor}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            activeTab={activeTab}
-            selectedInterceptor={selectedInterceptor}
-            catalogSchemas={catalogSchemas}
-            plugins={plugins}
-            translators={translators}
-            onChange={setSelectedInterceptor}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformInterceptors}
+          entity={selectedInterceptor}
+          etag={etag}
+          isChanged={isChanged}
+          isSaveDisabled={hasInvalidTranslatorUrl || hasPluginOverrideConflict}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeInterceptor}
+          getAssetContext={useInterceptorsFolder}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedInterceptor}
+          setSelectedEntity={setSelectedInterceptor}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          activeTab={activeTab}
+          selectedInterceptor={selectedInterceptor}
+          catalogSchemas={catalogSchemas}
+          plugins={plugins}
+          translators={translators}
+          onChange={setSelectedInterceptor}
+        />
+      )}
+    </DetailPage>
   );
 };
 

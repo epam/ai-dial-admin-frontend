@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeModel, updateModel } from '@/src/app/[lang]/platform-models/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { useCustomTranslatorValidation } from '@/src/components/BaseControls/InterfacesField/use-custom-translator-validation';
 import { isPluginUrl } from '@/src/components/BaseControls/BaseUrlControl/utils';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
@@ -30,7 +31,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -160,50 +160,52 @@ const ModelView: FC<Props> = ({
   }, [selectedModel, etag, showNotification, t, router, fetchFiles, hasInvalidTranslatorUrl]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformModels}
-        entity={selectedModel}
-        etag={etag}
-        isChanged={isChanged}
-        isSaveDisabled={hasPluginOverrideConflict || hasInvalidTranslatorUrl}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeModel}
-        getAssetContext={useModelsFolder}
-      >
-        {originalModel.name && <DeploymentTryOutButton deployment={getPlatformModelDeploymentId(originalModel.name)} />}
-      </SimpleEntityHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedModel}
-            setSelectedEntity={setSelectedModel}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            key={discardKey}
-            activeTab={activeTab}
-            selectedModel={selectedModel}
-            originalModel={originalModel}
-            roles={roles}
-            interceptors={interceptors}
-            globalInterceptors={globalInterceptors}
-            translators={translators}
-            plugins={plugins}
-            catalogSchemas={catalogSchemas}
-            onChange={setSelectedModel}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformModels}
+          entity={selectedModel}
+          etag={etag}
+          isChanged={isChanged}
+          isSaveDisabled={hasPluginOverrideConflict || hasInvalidTranslatorUrl}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeModel}
+          getAssetContext={useModelsFolder}
+        >
+          {originalModel.name && (
+            <DeploymentTryOutButton deployment={getPlatformModelDeploymentId(originalModel.name)} />
+          )}
+        </SimpleEntityHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedModel}
+          setSelectedEntity={setSelectedModel}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          key={discardKey}
+          activeTab={activeTab}
+          selectedModel={selectedModel}
+          originalModel={originalModel}
+          roles={roles}
+          interceptors={interceptors}
+          globalInterceptors={globalInterceptors}
+          translators={translators}
+          plugins={plugins}
+          catalogSchemas={catalogSchemas}
+          onChange={setSelectedModel}
+        />
+      )}
+    </DetailPage>
   );
 };
 

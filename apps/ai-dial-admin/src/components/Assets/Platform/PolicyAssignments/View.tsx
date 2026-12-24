@@ -9,11 +9,11 @@ import {
   PolicyAssignmentEtags,
   PolicyDraft,
 } from '@/src/components/Assets/Platform/PolicyAssignments/models';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import JsonPanes from '@/src/components/Assets/Platform/PolicyJson/JsonPanes';
 import JsonRecordPane from '@/src/components/Assets/Platform/PolicyJson/JsonRecordPane';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { PolicyJsonI18nKey } from '@/src/constants/i18n';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -143,41 +143,41 @@ const PolicyAssignmentAssetView: FC<Props> = ({ etags, originalEntity }) => {
   }, [originalEntity, selectedEntity, etags, showNotification, t, fetchFiles, filePath, router]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ROUTE}
-        entity={headerEntity}
-        etag={etags.assignment}
-        isChanged={isChanged}
-        isSaving={isSaving}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        jsonConfiguration={isPolicyJsonEnabled ? jsonConfiguration : undefined}
-        onRemove={removePolicyAssignment}
-        getAssetContext={usePolicyAssignmentsFolder}
-        hasValidityBadge={false}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <JsonPanes
-            startTitle={t(PolicyJsonI18nKey.AssignmentTitle)}
-            start={<JsonRecordPane json={assignmentJson} entity={selectedEntity} />}
-            endTitle={t(PolicyJsonI18nKey.PolicyTitle)}
-            end={
-              <JsonRecordPane
-                json={policyJson}
-                entity={selectedEntity}
-                isReadonly={selectedEntity.isPolicyShared}
-                isValuesCheckShown={false}
-              />
-            }
-          />
-        ) : (
-          <TabsContent entity={selectedEntity} loadedSharing={originalEntity.sharing} onChange={setSelectedEntity} />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ROUTE}
+          entity={headerEntity}
+          etag={etags.assignment}
+          isChanged={isChanged}
+          isSaving={isSaving}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          jsonConfiguration={isPolicyJsonEnabled ? jsonConfiguration : undefined}
+          onRemove={removePolicyAssignment}
+          getAssetContext={usePolicyAssignmentsFolder}
+          hasValidityBadge={false}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <JsonPanes
+          startTitle={t(PolicyJsonI18nKey.AssignmentTitle)}
+          start={<JsonRecordPane json={assignmentJson} entity={selectedEntity} />}
+          endTitle={t(PolicyJsonI18nKey.PolicyTitle)}
+          end={
+            <JsonRecordPane
+              json={policyJson}
+              entity={selectedEntity}
+              isReadonly={selectedEntity.isPolicyShared}
+              isValuesCheckShown={false}
+            />
+          }
+        />
+      ) : (
+        <TabsContent entity={selectedEntity} loadedSharing={originalEntity.sharing} onChange={setSelectedEntity} />
+      )}
+    </DetailPage>
   );
 };
 

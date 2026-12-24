@@ -17,7 +17,7 @@ export const STANDARD_CONTROL_WIDTH = `w-full ${CONTROL_WIDTH}`;
 export const LABELLED_FIELD_TOP_OFFSET = 'mt-6';
 export const ENTITY_VIEW_CLASS_NAME = 'flex flex-col flex-1 min-h-0 w-full pb-14 lg:pb-0 relative';
 export const ENTITY_VIEW_SCROLL_CLASS_NAME = 'flex-1 overflow-y-auto overflow-x-hidden min-h-0';
-export const DETAIL_VIEW_SCROLL_CLASS_NAME = `${ENTITY_VIEW_SCROLL_CLASS_NAME} bg-layer-raised-subtle shadow-md rounded-tl-xl [&:not(:has(.detail-metadata,.detail-body,>.detail-page-json-editor))]:p-6 [&_.detail-metadata]:p-6 [&_.detail-metadata]:border-b-2 [&_.detail-metadata]:border-quaternary [&_.detail-body]:p-6 [&_.detail-body]:mt-0`;
+export const DETAIL_VIEW_SCROLL_CLASS_NAME = `${ENTITY_VIEW_SCROLL_CLASS_NAME} [&:not(:has(.detail-metadata,.detail-body,>.detail-page-json-editor))]:p-6 [&_.detail-metadata]:p-6 [&_.detail-metadata]:border-b-2 [&_.detail-metadata]:border-quaternary [&_.detail-body]:p-6 [&_.detail-body]:mt-0`;
 export const CONTROL_WITH_BUTTON_WIDTH = `flex-1 ${CONTROL_WIDTH}`;
 
 export const SELECT_ENTITY_HEADER_CLASS = 'flex flex-row gap-3 lg:h-10 items-center';

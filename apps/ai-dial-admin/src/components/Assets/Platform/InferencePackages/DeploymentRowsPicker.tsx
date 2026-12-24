@@ -14,7 +14,6 @@ import { EntityFieldsI18nKey, InferencePackagesI18nKey } from '@/src/constants/i
 import { useI18n } from '@/src/locales/client';
 
 const GROUP_NAME = 'policy-deployments';
-const SELECT_ICON_SIZE = 32;
 
 interface Props {
   rows: DeploymentRow[];
@@ -41,7 +40,7 @@ const DeploymentRowsPicker: FC<Props> = ({ rows, selected, isLoading, onChange }
       sortable: false,
       suppressMovable: true,
       cellRenderer: CheckboxNameCellRenderer,
-      cellRendererParams: { groupName: GROUP_NAME, idField: 'id', iconSize: SELECT_ICON_SIZE },
+      cellRendererParams: { groupName: GROUP_NAME, idField: 'id' },
       tooltipValueGetter: () => undefined,
     };
     if (!hasKinds) return [nameColumn];

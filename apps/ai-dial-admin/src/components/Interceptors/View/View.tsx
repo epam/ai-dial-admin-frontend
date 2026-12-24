@@ -11,6 +11,7 @@ import {
   updateCoreInterceptor,
   updateInterceptor,
 } from '@/src/app/[lang]/interceptors/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -29,7 +30,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getInterceptorTabs } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -136,41 +136,41 @@ const InterceptorView: FC<Props> = ({ originalInterceptor, names, etag, ...props
   }, [selectedFormat, selectedInterceptor, originalInterceptor.name, etag, dispatch, showNotification, t, router]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.Interceptors}
-        entity={selectedInterceptor}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeInterceptor}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedInterceptor}
-            setSelectedEntity={setSelectedInterceptor}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            selectedInterceptor={selectedInterceptor}
-            originalInterceptor={originalInterceptor}
-            selectedFormat={selectedFormat}
-            onChange={setSelectedInterceptor}
-            activeTab={activeTab}
-            names={names}
-            {...props}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.Interceptors}
+          entity={selectedInterceptor}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeInterceptor}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedInterceptor}
+          setSelectedEntity={setSelectedInterceptor}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          selectedInterceptor={selectedInterceptor}
+          originalInterceptor={originalInterceptor}
+          selectedFormat={selectedFormat}
+          onChange={setSelectedInterceptor}
+          activeTab={activeTab}
+          names={names}
+          {...props}
+        />
+      )}
+    </DetailPage>
   );
 };
 

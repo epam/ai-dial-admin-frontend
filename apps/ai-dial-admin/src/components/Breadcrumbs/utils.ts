@@ -10,6 +10,7 @@ import { useProjectFolder } from '@/src/context/assets/ProjectFolderContext';
 import { useSkillFolder } from '@/src/context/assets/SkillFolderContext';
 import { useFileFolder } from '@/src/context/assets/FileFolderContext';
 import { useConversationFolder } from '@/src/context/assets/ConversationsFolderContext';
+import { ROOT_FOLDER } from '@/src/constants/file';
 import { RUN_COMPARE_SEGMENT } from '@/src/components/Runs/Compare/constants';
 
 const IGNORE_BREADCRUMBS = [ApplicationRoute.Home];
@@ -69,8 +70,9 @@ const getFolderBreadcrumbs = (path: string, onFolderClick?: (href: string) => vo
   const newBreadcrumbs: Breadcrumb[] = [];
   let href = '';
 
-  parts.forEach((part) => {
+  parts.forEach((part, index) => {
     href += part + '/';
+    if (index === 0 && part === ROOT_FOLDER) return;
     newBreadcrumbs.push({
       name: decodePathSegment(part),
       href: href,
@@ -95,7 +97,8 @@ export function getEntityFolderPath(entityPath?: string | null): string | undefi
 
 /**
  * Puts the entity's folders between the section crumb and the entity crumb of a details page, so the
- * trail reads `Applications > public > folder > name`. Each folder crumb reports its own path.
+ * trail reads `Applications > folder > name`. The `public` root is a tab of the listing, not a page, so it
+ * has no crumb of its own; each folder crumb still reports its full path.
  */
 export function enrichDetailsWithFolderBreadcrumbs(
   breadcrumbs: Breadcrumb[],

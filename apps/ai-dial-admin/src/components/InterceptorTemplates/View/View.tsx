@@ -4,23 +4,21 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { OutlinedButton } from '@epam/ai-dial-ui-kit';
 import { IconPlus } from '@tabler/icons-react';
 import { cloneDeep } from 'lodash';
 
 import { deleteInterceptorTemplate, updateInterceptorTemplate } from '@/src/app/[lang]/interceptor-templates/actions';
 import { createInterceptor } from '@/src/app/[lang]/interceptors/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import CreateEntity from '@/src/components/EntityListView/CreateEntity/CreateEntity';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { SOURCE_TYPE } from '@/src/components/SourceField/types';
 import { ButtonsI18nKey, CreateI18nKey } from '@/src/constants/i18n';
-import {
-  BASE_BUTTON_ICON_PROPS,
-  ENTITY_VIEW_CLASS_NAME,
-  DETAIL_VIEW_SCROLL_CLASS_NAME,
-} from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -102,57 +100,65 @@ const View: FC<Props> = ({ etag, template, names }) => {
     setIsChanged(!isEqualSkippingUndefined(restTemplate, restSelectedTemplate));
   }, [template, selectedTemplate]);
 
-  return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.InterceptorTemplates}
-        entity={selectedTemplate}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={deleteInterceptorTemplate}
-      >
-        <OutlinedButton
-          label={`${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Interceptor)}`}
-          iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} />}
-          onClick={() => setIsModalOpen(true)}
-        />
-      </SimpleEntityHeader>
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'create',
+        label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Interceptor)}`,
+        icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: () => setIsModalOpen(true),
+      },
+    ],
+    [t],
+  );
 
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedTemplate}
-            setSelectedEntity={setSelectedTemplate}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <>
-            <TabsContent activeTab={activeTab} selectedTemplate={selectedTemplate} onChange={setSelectedTemplate} />
-            {isModalOpen &&
-              createPortal(
-                <CreateEntity
-                  route={ApplicationRoute.Interceptors}
-                  isModalOpen={isModalOpen}
-                  createEntity={createInterceptor}
-                  onClose={() => {
-                    setIsModalOpen(false);
-                    dispatch({ type: ValidationActionType.Reset });
-                  }}
-                  names={names || []}
-                  initialValues={source}
-                />,
-                document.body,
-              )}
-          </>
-        )}
-      </div>
-    </div>
+  return (
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.InterceptorTemplates}
+          entity={selectedTemplate}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={deleteInterceptorTemplate}
+        >
+          <HeaderActions actions={headerActions} />
+        </SimpleEntityHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedTemplate}
+          setSelectedEntity={setSelectedTemplate}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <>
+          <TabsContent activeTab={activeTab} selectedTemplate={selectedTemplate} onChange={setSelectedTemplate} />
+          {isModalOpen &&
+            createPortal(
+              <CreateEntity
+                route={ApplicationRoute.Interceptors}
+                isModalOpen={isModalOpen}
+                createEntity={createInterceptor}
+                onClose={() => {
+                  setIsModalOpen(false);
+                  dispatch({ type: ValidationActionType.Reset });
+                }}
+                names={names || []}
+                initialValues={source}
+              />,
+              document.body,
+            )}
+        </>
+      )}
+    </DetailPage>
   );
 };
 

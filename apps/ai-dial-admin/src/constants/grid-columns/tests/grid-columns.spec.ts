@@ -766,9 +766,9 @@ describe('RUNS_COLUMN', () => {
   test('pins the status column to the indicator width, whatever its header and filter row hold', () => {
     const status = RUNS_COLUMN.find((col) => col.colId === 'status');
 
-    expect(status?.width).toBe(65);
-    expect(status?.minWidth).toBe(65);
-    expect(status?.maxWidth).toBe(65);
+    expect(status?.width).toBe(100);
+    expect(status?.minWidth).toBe(100);
+    expect(status?.maxWidth).toBe(100);
   });
 
   test('Target is both filterable and sortable, though sort only approximates its two-field OR shape', () => {

@@ -1,4 +1,4 @@
-import { Avatar, AvatarShape, EllipsisTooltip } from '@epam/ai-dial-ui-kit';
+import { Avatar, AvatarShape, DIAL_ICON_SIZE, EllipsisTooltip } from '@epam/ai-dial-ui-kit';
 
 import FilledIcon from '@/src/components/Common/IconFile/FilledIcon';
 import { DisplayNameCellRendererParams } from '@/src/components/Grid/CellRenderers/models';
@@ -12,28 +12,19 @@ const DisplayNameCellRenderer = (params: DisplayNameCellRendererParams) => {
   const id = params.data?.name as string | undefined;
   const showId = Boolean(id) && id !== displayName;
   const iconUrl = params.data?.iconUrl as string | undefined;
-  const TypeIcon = params.typeIcon;
-  const iconSize = params.iconSize ?? 40;
   const href = params.getHref?.(params.data);
 
   const renderIcon = () => {
-    if (TypeIcon) {
-      return (
-        <span className="flex size-5 shrink-0 items-center justify-center">
-          <TypeIcon aria-hidden />
-        </span>
-      );
-    }
     if (iconUrl) {
-      return <FilledIcon fileUrl={iconUrl} onChange={noop} disabled size={iconSize} />;
+      return <FilledIcon fileUrl={iconUrl} onChange={noop} disabled size={DIAL_ICON_SIZE.LG} />;
     }
     return (
       <Avatar
         name={displayName ?? ''}
         initials={getAvatarInitials(displayName)}
         shape={AvatarShape.Square}
-        size={iconSize}
-        textClassName={iconSize < 40 ? 'dial-small-semi-text' : 'dial-h3-text'}
+        size={DIAL_ICON_SIZE.LG}
+        textClassName="dial-tiny-semi-text"
       />
     );
   };

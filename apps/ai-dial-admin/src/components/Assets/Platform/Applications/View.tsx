@@ -6,6 +6,7 @@ import { Dispatch, FC, SetStateAction, useCallback, useEffect, useMemo, useRef, 
 import { cloneDeep } from 'lodash';
 
 import { removePlatformApplication, updatePlatformApplication } from '@/src/app/[lang]/assets-applications/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { getAppRunner } from '@/src/components/Applications/ParametersTab/utils';
 import TabsContent from '@/src/components/Applications/View/TabsContent';
 import { resolveAppRunnerScheme } from '@/src/components/SourceField/Application/resolve-app-runner';
@@ -48,7 +49,6 @@ import {
   toolsTab,
   withResourceDependenciesTab,
 } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   etag: string;
@@ -307,75 +307,76 @@ const PlatformApplicationView: FC<Props> = ({
   }, [isIframeDirty, onDiscard, onDiscardIframe]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.AssetsApplications}
-        entity={selectedApp}
-        etag={etag}
-        isChanged={isChanged || isIframeDirty}
-        isSaving={isIframeSaving}
-        isSaveDisabled={!isIframeValid}
-        onDiscard={onDiscardChanges}
-        onSave={onSaveChanges}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={onChangeActiveTab}
-        onRemove={removePlatformApplication}
-        getAssetContext={useAppsFolder}
-      >
-        <ApplicationGrafanaLinks links={grafanaLinks} />
-        <DeploymentTryOutButton deployment={getAssetApplicationDeploymentId(originalApp)} />
-      </SimpleEntityHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled && activeTab !== EntityViewTab.Parameters ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedApp}
-            setSelectedEntity={setSelectedApp}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            activeTab={activeTab}
-            names={[]}
-            models={models}
-            applications={applications}
-            applicationSchemes={schemes}
-            roles={roles}
-            interceptors={interceptors}
-            globalInterceptors={globalInterceptors}
-            translators={translators}
-            plugins={plugins}
-            isPlatformApplication
-            linkTargets={linkTargets}
-            catalogSchemas={catalogSchemas}
-            view={ApplicationRoute.AssetsApplications}
-            selectedApplication={selectedApp}
-            originalApplication={originalApp}
-            isEditorEnabled={isEditorEnabled}
-            isSkipRefresh
-            discardKey={discardKey}
-            isChanged={isChanged}
-            frameRef={frameRef}
-            frameCallbacks={frameCallbacks}
-            onSave={onSaveChanges}
-            onChangeApplication={setSelectedApp as (application: DialApplication) => void}
-            setIsChanged={setIsChanged}
-            setSelectedApplication={setSelectedApp as Dispatch<SetStateAction<DialApplication>>}
-          />
-        )}
-      </div>
-
-      <EntityViewModals
-        isModalOpen={isModalOpen}
-        modalType={modalType}
-        handleConfirm={onModalConfirm}
-        handleClose={onModalClose}
-        handleCancel={onModalCancel}
-      />
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.AssetsApplications}
+          entity={selectedApp}
+          etag={etag}
+          isChanged={isChanged || isIframeDirty}
+          isSaving={isIframeSaving}
+          isSaveDisabled={!isIframeValid}
+          onDiscard={onDiscardChanges}
+          onSave={onSaveChanges}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={onChangeActiveTab}
+          onRemove={removePlatformApplication}
+          getAssetContext={useAppsFolder}
+        >
+          <ApplicationGrafanaLinks links={grafanaLinks} />
+          <DeploymentTryOutButton deployment={getAssetApplicationDeploymentId(originalApp)} />
+        </SimpleEntityHeader>
+      }
+      modals={
+        <EntityViewModals
+          isModalOpen={isModalOpen}
+          modalType={modalType}
+          handleConfirm={onModalConfirm}
+          handleClose={onModalClose}
+          handleCancel={onModalCancel}
+        />
+      }
+    >
+      {isEditorEnabled && activeTab !== EntityViewTab.Parameters ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedApp}
+          setSelectedEntity={setSelectedApp}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          activeTab={activeTab}
+          names={[]}
+          models={models}
+          applications={applications}
+          applicationSchemes={schemes}
+          roles={roles}
+          interceptors={interceptors}
+          globalInterceptors={globalInterceptors}
+          translators={translators}
+          plugins={plugins}
+          isPlatformApplication
+          linkTargets={linkTargets}
+          catalogSchemas={catalogSchemas}
+          view={ApplicationRoute.AssetsApplications}
+          selectedApplication={selectedApp}
+          originalApplication={originalApp}
+          isEditorEnabled={isEditorEnabled}
+          isSkipRefresh
+          discardKey={discardKey}
+          isChanged={isChanged}
+          frameRef={frameRef}
+          frameCallbacks={frameCallbacks}
+          onSave={onSaveChanges}
+          onChangeApplication={setSelectedApp as (application: DialApplication) => void}
+          setIsChanged={setIsChanged}
+          setSelectedApplication={setSelectedApp as Dispatch<SetStateAction<DialApplication>>}
+        />
+      )}
+    </DetailPage>
   );
 };
 

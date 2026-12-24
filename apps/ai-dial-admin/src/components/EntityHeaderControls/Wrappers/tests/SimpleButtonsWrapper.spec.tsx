@@ -9,7 +9,10 @@ import { ButtonsI18nKey } from '@/src/constants/i18n';
 import { ApplicationRoute } from '@/src/types/routes';
 
 vi.mock('@/src/hooks/use-is-mobile-screen', () => ({ useIsMobileScreen: () => false }));
-vi.mock('@/src/hooks/use-is-tablet-screen', () => ({ useIsOnlyTabletScreen: () => false }));
+vi.mock('@/src/hooks/use-is-tablet-screen', () => ({
+  useIsOnlyTabletScreen: () => false,
+  useIsTabletScreen: () => false,
+}));
 
 // Captures the getAssetContext prop passed through by SimpleButtonsWrapper.
 vi.mock('@/src/components/EntityView/Modals/Delete/Delete', () => ({

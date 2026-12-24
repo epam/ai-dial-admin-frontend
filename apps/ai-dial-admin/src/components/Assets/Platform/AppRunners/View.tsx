@@ -4,11 +4,13 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ButtonAppearance, ButtonVariant, ButtonDropdown, DropdownItem } from '@epam/ai-dial-ui-kit';
 import { JSONSchema7 } from 'json-schema';
 
 import { getResolvedRunnerSchema, removeRunner, updateRunner } from '@/src/app/[lang]/platform-app-runners/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import CreateSeededAsset from '@/src/components/Assets/Modals/CreateSeededAsset';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -32,7 +34,6 @@ import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { getSchemaDefaults } from '@/src/utils/schema';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -90,14 +91,6 @@ const AppRunnerAssetView: FC<Props> = ({
   useEffect(() => {
     return () => dispatch({ type: ValidationActionType.RemoveField, field: 'appRunnerRouteResponses' });
   }, [dispatch]);
-
-  const createItems: DropdownItem[] = [
-    {
-      key: 'Application',
-      label: t(CreateI18nKey.Application),
-      onClick: () => setIsCreateAssetAppModalOpen(true),
-    },
-  ];
 
   const jsonConfiguration = useMemo<JsonConfiguration>(
     () => ({
@@ -186,66 +179,78 @@ const AppRunnerAssetView: FC<Props> = ({
     });
   }, [selectedRunner, etag, showNotification, t, router, fetchFiles]);
 
-  return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformAppRunners}
-        entity={selectedRunner}
-        etag={etag}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeRunner}
-        getAssetContext={useAppRunnersFolder}
-      >
-        <ButtonDropdown
-          label={t(ButtonsI18nKey.Create)}
-          items={createItems}
-          variant={ButtonVariant.Neutral}
-          appearance={ButtonAppearance.Outlined}
-        />
-      </SimpleEntityHeader>
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'create',
+        label: t(ButtonsI18nKey.Create),
+        items: [
+          {
+            key: 'Application',
+            label: t(CreateI18nKey.Application),
+            onClick: () => setIsCreateAssetAppModalOpen(true),
+          },
+        ],
+      },
+    ],
+    [t],
+  );
 
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedRunner}
-            setSelectedEntity={setSelectedRunner}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            key={discardKey}
-            activeTab={activeTab}
-            runner={selectedRunner}
-            roles={roles}
-            interceptors={interceptors}
-            globalInterceptors={globalInterceptors}
-            isSkipRefresh={isSkipRefresh}
-            onChange={onChange}
-          />
+  return (
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformAppRunners}
+          entity={selectedRunner}
+          etag={etag}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeRunner}
+          getAssetContext={useAppRunnersFolder}
+        >
+          <HeaderActions actions={headerActions} />
+        </SimpleEntityHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedRunner}
+          setSelectedEntity={setSelectedRunner}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          key={discardKey}
+          activeTab={activeTab}
+          runner={selectedRunner}
+          roles={roles}
+          interceptors={interceptors}
+          globalInterceptors={globalInterceptors}
+          isSkipRefresh={isSkipRefresh}
+          onChange={onChange}
+        />
+      )}
+      {isCreateAssetAppModalOpen &&
+        createPortal(
+          <CreateSeededAsset
+            view={ApplicationRoute.AssetsApplications}
+            isOpen={isCreateAssetAppModalOpen}
+            onClose={onCloseCreateAssetAppModal}
+            context={useAppsFolder}
+            initialValues={{
+              source: originalRunner.$id ? createSchemaSource(originalRunner.$id) : undefined,
+              applicationProperties,
+            }}
+          />,
+          document.body,
         )}
-        {isCreateAssetAppModalOpen &&
-          createPortal(
-            <CreateSeededAsset
-              view={ApplicationRoute.AssetsApplications}
-              isOpen={isCreateAssetAppModalOpen}
-              onClose={onCloseCreateAssetAppModal}
-              context={useAppsFolder}
-              initialValues={{
-                source: originalRunner.$id ? createSchemaSource(originalRunner.$id) : undefined,
-                applicationProperties,
-              }}
-            />,
-            document.body,
-          )}
-      </div>
-    </div>
+    </DetailPage>
   );
 };
 

@@ -31,6 +31,7 @@ import {
   UsageLogField,
 } from '@/src/models/analytics/sessions-trace';
 import {
+  QueryExpr,
   QueryFilterNode,
   QueryFnExpr,
   QueryOperator,
@@ -575,6 +576,13 @@ export const buildSessionTraceRootsQuery = (
     page: offsetPage(0, limit),
   });
 
+const pricedOnly = (tokensField: UsageLogField): QueryExpr =>
+  fnIf(
+    fn('not_empty', [fn('to_string', [field(UsageLogField.DeploymentPrice)])]),
+    field(tokensField),
+    value(QueryValueType.Integer, '0'),
+  );
+
 // Pass three. The traces' own figures and their chips. Grouping by `(trace_id, event_kind)` gives the chips
 // their counts; summing the kinds gives the trace its totals.
 //
@@ -593,11 +601,11 @@ export const buildSessionTraceFiguresQuery = (
       col(field(UsageLogField.TraceId)),
       col(field(UsageLogField.EventKind)),
       col(fn('count'), SessionTraceFigureField.Spans),
-      col(fn('sum', [field(UsageLogField.TotalTokens)]), SessionTraceFigureField.Tokens),
+      col(fn('sum', [pricedOnly(UsageLogField.TotalTokens)]), SessionTraceFigureField.Tokens),
       ...(hasCacheColumns
         ? [
-            col(fn('sum', [field(UsageLogField.PromptTokens)]), SessionTraceFigureField.PromptTokens),
-            col(fn('sum', [field(UsageLogField.CachedPromptTokens)]), SessionTraceFigureField.CachedTokens),
+            col(fn('sum', [pricedOnly(UsageLogField.PromptTokens)]), SessionTraceFigureField.PromptTokens),
+            col(fn('sum', [pricedOnly(UsageLogField.CachedPromptTokens)]), SessionTraceFigureField.CachedTokens),
           ]
         : []),
       col(fn('sum', [field(UsageLogField.DeploymentPrice)]), SessionTraceFigureField.Price),

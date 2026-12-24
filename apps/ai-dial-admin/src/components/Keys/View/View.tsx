@@ -4,19 +4,18 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { ConfirmationPopup, PrimaryButton } from '@epam/ai-dial-ui-kit';
+import { ConfirmationPopup } from '@epam/ai-dial-ui-kit';
 import { IconRefresh } from '@tabler/icons-react';
 import { cloneDeep } from 'lodash';
 
 import { getCoreKey, removeKey, updateCoreKey, updateKey } from '@/src/app/[lang]/keys/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
+import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { ButtonsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
-import {
-  BASE_BUTTON_ICON_PROPS,
-  ENTITY_VIEW_CLASS_NAME,
-  DETAIL_VIEW_SCROLL_CLASS_NAME,
-} from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useIsReadOnlyAdmin } from '@/src/hooks/use-is-read-only-admin';
@@ -153,49 +152,57 @@ const KeyView: FC<Props> = ({ originalKey, etag, ...props }) => {
     }
   }, [selectedKey, selectedFormat, onSaveKey]);
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'rotate',
+        label: t(ButtonsI18nKey.Rotate),
+        icon: <IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: () => setIsRotateModalOpen(true),
+        appearance: 'primary',
+      },
+    ],
+    [t],
+  );
+
   return (
     <>
-      <div className={ENTITY_VIEW_CLASS_NAME}>
-        <SimpleEntityHeader
-          view={ApplicationRoute.Keys}
-          entity={selectedKey}
-          isChanged={isChanged}
-          onDiscard={onDiscard}
-          onSave={onTryToSaveKey}
-          tabs={tabs}
-          jsonConfiguration={jsonConfiguration}
-          activeTab={activeTab}
-          onChangeActiveTab={setActiveTab}
-          onRemove={removeKey}
-        >
-          {!isReadOnlyAdmin && (
-            <PrimaryButton
-              label={t(ButtonsI18nKey.Rotate)}
-              iconBefore={<IconRefresh {...BASE_BUTTON_ICON_PROPS} />}
-              onClick={() => setIsRotateModalOpen(true)}
-            />
-          )}
-        </SimpleEntityHeader>
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-          {isEditorEnabled ? (
-            <EntityJsonEditor
-              key={discardKey}
-              entity={selectedKey}
-              setSelectedEntity={setSelectedKey}
-              setIsChanged={setIsChanged}
-            />
-          ) : (
-            <TabsContent
-              selectedFormat={selectedFormat}
-              activeTab={activeTab}
-              selectedKey={selectedKey}
-              onChange={setSelectedKey}
-              originalKey={originalKey}
-              {...props}
-            />
-          )}
-        </div>
-      </div>
+      <DetailPage
+        header={
+          <SimpleEntityHeader
+            view={ApplicationRoute.Keys}
+            entity={selectedKey}
+            isChanged={isChanged}
+            onDiscard={onDiscard}
+            onSave={onTryToSaveKey}
+            tabs={tabs}
+            jsonConfiguration={jsonConfiguration}
+            activeTab={activeTab}
+            onChangeActiveTab={setActiveTab}
+            onRemove={removeKey}
+          >
+            {!isReadOnlyAdmin && <HeaderActions actions={headerActions} />}
+          </SimpleEntityHeader>
+        }
+      >
+        {isEditorEnabled ? (
+          <EntityJsonEditor
+            key={discardKey}
+            entity={selectedKey}
+            setSelectedEntity={setSelectedKey}
+            setIsChanged={setIsChanged}
+          />
+        ) : (
+          <TabsContent
+            selectedFormat={selectedFormat}
+            activeTab={activeTab}
+            selectedKey={selectedKey}
+            onChange={setSelectedKey}
+            originalKey={originalKey}
+            {...props}
+          />
+        )}
+      </DetailPage>
 
       {isOpenConfirmModal &&
         createPortal(

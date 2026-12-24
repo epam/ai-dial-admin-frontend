@@ -44,45 +44,24 @@ describe('DisplayNameCellRenderer', () => {
     expect(screen.getByText('gpt-4-turbo')).toBeInTheDocument();
   });
 
-  test('shows the type icon instead of the entity icon and initials when one is supplied', () => {
-    const TypeIcon = () => <svg role="img" aria-label="type icon" />;
-    render(
-      <DisplayNameCellRenderer
-        {...params({ displayName: 'Chat', name: 'chat', iconUrl: 'files/chat.png' })}
-        typeIcon={TypeIcon}
-      />,
-    );
-
-    expect(screen.getByRole('img', { name: 'type icon' })).toBeInTheDocument();
-    expect(screen.queryByText('CH')).not.toBeInTheDocument();
-  });
-
-  test('shows the initials fallback when no type icon or iconUrl is supplied', () => {
+  test('shows the initials fallback when no iconUrl is supplied', () => {
     render(<DisplayNameCellRenderer {...params({ displayName: 'Chat', name: 'chat' })} />);
 
     expect(screen.getByText('CH')).toBeInTheDocument();
   });
 
-  test.each([28, 40])('renders the initials avatar at %ipx', (iconSize) => {
-    render(<DisplayNameCellRenderer {...params({ name: 'Chat' })} iconSize={iconSize} />);
+  test('renders a 24px avatar with initials sized to fit it', () => {
+    render(<DisplayNameCellRenderer {...params({ name: 'Chat' })} />);
 
-    expect(screen.getByText('CH').closest(`[style*="${iconSize}px"]`)).not.toBeNull();
+    expect(screen.getByText('CH').closest('[style*="24px"]')).not.toBeNull();
+    expect(screen.getByText('CH')).toHaveClass('dial-tiny-semi-text');
   });
 
-  test.each([
-    [28, 'dial-small-semi-text'],
-    [40, 'dial-h3-text'],
-  ])('renders appropriately sized initials for a %ipx avatar', (iconSize, textClass) => {
-    render(<DisplayNameCellRenderer {...params({ name: 'Chat' })} iconSize={iconSize} />);
+  test('renders an entity image at 24px', () => {
+    render(<DisplayNameCellRenderer {...params({ name: 'Chat', iconUrl: 'files/chat.png' })} />);
 
-    expect(screen.getByText('CH')).toHaveClass(textClass);
-  });
-
-  test('uses the requested size for an entity image', () => {
-    render(<DisplayNameCellRenderer {...params({ name: 'Chat', iconUrl: 'files/chat.png' })} iconSize={28} />);
-
-    expect(screen.getByAltText('entityImage')).toHaveAttribute('width', '28');
-    expect(screen.getByAltText('entityImage')).toHaveAttribute('height', '28');
+    expect(screen.getByAltText('entityImage')).toHaveAttribute('width', '24');
+    expect(screen.getByAltText('entityImage')).toHaveAttribute('height', '24');
   });
 
   test('derives two initials from a multi-word display name', () => {

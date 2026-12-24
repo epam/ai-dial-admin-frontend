@@ -11,7 +11,6 @@ import { EntityFieldsI18nKey, PolicyAssignmentsI18nKey } from '@/src/constants/i
 import { useI18n } from '@/src/locales/client';
 
 const GROUP_NAME = 'policy-package';
-const SELECT_ICON_SIZE = 32;
 
 interface Props {
   packages: PackageOption[];
@@ -37,7 +36,7 @@ const PackagePicker: FC<Props> = ({ packages, selected, isLoading, onChange }) =
         sortable: false,
         suppressMovable: true,
         cellRenderer: RadioNameCellRenderer,
-        cellRendererParams: { groupName: GROUP_NAME, idField: 'name', iconSize: SELECT_ICON_SIZE },
+        cellRendererParams: { groupName: GROUP_NAME, idField: 'name' },
         tooltipValueGetter: () => undefined,
       },
       {

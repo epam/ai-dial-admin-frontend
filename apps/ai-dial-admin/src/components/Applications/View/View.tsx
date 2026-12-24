@@ -10,6 +10,7 @@ import {
   updateApplication,
   updateCoreApplication,
 } from '@/src/app/[lang]/applications/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -36,7 +37,6 @@ import { getErrorNotification, getSuccessNotification } from '@/src/utils/notifi
 import { EntityViewTab, getApplicationTabs, toolsTab } from '@/src/utils/tabs/utils';
 import TabsContent from './TabsContent';
 import { getAppRunner } from '@/src/components/Applications/ParametersTab/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   etag: string;
@@ -250,59 +250,60 @@ const ApplicationView: FC<Props> = ({ etag, originalApplication, ...props }) => 
   );
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.Applications}
-        entity={selectedApplication}
-        isChanged={isChanged || isIframeDirty}
-        isSaving={isIframeSaving}
-        isSaveDisabled={!isIframeValid}
-        onDiscard={onDiscardChanges}
-        onSave={onTryToSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={onChangeActiveTab}
-        onRemove={removeApplication}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled && !(activeTab === EntityViewTab.Parameters) ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedApplication}
-            setSelectedEntity={setSelectedApplication}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            view={ApplicationRoute.Applications}
-            activeTab={activeTab}
-            selectedApplication={selectedApplication}
-            originalApplication={originalApplication}
-            onChangeApplication={onChangeApplication}
-            isSkipRefresh={isSkipRefresh}
-            discardKey={discardKey}
-            isEditorEnabled={isEditorEnabled}
-            isChanged={isChanged}
-            frameRef={frameRef}
-            frameCallbacks={frameCallbacks}
-            onSave={onTryToSave}
-            setIsChanged={setIsChanged}
-            setSelectedApplication={setSelectedApplication}
-            {...props}
-          />
-        )}
-      </div>
-
-      <EntityViewModals
-        isModalOpen={isModalOpen}
-        modalType={modalType}
-        handleConfirm={onConfirmModal}
-        handleClose={onModalClose}
-        handleCancel={onCancelModal}
-      />
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.Applications}
+          entity={selectedApplication}
+          isChanged={isChanged || isIframeDirty}
+          isSaving={isIframeSaving}
+          isSaveDisabled={!isIframeValid}
+          onDiscard={onDiscardChanges}
+          onSave={onTryToSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={onChangeActiveTab}
+          onRemove={removeApplication}
+        />
+      }
+      modals={
+        <EntityViewModals
+          isModalOpen={isModalOpen}
+          modalType={modalType}
+          handleConfirm={onConfirmModal}
+          handleClose={onModalClose}
+          handleCancel={onCancelModal}
+        />
+      }
+    >
+      {isEditorEnabled && !(activeTab === EntityViewTab.Parameters) ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedApplication}
+          setSelectedEntity={setSelectedApplication}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          view={ApplicationRoute.Applications}
+          activeTab={activeTab}
+          selectedApplication={selectedApplication}
+          originalApplication={originalApplication}
+          onChangeApplication={onChangeApplication}
+          isSkipRefresh={isSkipRefresh}
+          discardKey={discardKey}
+          isEditorEnabled={isEditorEnabled}
+          isChanged={isChanged}
+          frameRef={frameRef}
+          frameCallbacks={frameCallbacks}
+          onSave={onTryToSave}
+          setIsChanged={setIsChanged}
+          setSelectedApplication={setSelectedApplication}
+          {...props}
+        />
+      )}
+    </DetailPage>
   );
 };
 

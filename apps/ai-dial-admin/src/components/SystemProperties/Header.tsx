@@ -75,7 +75,7 @@ const Header: FC<Props> = ({
             />
           ))}
       </PageHeader>
-      <div className="flex h-10 min-w-0 shrink-0 items-end px-6">
+      <div className="flex h-10 min-w-0 shrink-0 items-end px-3">
         <Tabs tabs={tabs} activeTabId={activeTab} onTabChange={onChangeTab} ariaLabel={t(TabsI18nKey.ListLabel)} />
       </div>
     </>

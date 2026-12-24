@@ -15,7 +15,10 @@ import {
 import { ApplicationRoute } from '@/src/types/routes';
 
 vi.mock('@/src/hooks/use-is-mobile-screen', () => ({ useIsMobileScreen: () => false }));
-vi.mock('@/src/hooks/use-is-tablet-screen', () => ({ useIsOnlyTabletScreen: () => false }));
+vi.mock('@/src/hooks/use-is-tablet-screen', () => ({
+  useIsOnlyTabletScreen: () => false,
+  useIsTabletScreen: () => false,
+}));
 
 // Heavy children — assert on the wrapper's wiring, not their internals.
 vi.mock('@/src/components/EntityListView/CreateEntity/CreateEntity', () => ({
@@ -166,7 +169,7 @@ describe('ContainersButtonsWrapper Core asset option', () => {
     const user = userEvent.setup();
     renderWrapper(undefined, { assetNames: ['in-platform', 'in-config-file'] }, ApplicationRoute.InterceptorContainers);
 
-    expect(screen.getByText(ButtonsI18nKey.Create)).toBeInTheDocument();
+    expect(screen.getAllByText(ButtonsI18nKey.Create)).not.toHaveLength(0);
     expect(adminOption(EntitiesI18nKey.Interceptor)).toBeInTheDocument();
     await user.click(adminOption(EntitiesI18nKey.AssetInterceptor));
 

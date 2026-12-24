@@ -8,7 +8,10 @@ import { appContextMock } from '@/test-mocks/app-context';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
 
 vi.mock('@/src/hooks/use-is-mobile-screen', () => ({ useIsMobileScreen: () => false }));
-vi.mock('@/src/hooks/use-is-tablet-screen', () => ({ useIsOnlyTabletScreen: () => false }));
+vi.mock('@/src/hooks/use-is-tablet-screen', () => ({
+  useIsOnlyTabletScreen: () => false,
+  useIsTabletScreen: () => false,
+}));
 
 const baseProps = {
   view: ApplicationRoute.AssetsApplications,

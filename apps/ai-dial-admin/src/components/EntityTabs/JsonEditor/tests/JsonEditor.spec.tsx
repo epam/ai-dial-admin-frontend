@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { useEffect, useId } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
-import { DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JSONEditorError } from '@/src/types/editor';
 import { JsonEditorOwnedNotification } from '../models';
 import JSONEditor from '../JsonEditor';
@@ -121,9 +121,9 @@ describe('JSONEditor', () => {
   describe('controlled text buffer', () => {
     test('distinguishes a page JSON editor from an embedded editor', () => {
       const { rerender } = render(
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
+        <DetailPage header={null}>
           <JSONEditor entity={entity} text="{}" />
-        </div>,
+        </DetailPage>,
       );
 
       const editor = screen.getByRole('application', { name: 'json-editor-base' });
@@ -131,11 +131,11 @@ describe('JSONEditor', () => {
       expect(surface.matches(':has(> .detail-page-json-editor)')).toBe(true);
 
       rerender(
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
+        <DetailPage header={null}>
           <div>
             <JSONEditor entity={entity} text="{}" />
           </div>
-        </div>,
+        </DetailPage>,
       );
       expect(surface.matches(':has(> .detail-page-json-editor)')).toBe(false);
     });

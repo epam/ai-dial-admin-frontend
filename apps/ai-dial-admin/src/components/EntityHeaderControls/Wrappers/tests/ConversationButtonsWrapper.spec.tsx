@@ -7,7 +7,10 @@ import { ButtonsI18nKey } from '@/src/constants/i18n';
 import { ApplicationRoute } from '@/src/types/routes';
 
 vi.mock('@/src/hooks/use-is-mobile-screen', () => ({ useIsMobileScreen: () => false }));
-vi.mock('@/src/hooks/use-is-tablet-screen', () => ({ useIsOnlyTabletScreen: () => false }));
+vi.mock('@/src/hooks/use-is-tablet-screen', () => ({
+  useIsOnlyTabletScreen: () => false,
+  useIsTabletScreen: () => false,
+}));
 
 const renderWrapper = () =>
   render(
