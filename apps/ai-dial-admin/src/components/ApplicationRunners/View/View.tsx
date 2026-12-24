@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { DropdownItem } from '@epam/ai-dial-ui-kit';
 import { JSONSchema7 } from 'json-schema';
 import { cloneDeep } from 'lodash';
 
@@ -19,6 +18,7 @@ import { createApplication } from '@/src/app/[lang]/applications/actions';
 import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import CreateSeededAsset from '@/src/components/Assets/Modals/CreateSeededAsset';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import CreateEntity from '@/src/components/EntityListView/CreateEntity/CreateEntity';
@@ -60,15 +60,6 @@ const ApplicationRunnersView: FC<Props> = ({ etag, originalScheme, names, ...pro
   const getReqRef = useRef(useProtectedRequest());
 
   const tabs = getAppRunnerTabs(t, featureFlags);
-
-  const items: DropdownItem[] = [
-    { key: 'Application', label: t(CreateI18nKey.Application), onClick: () => setIsCreateAppModalOpen(true) },
-    {
-      key: 'AssetApplication',
-      label: t(CreateI18nKey.AssetApplication),
-      onClick: () => setIsCreateAssetAppModalOpen(true),
-    },
-  ];
 
   const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
   const [selectedRunner, setSelectedRunner] = useState(cloneDeep(originalScheme));
@@ -169,6 +160,24 @@ const ApplicationRunnersView: FC<Props> = ({ etag, originalScheme, names, ...pro
     [setSelectedRunner, setIsSkipRefresh],
   );
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'create',
+        label: t(ButtonsI18nKey.Create),
+        items: [
+          { key: 'Application', label: t(CreateI18nKey.Application), onClick: () => setIsCreateAppModalOpen(true) },
+          {
+            key: 'AssetApplication',
+            label: t(CreateI18nKey.AssetApplication),
+            onClick: () => setIsCreateAssetAppModalOpen(true),
+          },
+        ],
+      },
+    ],
+    [t],
+  );
+
   return (
     <DetailPage
       header={
@@ -184,7 +193,7 @@ const ApplicationRunnersView: FC<Props> = ({ etag, originalScheme, names, ...pro
           onChangeActiveTab={setActiveTab}
           onRemove={removeApplicationScheme}
         >
-          <HeaderActions actions={[{ id: 'create', label: t(ButtonsI18nKey.Create), items }]} />
+          <HeaderActions actions={headerActions} />
         </SimpleEntityHeader>
       }
     >

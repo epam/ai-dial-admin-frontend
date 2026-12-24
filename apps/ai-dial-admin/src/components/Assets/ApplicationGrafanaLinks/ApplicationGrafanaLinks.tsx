@@ -7,6 +7,7 @@ import { IconExternalLink } from '@tabler/icons-react';
 
 import Grafana from '@/public/images/icons/grafana.svg';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { GrafanaLinksI18nKey } from '@/src/constants/i18n';
 import { MENU_ACTION_ICON_PROPS } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
@@ -46,15 +47,16 @@ const ApplicationGrafanaLinks: FC<Props> = ({ links }) => {
     ];
   }, [links, t]);
 
+  const actions = useMemo<AdaptiveHeaderAction[]>(
+    () => [{ id: 'traces', label: t(GrafanaLinksI18nKey.Traces), icon: <Grafana aria-hidden />, items }],
+    [t, items],
+  );
+
   if (!links) {
     return null;
   }
 
-  return (
-    <HeaderActions
-      actions={[{ id: 'traces', label: t(GrafanaLinksI18nKey.Traces), icon: <Grafana aria-hidden />, items }]}
-    />
-  );
+  return <HeaderActions actions={actions} />;
 };
 
 export default ApplicationGrafanaLinks;

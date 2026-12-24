@@ -4,13 +4,13 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { DropdownItem } from '@epam/ai-dial-ui-kit';
 import { JSONSchema7 } from 'json-schema';
 
 import { getResolvedRunnerSchema, removeRunner, updateRunner } from '@/src/app/[lang]/platform-app-runners/actions';
 import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import CreateSeededAsset from '@/src/components/Assets/Modals/CreateSeededAsset';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -91,14 +91,6 @@ const AppRunnerAssetView: FC<Props> = ({
   useEffect(() => {
     return () => dispatch({ type: ValidationActionType.RemoveField, field: 'appRunnerRouteResponses' });
   }, [dispatch]);
-
-  const createItems: DropdownItem[] = [
-    {
-      key: 'Application',
-      label: t(CreateI18nKey.Application),
-      onClick: () => setIsCreateAssetAppModalOpen(true),
-    },
-  ];
 
   const jsonConfiguration = useMemo<JsonConfiguration>(
     () => ({
@@ -187,6 +179,23 @@ const AppRunnerAssetView: FC<Props> = ({
     });
   }, [selectedRunner, etag, showNotification, t, router, fetchFiles]);
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'create',
+        label: t(ButtonsI18nKey.Create),
+        items: [
+          {
+            key: 'Application',
+            label: t(CreateI18nKey.Application),
+            onClick: () => setIsCreateAssetAppModalOpen(true),
+          },
+        ],
+      },
+    ],
+    [t],
+  );
+
   return (
     <DetailPage
       header={
@@ -204,7 +213,7 @@ const AppRunnerAssetView: FC<Props> = ({
           onRemove={removeRunner}
           getAssetContext={useAppRunnersFolder}
         >
-          <HeaderActions actions={[{ id: 'create', label: t(ButtonsI18nKey.Create), items: createItems }]} />
+          <HeaderActions actions={headerActions} />
         </SimpleEntityHeader>
       }
     >

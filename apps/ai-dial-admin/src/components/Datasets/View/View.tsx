@@ -16,6 +16,7 @@ import {
 import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { DatasetTestCasesActions } from '@/src/components/Datasets/TestCases/TestCasesList';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -213,6 +214,17 @@ const DatasetView: FC<Props> = ({ originalDataset, etag: initialEtag, isSchemaRe
     [selectedDataset.id, showNotification, t, router],
   );
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'make-public',
+        label: t(DatasetsI18nKey.MakePublic),
+        onClick: () => setIsMakePublicOpen(true),
+      },
+    ],
+    [t],
+  );
+
   return (
     <>
       <DetailPage
@@ -230,17 +242,7 @@ const DatasetView: FC<Props> = ({ originalDataset, etag: initialEtag, isSchemaRe
             onRemove={removeDataset}
             hasValidityBadge={false}
           >
-            {!isPublic && (
-              <HeaderActions
-                actions={[
-                  {
-                    id: 'make-public',
-                    label: t(DatasetsI18nKey.MakePublic),
-                    onClick: () => setIsMakePublicOpen(true),
-                  },
-                ]}
-              />
-            )}
+            {!isPublic && <HeaderActions actions={headerActions} />}
           </SimpleEntityHeader>
         }
       >

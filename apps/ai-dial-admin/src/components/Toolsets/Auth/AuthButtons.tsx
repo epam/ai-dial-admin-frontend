@@ -247,25 +247,28 @@ const AuthButtons: FC<Props> = ({
   }, []);
 
   const authType = selectedToolset.authSettings?.authenticationType;
-  const actions: AdaptiveHeaderAction[] = [];
-  if (authType && authType !== ToolsetAuthType.NONE) {
-    if (isUserLevelSignedIn || isOrgLevelSignedIn) {
-      actions.push({
-        id: 'log-out',
-        label: t(ToolsetI18nKey.LogOut),
-        icon: <IconLogout {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-        onClick: onLogout,
-      });
+  const actions = useMemo(() => {
+    const result: AdaptiveHeaderAction[] = [];
+    if (authType && authType !== ToolsetAuthType.NONE) {
+      if (isUserLevelSignedIn || isOrgLevelSignedIn) {
+        result.push({
+          id: 'log-out',
+          label: t(ToolsetI18nKey.LogOut),
+          icon: <IconLogout {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+          onClick: onLogout,
+        });
+      }
+      if (!isToolsetFullSignedIn) {
+        result.push({
+          id: 'log-in',
+          label: t(ToolsetI18nKey.LogIn),
+          icon: <IconLogin {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+          onClick: () => setIsLoginModalOpen(true),
+        });
+      }
     }
-    if (!isToolsetFullSignedIn) {
-      actions.push({
-        id: 'log-in',
-        label: t(ToolsetI18nKey.LogIn),
-        icon: <IconLogin {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-        onClick: () => setIsLoginModalOpen(true),
-      });
-    }
-  }
+    return result;
+  }, [authType, isUserLevelSignedIn, isOrgLevelSignedIn, isToolsetFullSignedIn, onLogout, t]);
 
   return (
     <>

@@ -11,6 +11,7 @@ import { removeAdapter, updateAdapter } from '@/src/app/[lang]/adapters/actions'
 import { createModel } from '@/src/app/[lang]/models/actions';
 import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import CreateEntity from '@/src/components/EntityListView/CreateEntity/CreateEntity';
@@ -94,6 +95,18 @@ const AdapterView: FC<Props> = ({ originalAdapter, modelsNames, etag }) => {
     });
   }, [selectedAdapter, etag, showNotification, t, router]);
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'create',
+        label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Model)}`,
+        icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: () => setIsModalOpen(true),
+      },
+    ],
+    [t],
+  );
+
   return (
     <DetailPage
       header={
@@ -109,16 +122,7 @@ const AdapterView: FC<Props> = ({ originalAdapter, modelsNames, etag }) => {
           onChangeActiveTab={setActiveTab}
           onRemove={removeAdapter}
         >
-          <HeaderActions
-            actions={[
-              {
-                id: 'create',
-                label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Model)}`,
-                icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-                onClick: () => setIsModalOpen(true),
-              },
-            ]}
-          />
+          <HeaderActions actions={headerActions} />
         </SimpleEntityHeader>
       }
     >

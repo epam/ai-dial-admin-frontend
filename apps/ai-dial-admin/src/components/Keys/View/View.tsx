@@ -11,6 +11,7 @@ import { cloneDeep } from 'lodash';
 import { getCoreKey, removeKey, updateCoreKey, updateKey } from '@/src/app/[lang]/keys/actions';
 import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { ButtonsI18nKey, KeysI18nKey } from '@/src/constants/i18n';
@@ -151,6 +152,19 @@ const KeyView: FC<Props> = ({ originalKey, etag, ...props }) => {
     }
   }, [selectedKey, selectedFormat, onSaveKey]);
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'rotate',
+        label: t(ButtonsI18nKey.Rotate),
+        icon: <IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: () => setIsRotateModalOpen(true),
+        appearance: 'primary',
+      },
+    ],
+    [t],
+  );
+
   return (
     <>
       <DetailPage
@@ -167,19 +181,7 @@ const KeyView: FC<Props> = ({ originalKey, etag, ...props }) => {
             onChangeActiveTab={setActiveTab}
             onRemove={removeKey}
           >
-            {!isReadOnlyAdmin && (
-              <HeaderActions
-                actions={[
-                  {
-                    id: 'rotate',
-                    label: t(ButtonsI18nKey.Rotate),
-                    icon: <IconRefresh {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-                    onClick: () => setIsRotateModalOpen(true),
-                    appearance: 'primary',
-                  },
-                ]}
-              />
-            )}
+            {!isReadOnlyAdmin && <HeaderActions actions={headerActions} />}
           </SimpleEntityHeader>
         }
       >

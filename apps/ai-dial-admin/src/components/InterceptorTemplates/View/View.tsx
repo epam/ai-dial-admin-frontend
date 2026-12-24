@@ -11,6 +11,7 @@ import { deleteInterceptorTemplate, updateInterceptorTemplate } from '@/src/app/
 import { createInterceptor } from '@/src/app/[lang]/interceptors/actions';
 import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import CreateEntity from '@/src/components/EntityListView/CreateEntity/CreateEntity';
@@ -99,6 +100,18 @@ const View: FC<Props> = ({ etag, template, names }) => {
     setIsChanged(!isEqualSkippingUndefined(restTemplate, restSelectedTemplate));
   }, [template, selectedTemplate]);
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'create',
+        label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Interceptor)}`,
+        icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: () => setIsModalOpen(true),
+      },
+    ],
+    [t],
+  );
+
   return (
     <DetailPage
       header={
@@ -114,16 +127,7 @@ const View: FC<Props> = ({ etag, template, names }) => {
           onChangeActiveTab={setActiveTab}
           onRemove={deleteInterceptorTemplate}
         >
-          <HeaderActions
-            actions={[
-              {
-                id: 'create',
-                label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Interceptor)}`,
-                icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-                onClick: () => setIsModalOpen(true),
-              },
-            ]}
-          />
+          <HeaderActions actions={headerActions} />
         </SimpleEntityHeader>
       }
     >

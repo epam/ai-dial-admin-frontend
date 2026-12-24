@@ -4,6 +4,7 @@ import { FC, useMemo } from 'react';
 
 import Tryout from '@/public/images/icons/tryout.svg';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import DeploymentTryOut from '@/src/components/TryOut/Deployment/DeploymentTryOut';
 import { useTryOutSidebar } from '@/src/components/TryOut/hooks/use-try-out-sidebar';
 import { ButtonsI18nKey } from '@/src/constants/i18n';
@@ -28,18 +29,19 @@ const DeploymentTryOutButton: FC<Props> = ({ deployment }) => {
   );
   const { open } = useTryOutSidebar();
 
-  return (
-    <HeaderActions
-      actions={[
-        {
-          id: 'try-out',
-          label: t(ButtonsI18nKey.TryOut),
-          icon: <Tryout aria-hidden />,
-          onClick: () => open(content),
-        },
-      ]}
-    />
+  const actions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'try-out',
+        label: t(ButtonsI18nKey.TryOut),
+        icon: <Tryout aria-hidden />,
+        onClick: () => open(content),
+      },
+    ],
+    [t, open, content],
   );
+
+  return <HeaderActions actions={actions} />;
 };
 
 export default DeploymentTryOutButton;

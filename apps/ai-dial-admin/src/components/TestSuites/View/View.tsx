@@ -10,6 +10,7 @@ import { getDataset, updateDataset, updateTestCases } from '@/src/app/[lang]/dat
 import { removeTestSuite, runTestSuite, updateTestSuite } from '@/src/app/[lang]/test-suites/actions';
 import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
+import { AdaptiveHeaderAction } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -235,6 +236,19 @@ const TestSuiteView: FC<Props> = ({ originalTestSuite, etag }) => {
     }
   }, []);
 
+  const headerActions = useMemo<AdaptiveHeaderAction[]>(
+    () => [
+      {
+        id: 'run',
+        label: t(ButtonsI18nKey.Run),
+        icon: <IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+        onClick: onStartRunTestSuite,
+        disabled: !selectedTestSuite.valid,
+      },
+    ],
+    [t, onStartRunTestSuite, selectedTestSuite.valid],
+  );
+
   return (
     <>
       <DetailPage
@@ -255,17 +269,7 @@ const TestSuiteView: FC<Props> = ({ originalTestSuite, etag }) => {
               activeTab === EntityViewTab.Trends ? <TrendsPreviewRunsBadge runCount={trendsRunCount} /> : undefined
             }
           >
-            <HeaderActions
-              actions={[
-                {
-                  id: 'run',
-                  label: t(ButtonsI18nKey.Run),
-                  icon: <IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-                  onClick: onStartRunTestSuite,
-                  disabled: !selectedTestSuite.valid,
-                },
-              ]}
-            />
+            <HeaderActions actions={headerActions} />
           </SimpleEntityHeader>
         }
       >
