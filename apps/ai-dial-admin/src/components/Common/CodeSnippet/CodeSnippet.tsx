@@ -1,12 +1,17 @@
-import { ElementSize } from '@epam/ai-dial-ui-kit';
+import { ButtonAppearance, DIAL_KIT_ICON_STROKE, ElementSize, PrimaryButton } from '@epam/ai-dial-ui-kit';
+import { IconCopy } from '@tabler/icons-react';
 import classNames from 'classnames';
 import { FC } from 'react';
 
-import CopyButton from '@/src/components/Common/CopyButton/CopyButton';
+import { BasicI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
+import { useNotification } from '@/src/context/NotificationContext';
+import { useI18n } from '@/src/locales/client';
+import { getSuccessNotification } from '@/src/utils/notification';
 
 interface Props {
   title: string;
   value: string;
+  valueLabel?: string;
   className?: string;
 }
 
@@ -16,14 +21,33 @@ interface Props {
  * editor instance each, and the horizontal scroll is load-bearing — a wrapped line reads as two
  * statements, so the block scrolls rather than wraps.
  */
-const CodeSnippet: FC<Props> = ({ title, value, className }) => (
-  <div className={classNames('border border-secondary rounded overflow-hidden shrink-0', className)}>
-    <div className="flex items-center justify-between px-3 py-1.5 bg-layer-sunken dial-tiny-text">
-      <span className="text-secondary dial-tiny-code-text">{title}</span>
-      <CopyButton value={value} valueLabel={title} size={ElementSize.Small} />
+const CodeSnippet: FC<Props> = ({ title, value, valueLabel = title, className }) => {
+  const t = useI18n();
+  const { showNotification } = useNotification();
+
+  const onCopy = () => {
+    void navigator.clipboard.writeText(value);
+    showNotification(getSuccessNotification(`${title} ${t(BasicI18nKey.CopiedSuccessfully)}`));
+  };
+
+  return (
+    <div className={classNames('flex flex-col gap-2 min-w-0', className)}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="dial-tiny-semi-text text-secondary">{title}</span>
+        <PrimaryButton
+          appearance={ButtonAppearance.Link}
+          size={ElementSize.Small}
+          iconBefore={<IconCopy size={16} stroke={DIAL_KIT_ICON_STROKE} aria-hidden />}
+          label={<span>{t(ButtonsI18nKey.Copy)}</span>}
+          aria-label={`${t(ButtonsI18nKey.Copy)} ${valueLabel}`}
+          onClick={onCopy}
+        />
+      </div>
+      <pre className="overflow-x-auto rounded-lg border border-tertiary bg-layer-sunken px-3 py-2 dial-code-text text-secondary">
+        {value}
+      </pre>
     </div>
-    <pre className="bg-control-neutral overflow-x-auto px-3 py-2.5 dial-tiny-code-text text-primary">{value}</pre>
-  </div>
-);
+  );
+};
 
 export default CodeSnippet;

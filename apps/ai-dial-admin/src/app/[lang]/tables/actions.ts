@@ -14,6 +14,7 @@ import {
   TableAccessEntryDto,
   TableAccessEntryResult,
   UpdateTableDto,
+  WriteRowsDto,
 } from '@/src/models/analytics/table';
 import {
   IngestFailureFilters,
@@ -61,6 +62,10 @@ export async function saveTableSchemaDraft(name: string, dto: DraftSchemaDto): P
 
 export async function updateTableSchema(name: string, patch: AnalyticsSchemaPatch): Promise<ServerActionResponse> {
   return analyticsDataApi.updateTableSchema(name, patch, await token());
+}
+
+export async function addRows(name: string, dto: WriteRowsDto): Promise<ServerActionResponse> {
+  return analyticsDataApi.addRows(name, dto, await token());
 }
 
 export async function getTableAccess(name: string): Promise<ServerActionResponse<TableAccessConfig>> {
