@@ -400,7 +400,7 @@ The **Access** section of **Write data** SHALL introduce its list by saying that
 
 Both sections SHALL close by saying that a full administrator grants roles under the **Access** tab, with the tab's name emphasized; for an enrichment the sentence SHALL name the source table whose tab it is. The panel SHALL offer no access-management control of its own.
 
-When no role holds `write` the panel SHALL say that no roles can write to this table yet and that only a key with full administrator access can. When no role holds `read` it SHALL say that no roles are granted read access yet and that a key with administrator access or general analytics access can still read the table. Neither statement SHALL claim that the table has no roles at all, since roles of the other kind may exist.
+When no role holds `write` the panel SHALL say that no roles with write permission are configured for this table and that only a key with full administrator access can. When no role holds `read` it SHALL say that no roles with read permission are configured for this table and that a key with administrator access or general analytics access can still read the table. Neither statement SHALL claim that the table has no roles at all, since roles of the other kind may exist.
 
 While the access request is in flight the panel SHALL show a loading state in place of the role list, and SHALL render every other part of the panel immediately. When the request fails — including the `403` returned to a caller holding neither application role — the panel SHALL replace each role list with the statement that the key must carry a role with read, or write, access to this table, keep every other part rendered, and SHALL NOT surface an error notification. Because that failure hides the role names from exactly the reader who cannot yet write, the panel SHALL NOT be described as guaranteeing that reader an answer.
 
@@ -449,12 +449,12 @@ While the access request is in flight the panel SHALL show a loading state in pl
 #### Scenario: Empty read list names its consequence
 
 - **WHEN** the panel opens for a table on which no role holds `read`
-- **THEN** the Access section of Read data states that no roles are granted read access yet, and that a key with administrator access or general analytics access can still read the table
+- **THEN** the Access section of Read data states that no roles with read permission are configured for this table, and that a key with administrator access or general analytics access can still read the table
 
 #### Scenario: Empty write list names its consequence
 
 - **WHEN** the panel opens for a table whose `write` access list is empty
-- **THEN** the Access section of Write data states that no roles can write to this table yet and that only a key with full administrator access can
+- **THEN** the Access section of Write data states that no roles with write permission are configured for this table and that only a key with full administrator access can
 - **AND** it does not present using such a key as the resolution
 
 #### Scenario: Access is loading

@@ -4081,11 +4081,11 @@ export default {
     ConnectWriteRolesHint: 'To write rows here, the key must carry one of these roles or full administrator access:',
     ConnectRolesLoading: 'Loading roles…',
     ConnectNoWriteRoles:
-      'No roles can write to this table yet. Only a key with full administrator access can write to it.',
+      'No roles with write permission are configured for this table. Only a key with full administrator access can write to it.',
     ConnectWriteRoleNeeded: 'To write rows here, the key must carry a role with write access to this table.',
     ConnectReadRolesHint: 'To read rows here, the key must carry one of these roles:',
     ConnectNoReadRoles:
-      'No roles are granted read access to this table yet. A key with administrator access or general analytics access can still read it.',
+      'No roles with read permission are configured for this table. A key with administrator access or general analytics access can still read it.',
     ConnectReadRoleNeeded: 'To read rows here, the key must carry a role with read access to this table.',
     ConnectAdminReads:
       'An administrator key can also read, but a table-scoped role is the better choice for a read-only job.',
