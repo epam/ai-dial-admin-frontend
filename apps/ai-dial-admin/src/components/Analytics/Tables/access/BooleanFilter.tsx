@@ -35,7 +35,11 @@ const BooleanFilter: FC<Props> = ({ model, onModelChange, colDef }) => {
         labelProps={{ label: t(BasicI18nKey.SelectAll) }}
         onChange={() => onSelect(areAllSelected ? [] : OPTIONS.map(({ value }) => value))}
       />
-      <div role="group" aria-label={colDef.headerName} className="flex flex-col gap-2 border-t border-tertiary pt-2">
+      <div
+        role="group"
+        aria-label={colDef.headerName ?? colDef.colId}
+        className="flex flex-col gap-2 border-t border-tertiary pt-2"
+      >
         {OPTIONS.map(({ value, label }) => (
           <Checkbox
             key={value}

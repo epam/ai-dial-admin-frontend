@@ -1,6 +1,6 @@
 ## 1. Contract and permissions
 
-- [ ] 1.1 Compare the merged version of epam/ai-dial-analytics#135 with design.md, Context: the three forms of `columns`, `columns` mandatory with `read`, `sensitive` refused as a privilege, `get` implied by `modify` only, the `permissions` flags, and the code `column_not_entitled`. Update the specs of this change first if any of them differs
+- [ ] 1.1 Compare the merged version of epam/ai-dial-analytics#135 with design.md, Context: the three forms of `columns`, `columns` mandatory with `read`, `sensitive` refused as a privilege, `get` implied by `modify` only, the `permissions` flags, and the code `column_not_entitled`. Update the specs of this change first if any of them differs. Blocked until that PR is merged
 - [x] 1.2 In `src/models/analytics/table.ts` add `ColumnSelector`, `ColumnSelectorPolicy` and `TableColumnPolicy`, type `TableAccessEntry.columns` as `TableColumnPolicy | null`, and remove `sensitive` from `TablePermissions` and `TableGrantKey` and `SensitiveWithoutVerb` from `IneffectiveGrantReason`; fix the fixtures the two typechecks report
 - [x] 1.3 Remove `canChangeSensitive` from `src/hooks/use-analytics-table-permissions.ts`, `isSensitiveLocked` from the column panel components in `Tables/` and `TableDetailView.tsx`, and the lock's locale key; keep the scan-metadata rule of the switch
 - [x] 1.4 Replace `sensitive_column_not_entitled` with `column_not_entitled` in `Pipelines/Preview/constants.ts` and wherever else the code is matched

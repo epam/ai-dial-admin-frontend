@@ -164,14 +164,15 @@ describe('AccessTab — cells', () => {
     expect(all.getByText(Key.AllRows)).toBeInTheDocument();
     const several = within(await rowOf('team-y'));
     expect(several.getByText(Key.NonSensitiveColumns)).toBeInTheDocument();
-    expect(several.getByRole('button', { name: /ConditionsCount.*'EU'.* or .*'US'/ })).toBeInTheDocument();
+    expect(several.getByText(new RegExp(Key.ConditionsCount))).toBeInTheDocument();
+    expect(several.getByText(/'EU'.* or .*'US'/)).toBeInTheDocument();
   });
 
   test('marks the limits of a role without Read as kept', async () => {
     renderTab();
 
     const bot = within(await rowOf('ingest-bot'));
-    expect(bot.getAllByRole('button', { name: new RegExp(Key.LimitKept) })).toHaveLength(2);
+    expect(bot.getAllByText(new RegExp(Key.LimitKept))).toHaveLength(2);
     expect(within(await rowOf('editors')).queryByText(new RegExp(Key.LimitKept))).toBeNull();
   });
 

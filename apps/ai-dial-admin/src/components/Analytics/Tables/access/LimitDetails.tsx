@@ -12,10 +12,18 @@ interface Props {
 
 const LimitDetails: FC<Props> = ({ label, details, className }) => (
   <Tooltip tooltip={details}>
-    <button type="button" className={classNames('dial-small-text max-w-full truncate', className)}>
+    <span
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex={0}
+      className={classNames(
+        'dial-small-text inline-block max-w-full truncate rounded align-bottom',
+        'focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent',
+        className,
+      )}
+    >
       {label}
       <span className="sr-only">: {details}</span>
-    </button>
+    </span>
   </Tooltip>
 );
 
