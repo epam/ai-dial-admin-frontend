@@ -10,11 +10,11 @@ const getHref = (data: unknown) => `/models/${(data as { name: string }).name}`;
 describe('withNameLink', () => {
   test('adds the href getter to the display-name column and keeps its params', () => {
     const [column] = withNameLink(
-      [{ field: 'displayName', cellRenderer: DisplayNameCellRenderer, cellRendererParams: { iconSize: 24 } }],
+      [{ field: 'displayName', cellRenderer: DisplayNameCellRenderer, cellRendererParams: { isNewTab: true } }],
       getHref,
     );
 
-    expect(column.cellRendererParams).toEqual({ iconSize: 24, getHref });
+    expect(column.cellRendererParams).toEqual({ isNewTab: true, getHref });
   });
 
   test('renders the named plain field through the link renderer', () => {

@@ -11,6 +11,7 @@ import {
   signOutToolset,
   updatePlatformToolset,
 } from '@/src/app/[lang]/assets-toolsets/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import ResourceAuthButtons from '@/src/components/Assets/Resources/Auth/ResourceAuthButtons';
 import TabsContent from '@/src/components/Assets/Entities/Toolsets/View/TabsContent';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
@@ -33,7 +34,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset, rolesTab } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   etag: string;
@@ -158,51 +158,51 @@ const PlatformToolsetView: FC<Props> = ({
   }, [selectedToolset, etag, showNotification, t, router, fetchFiles]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.AssetsToolsets}
-        entity={selectedToolset}
-        etag={etag}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removePlatformToolset}
-        getAssetContext={useToolsetFolder}
-      >
-        <ResourceAuthButtons
+    <DetailPage
+      header={
+        <SimpleEntityHeader
           view={ApplicationRoute.AssetsToolsets}
-          selectedToolset={selectedToolset as unknown as DialToolsetResource}
-          signInToolset={signInToolset}
-          signOutToolset={signOutToolset}
-          oAuthCode={oAuthCode}
+          entity={selectedToolset}
+          etag={etag}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removePlatformToolset}
+          getAssetContext={useToolsetFolder}
+        >
+          <ResourceAuthButtons
+            view={ApplicationRoute.AssetsToolsets}
+            selectedToolset={selectedToolset as unknown as DialToolsetResource}
+            signInToolset={signInToolset}
+            signOutToolset={signOutToolset}
+            oAuthCode={oAuthCode}
+          />
+        </SimpleEntityHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedToolset}
+          setSelectedEntity={setSelectedToolset}
+          setIsChanged={setIsChanged}
         />
-      </SimpleEntityHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedToolset}
-            setSelectedEntity={setSelectedToolset}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            key={discardKey}
-            activeTab={activeTab}
-            selectedToolset={selectedToolset}
-            originalToolset={originalToolset}
-            roles={roles}
-            catalogSchemas={catalogSchemas}
-            onChange={setSelectedToolset}
-          />
-        )}
-      </div>
-    </div>
+      ) : (
+        <TabsContent
+          key={discardKey}
+          activeTab={activeTab}
+          selectedToolset={selectedToolset}
+          originalToolset={originalToolset}
+          roles={roles}
+          catalogSchemas={catalogSchemas}
+          onChange={setSelectedToolset}
+        />
+      )}
+    </DetailPage>
   );
 };
 

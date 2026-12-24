@@ -4,12 +4,12 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removePlugin, updatePlugin } from '@/src/app/[lang]/platform-plugins/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { usePluginProviders } from '@/src/components/Assets/Platform/Plugins/use-plugin-providers';
 import { isSettingsObject, usePluginSettings } from '@/src/components/Assets/Platform/Plugins/use-plugin-settings';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { usePluginsFolder } from '@/src/context/assets/PluginsFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -117,42 +117,42 @@ const PluginAssetView: FC<Props> = ({ etag, originalPlugin, isConfigFileSource }
   );
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformPlugins}
-        entity={selectedPlugin}
-        etag={etag}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={onChangeActiveTab}
-        onRemove={removePlugin}
-        getAssetContext={usePluginsFolder}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedPlugin}
-            setSelectedEntity={setSelectedPlugin}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            activeTab={activeTab}
-            selectedPlugin={selectedPlugin}
-            providerState={providerState}
-            settingsDraft={settingsDraft}
-            isReadOnly={isConfigFileSource}
-            onChange={setSelectedPlugin}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformPlugins}
+          entity={selectedPlugin}
+          etag={etag}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={onChangeActiveTab}
+          onRemove={removePlugin}
+          getAssetContext={usePluginsFolder}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedPlugin}
+          setSelectedEntity={setSelectedPlugin}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          activeTab={activeTab}
+          selectedPlugin={selectedPlugin}
+          providerState={providerState}
+          settingsDraft={settingsDraft}
+          isReadOnly={isConfigFileSource}
+          onChange={setSelectedPlugin}
+        />
+      )}
+    </DetailPage>
   );
 };
 

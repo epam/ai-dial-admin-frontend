@@ -13,6 +13,7 @@ import {
   updateDataset,
   updateTestCases,
 } from '@/src/app/[lang]/datasets/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { DatasetTestCasesActions } from '@/src/components/Datasets/TestCases/TestCasesList';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
@@ -27,7 +28,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getPrepareNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getDatasetTabs } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import DatasetTabsContent from './TabsContent';
 
 interface Props {
@@ -215,57 +215,57 @@ const DatasetView: FC<Props> = ({ originalDataset, etag: initialEtag, isSchemaRe
 
   return (
     <>
-      <div className={ENTITY_VIEW_CLASS_NAME}>
-        <SimpleEntityHeader
-          view={ApplicationRoute.Datasets}
-          entity={selectedDataset}
-          isChanged={isChanged}
-          onDiscard={onDiscard}
-          onSave={onSave}
-          tabs={tabs}
-          jsonConfiguration={jsonConfiguration}
-          activeTab={activeTab}
-          onChangeActiveTab={setActiveTab}
-          onRemove={removeDataset}
-          hasValidityBadge={false}
-        >
-          {!isPublic && (
-            <HeaderActions
-              actions={[
-                {
-                  id: 'make-public',
-                  label: t(DatasetsI18nKey.MakePublic),
-                  onClick: () => setIsMakePublicOpen(true),
-                },
-              ]}
-            />
-          )}
-        </SimpleEntityHeader>
-
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-          {isJsonEditorShown ? (
-            <EntityJsonEditor
-              key={discardKey}
-              entity={selectedDataset}
-              setSelectedEntity={setSelectedDataset}
-              setIsChanged={setIsChanged}
-            />
-          ) : (
-            <DatasetTabsContent
-              key={discardKey}
-              testCasesActionsRef={testCasesActionsRef}
-              onTestCaseDirtyChange={setHasTestCaseChanges}
-              isSkipRefresh={isSkipRefresh}
-              isSchemaReadOnly={isSchemaReadOnly}
-              activeTab={activeTab}
-              selectedDataset={selectedDataset}
-              savedSchema={originalDataset.testCaseSchema}
-              onChange={onChangeDataset}
-              nameExistsError={nameExistsError}
-            />
-          )}
-        </div>
-      </div>
+      <DetailPage
+        header={
+          <SimpleEntityHeader
+            view={ApplicationRoute.Datasets}
+            entity={selectedDataset}
+            isChanged={isChanged}
+            onDiscard={onDiscard}
+            onSave={onSave}
+            tabs={tabs}
+            jsonConfiguration={jsonConfiguration}
+            activeTab={activeTab}
+            onChangeActiveTab={setActiveTab}
+            onRemove={removeDataset}
+            hasValidityBadge={false}
+          >
+            {!isPublic && (
+              <HeaderActions
+                actions={[
+                  {
+                    id: 'make-public',
+                    label: t(DatasetsI18nKey.MakePublic),
+                    onClick: () => setIsMakePublicOpen(true),
+                  },
+                ]}
+              />
+            )}
+          </SimpleEntityHeader>
+        }
+      >
+        {isJsonEditorShown ? (
+          <EntityJsonEditor
+            key={discardKey}
+            entity={selectedDataset}
+            setSelectedEntity={setSelectedDataset}
+            setIsChanged={setIsChanged}
+          />
+        ) : (
+          <DatasetTabsContent
+            key={discardKey}
+            testCasesActionsRef={testCasesActionsRef}
+            onTestCaseDirtyChange={setHasTestCaseChanges}
+            isSkipRefresh={isSkipRefresh}
+            isSchemaReadOnly={isSchemaReadOnly}
+            activeTab={activeTab}
+            selectedDataset={selectedDataset}
+            savedSchema={originalDataset.testCaseSchema}
+            onChange={onChangeDataset}
+            nameExistsError={nameExistsError}
+          />
+        )}
+      </DetailPage>
 
       {isMakePublicOpen &&
         createPortal(

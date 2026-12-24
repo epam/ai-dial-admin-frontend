@@ -7,6 +7,7 @@ import {
   DangerButton,
   GhostButton,
   LinkButton,
+  NeutralButton,
   OutlinedButton,
   PrimaryButton,
 } from '@epam/ai-dial-ui-kit';
@@ -21,6 +22,7 @@ const BUTTONS: Partial<Record<AdaptiveHeaderActionAppearance, typeof OutlinedBut
   link: LinkButton,
   ghost: GhostButton,
   primary: PrimaryButton,
+  tonal: NeutralButton,
 };
 
 interface Props {

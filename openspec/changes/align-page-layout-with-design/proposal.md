@@ -12,8 +12,8 @@ different icon style and size per entity. The rules were not written down, so ne
 - The `public` root is no longer a breadcrumb.
 - Header actions that do not fit collapse into one "…" menu, on every detail page.
 - Every entity except files shows an avatar or its picture; all row icons are 24px. Icons per entity type are removed.
-- The rules, including the single header row for breadcrumbs and buttons, are documented in `docs/ui-guidelines.md`
-  and applied to the matching files by `.claude/rules/ui-layout.md`.
+- Pages are built with two templates, `ListPage` and `DetailPage`, over one frame. The frame owns the header row, the
+  tabs, the shared surface and their alignment. Lint rejects a page that assembles these parts by hand.
 
 ## Capabilities
 
@@ -29,6 +29,8 @@ None.
 
 ## Impact
 
+- Listing and detail pages move to the templates. Three do not: System Properties, which has no surface, and the audit
+  activity and system rollback pages.
 - Shared layout components, name cell renderers, grid styles and all entity header wrappers.
 - Analytics grids are unchanged. Analytics table and pipeline headers gain the actions menu.
 - No API, configuration or dependency changes.

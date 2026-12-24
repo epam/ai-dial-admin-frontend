@@ -18,9 +18,7 @@ import {
   getVersionsPerName,
 } from '@/src/components/Assets/utils';
 import FileManager from '@/src/components/Common/FileManager/FileManager';
-import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
-import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
-import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
+import ListPage from '@/src/components/Common/PageTemplates/ListPage';
 import { getFormDataForImport } from '@/src/components/EntityListView/HeaderButtons/utils';
 import { getFolderName } from '@/src/utils/files/folder';
 import { useImportProgress } from '@/src/hooks/use-import-progress';
@@ -558,14 +556,7 @@ const BaseAssetList: FC<Props> = ({ view, runners, translators, isUnsafeImportEn
 
   return (
     <>
-      {hasPublicTree(view) ? (
-        fileManager
-      ) : (
-        <div className="flex size-full min-h-0 flex-col">
-          <PageHeader title={t(getFileManagerLabel(view))} help={<HelpButton isPageHeader />} />
-          <ListingSurface>{fileManager}</ListingSurface>
-        </div>
-      )}
+      {hasPublicTree(view) ? fileManager : <ListPage title={t(getFileManagerLabel(view))}>{fileManager}</ListPage>}
       <Modals
         view={view}
         isModalOpen={isModalOpen}

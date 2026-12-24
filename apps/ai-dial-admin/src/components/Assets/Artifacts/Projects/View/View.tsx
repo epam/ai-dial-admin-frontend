@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useState } from 'react';
 
 import { removeProject } from '@/src/app/[lang]/projects/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import ProjectAssetProperties from '@/src/components/Assets/Artifacts/Projects/View/Properties';
 import { useProjectStaging } from '@/src/components/Assets/Artifacts/Projects/View/use-project-staging';
 import SkillHeader from '@/src/components/EntityHeaderControls/SkillHeader';
@@ -19,7 +20,6 @@ import { ApplicationRoute } from '@/src/types/routes';
 import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/src/utils/entities/update-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   project: DialProjectResource;
@@ -88,24 +88,25 @@ const ProjectView: FC<Props> = ({ project, manifestContent, limits }) => {
   );
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SkillHeader
-        view={ApplicationRoute.Projects}
-        entity={project}
-        etag={project.etag}
-        isChanged={staging.isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        activeTab={EntityViewTab.Properties}
-        onChangeActiveTab={() => undefined}
-        onRemove={onRemoveProject}
-        getAssetContext={useProjectFolder}
-      />
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        <ProjectAssetProperties key={detailsKey} project={project} staging={staging} limits={limits} />
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SkillHeader
+          view={ApplicationRoute.Projects}
+          entity={project}
+          etag={project.etag}
+          isChanged={staging.isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          activeTab={EntityViewTab.Properties}
+          onChangeActiveTab={() => undefined}
+          onRemove={onRemoveProject}
+          getAssetContext={useProjectFolder}
+        />
+      }
+    >
+      <ProjectAssetProperties key={detailsKey} project={project} staging={staging} limits={limits} />
+    </DetailPage>
   );
 };
 

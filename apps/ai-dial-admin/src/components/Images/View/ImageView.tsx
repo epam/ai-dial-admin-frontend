@@ -19,10 +19,10 @@ import { validateImageChanged } from '@/src/utils/deployments/images';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getDeploymentsViewTabs } from '@/src/utils/tabs/utils';
 
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import ImagesHeader from '@/src/components/EntityHeaderControls/ImagesHeader';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -125,43 +125,43 @@ const ImageView: FC<Props> = ({ image, containerNames, versions }) => {
   }, [selectedImage, t, router]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <ImagesHeader
-        tabs={tabs}
-        originalImage={image}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        jsonConfiguration={jsonConfiguration}
-        image={selectedImage}
-        isChanged={isChanged}
-        onSave={onSave}
-        onDiscard={onDiscard}
-        containerNames={containerNames}
-        versions={imageVersions}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedImage}
-            setSelectedEntity={setSelectedImage}
-            setIsChanged={setIsChanged}
-            ignoredFields={IMAGE_IGNORED_FIELDS}
+    <DetailPage
+      header={
+        <ImagesHeader
+          tabs={tabs}
+          originalImage={image}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          jsonConfiguration={jsonConfiguration}
+          image={selectedImage}
+          isChanged={isChanged}
+          onSave={onSave}
+          onDiscard={onDiscard}
+          containerNames={containerNames}
+          versions={imageVersions}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedImage}
+          setSelectedEntity={setSelectedImage}
+          setIsChanged={setIsChanged}
+          ignoredFields={IMAGE_IGNORED_FIELDS}
+        />
+      ) : (
+        <>
+          <TabsContent
+            activeTab={activeTab}
+            imageVersions={imageVersions}
+            onChange={setSelectedImage}
+            selectedImage={selectedImage}
+            onChangeVersions={setImageVersions}
           />
-        ) : (
-          <>
-            <TabsContent
-              activeTab={activeTab}
-              imageVersions={imageVersions}
-              onChange={setSelectedImage}
-              selectedImage={selectedImage}
-              onChangeVersions={setImageVersions}
-            />
-          </>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </DetailPage>
   );
 };
 

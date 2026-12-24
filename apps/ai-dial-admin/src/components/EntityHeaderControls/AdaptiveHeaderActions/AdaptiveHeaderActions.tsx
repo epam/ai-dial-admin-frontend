@@ -119,7 +119,7 @@ const AdaptiveHeaderActions: FC<Props> = ({ actions, deleteAction, prefix, child
       >
         <div
           ref={measureRef}
-          className="absolute left-0 top-0 invisible pointer-events-none -z-10 flex w-max flex-row items-center whitespace-nowrap"
+          className="absolute left-0 top-0 opacity-0 pointer-events-none -z-10 flex w-max flex-row items-center whitespace-nowrap"
           style={{ gap: GAP_PX }}
           aria-hidden
           inert

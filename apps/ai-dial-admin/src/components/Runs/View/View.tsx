@@ -9,6 +9,7 @@ import { IconColumns2, IconFileExport, IconPlayerStop } from '@tabler/icons-reac
 import { GhostButton, Switch } from '@epam/ai-dial-ui-kit';
 
 import { cancelRun, getRun } from '@/src/app/[lang]/runs/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import RunStatusBadge from '@/src/components/Common/RunStatus/RunStatusBadge';
 import { AdaptiveHeaderActionsConfig } from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
@@ -18,12 +19,7 @@ import ExportRunModal from '@/src/components/Runs/Export/ExportRunModal';
 import { ActionMenuOperationI18nKey, ButtonsI18nKey, RunsI18nKey } from '@/src/constants/i18n';
 import { RUN_CANCEL_POLL_INTERVAL } from '@/src/constants/runs';
 import { useNotification } from '@/src/context/NotificationContext';
-import {
-  BASE_BUTTON_ICON_PROPS,
-  BASE_BUTTON_ICON_SIZE,
-  ENTITY_VIEW_CLASS_NAME,
-  DETAIL_VIEW_SCROLL_CLASS_NAME,
-} from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS, BASE_BUTTON_ICON_SIZE } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
 import { Run, RunStatus } from '@/src/models/evaluation/run';
 import { ServerActionResponse } from '@/src/models/server-action';
@@ -202,26 +198,26 @@ const RunView: FC<Props> = ({ run, onRemove }) => {
 
   return (
     <>
-      <div className={ENTITY_VIEW_CLASS_NAME}>
-        <SimpleEntityHeader
-          view={ApplicationRoute.Runs}
-          entity={selectedRun}
-          isChanged={false}
-          onDiscard={noop}
-          onSave={noop}
-          onRemove={onRemove}
-          tabs={tabs}
-          activeTab={activeTab}
-          onChangeActiveTab={onChangeActiveTab}
-          adaptiveActions={adaptiveActions}
-          tabsTrailing={columnsTabsTrailing}
-          statusBadges={<RunStatusBadge run={selectedRun} />}
-        />
-
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-          <TabsContent activeTab={activeTab} run={selectedRun} tabState={tabState} />
-        </div>
-      </div>
+      <DetailPage
+        header={
+          <SimpleEntityHeader
+            view={ApplicationRoute.Runs}
+            entity={selectedRun}
+            isChanged={false}
+            onDiscard={noop}
+            onSave={noop}
+            onRemove={onRemove}
+            tabs={tabs}
+            activeTab={activeTab}
+            onChangeActiveTab={onChangeActiveTab}
+            adaptiveActions={adaptiveActions}
+            tabsTrailing={columnsTabsTrailing}
+            statusBadges={<RunStatusBadge run={selectedRun} />}
+          />
+        }
+      >
+        <TabsContent activeTab={activeTab} run={selectedRun} tabState={tabState} />
+      </DetailPage>
       {isExportModalOpen &&
         selectedRun.id &&
         createPortal(<ExportRunModal runId={selectedRun.id} onClose={onCloseExportModal} />, document.body)}

@@ -2,14 +2,14 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHeader';
-import { DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 
 describe('ResourceInfoHeader', () => {
   test('places resource metadata inside the detail-scoped section', () => {
     render(
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
+      <DetailPage header={null}>
         <ResourceInfoHeader entity={{ _metadata: { author: 'author@example.com' } }} />
-      </div>,
+      </DetailPage>,
     );
 
     const metadata = screen.getByText('author@example.com').closest('.detail-metadata');

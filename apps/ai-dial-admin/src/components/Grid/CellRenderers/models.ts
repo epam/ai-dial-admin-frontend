@@ -4,7 +4,6 @@ import { ICellRendererParams } from 'ag-grid-community';
 export type EntityHrefGetter<TData = unknown> = (data: TData | undefined) => string | undefined;
 
 export interface DisplayNameCellRendererParams extends ICellRendererParams {
-  iconSize?: number;
   getHref?: EntityHrefGetter;
 }
 

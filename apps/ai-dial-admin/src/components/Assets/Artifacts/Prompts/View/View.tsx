@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { movePrompts, removePrompt, updatePrompt } from '@/src/app/[lang]/prompts/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { getEntityForUpdate, getIsNeedToMove } from '@/src/components/Assets/utils';
 import AssetHeader from '@/src/components/EntityHeaderControls/AssetHeader';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
@@ -23,7 +24,6 @@ import { getErrorNotification, getSuccessNotification } from '@/src/utils/notifi
 import { getUrnForEntity } from '@/src/utils/open-in-new-tab';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
 import { addTrailingSlash } from '@/src/utils/url';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -106,35 +106,35 @@ const PromptView: FC<Props> = ({ originalPrompt, etag }) => {
   }, [selectedPrompt, originalPrompt, etag, showNotification, t, router, fetchFiles]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <AssetHeader
-        etag={etag}
-        view={ApplicationRoute.Prompts}
-        entity={selectedPrompt}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removePrompt}
-        getAssetContext={usePromptFolder}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedPrompt}
-            setSelectedEntity={setSelectedPrompt}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent activeTab={activeTab} onChangePrompt={setSelectedPrompt} selectedPrompt={selectedPrompt} />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <AssetHeader
+          etag={etag}
+          view={ApplicationRoute.Prompts}
+          entity={selectedPrompt}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removePrompt}
+          getAssetContext={usePromptFolder}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedPrompt}
+          setSelectedEntity={setSelectedPrompt}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent activeTab={activeTab} onChangePrompt={setSelectedPrompt} selectedPrompt={selectedPrompt} />
+      )}
+    </DetailPage>
   );
 };
 

@@ -6,6 +6,7 @@ import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 import { cloneDeep } from 'lodash';
 
 import { getCoreModel, removeModel, updateCoreModel, updateModel } from '@/src/app/[lang]/models/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -26,7 +27,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getModelsTabs } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -191,40 +191,40 @@ const View: FC<Props> = ({ originalModel, etag, ...props }) => {
 
   return (
     <>
-      <div className={ENTITY_VIEW_CLASS_NAME}>
-        <SimpleEntityHeader
-          view={ApplicationRoute.Models}
-          entity={selectedModel}
-          isChanged={isChanged}
-          onDiscard={onDiscard}
-          onSave={onTryToSave}
-          tabs={tabs}
-          jsonConfiguration={jsonConfiguration}
-          activeTab={activeTab}
-          onChangeActiveTab={setActiveTab}
-          onRemove={removeModel}
-        />
-
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-          {isEditorEnabled ? (
-            <EntityJsonEditor
-              key={discardKey}
-              entity={selectedModel}
-              setSelectedEntity={setSelectedModel}
-              setIsChanged={setIsChanged}
-            />
-          ) : (
-            <TabsContent
-              activeTab={activeTab}
-              selectedModel={selectedModel}
-              originalModel={originalModel}
-              isSkipRefresh={isSkipRefresh}
-              onChange={onChangeModel}
-              {...props}
-            />
-          )}
-        </div>
-      </div>
+      <DetailPage
+        header={
+          <SimpleEntityHeader
+            view={ApplicationRoute.Models}
+            entity={selectedModel}
+            isChanged={isChanged}
+            onDiscard={onDiscard}
+            onSave={onTryToSave}
+            tabs={tabs}
+            jsonConfiguration={jsonConfiguration}
+            activeTab={activeTab}
+            onChangeActiveTab={setActiveTab}
+            onRemove={removeModel}
+          />
+        }
+      >
+        {isEditorEnabled ? (
+          <EntityJsonEditor
+            key={discardKey}
+            entity={selectedModel}
+            setSelectedEntity={setSelectedModel}
+            setIsChanged={setIsChanged}
+          />
+        ) : (
+          <TabsContent
+            activeTab={activeTab}
+            selectedModel={selectedModel}
+            originalModel={originalModel}
+            isSkipRefresh={isSkipRefresh}
+            onChange={onChangeModel}
+            {...props}
+          />
+        )}
+      </DetailPage>
       <EntityViewModals
         isModalOpen={isModalOpen}
         modalType={modalType}

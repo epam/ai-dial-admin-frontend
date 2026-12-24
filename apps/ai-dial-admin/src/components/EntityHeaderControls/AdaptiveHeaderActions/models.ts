@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 
 import { DropdownItem } from '@epam/ai-dial-ui-kit';
 
-export type AdaptiveHeaderActionAppearance = 'link' | 'neutral' | 'danger' | 'ghost' | 'primary';
+export type AdaptiveHeaderActionAppearance = 'link' | 'neutral' | 'tonal' | 'danger' | 'ghost' | 'primary';
 
 export interface AdaptiveHeaderAction {
   id: string;

@@ -83,7 +83,7 @@ Things that cost time or fail silently if you don't know them:
   to find it). Why it was built that way → the archived change under `openspec/changes/archive/`;
   `proposal.md` holds the alternatives, `design.md` the accepted tradeoff.
 - Which commit/PR area owns a set of files → `docs/areas.md`
-- How pages, headers, listings and grids are laid out → `docs/ui-guidelines.md`
+- How to lay out a page → `ListPage` / `DetailPage` in `src/components/Common/PageTemplates/`; the rules are in their doc comments
 - What ui-kit offers and its real props → the `ai-dial-ui-kit` MCP server (`searchEntity`,
   `getEntityDetails`, `getMigrationGuides`), not a grep through `node_modules`
 

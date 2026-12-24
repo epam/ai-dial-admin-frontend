@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeRole, updateRole } from '@/src/app/[lang]/platform-roles/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -19,7 +20,6 @@ import { getUpdateNotificationDescription, getUpdateNotificationTitle } from '@/
 import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { PlatformRoleModelOption } from './models';
 import TabsContent from './TabsContent';
 
@@ -111,41 +111,41 @@ const RoleAssetView: FC<Props> = ({ etag, originalRole, models, optionWarnings, 
   }, [selectedRole, etag, showNotification, t, router, fetchFiles]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformRoles}
-        entity={selectedRole}
-        etag={etag}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeRole}
-        getAssetContext={useRolesFolder}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedRole}
-            setSelectedEntity={setSelectedRole}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            activeTab={activeTab}
-            selectedRole={selectedRole}
-            models={models}
-            isSkipRefresh={isSkipRefresh}
-            onChange={onChangeRole}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformRoles}
+          entity={selectedRole}
+          etag={etag}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeRole}
+          getAssetContext={useRolesFolder}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedRole}
+          setSelectedEntity={setSelectedRole}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          activeTab={activeTab}
+          selectedRole={selectedRole}
+          models={models}
+          isSkipRefresh={isSkipRefresh}
+          onChange={onChangeRole}
+        />
+      )}
+    </DetailPage>
   );
 };
 

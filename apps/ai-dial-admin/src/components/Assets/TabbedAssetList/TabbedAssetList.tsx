@@ -11,9 +11,7 @@ import BaseAssetList from '@/src/components/Assets/BaseAssetList/BaseAssetList';
 import FlatAssetGrid from '@/src/components/Assets/FlatAssetGrid/FlatAssetGrid';
 import { FlatAssetGridHandle } from '@/src/components/Assets/FlatAssetGrid/models';
 import CreatePlatformEntity from '@/src/components/Assets/Platform/CreatePlatformEntity';
-import ListingSurface from '@/src/components/Common/ListingSurface/ListingSurface';
-import PageHeader from '@/src/components/Common/PageHeader/PageHeader';
-import HelpButton from '@/src/components/Header/HelpButton/HelpButton';
+import ListPage from '@/src/components/Common/PageTemplates/ListPage';
 import ResetFiltersButton from '@/src/components/ListView/Header/ResetFiltersButton';
 import { listViewTitleMap } from '@/src/components/ListView/constants';
 import { AssetTabsI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
@@ -162,25 +160,26 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
   ) : null;
 
   return (
-    <div className="flex size-full flex-col">
-      <PageHeader title={t(listViewTitleMap[view])} help={<HelpButton isPageHeader />}>
-        {(activeSource !== AssetSource.Public || hasFlatPublic(view)) && <ResetFiltersButton gridApi={gridApi} />}
-        {createButton}
-      </PageHeader>
-      {hasTabs && (
-        <div className="flex h-10 min-w-0 shrink-0 items-end px-3">
-          <div className="min-w-0 flex-1">
+    <>
+      <ListPage
+        title={t(listViewTitleMap[view])}
+        actions={
+          <>
+            {(activeSource !== AssetSource.Public || hasFlatPublic(view)) && <ResetFiltersButton gridApi={gridApi} />}
+            {createButton}
+          </>
+        }
+        tabs={
+          hasTabs && (
             <Tabs
               ariaLabel={t(AssetTabsI18nKey.TabsLabel)}
               tabs={tabs}
               activeTabId={activeSource}
               onTabChange={onChangeTab}
             />
-          </div>
-        </div>
-      )}
-      <ListingSurface
-        className={classNames({
+          )
+        }
+        bodyClassName={classNames({
           '[&_.ag-body-viewport]:pb-16': isMobileScreen && isBulkActionsVisible,
         })}
       >
@@ -223,7 +222,7 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
             onDelete={onDeleteSelected}
           />
         )}
-      </ListingSurface>
+      </ListPage>
       {isCreateOpen && (
         <SaveValidationContextProvider>
           <CreatePlatformEntity
@@ -238,7 +237,7 @@ const TabbedAssetList: FC<Props> = ({ view, runners, translators, plugins, isUns
           />
         </SaveValidationContextProvider>
       )}
-    </div>
+    </>
   );
 };
 

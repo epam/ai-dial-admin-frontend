@@ -56,13 +56,6 @@ export const AGENT_MIRRORS = [
     ],
   },
   {
-    source: '.claude/rules/ui-layout.md',
-    mirrors: [
-      { path: '.cursor/rules/ui-layout.mdc', mode: MirrorMode.Stub },
-      { path: '.github/instructions/ui-layout.instructions.md', mode: MirrorMode.Copy },
-    ],
-  },
-  {
     source: '.claude/rules/utils.md',
     mirrors: [
       { path: '.cursor/rules/utils.mdc', mode: MirrorMode.Stub },

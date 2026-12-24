@@ -11,6 +11,7 @@ import {
   updateCoreToolset,
   updateToolset,
 } from '@/src/app/[lang]/toolsets/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
@@ -32,7 +33,6 @@ import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { EntityViewTab, getToolsetTabs } from '@/src/utils/tabs/utils';
 import AuthButtons from '@/src/components/Toolsets/Auth/AuthButtons';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -190,58 +190,60 @@ const ToolsetView: FC<Props> = ({ names, oAuthCode, etag, roles, originalToolset
   }, [isEditorEnabled, onSave, selectedFormat, selectedToolset, onModalOpen]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.Toolsets}
-        entity={selectedToolset}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onTryToSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeToolset}
-      >
-        <AuthButtons
-          selectedToolset={selectedToolset}
-          oAuthCode={oAuthCode}
+    <DetailPage
+      header={
+        <SimpleEntityHeader
           view={ApplicationRoute.Toolsets}
-          signInToolset={signInToolset}
-          signOutToolset={signOutToolset}
-        />
-      </SimpleEntityHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedToolset}
-            setSelectedEntity={setSelectedToolset}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            key={discardKey}
-            activeTab={activeTab}
-            isSkipRefresh={isSkipRefresh}
+          entity={selectedToolset}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onTryToSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeToolset}
+        >
+          <AuthButtons
             selectedToolset={selectedToolset}
-            originalToolset={originalToolset}
-            names={names}
-            onChange={onChangeToolset}
-            roles={roles}
-            selectedFormat={selectedFormat}
+            oAuthCode={oAuthCode}
+            view={ApplicationRoute.Toolsets}
+            signInToolset={signInToolset}
+            signOutToolset={signOutToolset}
           />
-        )}
-      </div>
-      <EntityViewModals
-        isModalOpen={isModalOpen}
-        modalType={modalType}
-        handleConfirm={onModalConfirm}
-        handleClose={onModalClose}
-        handleCancel={onModalCancel}
-      />
-    </div>
+        </SimpleEntityHeader>
+      }
+      modals={
+        <EntityViewModals
+          isModalOpen={isModalOpen}
+          modalType={modalType}
+          handleConfirm={onModalConfirm}
+          handleClose={onModalClose}
+          handleCancel={onModalCancel}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedToolset}
+          setSelectedEntity={setSelectedToolset}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          key={discardKey}
+          activeTab={activeTab}
+          isSkipRefresh={isSkipRefresh}
+          selectedToolset={selectedToolset}
+          originalToolset={originalToolset}
+          names={names}
+          onChange={onChangeToolset}
+          roles={roles}
+          selectedFormat={selectedFormat}
+        />
+      )}
+    </DetailPage>
   );
 };
 

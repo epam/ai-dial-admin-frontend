@@ -9,6 +9,7 @@ import { cloneDeep } from 'lodash';
 
 import { removeAdapter, updateAdapter } from '@/src/app/[lang]/adapters/actions';
 import { createModel } from '@/src/app/[lang]/models/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
@@ -16,11 +17,7 @@ import CreateEntity from '@/src/components/EntityListView/CreateEntity/CreateEnt
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { SOURCE_TYPE } from '@/src/components/SourceField/types';
 import { ButtonsI18nKey, CreateI18nKey } from '@/src/constants/i18n';
-import {
-  BASE_BUTTON_ICON_PROPS,
-  ENTITY_VIEW_CLASS_NAME,
-  DETAIL_VIEW_SCROLL_CLASS_NAME,
-} from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -98,73 +95,73 @@ const AdapterView: FC<Props> = ({ originalAdapter, modelsNames, etag }) => {
   }, [selectedAdapter, etag, showNotification, t, router]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.Adapters}
-        entity={selectedAdapter}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeAdapter}
-      >
-        <HeaderActions
-          actions={[
-            {
-              id: 'create',
-              label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Model)}`,
-              icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-              onClick: () => setIsModalOpen(true),
-            },
-          ]}
-        />
-      </SimpleEntityHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedAdapter}
-            setSelectedEntity={setSelectedAdapter}
-            setIsChanged={setIsChanged}
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.Adapters}
+          entity={selectedAdapter}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeAdapter}
+        >
+          <HeaderActions
+            actions={[
+              {
+                id: 'create',
+                label: `${t(ButtonsI18nKey.Create)} ${t(CreateI18nKey.Model)}`,
+                icon: <IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+                onClick: () => setIsModalOpen(true),
+              },
+            ]}
           />
-        ) : (
-          <>
-            <TabsContent
-              activeTab={activeTab}
-              selectedAdapter={selectedAdapter}
-              originalAdapter={originalAdapter}
-              onChangeAdapter={setSelectedAdapter}
-            />
+        </SimpleEntityHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedAdapter}
+          setSelectedEntity={setSelectedAdapter}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <>
+          <TabsContent
+            activeTab={activeTab}
+            selectedAdapter={selectedAdapter}
+            originalAdapter={originalAdapter}
+            onChangeAdapter={setSelectedAdapter}
+          />
 
-            {isModalOpen &&
-              createPortal(
-                <CreateEntity
-                  route={ApplicationRoute.Models}
-                  isModalOpen={isModalOpen}
-                  createEntity={createModel}
-                  onClose={() => {
-                    setIsModalOpen(false);
-                    dispatch({ type: ValidationActionType.Reset });
-                  }}
-                  names={modelsNames}
-                  initialValues={{
-                    source: {
-                      $type: SOURCE_TYPE.ADAPTER,
-                      adapterName: selectedAdapter.name,
-                      completionEndpointPath: getEndpointPostfix(DialModelType.Chat),
-                    },
-                  }}
-                />,
-                document.body,
-              )}
-          </>
-        )}
-      </div>
-    </div>
+          {isModalOpen &&
+            createPortal(
+              <CreateEntity
+                route={ApplicationRoute.Models}
+                isModalOpen={isModalOpen}
+                createEntity={createModel}
+                onClose={() => {
+                  setIsModalOpen(false);
+                  dispatch({ type: ValidationActionType.Reset });
+                }}
+                names={modelsNames}
+                initialValues={{
+                  source: {
+                    $type: SOURCE_TYPE.ADAPTER,
+                    adapterName: selectedAdapter.name,
+                    completionEndpointPath: getEndpointPostfix(DialModelType.Chat),
+                  },
+                }}
+              />,
+              document.body,
+            )}
+        </>
+      )}
+    </DetailPage>
   );
 };
 

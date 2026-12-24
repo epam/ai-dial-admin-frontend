@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeKey, rotateKey, updateKey } from '@/src/app/[lang]/platform-keys/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import JsonPanes from '@/src/components/Assets/Platform/PolicyJson/JsonPanes';
 import JsonRecordPane from '@/src/components/Assets/Platform/PolicyJson/JsonRecordPane';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
@@ -12,11 +13,7 @@ import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models'
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { ButtonsI18nKey, PolicyJsonI18nKey } from '@/src/constants/i18n';
-import {
-  BASE_BUTTON_ICON_PROPS,
-  ENTITY_VIEW_CLASS_NAME,
-  DETAIL_VIEW_SCROLL_CLASS_NAME,
-} from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useKeysFolder } from '@/src/context/assets/KeysFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -236,51 +233,52 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
   );
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.PlatformKeys}
-        entity={selectedKey}
-        etag={etag}
-        isChanged={isChanged || isPolicyChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeKey}
-        getAssetContext={useKeysFolder}
-      >
-        {rotateButton}
-      </SimpleEntityHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          jsonView
-        ) : (
-          <TabsContent
-            activeTab={activeTab}
-            selectedKey={selectedKey}
-            originalKey={originalKey}
-            roles={roles}
-            budgetOptions={budgetOptions}
-            policy={policy}
-            shouldCopyCounters={shouldCopyCounters}
-            onChange={setSelectedKey}
-            onChangePolicy={setPolicy}
-            onChangeShouldCopyCounters={setShouldCopyCounters}
-          />
-        )}
-      </div>
-
-      <KeyRotateModal
-        isOpen={isRotateModalOpen}
-        asset={selectedKey}
-        etag={etag}
-        onRotate={onRotate}
-        onClose={() => setIsRotateModalOpen(false)}
-      />
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.PlatformKeys}
+          entity={selectedKey}
+          etag={etag}
+          isChanged={isChanged || isPolicyChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeKey}
+          getAssetContext={useKeysFolder}
+        >
+          {rotateButton}
+        </SimpleEntityHeader>
+      }
+      modals={
+        <KeyRotateModal
+          isOpen={isRotateModalOpen}
+          asset={selectedKey}
+          etag={etag}
+          onRotate={onRotate}
+          onClose={() => setIsRotateModalOpen(false)}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        jsonView
+      ) : (
+        <TabsContent
+          activeTab={activeTab}
+          selectedKey={selectedKey}
+          originalKey={originalKey}
+          roles={roles}
+          budgetOptions={budgetOptions}
+          policy={policy}
+          shouldCopyCounters={shouldCopyCounters}
+          onChange={setSelectedKey}
+          onChangePolicy={setPolicy}
+          onChangeShouldCopyCounters={setShouldCopyCounters}
+        />
+      )}
+    </DetailPage>
   );
 };
 

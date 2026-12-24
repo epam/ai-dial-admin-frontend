@@ -7,10 +7,10 @@ import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
 import { DialConversation } from '@/src/models/dial/conversation';
 import { deleteConversation } from '@/src/app/[lang]/conversations/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import ConversationHeader from '@/src/components/EntityHeaderControls/ConversationHeader';
 import { useConversationFolder } from '@/src/context/assets/ConversationsFolderContext';
 import { useEntityReadOnlyAt } from '@/src/hooks/use-entity-read-only-at';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -31,20 +31,21 @@ const ConversationView: FC<Props> = ({ conversation }) => {
   }, [conversation]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <ConversationHeader
-        view={ApplicationRoute.Conversations}
-        entity={selectedConversation}
-        onRemove={deleteConversation}
-        tabs={tabs}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        getAssetContext={useConversationFolder}
-      />
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        <TabsContent activeTab={activeTab} selectedConversation={selectedConversation} />
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <ConversationHeader
+          view={ApplicationRoute.Conversations}
+          entity={selectedConversation}
+          onRemove={deleteConversation}
+          tabs={tabs}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          getAssetContext={useConversationFolder}
+        />
+      }
+    >
+      <TabsContent activeTab={activeTab} selectedConversation={selectedConversation} />
+    </DetailPage>
   );
 };
 

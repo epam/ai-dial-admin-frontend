@@ -16,6 +16,7 @@ import {
   updateCoreRunner,
 } from '@/src/app/[lang]/application-runners/actions';
 import { createApplication } from '@/src/app/[lang]/applications/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import CreateSeededAsset from '@/src/components/Assets/Modals/CreateSeededAsset';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
@@ -40,7 +41,6 @@ import { isEqualSkippingUndefined } from '@/src/utils/is-equals-entity';
 import { getErrorNotification, getSuccessNotification } from '@/src/utils/notification';
 import { getSchemaDefaults } from '@/src/utils/schema';
 import { EntityViewTab, getAppRunnerTabs } from '@/src/utils/tabs/utils';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import TabsContent from './TabsContent';
 
 interface Props {
@@ -170,78 +170,78 @@ const ApplicationRunnersView: FC<Props> = ({ etag, originalScheme, names, ...pro
   );
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.ApplicationRunners}
-        entity={selectedRunner}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeApplicationScheme}
-      >
-        <HeaderActions actions={[{ id: 'create', label: t(ButtonsI18nKey.Create), items }]} />
-      </SimpleEntityHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedRunner}
-            setSelectedEntity={setSelectedRunner}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            activeTab={activeTab}
-            selectedFormat={selectedFormat}
-            selectedRunner={selectedRunner}
-            onChange={onChangeRunner}
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.ApplicationRunners}
+          entity={selectedRunner}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeApplicationScheme}
+        >
+          <HeaderActions actions={[{ id: 'create', label: t(ButtonsI18nKey.Create), items }]} />
+        </SimpleEntityHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedRunner}
+          setSelectedEntity={setSelectedRunner}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          activeTab={activeTab}
+          selectedFormat={selectedFormat}
+          selectedRunner={selectedRunner}
+          onChange={onChangeRunner}
+          names={names}
+          isSkipRefresh={isSkipRefresh}
+          {...props}
+        />
+      )}
+      {isCreateAppModalOpen &&
+        createPortal(
+          <CreateEntity
+            route={ApplicationRoute.Applications}
+            isModalOpen={isCreateAppModalOpen}
+            createEntity={createApplication}
+            onClose={() => {
+              setIsCreateAppModalOpen(false);
+              dispatch({ type: ValidationActionType.Reset });
+            }}
             names={names}
-            isSkipRefresh={isSkipRefresh}
-            {...props}
-          />
+            initialValues={{
+              source: selectedRunner.$id ? createSchemaSource(selectedRunner.$id) : undefined,
+              applicationProperties,
+            }}
+          />,
+          document.body,
         )}
-        {isCreateAppModalOpen &&
-          createPortal(
-            <CreateEntity
-              route={ApplicationRoute.Applications}
-              isModalOpen={isCreateAppModalOpen}
-              createEntity={createApplication}
-              onClose={() => {
-                setIsCreateAppModalOpen(false);
-                dispatch({ type: ValidationActionType.Reset });
-              }}
-              names={names}
-              initialValues={{
-                source: selectedRunner.$id ? createSchemaSource(selectedRunner.$id) : undefined,
-                applicationProperties,
-              }}
-            />,
-            document.body,
-          )}
-        {isCreateAssetAppModalOpen &&
-          createPortal(
-            <CreateSeededAsset
-              view={ApplicationRoute.AssetsApplications}
-              isOpen={isCreateAssetAppModalOpen}
-              onClose={() => {
-                setIsCreateAssetAppModalOpen(false);
-                dispatch({ type: ValidationActionType.Reset });
-              }}
-              context={useAppsFolder}
-              initialValues={{
-                source: selectedRunner.$id ? createSchemaSource(selectedRunner.$id) : undefined,
-                applicationProperties,
-              }}
-            />,
-            document.body,
-          )}
-      </div>
-    </div>
+      {isCreateAssetAppModalOpen &&
+        createPortal(
+          <CreateSeededAsset
+            view={ApplicationRoute.AssetsApplications}
+            isOpen={isCreateAssetAppModalOpen}
+            onClose={() => {
+              setIsCreateAssetAppModalOpen(false);
+              dispatch({ type: ValidationActionType.Reset });
+            }}
+            context={useAppsFolder}
+            initialValues={{
+              source: selectedRunner.$id ? createSchemaSource(selectedRunner.$id) : undefined,
+              applicationProperties,
+            }}
+          />,
+          document.body,
+        )}
+    </DetailPage>
   );
 };
 

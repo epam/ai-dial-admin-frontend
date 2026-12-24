@@ -4,11 +4,11 @@ import { useRouter } from 'next/navigation';
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { removeAlias, updateAlias } from '@/src/app/[lang]/assets-aliases/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import { isAssetUnavailable } from '@/src/components/EntityView/Roles/utils';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useAliasesFolder } from '@/src/context/assets/AliasesFolderContext';
 import { useNotification } from '@/src/context/NotificationContext';
@@ -105,43 +105,43 @@ const AliasView: FC<Props> = ({ etag, originalAlias, roles, healthIssue, isConfi
   }, [selectedAlias, etag, showNotification, t, router, fetchFiles]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <SimpleEntityHeader
-        view={ApplicationRoute.AssetsAliases}
-        entity={selectedAlias}
-        etag={etag}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeAlias}
-        getAssetContext={useAliasesFolder}
-      />
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedAlias}
-            setSelectedEntity={setSelectedAlias}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            key={discardKey}
-            activeTab={activeTab}
-            selectedAlias={selectedAlias}
-            roles={roles}
-            healthIssue={healthIssue}
-            isPublicSource={isPublicSource}
-            onChange={setSelectedAlias}
-          />
-        )}
-      </div>
-    </div>
+    <DetailPage
+      header={
+        <SimpleEntityHeader
+          view={ApplicationRoute.AssetsAliases}
+          entity={selectedAlias}
+          etag={etag}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeAlias}
+          getAssetContext={useAliasesFolder}
+        />
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedAlias}
+          setSelectedEntity={setSelectedAlias}
+          setIsChanged={setIsChanged}
+        />
+      ) : (
+        <TabsContent
+          key={discardKey}
+          activeTab={activeTab}
+          selectedAlias={selectedAlias}
+          roles={roles}
+          healthIssue={healthIssue}
+          isPublicSource={isPublicSource}
+          onChange={setSelectedAlias}
+        />
+      )}
+    </DetailPage>
   );
 };
 

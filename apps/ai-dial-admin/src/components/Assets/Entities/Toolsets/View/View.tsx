@@ -10,6 +10,7 @@ import {
   signOutToolset,
   updateToolset,
 } from '@/src/app/[lang]/assets-toolsets/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import ResourceAuthButtons from '@/src/components/Assets/Resources/Auth/ResourceAuthButtons';
 import { getEntityForUpdate, getIsNeedToMove } from '@/src/components/Assets/utils';
 import AssetHeader from '@/src/components/EntityHeaderControls/AssetHeader';
@@ -34,7 +35,6 @@ import { EntityViewTab, getTabsForAsset } from '@/src/utils/tabs/utils';
 import { addTrailingSlash } from '@/src/utils/url';
 import TabsContent from './TabsContent';
 import { DialToolsetResource } from '@/src/models/dial/resource';
-import { ENTITY_VIEW_CLASS_NAME, DETAIL_VIEW_SCROLL_CLASS_NAME } from '@/src/constants/main-layout';
 
 interface Props {
   etag: string;
@@ -148,57 +148,57 @@ const ToolsetView: FC<Props> = ({ oAuthCode, etag: initialEtag, originalToolset,
   }, [selectedToolset, originalToolset, etag, showNotification, t, router, fetchFiles]);
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <AssetHeader
-        etag={etag}
-        view={ApplicationRoute.AssetsToolsets}
-        entity={{
-          ...selectedToolset,
-          folderId: originalToolset.folderId,
-          name: originalToolset.name,
-          path: originalToolset.path,
-          version: originalToolset.version,
-          _metadata: originalToolset._metadata,
-        }}
-        isChanged={isChanged}
-        onDiscard={onDiscard}
-        onSave={onSave}
-        tabs={tabs}
-        jsonConfiguration={jsonConfiguration}
-        activeTab={activeTab}
-        onChangeActiveTab={setActiveTab}
-        onRemove={removeToolset}
-        getAssetContext={useToolsetFolder}
-      >
-        <ResourceAuthButtons
+    <DetailPage
+      header={
+        <AssetHeader
+          etag={etag}
           view={ApplicationRoute.AssetsToolsets}
-          selectedToolset={selectedToolset as unknown as DialToolsetResource}
-          signInToolset={signInToolset}
-          signOutToolset={signOutToolset}
-          oAuthCode={oAuthCode}
+          entity={{
+            ...selectedToolset,
+            folderId: originalToolset.folderId,
+            name: originalToolset.name,
+            path: originalToolset.path,
+            version: originalToolset.version,
+            _metadata: originalToolset._metadata,
+          }}
+          isChanged={isChanged}
+          onDiscard={onDiscard}
+          onSave={onSave}
+          tabs={tabs}
+          jsonConfiguration={jsonConfiguration}
+          activeTab={activeTab}
+          onChangeActiveTab={setActiveTab}
+          onRemove={removeToolset}
+          getAssetContext={useToolsetFolder}
+        >
+          <ResourceAuthButtons
+            view={ApplicationRoute.AssetsToolsets}
+            selectedToolset={selectedToolset as unknown as DialToolsetResource}
+            signInToolset={signInToolset}
+            signOutToolset={signOutToolset}
+            oAuthCode={oAuthCode}
+          />
+        </AssetHeader>
+      }
+    >
+      {isEditorEnabled ? (
+        <EntityJsonEditor
+          key={discardKey}
+          entity={selectedToolset}
+          setSelectedEntity={setSelectedToolset}
+          setIsChanged={setIsChanged}
         />
-      </AssetHeader>
-
-      <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-        {isEditorEnabled ? (
-          <EntityJsonEditor
-            key={discardKey}
-            entity={selectedToolset}
-            setSelectedEntity={setSelectedToolset}
-            setIsChanged={setIsChanged}
-          />
-        ) : (
-          <TabsContent
-            key={discardKey}
-            activeTab={activeTab}
-            selectedToolset={selectedToolset}
-            originalToolset={originalToolset}
-            catalogSchemas={catalogSchemas}
-            onChange={setSelectedToolset}
-          />
-        )}
-      </div>
-    </div>
+      ) : (
+        <TabsContent
+          key={discardKey}
+          activeTab={activeTab}
+          selectedToolset={selectedToolset}
+          originalToolset={originalToolset}
+          catalogSchemas={catalogSchemas}
+          onChange={setSelectedToolset}
+        />
+      )}
+    </DetailPage>
   );
 };
 

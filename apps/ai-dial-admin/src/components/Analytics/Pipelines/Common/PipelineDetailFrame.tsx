@@ -8,6 +8,7 @@ import { IconAlertTriangleFilled } from '@tabler/icons-react';
 import { useRouter } from 'next/navigation';
 
 import { deletePipeline, updatePipeline } from '@/src/app/[lang]/pipelines/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import BackfillDrawer from '@/src/components/Analytics/Common/BackfillSidebar/BackfillDrawer';
 import PipelineBackfillBanner from '@/src/components/Analytics/Pipelines/Backfill/PipelineBackfillBanner';
 import PipelineBackfillSidebar from '@/src/components/Analytics/Pipelines/Backfill/PipelineBackfillSidebar';
@@ -45,11 +46,7 @@ import { showEditorErrorNotifications } from '@/src/components/EntityHeaderContr
 import HeaderTabs from '@/src/components/EntityHeaderControls/Tabs/HeaderTabs';
 import EntityJsonEditor from '@/src/components/EntityTabs/JsonEditor/JsonEditor';
 import { AnalyticsPipelinesI18nKey, BackfillI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
-import {
-  BASE_BUTTON_ICON_PROPS,
-  DETAIL_VIEW_SCROLL_CLASS_NAME,
-  ENTITY_VIEW_CLASS_NAME,
-} from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
@@ -318,7 +315,7 @@ const PipelineDetailFrame: FC<Props> = ({ pipeline, form, children, hasGroups = 
     label: toggleLabel,
     disabled: isChanged || isSaving,
     onClick: () => setIsTogglePromptOpen(true),
-    appearance: pipeline.enabled ? 'neutral' : 'primary',
+    appearance: pipeline.enabled ? 'tonal' : 'primary',
   };
 
   // One fallback for both conditions: with analytics disabled, or while the JSON editor holds the
@@ -339,178 +336,188 @@ const PipelineDetailFrame: FC<Props> = ({ pipeline, form, children, hasGroups = 
   );
 
   return (
-    <div className={ENTITY_VIEW_CLASS_NAME}>
-      <DetailHeader
-        statusBadges={
-          // Two axes, not one: `enabled` is the declaration and the runtime chip is what the runner is
-          // doing with it, so a breaker-paused pipeline still reads as enabled.
-          !isEditorEnabled && (
-            <>
-              <PipelineEnabledBadge enabled={pipeline.enabled} />
-              <PipelineRuntimeBadge status={runtimeStatus} />
-            </>
-          )
-        }
-      >
-        {/* The page's standing actions step aside for the change bar: neither can be used while edits
+    <DetailPage
+      bodyClassName="flex flex-col gap-4"
+      header={
+        <>
+          <DetailHeader
+            statusBadges={
+              // Two axes, not one: `enabled` is the declaration and the runtime chip is what the runner is
+              // doing with it, so a breaker-paused pipeline still reads as enabled.
+              !isEditorEnabled && (
+                <>
+                  <PipelineEnabledBadge enabled={pipeline.enabled} />
+                  <PipelineRuntimeBadge status={runtimeStatus} />
+                </>
+              )
+            }
+          >
+            {/* The page's standing actions step aside for the change bar: neither can be used while edits
               are pending, and four buttons in a row read as a choice between them. They keep their space
               while they do — removed from the flow, they dragged the JSON toggle left and back on every
               keystroke that raised or cleared the bar. `inert` rather than `aria-hidden`, so nothing
               focusable stays reachable behind the hidden row. */}
-        {isFullAdmin && !isEditorEnabled && (
-          <div
-            className={classNames('flex min-w-0 flex-row items-center gap-3', isChangeBarShown && 'invisible')}
-            inert={isChangeBarShown}
-          >
-            <AdaptiveHeaderActions
-              actions={{
-                leading: isBackfillAvailable
-                  ? [{ id: 'backfill', label: t(BackfillI18nKey.Title), onClick: backfill.open }]
-                  : [],
-                trailing: [enabledToggle],
-              }}
-              deleteAction={{
-                id: 'delete',
-                label: t(AnalyticsPipelinesI18nKey.DeletePipeline),
-                onClick: () => setIsDeletePromptOpen(true),
-                appearance: 'danger',
-              }}
+            {isFullAdmin && !isEditorEnabled && (
+              <div
+                className={classNames('flex min-w-0 flex-row items-center gap-3', isChangeBarShown && 'invisible')}
+                inert={isChangeBarShown}
+              >
+                <AdaptiveHeaderActions
+                  actions={{
+                    leading: isBackfillAvailable
+                      ? [
+                          {
+                            id: 'backfill',
+                            label: t(BackfillI18nKey.Title),
+                            onClick: backfill.open,
+                            appearance: 'tonal',
+                          },
+                        ]
+                      : [],
+                    trailing: [enabledToggle],
+                  }}
+                  deleteAction={{
+                    id: 'delete',
+                    label: t(AnalyticsPipelinesI18nKey.DeletePipeline),
+                    onClick: () => setIsDeletePromptOpen(true),
+                    appearance: 'danger',
+                  }}
+                />
+              </div>
+            )}
+            {/* After the actions, so it lands where they were rather than pushing the row left. */}
+            {isChangeBarShown && (
+              <ChangedEntityButtons
+                disableSave={(shouldCheckFields && form.hasFieldErrors) || isGroupKeyMissing || isSaving}
+                onDiscard={onDiscard}
+                onSave={onTryToSave}
+              />
+            )}
+            {!isChangeBarShown && <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />}
+          </DetailHeader>
+
+          {isDeletePromptOpen && (
+            <DeletePipelinePopup
+              name={pipeline.name}
+              kind={pipeline.kind}
+              onConfirm={() => void onConfirmDelete()}
+              onClose={() => setIsDeletePromptOpen(false)}
             />
-          </div>
-        )}
-        {/* After the actions, so it lands where they were rather than pushing the row left. */}
-        {isChangeBarShown && (
-          <ChangedEntityButtons
-            disableSave={(shouldCheckFields && form.hasFieldErrors) || isGroupKeyMissing || isSaving}
-            onDiscard={onDiscard}
-            onSave={onTryToSave}
-          />
-        )}
-        {!isChangeBarShown && <JsonToggle isEditorEnabled={isEditorEnabled} onToggleEditor={onToggleEditor} />}
-      </DetailHeader>
-
-      {isDeletePromptOpen && (
-        <DeletePipelinePopup
-          name={pipeline.name}
-          kind={pipeline.kind}
-          onConfirm={() => void onConfirmDelete()}
-          onClose={() => setIsDeletePromptOpen(false)}
-        />
-      )}
-
-      <BackfillDrawer isOpen={backfill.isOpen} onClose={backfill.close} title={t(BackfillI18nKey.Title)}>
-        <PipelineBackfillSidebar
-          pipelineName={pipeline.name}
-          // From the stored declaration, not the draft: a finished run reads Queued by what the pipeline is, and an
-          // unsaved edit does not change what the run did.
-          isGroupTrigger={pipeline.trigger?.kind === TriggerKind.Group}
-          // Read live, so resuming or enabling the pipeline offers Resume on a paused run without reopening the drawer.
-          isPipelinePaused={Boolean(pausedEntry)}
-          isPipelineEnabled={pipeline.enabled}
-          onRunsChange={backfill.onRunsChange}
-        />
-      </BackfillDrawer>
-
-      {isTogglePromptOpen && (
-        <ConfirmationPopup
-          open
-          variant={ConfirmationPopupVariant.Danger}
-          header={t(
-            pipeline.enabled
-              ? AnalyticsPipelinesI18nKey.DisableConfirmTitle
-              : AnalyticsPipelinesI18nKey.EnableConfirmTitle,
           )}
-          description={t(
-            pipeline.enabled
-              ? AnalyticsPipelinesI18nKey.DisableConfirmDescription
-              : AnalyticsPipelinesI18nKey.EnableConfirmDescription,
+
+          <BackfillDrawer isOpen={backfill.isOpen} onClose={backfill.close} title={t(BackfillI18nKey.Title)}>
+            <PipelineBackfillSidebar
+              pipelineName={pipeline.name}
+              // From the stored declaration, not the draft: a finished run reads Queued by what the pipeline is, and an
+              // unsaved edit does not change what the run did.
+              isGroupTrigger={pipeline.trigger?.kind === TriggerKind.Group}
+              // Read live, so resuming or enabling the pipeline offers Resume on a paused run without reopening the drawer.
+              isPipelinePaused={Boolean(pausedEntry)}
+              isPipelineEnabled={pipeline.enabled}
+              onRunsChange={backfill.onRunsChange}
+            />
+          </BackfillDrawer>
+
+          {isTogglePromptOpen && (
+            <ConfirmationPopup
+              open
+              variant={ConfirmationPopupVariant.Danger}
+              header={t(
+                pipeline.enabled
+                  ? AnalyticsPipelinesI18nKey.DisableConfirmTitle
+                  : AnalyticsPipelinesI18nKey.EnableConfirmTitle,
+              )}
+              description={t(
+                pipeline.enabled
+                  ? AnalyticsPipelinesI18nKey.DisableConfirmDescription
+                  : AnalyticsPipelinesI18nKey.EnableConfirmDescription,
+              )}
+              confirmLabel={toggleLabel}
+              cancelLabel={t(ButtonsI18nKey.Cancel)}
+              onConfirm={() => void onToggleEnabled()}
+              onClose={() => setIsTogglePromptOpen(false)}
+              onCancel={() => setIsTogglePromptOpen(false)}
+            />
           )}
-          confirmLabel={toggleLabel}
-          cancelLabel={t(ButtonsI18nKey.Cancel)}
-          onConfirm={() => void onToggleEnabled()}
-          onClose={() => setIsTogglePromptOpen(false)}
-          onCancel={() => setIsTogglePromptOpen(false)}
-        />
-      )}
 
-      {isTabStripShown && (
-        <div className="flex min-w-0">
-          <HeaderTabs tabs={tabs} activeTab={activeTab} onChangeActiveTab={setActiveTab} />
-        </div>
-      )}
-
-      <div className={classNames(DETAIL_VIEW_SCROLL_CLASS_NAME, 'flex flex-col gap-4')}>
-        {/* At the top of the content, so a held or failing pipeline says so whichever tab is in view — and withdrawn
+          {isTabStripShown && (
+            <div className="flex min-w-0">
+              <HeaderTabs tabs={tabs} activeTab={activeTab} onChangeActiveTab={setActiveTab} />
+            </div>
+          )}
+        </>
+      }
+    >
+      {/* At the top of the content, so a held or failing pipeline says so whichever tab is in view — and withdrawn
           with everything else below the identity row while the document is on screen. */}
-        {!isEditorEnabled && pipeline.enabled && pausedEntry && (
-          <PipelinePauseBanner pause={pausedEntry} isResuming={resume.isBusy} onResume={() => void resume.resume()} />
-        )}
+      {!isEditorEnabled && pipeline.enabled && pausedEntry && (
+        <PipelinePauseBanner pause={pausedEntry} isResuming={resume.isBusy} onResume={() => void resume.resume()} />
+      )}
 
-        {/* Beside the pause banner, and quiet where that one already explains: a run paused with its pipeline. */}
-        {!isEditorEnabled && backfill.activeRun && shouldShowPipelineBackfillBanner(backfill.activeRun) && (
-          <PipelineBackfillBanner run={backfill.activeRun} onOpen={backfill.open} />
-        )}
+      {/* Beside the pause banner, and quiet where that one already explains: a run paused with its pipeline. */}
+      {!isEditorEnabled && backfill.activeRun && shouldShowPipelineBackfillBanner(backfill.activeRun) && (
+        <PipelineBackfillBanner run={backfill.activeRun} onOpen={backfill.open} />
+      )}
 
-        {!isEditorEnabled && <PipelineRuntimeAlerts pipeline={pipeline} />}
+      {!isEditorEnabled && <PipelineRuntimeAlerts pipeline={pipeline} />}
 
-        {/* What the red mark on the `Runtime` tab means, for a reader who cannot see it. */}
-        {isTabStripShown && failureCount > 0 && (
-          <span role="status" aria-live="polite" className="sr-only">
-            {t(AnalyticsPipelinesI18nKey.FailuresBadge, { count: failureCount })}
-          </span>
-        )}
+      {/* What the red mark on the `Runtime` tab means, for a reader who cannot see it. */}
+      {isTabStripShown && failureCount > 0 && (
+        <span role="status" aria-live="polite" className="sr-only">
+          {t(AnalyticsPipelinesI18nKey.FailuresBadge, { count: failureCount })}
+        </span>
+      )}
 
-        {/* The padding, given back by the negative margin, is room for the focus outline ui-kit draws outside
+      {/* The padding, given back by the negative margin, is room for the focus outline ui-kit draws outside
           a control's border box: without it the scroll edge clipped the outline of anything touching it.
           `relative` makes this the containing block of the absolutely positioned `sr-only` inputs of
           checkboxes and radios; otherwise focusing one scrolls the `overflow-hidden` ancestor instead. */}
-        <div
-          className={classNames(
-            'relative flex-1 overflow-auto min-h-0 flex flex-col -m-1 p-1',
-            isEditorEnabled && 'detail-page-json-editor',
-          )}
-        >
-          {isEditorEnabled && (
-            <EntityJsonEditor
-              entity={documentSeed as PipelineDraft | null}
-              setSelectedEntity={form.replaceDraft}
-              readonly={!isFullAdmin}
-            />
-          )}
-          {isPreviewShown && (
-            <PipelinePreview
-              pipeline={pipeline}
-              preview={preview}
-              hasUnsavedEdits={isChanged}
-              isRunnerAvailable={isBackfillAvailable}
-              onOpenSection={onOpenSection}
-              onOpenRuntime={onOpenRuntime}
-            />
-          )}
-          {isRuntimeShown && (
-            <PipelineRuntime
-              pipeline={pipeline}
-              runtime={runtime}
-              isGenerationBehind={isBehind}
-              failures={failures}
-              canDeadLetter={canDeadLetter}
-              isPaused={Boolean(pausedEntry)}
-              isNotTracked={runtimeStatus === PipelineRuntimeStatus.NotTracked}
-              onReload={onReloadRuntime}
-            />
-          )}
-          {isGroupsShown && (
-            <PipelineGroups pipeline={pipeline} isPaused={Boolean(pausedEntry)} isGenerationBehind={isBehind} />
-          )}
-          {isAuditShown && (
-            <div className="flex min-h-0 flex-1 flex-col">
-              <PipelineAudit pipeline={pipeline} />
-            </div>
-          )}
-          {!isEditorEnabled && !isAuditShown && !isPreviewShown && !isRuntimeShown && !isGroupsShown && properties}
-        </div>
+      <div
+        className={classNames(
+          'relative flex-1 overflow-auto min-h-0 flex flex-col -m-1 p-1',
+          isEditorEnabled && 'detail-page-json-editor',
+        )}
+      >
+        {isEditorEnabled && (
+          <EntityJsonEditor
+            entity={documentSeed as PipelineDraft | null}
+            setSelectedEntity={form.replaceDraft}
+            readonly={!isFullAdmin}
+          />
+        )}
+        {isPreviewShown && (
+          <PipelinePreview
+            pipeline={pipeline}
+            preview={preview}
+            hasUnsavedEdits={isChanged}
+            isRunnerAvailable={isBackfillAvailable}
+            onOpenSection={onOpenSection}
+            onOpenRuntime={onOpenRuntime}
+          />
+        )}
+        {isRuntimeShown && (
+          <PipelineRuntime
+            pipeline={pipeline}
+            runtime={runtime}
+            isGenerationBehind={isBehind}
+            failures={failures}
+            canDeadLetter={canDeadLetter}
+            isPaused={Boolean(pausedEntry)}
+            isNotTracked={runtimeStatus === PipelineRuntimeStatus.NotTracked}
+            onReload={onReloadRuntime}
+          />
+        )}
+        {isGroupsShown && (
+          <PipelineGroups pipeline={pipeline} isPaused={Boolean(pausedEntry)} isGenerationBehind={isBehind} />
+        )}
+        {isAuditShown && (
+          <div className="flex min-h-0 flex-1 flex-col">
+            <PipelineAudit pipeline={pipeline} />
+          </div>
+        )}
+        {!isEditorEnabled && !isAuditShown && !isPreviewShown && !isRuntimeShown && !isGroupsShown && properties}
       </div>
-    </div>
+    </DetailPage>
   );
 };
 

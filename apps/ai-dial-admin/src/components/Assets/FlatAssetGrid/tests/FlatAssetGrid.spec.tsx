@@ -134,20 +134,6 @@ const renderGrid = (props: Partial<React.ComponentProps<typeof FlatAssetGrid>> =
     />,
   );
 
-describe('FlatAssetGrid :: icon size', () => {
-  test.each([AssetSource.Platform, AssetSource.ConfigFile] as const)(
-    'leaves entity icons at the default size for %s',
-    (source) => {
-      const columns = getFlatAssetColumns(ApplicationRoute.PlatformModels, source, () => undefined, {
-        name: 'Name',
-        costObject: 'Cost object',
-      });
-
-      expect(columns[0].cellRendererParams).not.toHaveProperty('iconSize');
-    },
-  );
-});
-
 describe('FlatAssetGrid :: Platform source', () => {
   const user = userEvent.setup();
 

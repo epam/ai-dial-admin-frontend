@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 
 import { getDataset, updateDataset, updateTestCases } from '@/src/app/[lang]/datasets/actions';
 import { removeTestSuite, runTestSuite, updateTestSuite } from '@/src/app/[lang]/test-suites/actions';
+import DetailPage from '@/src/components/Common/PageTemplates/DetailPage';
 import HeaderActions from '@/src/components/EntityHeaderControls/AdaptiveHeaderActions/HeaderActions';
 import { JsonConfiguration } from '@/src/components/EntityHeaderControls/models';
 import SimpleEntityHeader from '@/src/components/EntityHeaderControls/SimpleHeader';
@@ -18,11 +19,7 @@ import TrendsPreviewRunsBadge from '@/src/components/TestSuites/Trends/TrendsPre
 import { omitSuiteValidity } from '@/src/components/TestSuites/utils/suite-validity';
 import { DEFAULT_ETAG } from '@/src/constants/api-headers';
 import { ButtonsI18nKey, TestSuitesI18nKey } from '@/src/constants/i18n';
-import {
-  BASE_BUTTON_ICON_PROPS,
-  ENTITY_VIEW_CLASS_NAME,
-  DETAIL_VIEW_SCROLL_CLASS_NAME,
-} from '@/src/constants/main-layout';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useAppContext } from '@/src/context/AppContext';
 import { useNotification } from '@/src/context/NotificationContext';
 import { useI18n } from '@/src/locales/client';
@@ -240,64 +237,64 @@ const TestSuiteView: FC<Props> = ({ originalTestSuite, etag }) => {
 
   return (
     <>
-      <div className={ENTITY_VIEW_CLASS_NAME}>
-        <SimpleEntityHeader
-          view={ApplicationRoute.TestSuites}
-          entity={selectedTestSuite}
-          isChanged={isChanged}
-          isSaving={isSaving}
-          onDiscard={onDiscard}
-          onSave={onSave}
-          tabs={tabs}
-          jsonConfiguration={jsonConfiguration}
-          activeTab={activeTab}
-          onChangeActiveTab={onChangeActiveTab}
-          onRemove={removeTestSuite}
-          tabsTrailing={
-            activeTab === EntityViewTab.Trends ? <TrendsPreviewRunsBadge runCount={trendsRunCount} /> : undefined
-          }
-        >
-          <HeaderActions
-            actions={[
-              {
-                id: 'run',
-                label: t(ButtonsI18nKey.Run),
-                icon: <IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
-                onClick: onStartRunTestSuite,
-                disabled: !selectedTestSuite.valid,
-              },
-            ]}
+      <DetailPage
+        header={
+          <SimpleEntityHeader
+            view={ApplicationRoute.TestSuites}
+            entity={selectedTestSuite}
+            isChanged={isChanged}
+            isSaving={isSaving}
+            onDiscard={onDiscard}
+            onSave={onSave}
+            tabs={tabs}
+            jsonConfiguration={jsonConfiguration}
+            activeTab={activeTab}
+            onChangeActiveTab={onChangeActiveTab}
+            onRemove={removeTestSuite}
+            tabsTrailing={
+              activeTab === EntityViewTab.Trends ? <TrendsPreviewRunsBadge runCount={trendsRunCount} /> : undefined
+            }
+          >
+            <HeaderActions
+              actions={[
+                {
+                  id: 'run',
+                  label: t(ButtonsI18nKey.Run),
+                  icon: <IconPlayerPlay {...BASE_BUTTON_ICON_PROPS} aria-hidden />,
+                  onClick: onStartRunTestSuite,
+                  disabled: !selectedTestSuite.valid,
+                },
+              ]}
+            />
+          </SimpleEntityHeader>
+        }
+      >
+        {isEditorEnabled ? (
+          <EntityJsonEditor
+            key={discardKey}
+            entity={selectedTestSuite}
+            setSelectedEntity={setSelectedTestSuite}
+            setIsChanged={setIsChanged}
           />
-        </SimpleEntityHeader>
-
-        <div className={DETAIL_VIEW_SCROLL_CLASS_NAME}>
-          {isEditorEnabled ? (
-            <EntityJsonEditor
-              key={discardKey}
-              entity={selectedTestSuite}
-              setSelectedEntity={setSelectedTestSuite}
-              setIsChanged={setIsChanged}
-            />
-          ) : (
-            <TabsContent
-              key={discardKey}
-              runRefreshRef={runRefreshRef}
-              testCasesActionsRef={testCasesActionsRef}
-              onTestCaseDirtyChange={setHasTestCaseChanges}
-              isSkipRefresh={isSkipRefresh}
-              activeTab={activeTab}
-              selectedTestSuite={selectedTestSuite}
-              originalTestSuite={originalTestSuite}
-              onChange={onChangeTestSuite}
-              dataset={dataset}
-              onChangeDataset={onChangeDataset}
-              suiteEtag={etag}
-              onStartRun={onStartRunTestSuite}
-              onTrendsRunCountChange={setTrendsRunCount}
-            />
-          )}
-        </div>
-      </div>
+        ) : (
+          <TabsContent
+            key={discardKey}
+            runRefreshRef={runRefreshRef}
+            testCasesActionsRef={testCasesActionsRef}
+            onTestCaseDirtyChange={setHasTestCaseChanges}
+            isSkipRefresh={isSkipRefresh}
+            activeTab={activeTab}
+            selectedTestSuite={selectedTestSuite}
+            originalTestSuite={originalTestSuite}
+            onChange={onChangeTestSuite}
+            dataset={dataset}
+            onChangeDataset={onChangeDataset}
+            suiteEtag={etag}
+            onStartRun={onStartRunTestSuite}
+            onTrendsRunCountChange={setTrendsRunCount}
+          />
+        )}
+      </DetailPage>
 
       {isModalOpen &&
         createPortal(
