@@ -1,17 +1,38 @@
 import { AnalyticsTable } from '@/src/models/analytics/table';
 
-export enum ConnectTab {
-  Write = 'write',
-  Read = 'read',
+export enum ConnectSection {
+  Authentication = 'authentication',
+  ReadData = 'read-data',
+  ReadAccess = 'read-access',
+  ReadPython = 'read-python',
+  ReadCurl = 'read-curl',
+  ReadFlight = 'read-flight',
+  WriteData = 'write-data',
+  WriteAccess = 'write-access',
+  WritePython = 'write-python',
+  WriteCurl = 'write-curl',
+  WriteFormats = 'write-formats',
+  WriteTroubleshooting = 'write-troubleshooting',
+  WriteManualInsert = 'write-manual-insert',
 }
 
-// Why a table gets the read-only panel — the two reasons differ in what the panel must say, so the
-// state carries its cause rather than being a bare boolean: a system table's row endpoint refuses
-// every write, while an enrichment's rows come from the enrichment process.
-export enum ConnectReadOnlyReason {
-  SystemTable = 'system-table',
-  Enrichment = 'enrichment',
+export interface ConnectSectionGroup {
+  id: ConnectSection;
+  children: ConnectSection[];
 }
+
+export interface ConnectSectionOffset {
+  id: ConnectSection;
+  top: number;
+}
+
+export interface ConnectScrollPosition {
+  scrollTop: number;
+  clientHeight: number;
+  scrollHeight: number;
+}
+
+export type RegisterHeading = (id: ConnectSection, heading: HTMLElement | null) => void;
 
 // The two tables an enrichment's read note has to name apart: the enrichment whose page this is, and
 // the table its query actually reads. Naming both is what keeps the note free of an ambiguous "that

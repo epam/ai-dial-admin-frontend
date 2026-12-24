@@ -185,13 +185,6 @@ const orderingKeyProjection = (table: AnalyticsTable): string[] =>
 const readProjection = (table: AnalyticsTable): string[] =>
   isEnrichmentRead(table) ? enrichmentProjection(table) : orderingKeyProjection(table);
 
-/**
- * Whether the read snippets name specific columns rather than falling back to `*`. The panel's
- * "this selects a few columns to keep the example short" note is only true of the first case; stated over
- * a `SELECT *` it describes a projection the reader is not looking at.
- */
-export const isReadProjectionSubset = (table: AnalyticsTable): boolean => readProjection(table).length > 0;
-
 export const buildReadSql = (table: AnalyticsTable): string => {
   const projected = readProjection(table);
   const relation = isEnrichmentRead(table) ? table.source_table : table.name;
@@ -207,7 +200,7 @@ export const buildReadSql = (table: AnalyticsTable): string => {
 const toPythonSqlLiteral = (sql: string): string => `'${sql}'`;
 
 /**
- * The key alone. It is the one thing every example on both tabs needs; the REST endpoint travels with
+ * The key alone. It is the one thing every example needs; the REST endpoint travels with
  * the `curl` examples that read it, so Flight SQL — which needs the key but not that endpoint — is
  * never asked to set a variable it does not use.
  */

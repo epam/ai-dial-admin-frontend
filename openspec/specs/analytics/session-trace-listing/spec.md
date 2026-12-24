@@ -569,6 +569,22 @@ by trace, the span count, tokens and price are simply the trace's own. There SHA
 adjustment — no increment to a span count, no addition of a root's value to a sum — because there is nothing
 left to compensate for.
 
+**A trace's token figures SHALL be summed over the hops that carry a price of their own.** A router or an
+application calling a model can record the tokens of the call it made on its own row, so summing every hop
+counts one model call once per such hop above it. Only the row that reached a model carries a price, so its
+presence, not its amount, SHALL decide which rows count — the rule the dashboards' token total follows. The
+condition SHALL be part of the sum and MUST NOT filter the query, because the span count, the failed-hop count
+and the chips still cover every hop. A model configured with no price loses its tokens from the total by the
+same rule.
+
+#### Scenario: A call recorded on two hops is counted once
+
+- **GIVEN** a trace whose router hop recorded a model call's tokens and no price of its own
+- **AND** the model hop beneath it recorded the same tokens and a price
+- **WHEN** the trace's figures are resolved
+- **THEN** its token total equals the model hop's tokens
+- **AND** its span count includes both hops
+
 **The figures query has a second call site, and the invariant SHALL hold at both.** The transcript states each
 answer's own figures, so the Chat view SHALL resolve figures for the traces **its own transcript covers**,
 scoped by those trace ids and a window padded from their own earliest and latest recorded times, with no chat
@@ -1922,7 +1938,7 @@ that the trace is absent.
 
 A trace's figures SHALL state, beside its token total, the share of its prompt tokens the provider served
 from cache, as a percentage labelled as cached. The share SHALL be the trace's summed cached prompt tokens
-over its summed prompt tokens, both summed over **every hop of the trace** — the same scope as its token
+over its summed prompt tokens, both summed over **every priced hop of the trace** — the same scope as its token
 total and its price. A trace's token total and its price disagree exactly where most of a prompt was read
 from cache, and the share is the figure that reconciles them.
 
@@ -1934,7 +1950,7 @@ the page's trace ids and the padded window, with no session id and no project. A
 be a second scope to keep in step with the first, which is the divergence the three-query invariant exists to
 prevent.
 
-**A trace whose hops recorded no prompt tokens SHALL state no share.** A trace of protocol and routing hops
+**A trace whose priced hops recorded no prompt tokens SHALL state no share.** A trace of protocol and routing hops
 alone has nothing to divide, and `0% cached` would read as a cache that missed. A trace whose hops recorded
 prompt tokens and no cache hit SHALL state `0% cached`: that is a measured miss.
 
@@ -1950,11 +1966,11 @@ as it does without it, stating no share.
 
 - **WHEN** a trace's hops recorded prompt tokens and cached prompt tokens
 - **THEN** the trace's figures state its token total followed by the cached share as a percentage
-- **AND** the share is computed over every hop of the trace, not over its root alone
+- **AND** the share is computed over every priced hop of the trace, not over its root alone
 
 #### Scenario: A trace with no prompt tokens states no share
 
-- **WHEN** a trace's hops recorded no prompt tokens
+- **WHEN** a trace's priced hops recorded no prompt tokens
 - **THEN** its figures state no cached share
 
 #### Scenario: A measured miss states zero

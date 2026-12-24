@@ -1,11 +1,12 @@
 import { notificationMock } from '@/test-mocks/notification';
-import { fireEvent, render, screen, waitForElementToBeRemoved } from '@testing-library/react';
+import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ComponentProps } from 'react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { getTableAccess } from '@/src/app/[lang]/tables/actions';
 import ConnectPanel from '@/src/components/Analytics/Tables/ConnectPanel/ConnectPanel';
-import { AnalyticsTablesI18nKey } from '@/src/constants/i18n';
+import { AnalyticsTableAccessI18nKey, AnalyticsTablesI18nKey, TabsI18nKey, ButtonsI18nKey } from '@/src/constants/i18n';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import { AnalyticsTable, AnalyticsTableType, TableGrantKey } from '@/src/models/analytics/table';
 
@@ -23,15 +24,40 @@ const table: AnalyticsTable = {
   ],
 };
 
-const renderPanel = (onClose = vi.fn()) =>
+const renderPanel = (props?: Partial<ComponentProps<typeof ConnectPanel>>) =>
   render(
     <ConnectPanel
       table={table}
       apiBaseUrl="https://analytics.example.com"
       flightUri="grpc://analytics.example.com:32010"
-      onClose={onClose}
+      canWrite={false}
+      onClose={vi.fn()}
+      {...props}
     />,
   );
+
+const getNavigation = () => screen.getByRole('navigation', { name: AnalyticsTablesI18nKey.ConnectNavigation });
+
+const getEntries = () =>
+  within(getNavigation())
+    .getAllByRole('button')
+    .map((entry) => entry.textContent);
+
+const getHeadings = () => screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+
+const getSection = (group: AnalyticsTablesI18nKey) =>
+  screen.getByRole('heading', { level: 3, name: group }).closest('section') as HTMLElement;
+
+const getBlocks = () => Array.from(document.querySelectorAll('pre')).map((pre) => pre.textContent ?? '');
+
+const READ_ENTRIES = [
+  AnalyticsTablesI18nKey.ConnectAuth,
+  AnalyticsTablesI18nKey.ConnectReadData,
+  AnalyticsTablesI18nKey.ConnectAccess,
+  AnalyticsTablesI18nKey.ConnectPython,
+  AnalyticsTablesI18nKey.ConnectCurl,
+  AnalyticsTablesI18nKey.ConnectFlight,
+];
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -48,83 +74,147 @@ beforeEach(() => {
   });
 });
 
-describe('ConnectPanel :: tabs', () => {
-  test('opens on the Write data tab', async () => {
+describe('ConnectPanel :: sections', () => {
+  test('is a dialog holding every section at once, with reading above writing', async () => {
     renderPanel();
+    await screen.findByText('analytics-writer');
 
-    expect(await screen.findByText(AnalyticsTablesI18nKey.ConnectWhoCanWrite)).toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectWhoCanRead)).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: AnalyticsTablesI18nKey.ConnectTitle })).toBeInTheDocument();
+    expect(getHeadings()).toEqual([
+      AnalyticsTablesI18nKey.ConnectAuth,
+      AnalyticsTablesI18nKey.ConnectReadData,
+      AnalyticsTablesI18nKey.ConnectWriteData,
+    ]);
+    expect(getEntries()).toEqual([
+      ...READ_ENTRIES,
+      AnalyticsTablesI18nKey.ConnectWriteData,
+      AnalyticsTablesI18nKey.ConnectAccess,
+      AnalyticsTablesI18nKey.ConnectPython,
+      AnalyticsTablesI18nKey.ConnectCurl,
+      AnalyticsTablesI18nKey.ConnectDataFormats,
+      AnalyticsTablesI18nKey.ConnectTroubleshooting,
+    ]);
   });
 
-  test('switching to Read data swaps which authorization statement is shown', async () => {
-    const user = userEvent.setup();
-    renderPanel();
-    await user.click(await screen.findByText(AnalyticsTablesI18nKey.ConnectTabRead));
+  test('gives every navigation entry a heading, in the same order', async () => {
+    renderPanel({ canWrite: true });
+    await screen.findByText('analytics-writer');
 
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectWhoCanRead)).toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectWhoCanWrite)).not.toBeInTheDocument();
+    const headings = [
+      ...screen.getAllByRole('heading', { level: 3 }),
+      ...screen.getAllByRole('heading', { level: 4 }),
+    ].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    expect(headings.map((heading) => heading.textContent)).toEqual(getEntries());
   });
 
-  test('Flight SQL is offered under Read only — it cannot write', async () => {
-    const user = userEvent.setup();
+  test('opens with the first entry as the only current one', async () => {
     renderPanel();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectFlight)).not.toBeInTheDocument();
+    await screen.findByText('analytics-writer');
 
-    await user.click(await screen.findByText(AnalyticsTablesI18nKey.ConnectTabRead));
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectFlight)).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectFlightReadOnly)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { current: true }).map((entry) => entry.textContent)).toEqual([
+      AnalyticsTablesI18nKey.ConnectAuth,
+    ]);
   });
 
-  test('row limits are stated per surface on the Read tab', async () => {
-    const user = userEvent.setup();
+  test('keeps each authorization statement in its own group', async () => {
     renderPanel();
-    await user.click(await screen.findByText(AnalyticsTablesI18nKey.ConnectTabRead));
+    await screen.findByText('analytics-writer');
 
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectRestLimits)).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectFlightLimits)).toBeInTheDocument();
+    const read = within(getSection(AnalyticsTablesI18nKey.ConnectReadData));
+    const write = within(getSection(AnalyticsTablesI18nKey.ConnectWriteData));
+    expect(read.getByText(AnalyticsTablesI18nKey.ConnectReadRolesHint)).toBeInTheDocument();
+    expect(read.getByText('analytics-reader')).toBeInTheDocument();
+    expect(read.getByText(AnalyticsTablesI18nKey.ConnectAdminReads)).toBeInTheDocument();
+    expect(read.queryByText('analytics-writer')).not.toBeInTheDocument();
+    expect(write.getByText(AnalyticsTablesI18nKey.ConnectWriteRolesHint)).toBeInTheDocument();
+    expect(write.getByText('analytics-writer')).toBeInTheDocument();
+    expect(write.queryByText('analytics-reader')).not.toBeInTheDocument();
   });
 
-  test('says the projection is a subset, so a short SELECT does not read as a restriction', async () => {
-    const user = userEvent.setup();
+  test('offers Flight SQL under Read data only, since it cannot write', async () => {
     renderPanel();
-    await user.click(await screen.findByText(AnalyticsTablesI18nKey.ConnectTabRead));
+    await screen.findByText('analytics-writer');
 
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectProjectionNote)).toBeInTheDocument();
-    // The table-qualified form is an enrichment concern; a source table is not asked to learn it.
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectEnrichmentColumns)).not.toBeInTheDocument();
+    const read = within(getSection(AnalyticsTablesI18nKey.ConnectReadData));
+    const write = within(getSection(AnalyticsTablesI18nKey.ConnectWriteData));
+    expect(read.getByText(AnalyticsTablesI18nKey.ConnectFlightReadOnly)).toBeInTheDocument();
+    expect(write.queryByText(AnalyticsTablesI18nKey.ConnectFlight)).not.toBeInTheDocument();
   });
 
-  test('states nothing about a shortened projection when the snippet selects every column', () => {
-    // No ordering key to project, so the snippet falls back to `SELECT *` — the note would describe a
-    // projection the reader is not looking at.
-    render(
-      <ConnectPanel
-        table={{ ...table, system: true, ordering_key: undefined }}
-        apiBaseUrl="https://analytics.example.com"
-        flightUri=""
-        onClose={vi.fn()}
-      />,
-    );
+  test('states the row limits under each read example and nowhere under Write data', async () => {
+    renderPanel();
+    await screen.findByText('analytics-writer');
 
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectWhoCanRead)).toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectProjectionNote)).not.toBeInTheDocument();
+    const read = within(getSection(AnalyticsTablesI18nKey.ConnectReadData));
+    const write = within(getSection(AnalyticsTablesI18nKey.ConnectWriteData));
+    expect(read.getAllByText(AnalyticsTablesI18nKey.ConnectRestLimits)).toHaveLength(2);
+    expect(read.getByText(AnalyticsTablesI18nKey.ConnectFlightLimits)).toBeInTheDocument();
+    expect(write.queryByText(AnalyticsTablesI18nKey.ConnectRestLimits)).not.toBeInTheDocument();
+  });
+
+  test('offers the manual insert, last, only to a viewer who can write', async () => {
+    renderPanel({ canWrite: true });
+    await screen.findByText('analytics-writer');
+
+    expect(getEntries().at(-1)).toBe(AnalyticsTablesI18nKey.ConnectManualInsert);
+    expect(screen.getByRole('textbox', { name: AnalyticsTablesI18nKey.ConnectManualInsertField })).toBeInTheDocument();
+  });
+
+  test('leaves the manual insert out for a viewer who cannot write', async () => {
+    renderPanel();
+    await screen.findByText('analytics-writer');
+
+    expect(getEntries()).not.toContain(AnalyticsTablesI18nKey.ConnectManualInsert);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });
 
 describe('ConnectPanel :: roles', () => {
-  test('lists the roles whose entry holds write, and no other role', async () => {
+  test('points at the Access tab for granting a role in both groups', async () => {
+    renderPanel();
+    await screen.findByText('analytics-writer');
+
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectGrantRoles)).toHaveLength(2);
+    expect(screen.getAllByText(TabsI18nKey.Access)).toHaveLength(2);
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectGrantRolesTab)).toHaveLength(2);
+  });
+
+  test('names the everyone grantee instead of its stored symbol', async () => {
+    vi.mocked(getTableAccess).mockResolvedValue({
+      success: true,
+      response: {
+        generation: 1,
+        roles: { '*': { privileges: [TableGrantKey.Read], rows: null, columns: null } },
+        ineffective_grants: [],
+      },
+    });
     renderPanel();
 
-    expect(await screen.findByText('analytics-writer')).toBeInTheDocument();
-    expect(screen.queryByText('analytics-reader')).not.toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectAdminWrites)).toBeInTheDocument();
+    expect(await screen.findByText(AnalyticsTableAccessI18nKey.EveryoneLabel)).toBeInTheDocument();
+    expect(screen.queryByText('*')).not.toBeInTheDocument();
+  });
+
+  test('names the consequence when no role grants read access', async () => {
+    vi.mocked(getTableAccess).mockResolvedValue({
+      success: true,
+      response: {
+        generation: 1,
+        roles: { 'analytics-writer': { privileges: [TableGrantKey.Write], rows: null, columns: null } },
+        ineffective_grants: [],
+      },
+    });
+    renderPanel();
+
+    expect(await screen.findByText(AnalyticsTablesI18nKey.ConnectNoReadRoles)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectReadRolesHint)).not.toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectAdminReads)).not.toBeInTheDocument();
   });
 
   test('shows a loading state while the access request is in flight', () => {
     vi.mocked(getTableAccess).mockReturnValue(new Promise(() => undefined));
     renderPanel();
 
-    expect(screen.getByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading })).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading })).toHaveLength(2);
   });
 
   test('names the consequence when no role grants write access', async () => {
@@ -146,22 +236,23 @@ describe('ConnectPanel :: roles', () => {
     renderPanel();
 
     await waitForElementToBeRemoved(() =>
-      screen.queryByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading }),
+      screen.queryAllByRole('img', { name: AnalyticsTablesI18nKey.ConnectRolesLoading }),
     );
     expect(screen.queryByText('analytics-writer')).not.toBeInTheDocument();
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectReadRoleNeeded)).toBeInTheDocument();
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectWriteRoleNeeded)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectNoWriteRoles)).not.toBeInTheDocument();
     expect(showNotification).not.toHaveBeenCalled();
     // The rest of the panel is unaffected — the snippets are the point of the panel, not the roles.
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectPython)).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: AnalyticsTablesI18nKey.ConnectWriteData })).toBeInTheDocument();
   });
 
-  test('renders no analytics-backend application-role constant on either tab', async () => {
-    const user = userEvent.setup();
-    const { container } = renderPanel();
+  test('renders no analytics-backend application-role constant', async () => {
+    renderPanel();
     await screen.findByText('analytics-writer');
-    await user.click(screen.getByText(AnalyticsTablesI18nKey.ConnectTabRead));
 
-    expect(container.textContent).not.toContain('FULL_ADMIN');
-    expect(container.textContent).not.toContain('READ_ONLY_ADMIN');
+    expect(document.body.textContent).not.toContain('FULL_ADMIN');
+    expect(document.body.textContent).not.toContain('READ_ONLY_ADMIN');
   });
 });
 
@@ -169,30 +260,30 @@ describe('ConnectPanel :: dismissal', () => {
   test('closes from its close control', async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    renderPanel(onClose);
+    renderPanel({ onClose });
 
-    await user.click(await screen.findByLabelText('Buttons.Close'));
+    await user.click(await screen.findByRole('button', { name: ButtonsI18nKey.Close }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  test('closes on Escape', () => {
+  test('closes on Escape', async () => {
+    const user = userEvent.setup();
     const onClose = vi.fn();
-    renderPanel(onClose);
+    renderPanel({ onClose });
+    await screen.findByText('analytics-writer');
 
-    fireEvent.keyDown(document, { key: 'Escape' });
+    await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  test('returns focus to whatever opened it', () => {
-    const opener = document.createElement('button');
-    document.body.appendChild(opener);
-    opener.focus();
+  test('closes on a press outside the dialog', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    renderPanel({ onClose });
+    const dialog = await screen.findByRole('dialog');
 
-    const { unmount } = renderPanel();
-    expect(document.activeElement).not.toBe(opener);
-
-    unmount();
-    expect(document.activeElement).toBe(opener);
+    await user.click(dialog.parentElement as HTMLElement);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 
@@ -201,7 +292,7 @@ describe('ConnectPanel :: snippets', () => {
     renderPanel();
     await screen.findByText('analytics-writer');
 
-    const blocks = Array.from(document.querySelectorAll('pre')).map((pre) => pre.textContent ?? '');
+    const blocks = getBlocks();
     expect(blocks.some((block) => block.includes('/v1/tables/{TABLE}/rows'))).toBe(true);
     expect(blocks.some((block) => block.includes('widget_metrics'))).toBe(true);
   });
@@ -216,30 +307,67 @@ describe('ConnectPanel :: snippets', () => {
   });
 
   test('states the map format and writes a sample entry for a map column, while an object stays {}', async () => {
-    render(
-      <ConnectPanel
-        table={{
-          ...table,
-          columns: [
-            ...(table.columns ?? []),
-            { source_name: 'attrs', name: 'attrs', type: AnalyticsFieldType.Map },
-            { source_name: 'payload', name: 'payload', type: AnalyticsFieldType.Object },
-          ],
-        }}
-        apiBaseUrl="https://analytics.example.com"
-        flightUri=""
-        onClose={vi.fn()}
-      />,
-    );
+    renderPanel({
+      table: {
+        ...table,
+        columns: [
+          ...(table.columns ?? []),
+          { source_name: 'attrs', name: 'attrs', type: AnalyticsFieldType.Map },
+          { source_name: 'payload', name: 'payload', type: AnalyticsFieldType.Object },
+        ],
+      },
+      flightUri: '',
+    });
 
     expect(await screen.findByText(AnalyticsTablesI18nKey.ConnectFormatMap)).toBeInTheDocument();
-    const blocks = Array.from(document.querySelectorAll('pre')).map((pre) => pre.textContent ?? '');
+    const blocks = getBlocks();
     const writeBlocks = blocks.filter((block) => block.includes('/rows'));
     expect(writeBlocks).toHaveLength(2);
     writeBlocks.forEach((block) => {
       expect(block).toContain('"attrs": {"key": "value"}');
       expect(block).toContain('"payload": {}');
     });
+  });
+});
+
+describe('ConnectPanel :: code blocks', () => {
+  test('labels a block with the language it holds', async () => {
+    renderPanel();
+    await screen.findByText('analytics-writer');
+
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectShellBlock)).toHaveLength(6);
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectPythonBlock)).toHaveLength(3);
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectCurlBlock)).toHaveLength(2);
+  });
+
+  test('gives every copy action its own name', async () => {
+    renderPanel();
+    await screen.findByText('analytics-writer');
+
+    const names = screen
+      .getAllByRole('button', { name: new RegExp(`^${ButtonsI18nKey.Copy}`) })
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names).toHaveLength(11);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe('ConnectPanel :: data formats', () => {
+  test('states the batch limit even when no column carries a format rule', async () => {
+    renderPanel({
+      table: { ...table, columns: [{ source_name: 'label', name: 'label', type: AnalyticsFieldType.String }] },
+    });
+    await screen.findByText('analytics-writer');
+
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectBatchLimit)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectFormatDecimal)).not.toBeInTheDocument();
+  });
+
+  test('renders every section for a table without columns', async () => {
+    renderPanel({ table: { ...table, columns: undefined, ordering_key: undefined }, canWrite: true });
+    await screen.findByText('analytics-writer');
+
+    expect(getEntries()).toHaveLength(13);
   });
 });
 
@@ -257,14 +385,10 @@ describe('ConnectPanel :: rejections', () => {
   });
 
   test('states no required-column rejection when every column is nullable', async () => {
-    render(
-      <ConnectPanel
-        table={{ ...table, columns: table.columns?.map((column) => ({ ...column, nullable: true })) }}
-        apiBaseUrl="https://analytics.example.com"
-        flightUri=""
-        onClose={vi.fn()}
-      />,
-    );
+    renderPanel({
+      table: { ...table, columns: table.columns?.map((column) => ({ ...column, nullable: true })) },
+      flightUri: '',
+    });
 
     expect(await screen.findByText(AnalyticsTablesI18nKey.ConnectForbidden)).toBeInTheDocument();
     expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectRequiredColumns)).not.toBeInTheDocument();
@@ -272,28 +396,20 @@ describe('ConnectPanel :: rejections', () => {
 });
 
 describe('ConnectPanel :: unconfigured endpoint', () => {
-  const renderUnconfiguredPanel = () =>
-    render(<ConnectPanel table={table} apiBaseUrl="" flightUri="" onClose={vi.fn()} />);
+  const renderUnconfiguredPanel = () => renderPanel({ apiBaseUrl: '', flightUri: '' });
 
   // The export block is repeated above every REST example, and `curl` is the one example that cannot
   // carry an inline default — so a reader working from any of them has to be told to replace the value.
-  test('warns to replace the placeholder above every endpoint export it renders', async () => {
-    const user = userEvent.setup();
+  test('warns to replace the placeholder beside every setup block that carries one', async () => {
     renderUnconfiguredPanel();
     await screen.findByText('analytics-writer');
 
-    const exports = () =>
-      Array.from(document.querySelectorAll('pre')).filter((pre) =>
-        (pre.textContent ?? '').includes('export DIAL_ANALYTICS_BASE_URL=<analytics-base-url>'),
-      );
-
-    expect(exports()).toHaveLength(2);
-    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectBaseUrlHint)).toHaveLength(2);
-
-    await user.click(screen.getByText(AnalyticsTablesI18nKey.ConnectTabRead));
-
-    expect(exports()).toHaveLength(2);
-    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectBaseUrlHint)).toHaveLength(2);
+    const exports = getBlocks().filter((block) =>
+      block.includes('export DIAL_ANALYTICS_BASE_URL=<analytics-base-url>'),
+    );
+    expect(exports).toHaveLength(4);
+    expect(screen.getAllByText(AnalyticsTablesI18nKey.ConnectBaseUrlHint)).toHaveLength(4);
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectFlightUriHint)).toBeInTheDocument();
   });
 
   test('states nothing about replacing a value once the deployment configures one', async () => {
@@ -301,41 +417,11 @@ describe('ConnectPanel :: unconfigured endpoint', () => {
     await screen.findByText('analytics-writer');
 
     expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectBaseUrlHint)).not.toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectFlightUriHint)).not.toBeInTheDocument();
   });
 });
 
-describe('ConnectPanel :: system tables', () => {
-  const systemTable: AnalyticsTable = { ...table, system: true };
-
-  const renderSystemPanel = () =>
-    render(
-      <ConnectPanel table={systemTable} apiBaseUrl="https://analytics.example.com" flightUri="" onClose={vi.fn()} />,
-    );
-
-  test('offers no write path at all, since the backend refuses row writes to a system table', () => {
-    renderSystemPanel();
-
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectTabWrite)).not.toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectWhoCanWrite)).not.toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectRejected)).not.toBeInTheDocument();
-  });
-
-  test('shows the read path and says why it is the only one', () => {
-    renderSystemPanel();
-
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectSystemReadOnly)).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectWhoCanRead)).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectFlight)).toBeInTheDocument();
-  });
-
-  test('does not ask the backend for a write-role list it could never act on', () => {
-    renderSystemPanel();
-
-    expect(getTableAccess).not.toHaveBeenCalled();
-  });
-});
-
-describe('ConnectPanel :: enrichment tables', () => {
+describe('ConnectPanel :: read-only tables', () => {
   const enrichmentTable: AnalyticsTable = {
     name: 'widget_scores',
     type: AnalyticsTableType.Enrichment,
@@ -344,50 +430,54 @@ describe('ConnectPanel :: enrichment tables', () => {
     columns: [{ source_name: 'score', name: 'score', type: AnalyticsFieldType.Decimal }],
   };
 
-  const renderEnrichmentPanel = () =>
-    render(
-      <ConnectPanel
-        table={enrichmentTable}
-        apiBaseUrl="https://analytics.example.com"
-        flightUri=""
-        onClose={vi.fn()}
-      />,
-    );
+  test.each([
+    ['a system table', { ...table, system: true }, table.name],
+    ['an enrichment', enrichmentTable, 'widget_events'],
+  ])(
+    'offers the read path only for %s, with the read roles of the table it is read through',
+    async (_kind, readOnly, accessTable) => {
+      renderPanel({ table: readOnly, canWrite: true });
+      await screen.findByText('analytics-reader');
 
-  test('offers no write path — an enrichment’s rows come from the enrichment process', () => {
-    renderEnrichmentPanel();
+      expect(getEntries()).toEqual(READ_ENTRIES);
+      expect(getHeadings()).toEqual([AnalyticsTablesI18nKey.ConnectAuth, AnalyticsTablesI18nKey.ConnectReadData]);
+      expect(getBlocks().some((block) => block.includes('/rows'))).toBe(false);
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+      expect(screen.queryByText('analytics-writer')).not.toBeInTheDocument();
+      expect(getTableAccess).toHaveBeenCalledExactlyOnceWith(accessTable);
+    },
+  );
 
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectTabWrite)).not.toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectWhoCanWrite)).not.toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectRejected)).not.toBeInTheDocument();
+  test('sends the reader of an enrichment to the Access tab of its source table', async () => {
+    renderPanel({ table: enrichmentTable });
+    await screen.findByText('analytics-reader');
+
+    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectGrantRolesSourceTab)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectGrantRolesTab)).not.toBeInTheDocument();
   });
 
-  test('gives its own reason for the read-only panel, not the system table’s', () => {
-    renderEnrichmentPanel();
+  test('explains how the columns of an enrichment are addressed before the first read example', () => {
+    renderPanel({ table: enrichmentTable });
 
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectEnrichmentReadOnly)).toBeInTheDocument();
-    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectSystemReadOnly)).not.toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectWhoCanRead)).toBeInTheDocument();
+    const note = screen.getByText(AnalyticsTablesI18nKey.ConnectEnrichmentColumns);
+    const firstExample = Array.from(document.querySelectorAll('pre')).find((pre) =>
+      pre.textContent?.includes('SELECT'),
+    ) as HTMLElement;
+    expect(note.compareDocumentPosition(firstExample) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  test('states how an enrichment’s columns are addressed, which nothing else in the product teaches', () => {
-    renderEnrichmentPanel();
+  test('gives no such explanation for a source table', async () => {
+    renderPanel();
+    await screen.findByText('analytics-writer');
 
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectEnrichmentColumns)).toBeInTheDocument();
-    expect(screen.getByText(AnalyticsTablesI18nKey.ConnectProjectionNote)).toBeInTheDocument();
+    expect(screen.queryByText(AnalyticsTablesI18nKey.ConnectEnrichmentColumns)).not.toBeInTheDocument();
   });
 
-  test('generates snippets that read through the source table', () => {
-    renderEnrichmentPanel();
+  test('generates snippets that read an enrichment through its source table', () => {
+    renderPanel({ table: enrichmentTable });
 
-    const blocks = Array.from(document.querySelectorAll('pre')).map((pre) => pre.textContent ?? '');
+    const blocks = getBlocks();
     expect(blocks.some((block) => block.includes('"widget_scores.score" FROM widget_events'))).toBe(true);
     expect(blocks.some((block) => block.includes('FROM widget_scores'))).toBe(false);
-  });
-
-  test('does not ask the backend for a write-role list it could never act on', () => {
-    renderEnrichmentPanel();
-
-    expect(getTableAccess).not.toHaveBeenCalled();
   });
 });
