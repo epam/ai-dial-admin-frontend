@@ -151,6 +151,11 @@
   border-bottom-width: 0.5px;
 }
 
+.ag-filter-wrapper input[type='date'],
+.ag-filter-wrapper input[type='datetime-local'] {
+  color-scheme: var(--grid-date-filter-color-scheme, light);
+}
+
 .ag-root-wrapper {
   .ag-row {
     @apply border-b border-tertiary;

@@ -1,4 +1,5 @@
 import { AllCommunityModule, createGrid } from 'ag-grid-community';
+import { waitFor } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 
 import { dateTimeColumn } from '@/src/constants/grid-columns/configs';
@@ -71,6 +72,7 @@ describe('date filtering', () => {
       {
         theme: 'legacy',
         columnDefs: [{ ...column, cellDataType: false, cellRenderer: undefined }],
+        popupParent: document.body,
         rowData: [
           { name: 'folder' },
           { name: 'earlier', updatedAt: boundary - 1 },
@@ -81,6 +83,11 @@ describe('date filtering', () => {
     );
 
     try {
+      api.showColumnFilter('updatedAt');
+      await waitFor(() => {
+        expect(document.body.querySelector('.ag-filter-wrapper input[type="date"]')).not.toBeNull();
+      });
+
       await api.setColumnFilterModel('updatedAt', {
         filterType: 'date',
         type: GridFilterType.GREATER_THAN,

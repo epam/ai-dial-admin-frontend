@@ -34,4 +34,20 @@ describe('applyThemeColors', () => {
     });
     expect(localStorage.getItem('theme')).toBeNull();
   });
+  test('updates the grid date filter color scheme when the theme changes', () => {
+    const element = document.createElement('div');
+    const theme = { id: 'dark', displayName: 'Dark', colors: {}, 'app-logo': 'logo.svg' };
+
+    applyThemeColors(element, theme);
+    expect(element.style.getPropertyValue('--grid-date-filter-color-scheme')).toBe('dark');
+
+    applyThemeColors(element, { ...theme, id: 'light' });
+    expect(element.style.getPropertyValue('--grid-date-filter-color-scheme')).toBe('light');
+
+    applyThemeColors(element, { ...theme, id: 'custom' });
+    expect(element.style.getPropertyValue('--grid-date-filter-color-scheme')).toBe('light');
+
+    applyThemeColors(element);
+    expect(element.style.getPropertyValue('--grid-date-filter-color-scheme')).toBe('light');
+  });
 });
