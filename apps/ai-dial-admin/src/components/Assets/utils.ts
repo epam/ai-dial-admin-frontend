@@ -620,7 +620,7 @@ export const getImportErrorDescription = (
 
 export const getImportNotificationContent = (
   view: ApplicationRoute,
-  importResults: { targetPath: string; status: string; error?: string }[] | undefined,
+  importResults: { targetPath: string; status: string; error?: string; sourcePath?: string }[] | undefined,
   fileType: ImportFileType,
   destinationFolder: string,
   t: (key: string, options?: Record<string, string | number>) => string,
@@ -653,6 +653,13 @@ export const getImportNotificationContent = (
               item: t(FileManagerI18nKey.File),
               path: destinationFolder,
             });
+      }
+
+      const renamedItems = successfullyItems
+        .filter((result) => result.sourcePath)
+        .map((result) => `${result.sourcePath} -> ${result.targetPath}`);
+      if (renamedItems.length) {
+        description += `\n${t(FileManagerI18nKey.ImportRenamedDescription, { list: renamedItems.join(', ') })}`;
       }
 
       return {

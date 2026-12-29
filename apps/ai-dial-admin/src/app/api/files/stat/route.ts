@@ -10,7 +10,7 @@ import { getFullToken } from '@/src/utils/auth/token';
  */
 export async function GET(req: NextRequest) {
   const token = await getFullToken({ req });
-  const path = decodeURIComponent(new URL(req.url).searchParams.get('path') ?? '');
+  const path = new URL(req.url).searchParams.get('path') ?? '';
   if (!path) {
     return new Response(null, { status: 400 });
   }

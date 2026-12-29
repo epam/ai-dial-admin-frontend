@@ -4,6 +4,13 @@ import { DialFile, DialFileNodeType } from '@/src/models/dial/file';
 import { toFileList } from '../file-metadata';
 
 describe('Server :: Core :: file-metadata', () => {
+  test.each(['a%.txt', 'a%20b.txt', 'a;b&=.txt'])('decodes the Core URL once for %s', (name) => {
+    const node = {
+      nodeType: DialFileNodeType.FOLDER,
+      items: [{ name, url: `files/public/${encodeURIComponent(name)}`, nodeType: DialFileNodeType.ITEM }],
+    } as unknown as DialFile;
+    expect(toFileList(node)[0].path).toBe(`public/${name}`);
+  });
   test('toFileList returns an empty array when the node has no items', () => {
     expect(toFileList(null)).toEqual([]);
     expect(toFileList({ nodeType: DialFileNodeType.FOLDER } as DialFile)).toEqual([]);

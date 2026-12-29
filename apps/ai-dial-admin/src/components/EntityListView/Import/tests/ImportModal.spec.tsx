@@ -29,6 +29,15 @@ vi.mock('../ImportConflicts', () => ({
       <button
         onClick={() =>
           setEditedFileMap(
+            new Map([['a.txt', { files: [new File(['content'], 'a;b.txt') as never], isInvalid: false }]]),
+          )
+        }
+      >
+        record invalid file name
+      </button>
+      <button
+        onClick={() =>
+          setEditedFileMap(
             new Map([['toolsets.json', { files: [oauthToolset({ client_secret: '' }) as never], isInvalid: false }]]),
           )
         }
@@ -231,5 +240,32 @@ describe('ImportModal client secrets', () => {
     expect(onApply).toHaveBeenCalledOnce();
     expect(onApply.mock.calls[0][0]).toBe(ImportFileType.ARCHIVE);
     expect(onApply.mock.calls[0][1]).toBe(archive);
+  });
+
+  test('sanitizes Files names before they reach the conflict step and upload', async () => {
+    const user = userEvent.setup();
+    renderModal(new File(['content'], 'a;b.txt', { type: 'text/plain' }), {
+      route: ApplicationRoute.Files,
+      isUnsafeImportEnabled: false,
+    });
+
+    await user.click(await goToFinish(user));
+
+    expect(onApply).toHaveBeenCalledOnce();
+    expect(onApply.mock.calls[0][0]).toBe(ImportFileType.FILES);
+    expect(onApply.mock.calls[0][1][0].name).toBe('a_b.txt');
+  });
+
+  test('rejects an invalid name edited in the conflict step', async () => {
+    const user = userEvent.setup();
+    renderModal(new File(['content'], 'a.txt', { type: 'text/plain' }), {
+      route: ApplicationRoute.Files,
+      isUnsafeImportEnabled: false,
+    });
+    const finish = await goToFinish(user);
+    await user.click(screen.getByRole('button', { name: 'record invalid file name' }));
+    await user.click(finish);
+    expect(onApply).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(ImportI18nKey.InvalidFileName);
   });
 });

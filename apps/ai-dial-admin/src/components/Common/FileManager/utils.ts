@@ -20,6 +20,7 @@ import {
 } from './constants';
 import { FORBIDDEN_NAME_SYMBOLS } from '@/src/constants/validation';
 import { isCatalogView } from '@/src/utils/is-view';
+import { isValidFolderName } from '@/src/utils/files/file-name';
 
 export const findFolderByPath = (items: DialFile[], targetPath: string): DialFile | undefined => {
   for (const item of items) {
@@ -36,12 +37,11 @@ export const findFolderByPath = (items: DialFile[], targetPath: string): DialFil
   return undefined;
 };
 
-export const getValidationMessages = (t: (key: string) => string) => {
+export const getValidationMessages = (t: (key: string) => string, view?: ApplicationRoute) => {
   return {
     emptyName: t(FileManagerI18nKey.EnterFolderName),
     duplicateName: t(FileManagerI18nKey.NameExists),
-    // Deliberately without the kit's `warning__` prefix: that would make the dot check non-blocking.
-    hiddenItemWarning: t(FileManagerI18nKey.CreateFolderValidateFirstSymbol),
+    hiddenItemWarning: `${view === ApplicationRoute.Files ? 'warning__' : ''}${t(FileManagerI18nKey.CreateFolderValidateFirstSymbol)}`,
   };
 };
 
@@ -74,16 +74,23 @@ export const isItemNameValid = (name: string): boolean => {
  * separately-held encoded `path`, not this name.
  */
 export const getForbiddenSymbolsRegExp = (view: ApplicationRoute): RegExp | undefined =>
-  SCHEMA_ID_NAMED_VIEWS.includes(view) ? CONTROL_CHARS_ONLY_REGEXP : undefined;
+  SCHEMA_ID_NAMED_VIEWS.includes(view) || view === ApplicationRoute.Files ? CONTROL_CHARS_ONLY_REGEXP : undefined;
 
 /** Opening a row navigates by encoded `path`, so a URI-shaped schema name is safe to open. */
 export const isItemOpenable = (view: ApplicationRoute, name: string): boolean =>
-  SCHEMA_ID_NAMED_VIEWS.includes(view) || isItemNameValid(name);
+  view === ApplicationRoute.Files || SCHEMA_ID_NAMED_VIEWS.includes(view) || isItemNameValid(name);
 
 export const validateCreateFolder = (
   name: string,
   t: (key: string, options?: Record<string, string | number>) => string,
+  view?: ApplicationRoute,
 ): string | null => {
+  if (view === ApplicationRoute.Files) {
+    if (!isValidFolderName(name)) {
+      return t(FileManagerI18nKey.CreateFolderValidate);
+    }
+    return null;
+  }
   if (CREATE_FOLDER_FORBIDDEN_CHARS.test(name)) {
     return t(FileManagerI18nKey.CreateFolderValidate);
   } else if (name.startsWith('.')) {

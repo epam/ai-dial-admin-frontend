@@ -9,7 +9,7 @@ export async function GET(req: NextRequest) {
 
   const reqUrl = req.url;
   const { searchParams } = new URL(reqUrl);
-  const path = decodeURIComponent(searchParams.get('path') as string);
+  const path = searchParams.get('path') ?? '';
   const fileName = getFolderNameAndPath(path).name;
   return await filesCoreApi.previewFile(token, path, fileName);
 }

@@ -46,6 +46,7 @@ import { AssetWithVersion } from '@/src/models/dial/deployment-asset';
 import { ImportResult } from '@/src/models/import';
 import { ServerActionResponse } from '@/src/models/server-action';
 import { ResourceType } from '@/src/types/resource-type';
+import { sanitizeFileName } from '@/src/utils/files/file-name';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getFolderName } from '@/src/utils/files/folder';
 import { shouldRestoreFolderHierarchy } from '@/src/utils/files/folder-hierarchy';
@@ -387,9 +388,9 @@ const FileManager: FC<Props> = ({
 
   const handleCreateFolderValidate = useCallback(
     (name: string) => {
-      return validateCreateFolder(name, t);
+      return validateCreateFolder(name, t, view);
     },
-    [t],
+    [t, view],
   );
 
   const handleDownloadFiles = useCallback(
@@ -466,10 +467,17 @@ const FileManager: FC<Props> = ({
       customUploadFileAction?.(
         destinationFolder,
         folder as DialFile,
-        files.map((file) => file.fileContent),
+        files.map((file) =>
+          view === ApplicationRoute.Files && file.name !== file.fileContent.name
+            ? new File([file.fileContent], file.name, {
+                type: file.fileContent.type,
+                lastModified: file.fileContent.lastModified,
+              })
+            : file.fileContent,
+        ),
       );
     },
-    [customUploadFileAction],
+    [customUploadFileAction, view],
   );
 
   const onCloseDestinationPanel = useCallback(() => setDestinationRequest(undefined), []);
@@ -645,6 +653,7 @@ const FileManager: FC<Props> = ({
         onGridApiChange={setGridApi}
         onPathChange={onPathChangeNormalized}
         forbiddenSymbolsRegExp={getForbiddenSymbolsRegExp(view)}
+        prepareUploadFileName={view === ApplicationRoute.Files ? sanitizeFileName : undefined}
         {...props}
         getItemActionRestriction={getItemActionRestriction}
         onCreateFolder={isReadOnly ? undefined : handleCreateFolder}
@@ -656,8 +665,8 @@ const FileManager: FC<Props> = ({
         onManagePermissions={isReadOnly ? undefined : handleManagePermissions}
         onPreview={handlePreviewFile}
         onUploadFiles={isReadOnly ? undefined : handleDragAndDropFiles}
-        folderCreationValidationMessages={getValidationMessages(t)}
-        renameValidationMessages={getValidationMessages(t)}
+        folderCreationValidationMessages={getValidationMessages(t, view)}
+        renameValidationMessages={getValidationMessages(t, view)}
         onDestinationRequest={handleDestinationRequest}
         isRenameFileAvailable={false}
         isDuplicateFolderAvailable={false}
@@ -674,6 +683,7 @@ const FileManager: FC<Props> = ({
           hasHiddenFolders={isHiddenFilesToggleVisible && isShowHiddenFiles}
           isFetching={isFetchingFiles}
           onFetchFolder={onFetchFolder}
+          view={view}
           onCreateFolder={isReadOnly ? undefined : handleDestinationFolderCreate}
           onNestingDepthExceeded={handleFolderNestingDepthExceeded}
           onClose={onCloseDestinationPanel}

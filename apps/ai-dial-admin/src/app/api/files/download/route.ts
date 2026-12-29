@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const token = await getUserToken(getIsEnableAuthToggle(), headers(), cookies());
   const reqUrl = req.url;
   const { searchParams } = new URL(reqUrl);
-  const path = decodeURIComponent(searchParams.get('path') as string);
+  const path = searchParams.get('path') ?? '';
   const fileName = getFolderNameAndPath(path).name;
   return await filesCoreApi.downloadFile(token, path, fileName);
 }
