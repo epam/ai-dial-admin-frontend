@@ -1,6 +1,7 @@
 import { BlobReader, FileEntry, ZipReader } from '@zip.js/zip.js';
 
 import { ServerActionResponse } from '@/src/models/server-action';
+import { isValidFileName, isValidFolderName, sanitizeFileName, sanitizeFolderName } from '@/src/utils/files/file-name';
 import { ConsecutiveFailureCircuitBreaker } from './circuit-breaker';
 import { inferContentTypeFromFileName, isValidZipEntryPath, stripZipFilesPrefix } from './zip-import';
 import { listSafeFileEntries, readEntryBounded, ZIP_READER_OPTIONS } from '@/src/server/zip/zip-safety';
@@ -9,6 +10,7 @@ export interface FileImportResult {
   targetPath: string;
   status: 'success' | 'failure' | 'skipped';
   error?: string;
+  sourcePath?: string;
 }
 
 export interface FileImportOutcome {
@@ -48,13 +50,23 @@ export async function importPlainFiles(
 ): Promise<FileImportOutcome> {
   const breaker = new ConsecutiveFailureCircuitBreaker(threshold);
   const importResults: FileImportResult[] = [];
+  const seenTargetPaths = new Set<string>();
 
   for (const file of files) {
     if (breaker.isOpen()) {
       break;
     }
-    const targetPath = `${destinationFolder}${file.name}`;
-    importResults.push(await uploadAndClassify(targetPath, file, upload, breaker));
+    const name = sanitizeFileName(file.name);
+    const targetPath = `${destinationFolder}${name}`;
+    const sourcePath = name === file.name ? undefined : file.name;
+    if (!isValidFileName(name) || seenTargetPaths.has(targetPath)) {
+      importResults.push({ targetPath, status: 'failure', error: 'Invalid or duplicate file name', sourcePath });
+      breaker.recordFailure();
+      continue;
+    }
+    seenTargetPaths.add(targetPath);
+    const result = await uploadAndClassify(targetPath, file, upload, breaker);
+    importResults.push(sourcePath ? { ...result, sourcePath } : result);
   }
 
   return { importResults };
@@ -104,23 +116,55 @@ export async function importZipFile(
     const breaker = new ConsecutiveFailureCircuitBreaker(threshold);
     const importResults: FileImportResult[] = [];
     const seenTargetPaths = new Set<string>();
+    const directories = new Map<string, string>();
+    const aliasedDirectories = new Set<string>();
+    const plannedEntries = validEntries.map((entry) => {
+      const relativePath = stripZipFilesPrefix(entry.filename);
+      const segments = relativePath.split('/');
+      const name = sanitizeFileName(segments.pop() || '');
+      const sanitizedFolders = flatImport ? [] : segments.map(sanitizeFolderName);
+      for (let index = 0; index < sanitizedFolders.length; index += 1) {
+        const target = sanitizedFolders.slice(0, index + 1).join('/');
+        const source = segments.slice(0, index + 1).join('/');
+        const previous = directories.get(target);
+        if (previous && previous !== source) aliasedDirectories.add(target);
+        else directories.set(target, source);
+      }
+      return { entry, relativePath, name, sanitizedFolders };
+    });
 
-    for (const entry of validEntries) {
+    for (const { entry, relativePath, name, sanitizedFolders } of plannedEntries) {
       if (breaker.isOpen()) {
         break;
       }
-      const relativePath = stripZipFilesPrefix(entry.filename);
-      const fileName = relativePath.split('/').pop() || relativePath;
-      const targetPath = `${destinationFolder}${flatImport ? fileName : relativePath}`;
+      const sanitizedPath = [...sanitizedFolders, name].join('/');
+      const targetPath = `${destinationFolder}${sanitizedPath}`;
+      const sourcePath = relativePath === sanitizedPath ? undefined : relativePath;
+
+      if (
+        !isValidFileName(name) ||
+        sanitizedFolders.some((folder) => !isValidFolderName(folder)) ||
+        sanitizedFolders.some((_, index) => aliasedDirectories.has(sanitizedFolders.slice(0, index + 1).join('/')))
+      ) {
+        importResults.push({ targetPath, status: 'failure', error: 'Invalid or conflicting archive path', sourcePath });
+        breaker.recordFailure();
+        continue;
+      }
 
       if (seenTargetPaths.has(targetPath)) {
-        importResults.push({ targetPath, status: 'failure', error: 'Duplicate entry in archive' });
+        importResults.push({
+          targetPath,
+          status: 'failure',
+          error: 'Duplicate entry in archive',
+          ...(sourcePath && { sourcePath }),
+        });
         continue;
       }
       seenTargetPaths.add(targetPath);
 
-      const file = await extractEntryAsFile(entry, fileName);
-      importResults.push(await uploadAndClassify(targetPath, file, upload, breaker));
+      const file = await extractEntryAsFile(entry, name);
+      const result = await uploadAndClassify(targetPath, file, upload, breaker);
+      importResults.push(sourcePath ? { ...result, sourcePath } : result);
     }
 
     return { importResults };

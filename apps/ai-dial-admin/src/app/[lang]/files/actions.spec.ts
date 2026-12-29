@@ -20,6 +20,30 @@ describe('Files :: server actions', () => {
     (getIsEnableAuthToggle as any).mockReturnValue(true);
   });
 
+  test.each(['a%.txt', 'a%20b.txt', 'a;b&=.txt'])(
+    'keeps the exact name %s for move, export and delete',
+    async (name) => {
+      const path = `public/folder/${name}`;
+      vi.mocked(assetApi.move).mockResolvedValue(RESPONSE_MOCK);
+      vi.mocked(filesCoreApi.deleteFile).mockResolvedValue(RESPONSE_MOCK);
+      vi.mocked(exportModule.buildFilesExportZip).mockResolvedValue(RESPONSE_MOCK as never);
+
+      await moveFiles([path], 'public/target');
+      await removeFile(path, 'etag-1');
+      await exportFiles([path]);
+
+      expect(assetApi.move).toHaveBeenCalledWith(
+        TOKEN_MOCK,
+        ResourceType.FILE,
+        path,
+        `public/target/${name}`,
+        undefined,
+      );
+      expect(filesCoreApi.deleteFile).toHaveBeenCalledWith(TOKEN_MOCK, path, 'etag-1');
+      expect(exportModule.buildFilesExportZip).toHaveBeenCalledWith(filesCoreApi, TOKEN_MOCK, [path]);
+    },
+  );
+
   test('Should call getFiles action', async () => {
     (filesCoreApi.getFileMetadata as any).mockResolvedValue({
       name: 'folder',

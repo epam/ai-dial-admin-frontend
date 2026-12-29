@@ -18,6 +18,7 @@ import { useFolderDestination } from '@/src/components/Common/FolderDestination/
 import { ActionMenuOperationI18nKey, FileManagerI18nKey } from '@/src/constants/i18n';
 import { useI18n } from '@/src/locales/client';
 import { addTrailingSlash } from '@/src/utils/url';
+import { ApplicationRoute } from '@/src/types/routes';
 import { MAX_FOLDER_NESTING_DEPTH } from './constants';
 import { getEmptyFile, getValidationMessages, validateCreateFolder } from './utils';
 
@@ -26,6 +27,7 @@ interface Props {
   files?: DialFile[];
   hasHiddenFolders: boolean;
   isFetching: boolean;
+  view?: ApplicationRoute;
   onFetchFolder: (path: string) => void;
   onCreateFolder?: (file: DialUploadFileItem | undefined, folderPath: string) => Promise<void>;
   onNestingDepthExceeded: () => void;
@@ -41,6 +43,7 @@ const MoveDestinationPanel: FC<Props> = ({
   files,
   hasHiddenFolders,
   isFetching,
+  view,
   onFetchFolder,
   onCreateFolder,
   onNestingDepthExceeded,
@@ -100,7 +103,7 @@ const MoveDestinationPanel: FC<Props> = ({
 
   const isRootlessRootSelected = rootPath === '' && destination.path.length === 0;
 
-  const onValidateFolderName = useCallback((name: string) => validateCreateFolder(name, t), [t]);
+  const onValidateFolderName = useCallback((name: string) => validateCreateFolder(name, t, view), [t, view]);
 
   const onConfirmDestination = useCallback(() => {
     request.confirm(addTrailingSlash(toFolderPath(destination.path)), findFolderByPath(destination.path)?.items);
@@ -112,7 +115,7 @@ const MoveDestinationPanel: FC<Props> = ({
     onClose();
   }, [onClose, request]);
 
-  const messages = getValidationMessages(t);
+  const messages = getValidationMessages(t, view);
   const itemsCount = request.items.length;
   const [firstItem] = request.items;
 

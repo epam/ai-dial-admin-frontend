@@ -26,6 +26,7 @@ import { ImportData, ParsedAssets } from '@/src/models/import-asset';
 import { ImportFileType as FileType, ImportSteps } from '@/src/types/import';
 import { ApplicationRoute } from '@/src/types/routes';
 import { getJsonFileName } from '@/src/utils/import/get-json-name';
+import { isValidFileName, sanitizeFileName } from '@/src/utils/files/file-name';
 import ImportConflicts from './ImportConflicts';
 import ImportFileTypeSelector from './ImportFileType';
 import { getImportSizeLimits } from '@/src/utils/import/get-import-size-limits';
@@ -199,16 +200,29 @@ const ImportModal: FC<Props> = ({
         setJsonFiles(files);
       } else {
         const newSeparateFileMap = new Map<string, FileImportMap>();
+        const normalizedFiles =
+          route === ApplicationRoute.Files
+            ? files.map((file) => {
+                const name = sanitizeFileName(file.name);
+                return name === file.name
+                  ? file
+                  : new File([file], name, { type: file.type, lastModified: file.lastModified });
+              })
+            : files;
 
-        files.forEach((file) => {
-          newSeparateFileMap.set(file.name, { files: [file] as unknown as DialFile[], isInvalid: false });
+        normalizedFiles.forEach((file) => {
+          const previous = route === ApplicationRoute.Files ? newSeparateFileMap.get(file.name) : undefined;
+          newSeparateFileMap.set(file.name, {
+            files: [...(previous?.files ?? []), file as unknown as DialFile],
+            isInvalid: !!previous || (route === ApplicationRoute.Files && !isValidFileName(file.name)),
+          });
         });
 
         setSeparateFileMap(newSeparateFileMap);
-        setSeparateFiles(files);
+        setSeparateFiles(normalizedFiles);
       }
     },
-    [maxFileSizeMb, maxMultiFilesSizeMb, onReadJsonFile],
+    [maxFileSizeMb, maxMultiFilesSizeMb, onReadJsonFile, route],
   );
 
   const onChangeFile = useCallback(
@@ -257,13 +271,16 @@ const ImportModal: FC<Props> = ({
       if (error) setSubmissionError(error);
     } else if (fileType === FileType.FILES) {
       const map = editedFileMap.size ? editedFileMap : separateFileMap;
-      onApply?.(
-        fileType,
-        Array.from(map.values()).flatMap((value) => value.files as unknown as File[]),
-        resolution,
-        folderContext?.filePath as string,
-        ignorePaths,
-      );
+      const selectedFiles = Array.from(map.values()).flatMap((value) => value.files as unknown as File[]);
+      if (
+        route === ApplicationRoute.Files &&
+        (selectedFiles.some((file) => !isValidFileName(file.name) || sanitizeFileName(file.name) !== file.name) ||
+          new Set(selectedFiles.map((file) => file.name)).size !== selectedFiles.length)
+      ) {
+        setSubmissionError(ImportI18nKey.InvalidFileName);
+        return;
+      }
+      onApply?.(fileType, selectedFiles, resolution, folderContext?.filePath as string, ignorePaths);
     }
   };
 

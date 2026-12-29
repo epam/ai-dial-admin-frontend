@@ -72,6 +72,46 @@ describe('FileManager', () => {
     vi.restoreAllMocks();
   });
 
+  test('allows existing punctuation in Files and prepares new upload names', () => {
+    renderFileManager(ApplicationRoute.Files);
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+
+    expect(props.forbiddenSymbolsRegExp?.test('a;b%20.txt')).toBe(false);
+    expect(props.prepareUploadFileName?.('a;b.txt')).toBe('a_b.txt');
+    expect(props.onCreateFolderValidate?.('a;b', {} as never)).toBe(FileManagerI18nKey.CreateFolderValidate);
+    expect(props.onCreateFolderValidate?.('.hidden', {} as never)).toBeNull();
+  });
+
+  test('leaves the file-manager default naming policy for other views', () => {
+    renderFileManager(ApplicationRoute.AssetsApplications);
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    expect(props.forbiddenSymbolsRegExp).toBeUndefined();
+    expect(props.prepareUploadFileName).toBeUndefined();
+  });
+
+  test('passes the prepared drag-and-drop name to the Files import action', () => {
+    const customUploadFileAction = vi.fn();
+    const context = { files: [], fetchFiles: vi.fn() } as unknown as AssetsFolderContextReader;
+    render(
+      <FileManager
+        view={ApplicationRoute.Files}
+        label="label"
+        columnDefs={[]}
+        getContext={() => context}
+        customUploadFileAction={customUploadFileAction}
+      />,
+    );
+    const props = dialFileManagerPropsSpy.mock.lastCall?.[0] as ComponentProps<typeof DialFileManager>;
+    const file = new File(['contents'], 'a;b.txt', { type: 'text/plain' });
+
+    act(() => props.onUploadFiles?.([{ name: 'a_b.txt', fileContent: file }], 'public/'));
+
+    const uploaded = customUploadFileAction.mock.calls[0][2][0] as File;
+    expect(uploaded.name).toBe('a_b.txt');
+    expect(uploaded.size).toBe(file.size);
+    expect(uploaded.type).toBe(file.type);
+  });
+
   test('fetches only the public root on mount, for the Applications view too', () => {
     const fetchFiles = renderFileManager();
 

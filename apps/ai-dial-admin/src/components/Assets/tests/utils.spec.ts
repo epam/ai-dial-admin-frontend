@@ -570,6 +570,7 @@ describe('getImportNotificationContent', () => {
     if (key === FileManagerI18nKey.ImportSuccessDescriptionForOne) {
       return `Successfully imported one ${options?.item || 'item'} to ${options?.path}`;
     }
+    if (key === FileManagerI18nKey.ImportRenamedDescription) return `Renamed: ${options?.list}`;
     if (key === FileManagerI18nKey.ImportErrorTitle) {
       return `Import ${options?.count} ${options?.item} Failed`;
     }
@@ -637,6 +638,17 @@ describe('getImportNotificationContent', () => {
 
     expect(result.title).toBe('Import File Success');
     expect(result.description).toBe('Successfully imported archive Files to /dest');
+  });
+
+  test('reports changed archive entry paths in the success notification', () => {
+    const result = getImportNotificationContent(
+      ApplicationRoute.Files,
+      [{ sourcePath: 'a;b.txt', targetPath: '/dest/a_b.txt', status: 'success' }],
+      ImportFileType.ARCHIVE,
+      '/dest',
+      mockT,
+    );
+    expect(result.description).toContain('Renamed: a;b.txt -> /dest/a_b.txt');
   });
 
   test('should return error notification for failed import in Files view', () => {

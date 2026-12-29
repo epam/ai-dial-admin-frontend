@@ -21,6 +21,7 @@ const headerNames = (index = 0): string[] => [...sentHeaders(index).keys()].sort
 const PATHS: Array<[string, string, string]> = [
   ['a file in the public bucket', 'public/f/doc.txt', 'public/f/doc.txt'],
   ['a file in a custom bucket', 'bucket-a/publications_updates/doc.txt', 'bucket-a/publications_updates/doc.txt'],
+  ['literal percent escapes and punctuation', 'public/a%20b;a&=.txt', 'public/a%2520b%3Ba%26%3D.txt'],
   [
     'a nested path with a space, non-ASCII, %, +, ? and #',
     'bucket-a/my folder/ключ/100%/a+b/c?d#e.txt',

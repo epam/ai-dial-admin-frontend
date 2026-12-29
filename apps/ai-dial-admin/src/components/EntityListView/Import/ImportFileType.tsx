@@ -160,6 +160,7 @@ const ImportFileTypeSelector: FC<Props> = ({
             fileCountError={countError}
             onChange={onChangeFile}
             isInvalid={isInvalid}
+            errorText={route === ApplicationRoute.Files ? t(ImportI18nKey.InvalidFileName) : undefined}
             dynamicIcon={getFileIcon}
             maxFilesCount={maxFilesCount}
             multiFilesSizeError={t(ImportI18nKey.TotalFileSizeErrorDescription, { size: maxMultiFilesSizeMb })}
