@@ -14,10 +14,11 @@ import { DialKeyResource } from '@/src/models/dial/resource';
 interface Props {
   asset: DialKeyResource;
   originalAsset: DialKeyResource;
+  discardKey?: number;
   onChange: (asset: DialKeyResource) => void;
 }
 
-const KeyAssetProperties: FC<Props> = ({ asset, originalAsset, onChange }) => {
+const KeyAssetProperties: FC<Props> = ({ asset, originalAsset, discardKey, onChange }) => {
   const t = useI18n();
   const isReadOnlyAdmin = useIsReadOnlyAdmin();
 
@@ -85,6 +86,7 @@ const KeyAssetProperties: FC<Props> = ({ asset, originalAsset, onChange }) => {
           elementId="ip-access-restriction"
           entity={asset}
           originalEntity={originalAsset}
+          resetKey={discardKey}
           onChange={onChangeAccessRestriction}
           disabled={isReadOnlyAdmin}
           showMaskNotice

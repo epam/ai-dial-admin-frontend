@@ -11,6 +11,7 @@ import KeyRoles from './KeyRoles';
 import KeyAssetProperties from './Properties';
 
 interface Props {
+  discardKey?: number;
   activeTab: EntityViewTab;
   selectedKey: DialKeyResource;
   originalKey: DialKeyResource;
@@ -24,6 +25,7 @@ interface Props {
 }
 
 const TabsContent: FC<Props> = ({
+  discardKey,
   activeTab,
   selectedKey,
   originalKey,
@@ -38,7 +40,12 @@ const TabsContent: FC<Props> = ({
   return (
     <>
       {activeTab === EntityViewTab.Properties && (
-        <KeyAssetProperties asset={selectedKey} originalAsset={originalKey} onChange={onChange} />
+        <KeyAssetProperties
+          asset={selectedKey}
+          originalAsset={originalKey}
+          onChange={onChange}
+          discardKey={discardKey}
+        />
       )}
 
       {activeTab === EntityViewTab.Roles && <KeyRoles asset={selectedKey} roles={roles} onChange={onChange} />}

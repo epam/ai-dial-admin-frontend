@@ -67,6 +67,11 @@ The `key` field SHALL NOT be displayed in properties (it is write-only). The `ex
 - **WHEN** the user modifies the `project` or `secured` fields
 - **THEN** the Save button becomes enabled and the discard button appears
 
+#### Scenario: Discard IP access restriction changes
+- **WHEN** the user changes the IP access restriction or its ranges and discards the changes
+- **THEN** the saved restriction and ranges are restored immediately
+- **AND** validation reflects the restored ranges
+
 #### Scenario: Save key properties
 - **WHEN** the user clicks Save after editing properties only
 - **THEN** the system sends a PUT via `assetApi.put` with the modified fields — the payload carries
