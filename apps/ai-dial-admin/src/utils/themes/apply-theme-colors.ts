@@ -11,6 +11,7 @@ export const applyThemeColors = (div: HTMLElement, theme?: Theme) => {
   Object.entries(colors).forEach(([key, value]) => {
     div.style.setProperty(`--${key}`, resolveThemeColor(colors, key) ?? value);
   });
+  div.style.setProperty('--grid-date-filter-color-scheme', theme?.id === 'dark' ? 'dark' : 'light');
   if (theme) {
     setToLocalStorage('theme', theme.id); // Persist the theme
   }
