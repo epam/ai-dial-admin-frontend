@@ -268,6 +268,7 @@ const KeyAssetView: FC<Props> = ({ etag, originalKey, roles, budgetOptions, orig
         jsonView
       ) : (
         <TabsContent
+          discardKey={discardKey}
           activeTab={activeTab}
           selectedKey={selectedKey}
           originalKey={originalKey}

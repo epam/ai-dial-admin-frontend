@@ -12,6 +12,7 @@ interface Props<T> {
   elementId?: string;
   entity: T;
   originalEntity?: T;
+  resetKey?: number;
   onChange?: (allowedIpAddressRanges?: string[]) => void;
   disabled?: boolean;
   /**
@@ -28,6 +29,7 @@ const AccessRestrictionField = <T extends { allowedIpAddressRanges?: string[] | 
   onChange,
   entity,
   originalEntity,
+  resetKey,
   disabled,
   showMaskNotice,
 }: Props<T>) => {
@@ -37,38 +39,43 @@ const AccessRestrictionField = <T extends { allowedIpAddressRanges?: string[] | 
   const [selectedRadio, setSelectedRadio] = useState<RestrictionType>(RestrictionType.ALLOW_ALL);
   const [ipRanges, setIpRanges] = useState<IpRange[]>([]);
 
-  const initialize = useCallback((entity: T) => {
-    // Core serializes a null `IpAddressRanges` as JSON `null` (no restriction configured), and the
-    // `IpAddressRanges` bean form is not a `string[]` — treat either as "allow all" rather than
-    // crashing on `.length`/`.map`. Only a real array of CIDR strings reaches the RANGES branch.
-    const ranges = entity.allowedIpAddressRanges;
-    if (!ranges || !Array.isArray(ranges)) {
-      setSelectedRadio(RestrictionType.ALLOW_ALL);
-      setIpRanges([]);
-    } else if (ranges.length === 0) {
-      setSelectedRadio(RestrictionType.BLOCK_ALL);
-      setIpRanges([]);
-    } else {
-      setSelectedRadio(RestrictionType.RANGES);
-      const parsedRanges = ranges.map((range) => {
-        const [ip, mask] = range.split('/');
-        return {
-          ip,
-          mask: mask ? parseInt(mask) : undefined,
-        };
-      });
-      setIpRanges(parsedRanges);
-    }
-  }, []);
+  const initialize = useCallback(
+    (entity: T) => {
+      // Core serializes a null `IpAddressRanges` as JSON `null` (no restriction configured), and the
+      // `IpAddressRanges` bean form is not a `string[]` — treat either as "allow all" rather than
+      // crashing on `.length`/`.map`. Only a real array of CIDR strings reaches the RANGES branch.
+      const ranges = entity.allowedIpAddressRanges;
+      if (!ranges || !Array.isArray(ranges)) {
+        setSelectedRadio(RestrictionType.ALLOW_ALL);
+        setIpRanges([]);
+        dispatch({ type: ValidationActionType.SetField, field: 'ipRanges', isValid: true });
+      } else if (ranges.length === 0) {
+        setSelectedRadio(RestrictionType.BLOCK_ALL);
+        setIpRanges([]);
+        dispatch({ type: ValidationActionType.SetField, field: 'ipRanges', isValid: true });
+      } else {
+        setSelectedRadio(RestrictionType.RANGES);
+        const parsedRanges = ranges.map((range) => {
+          const [ip, mask] = range.split('/');
+          return {
+            ip,
+            mask: mask ? parseInt(mask) : undefined,
+          };
+        });
+        setIpRanges(parsedRanges);
+      }
+    },
+    [dispatch],
+  );
 
   useEffect(() => {
-    // On mount and whenever `originalEntity` changes (post-save refresh: Core returns masked
+    // On mount, discard, and whenever `originalEntity` changes (post-save refresh: Core returns masked
     // ranges that replace the original), reinitialize from the original — it is the authoritative
     // saved value, and reading it here avoids the race where `entity` (a clone the parent updates
     // in a separate effect) is still the pre-refresh value on this render.
     initialize(originalEntity ?? entity);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [originalEntity]);
+  }, [originalEntity, resetKey]);
 
   const handleRadioChange = useCallback(
     (option: RestrictionType) => {
@@ -128,8 +135,8 @@ const AccessRestrictionField = <T extends { allowedIpAddressRanges?: string[] | 
 
   useEffect(() => {
     // Reinitialize when the entity is reset back to the original (discard), or when the original
-    // itself changes (post-save refresh: Core returns masked ranges that replace `originalEntity`,
-    // and the parent clones it into `entity`). The referential equality check distinguishes a
+    // itself changes (post-save refresh: Core returns masked ranges that replace `originalEntity`).
+    // The referential equality check distinguishes a
     // server/discard reset from an in-progress user edit, which must NOT reinit (it would wipe the
     // fields the user is typing into).
     if (entity === originalEntity) {
