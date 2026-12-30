@@ -22,7 +22,12 @@ vi.mock('@/src/context/assets/ModelsFolderContext', async (importOriginal) => ({
 vi.mock('../TabsContent', () => ({
   default: ({ selectedModel, onChange, activeTab }: any) =>
     activeTab === EntityViewTab.Properties ? (
-      <button onClick={() => onChange({ ...selectedModel, baseUrl: 'dial-plugin://example' })}>Use plugin</button>
+      <>
+        <button onClick={() => onChange({ ...selectedModel, baseUrl: 'dial-plugin://example' })}>Use plugin</button>
+        <button onClick={() => onChange({ ...selectedModel, webSearchAffinity: true, upstreams: [{}] })}>
+          Enable affinity
+        </button>
+      </>
     ) : (
       <div>other tab</div>
     ),
@@ -51,6 +56,37 @@ beforeEach(() => {
 });
 
 const model = { name: 'model-1', path: 'model-1', folderId: '' } as AssetModel;
+
+describe('ModelView - persistent web search affinity validation', () => {
+  test('keeps save disabled after leaving Properties and restores validity on discard', async () => {
+    const user = userEvent.setup();
+    render(<ModelView etag="etag" originalModel={model} roles={[]} interceptors={[]} />);
+
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Enable affinity' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Other tab' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  test.each([
+    { webSearchAffinity: true, upstreams: [], disabled: false },
+    { webSearchAffinity: true, upstreams: [{ id: 'upstream' }], disabled: false },
+    { webSearchAffinity: true, upstreams: [{}], disabled: true },
+    { webSearchAffinity: false, upstreams: [{}], disabled: false },
+  ])('checks affinity and upstream IDs across tabs: %j', async ({ webSearchAffinity, upstreams, disabled }) => {
+    const user = userEvent.setup();
+    render(
+      <ModelView etag="etag" originalModel={{ ...model, webSearchAffinity, upstreams }} roles={[]} interceptors={[]} />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', disabled);
+    await user.click(screen.getByRole('button', { name: 'Other tab' }));
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveProperty('disabled', disabled);
+  });
+});
 
 describe('ModelView — persistent plugin conflict validation', () => {
   const type = DeploymentInterfaceType.OpenAIChatCompletions;

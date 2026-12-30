@@ -1720,6 +1720,9 @@ export default {
     maxRetryAttempts: 'Max retry attempts',
     type: 'Type',
     tokenizerModel: 'Tokenizer model',
+    webSearchAffinity: 'Web search affinity',
+    webSearchAffinityHint:
+      'For Anthropic upstreams that cannot read each other’s encrypted web search results. Each upstream needs an ID; IDs are visible to clients and must not contain sensitive information. Core may remove unreadable search content when routing changes.',
     limits: 'Limits',
     maxTotalTokens: 'Max total tokens',
     forwardPerRequestKey: 'Forward per request key',

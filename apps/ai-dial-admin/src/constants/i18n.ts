@@ -1868,6 +1868,8 @@ export enum EntityFieldsI18nKey {
   maxRetryAttempts = 'EntityFields.maxRetryAttempts',
   type = 'EntityFields.type',
   tokenizerModel = 'EntityFields.tokenizerModel',
+  webSearchAffinity = 'EntityFields.webSearchAffinity',
+  webSearchAffinityHint = 'EntityFields.webSearchAffinityHint',
   limits = 'EntityFields.limits',
   maxTotalTokens = 'EntityFields.maxTotalTokens',
   forwardPerRequestKey = 'EntityFields.forwardPerRequestKey',

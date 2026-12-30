@@ -78,6 +78,8 @@ const ModelView: FC<Props> = ({
   const [activeTab, setActiveTab] = useState(EntityViewTab.Properties);
   const [selectedModel, setSelectedModel] = useState(structuredClone(originalModel));
   const hasInvalidTranslatorUrl = useCustomTranslatorValidation(selectedModel.interfaces);
+  const hasInvalidWebSearchAffinity =
+    selectedModel.webSearchAffinity === true && (selectedModel.upstreams ?? []).some((upstream) => !upstream.id);
   const [isChanged, setIsChanged] = useState(false);
   const [isEditorEnabled, setIsEditorEnabled] = useState(false);
   const [discardKey, setDiscardKey] = useState(0);
@@ -89,6 +91,7 @@ const ModelView: FC<Props> = ({
       isPluginUrl(value.base_url || selectedModel.baseUrl) &&
       Object.keys(value.overridePaths ?? {}).length > 0,
   );
+  const isSaveDisabled = hasPluginOverrideConflict || hasInvalidTranslatorUrl || hasInvalidWebSearchAffinity;
 
   const jsonConfiguration = useMemo<JsonConfiguration>(
     () => ({
@@ -139,7 +142,7 @@ const ModelView: FC<Props> = ({
   }, [originalModel]);
 
   const onSave = useCallback(() => {
-    if (hasInvalidTranslatorUrl) return;
+    if (hasInvalidTranslatorUrl || hasInvalidWebSearchAffinity) return;
     getReqRef.current(updateModel, selectedModel, etag).then((res) => {
       if (res.etag) {
         setEtag(res.etag);
@@ -157,7 +160,16 @@ const ModelView: FC<Props> = ({
         showNotification(getErrorNotification(res.errorHeader, res.errorMessage, res.requestId));
       }
     });
-  }, [selectedModel, etag, showNotification, t, router, fetchFiles, hasInvalidTranslatorUrl]);
+  }, [
+    selectedModel,
+    etag,
+    showNotification,
+    t,
+    router,
+    fetchFiles,
+    hasInvalidTranslatorUrl,
+    hasInvalidWebSearchAffinity,
+  ]);
 
   return (
     <DetailPage
@@ -167,7 +179,7 @@ const ModelView: FC<Props> = ({
           entity={selectedModel}
           etag={etag}
           isChanged={isChanged}
-          isSaveDisabled={hasPluginOverrideConflict || hasInvalidTranslatorUrl}
+          isSaveDisabled={isSaveDisabled}
           onDiscard={onDiscard}
           onSave={onSave}
           tabs={tabs}

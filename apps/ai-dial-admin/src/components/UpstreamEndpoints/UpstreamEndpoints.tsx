@@ -22,6 +22,7 @@ interface Props<T> {
   required?: boolean;
   view?: ApplicationRoute;
   withResponses?: boolean;
+  requireUpstreamIds?: boolean;
   collapsible?: boolean;
   isAuthTypeSupported?: boolean;
   originalUpstreams?: DialModelEndpoint[];
@@ -35,6 +36,7 @@ const UpstreamEndpoints = <T extends { upstreams?: DialModelEndpoint[] }>({
   required,
   view,
   withResponses,
+  requireUpstreamIds,
   collapsible = true,
   isAuthTypeSupported,
   originalUpstreams,
@@ -84,6 +86,7 @@ const UpstreamEndpoints = <T extends { upstreams?: DialModelEndpoint[] }>({
       contentClassName="gap-4 lg:gap-2"
       collapsible={collapsible}
       collapsed={collapsible ? true : false}
+      errorIndicator={!!requireUpstreamIds && count > 0 && upstreams.some((endpoint) => !endpoint.id)}
     >
       {upstreams.map((endpoint, index) => (
         <Endpoint
@@ -105,6 +108,7 @@ const UpstreamEndpoints = <T extends { upstreams?: DialModelEndpoint[] }>({
           removeEndpoint={onRemoveEndpoint}
           view={view}
           withResponses={withResponses}
+          requireId={requireUpstreamIds && index < count}
         />
       ))}
       {!isDisabled && (

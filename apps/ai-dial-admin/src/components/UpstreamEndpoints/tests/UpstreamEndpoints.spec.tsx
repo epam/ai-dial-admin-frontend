@@ -6,11 +6,32 @@ import UpstreamEndpoints from '../UpstreamEndpoints';
 const endpointProps = vi.fn();
 
 vi.mock('../Endpoint/Endpoint', () => ({
-  default: (props: { isAuthKeyRequired?: boolean }) => {
+  default: (props: { isAuthKeyRequired?: boolean; requireId?: boolean }) => {
     endpointProps(props);
     return null;
   },
 }));
+
+describe('UpstreamEndpoints - affinity ID requirement', () => {
+  beforeEach(() => {
+    endpointProps.mockClear();
+  });
+
+  test('requires IDs for each real row, not the empty placeholder', () => {
+    const { rerender } = render(
+      <UpstreamEndpoints entity={{ upstreams: [] }} onChangeEntity={vi.fn()} requireUpstreamIds />,
+    );
+    expect(endpointProps.mock.lastCall?.[0].requireId).toBe(false);
+
+    endpointProps.mockClear();
+    rerender(<UpstreamEndpoints entity={{ upstreams: [{}, {}] }} onChangeEntity={vi.fn()} requireUpstreamIds />);
+    expect(endpointProps.mock.calls.map(([props]) => props.requireId)).toEqual([true, true]);
+
+    endpointProps.mockClear();
+    rerender(<UpstreamEndpoints entity={{ upstreams: [{}] }} onChangeEntity={vi.fn()} />);
+    expect(endpointProps.mock.lastCall?.[0].requireId).toBeFalsy();
+  });
+});
 
 describe('UpstreamEndpoints — bearer key requirement', () => {
   beforeEach(() => {
