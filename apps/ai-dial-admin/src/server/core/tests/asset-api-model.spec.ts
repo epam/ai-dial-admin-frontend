@@ -101,6 +101,20 @@ describe('Server :: Core :: AssetApi :: Model through the SDK', () => {
     expect(JSON.parse(await sentBody())).toEqual({ type: 'chat' });
   });
 
+  test.each([{ type: 'chat' }, { type: 'chat', webSearchAffinity: false }, { type: 'chat', webSearchAffinity: true }])(
+    'preserves model affinity through Core reads and writes: %j',
+    async (model) => {
+      fetch.mockResponseOnce(JSON.stringify(model), { headers: JSON_HEADERS });
+      fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
+
+      const content = await instance.getContent(TOKEN_MOCK, ResourceType.MODEL, 'gpt-4');
+      await instance.put(TOKEN_MOCK, ResourceType.MODEL, 'gpt-4', model, { etag: 'e1' });
+
+      expect(content).toEqual(model);
+      expect(JSON.parse(await sentBody(1))).toEqual(model);
+    },
+  );
+
   test('put with an etag sends If-Match and no If-None-Match', async () => {
     fetch.mockResponseOnce('{}', { headers: JSON_HEADERS });
 

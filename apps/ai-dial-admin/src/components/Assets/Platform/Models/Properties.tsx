@@ -1,4 +1,4 @@
-import { Input } from '@epam/ai-dial-ui-kit';
+import { Input, Switch } from '@epam/ai-dial-ui-kit';
 import { FC } from 'react';
 
 import ResourceInfoHeader from '@/src/components/Assets/Resources/ResourceInfoHeader';
@@ -161,12 +161,23 @@ const ModelAssetProperties: FC<Props> = ({ asset, translators, plugins, catalogS
           endpoint={asset.responsesEndpoint}
           onChange={(responsesEndpoint) => onChange({ ...asset, responsesEndpoint })}
         />
+        <Switch
+          id="webSearchAffinity"
+          isOn={Boolean(asset.webSearchAffinity)}
+          labelProps={{
+            label: t(EntityFieldsI18nKey.webSearchAffinity),
+            caption: t(EntityFieldsI18nKey.webSearchAffinityHint),
+          }}
+          disabled={isReadOnlyAdmin}
+          onChange={(webSearchAffinity) => onChange({ ...asset, webSearchAffinity })}
+        />
         <UpstreamEndpoints
           entity={asset}
           onChangeEntity={onChange}
           isKeyOptional
           view={ApplicationRoute.PlatformModels}
           withResponses={showResponsesDefaults}
+          requireUpstreamIds={asset.webSearchAffinity === true}
         />
         {asset.type === DialModelResourceType.Chat && (
           <>

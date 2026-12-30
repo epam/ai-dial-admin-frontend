@@ -252,6 +252,7 @@ export enum DialModelResourceType {
 
 export interface DialModelResource extends CoreDeploymentResource {
   type?: DialModelResourceType;
+  webSearchAffinity?: boolean;
   tokenizerModel?: string;
   limits?: DialModelLimit;
   pricing?: DialModelPricing;

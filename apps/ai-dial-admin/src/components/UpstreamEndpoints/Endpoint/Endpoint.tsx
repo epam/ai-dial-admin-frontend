@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useCallback, useEffect, useState } from 'react';
+import { FC, useCallback, useState } from 'react';
 
 import {
   GhostIconButton,
@@ -24,7 +24,6 @@ import {
   ErrorI18nKey,
   UpstreamEndpointsI18nKey,
 } from '@/src/constants/i18n';
-import { useSaveValidationContext, ValidationActionType } from '@/src/context/SaveValidationContext';
 import { BASE_BUTTON_ICON_PROPS, LABELLED_FIELD_TOP_OFFSET } from '@/src/constants/main-layout';
 import { useIsTabletScreen } from '@/src/hooks/use-is-tablet-screen';
 import { useI18n } from '@/src/locales/client';
@@ -36,10 +35,11 @@ import {
   UpstreamAuthType,
 } from '@/src/models/dial/model';
 import { ApplicationRoute } from '@/src/types/routes';
-import { createUpstreamAuth, isValidUpstreamHeaderName, normalizeUpstreamAuth } from '@/src/utils/models/upstream-auth';
+import { createUpstreamAuth } from '@/src/utils/models/upstream-auth';
 import { isDangerEndpoint } from '@/src/utils/validation/url-error';
 import WarningIcon from '@/src/components/Common/WarningIcon/WarningIcon';
 import RemoveButton from '@/src/components/Common/RemoveButton/RemoveButton';
+import { useEndpointValidation } from './use-endpoint-validation';
 
 interface Props {
   index: number;
@@ -49,6 +49,7 @@ interface Props {
   required?: boolean;
   view?: ApplicationRoute;
   withResponses?: boolean;
+  requireId?: boolean;
   isAuthTypeSupported?: boolean;
   isAuthKeyRequired?: boolean;
   updateEndpoint: (endpoint: DialModelEndpoint) => void;
@@ -63,35 +64,32 @@ const Endpoint: FC<Props> = ({
   required,
   view,
   withResponses,
+  requireId,
   isAuthTypeSupported,
   isAuthKeyRequired,
   updateEndpoint,
   removeEndpoint,
 }) => {
   const t = useI18n();
-  const { dispatch } = useSaveValidationContext();
-  const isModelView = view === ApplicationRoute.Models || view === ApplicationRoute.PlatformModels;
-  const isInterfacesHidden =
-    view === ApplicationRoute.Models || view === ApplicationRoute.Routes || view === ApplicationRoute.PlatformRoutes;
-  const isIdRequiredForResponses = !endpoint.id && (withResponses ? !!endpoint.responsesEndpoint : !!endpoint.endpoint);
-  const isIncludeWss =
-    view === ApplicationRoute.Routes ||
-    view === ApplicationRoute.PlatformRoutes ||
-    view === ApplicationRoute.AssetsApplications ||
-    view === ApplicationRoute.Applications ||
-    view === ApplicationRoute.ApplicationRunners ||
-    view === ApplicationRoute.PlatformAppRunners;
-  const idValidationField = `upstream-id-${index}`;
-  const keyValidationField = `upstream-key-${index}`;
-  const interfacesValidationField = `upstream-interfaces-${index}`;
-  const isInterfacesValid =
-    !!endpoint.baseUrl ||
-    Object.values(endpoint.interfaces ?? {}).every((upstreamInterface) => !!upstreamInterface.endpoint);
-  const isKeyRequired = isAuthTypeSupported ? !!isAuthKeyRequired : !isKeyOptional;
-  const authType = normalizeUpstreamAuth(endpoint.authType);
-  const isCustomHeader = isAuthTypeSupported && authType.type === UpstreamAuthType.CUSTOM_HEADER;
-  const isHeaderNameInvalid = isCustomHeader && !isValidUpstreamHeaderName(authType.headerName);
-  const headerNameValidationField = `upstream-header-name-${index}`;
+  const {
+    isModelView,
+    isInterfacesHidden,
+    isIdInvalid,
+    isIncludeWss,
+    isKeyRequired,
+    authType,
+    isCustomHeader,
+    isHeaderNameInvalid,
+  } = useEndpointValidation({
+    index,
+    endpoint,
+    view,
+    withResponses,
+    requireId,
+    isKeyOptional,
+    isAuthTypeSupported,
+    isAuthKeyRequired,
+  });
   const authTypeOptions: SelectOption[] = [
     { value: UpstreamAuthType.API_KEY, label: t(UpstreamEndpointsI18nKey.ApiKey) },
     { value: UpstreamAuthType.BEARER, label: t(UpstreamEndpointsI18nKey.Bearer) },
@@ -130,57 +128,6 @@ const Endpoint: FC<Props> = ({
     setResponsesEndpointWarning('');
     removeEndpoint(index);
   }, [index, removeEndpoint]);
-
-  useEffect(() => {
-    if (!isModelView) {
-      return;
-    }
-    dispatch({ type: ValidationActionType.SetField, field: idValidationField, isValid: !isIdRequiredForResponses });
-
-    return () => {
-      dispatch({ type: ValidationActionType.RemoveField, field: idValidationField });
-    };
-  }, [dispatch, idValidationField, isModelView, isIdRequiredForResponses]);
-
-  useEffect(() => {
-    if (isInterfacesHidden) {
-      return;
-    }
-
-    dispatch({ type: ValidationActionType.SetField, field: interfacesValidationField, isValid: isInterfacesValid });
-
-    return () => {
-      dispatch({ type: ValidationActionType.RemoveField, field: interfacesValidationField });
-    };
-  }, [dispatch, interfacesValidationField, isInterfacesHidden, isInterfacesValid]);
-
-  useEffect(() => {
-    if (!isAuthTypeSupported) {
-      return;
-    }
-
-    dispatch({
-      type: ValidationActionType.SetField,
-      field: keyValidationField,
-      isValid: !isAuthKeyRequired || !!endpoint.key,
-    });
-
-    return () => {
-      dispatch({ type: ValidationActionType.RemoveField, field: keyValidationField });
-    };
-  }, [dispatch, endpoint.key, isAuthTypeSupported, isAuthKeyRequired, keyValidationField]);
-
-  useEffect(() => {
-    if (!isAuthTypeSupported) {
-      return;
-    }
-
-    dispatch({ type: ValidationActionType.SetField, field: headerNameValidationField, isValid: !isHeaderNameInvalid });
-
-    return () => {
-      dispatch({ type: ValidationActionType.RemoveField, field: headerNameValidationField });
-    };
-  }, [dispatch, headerNameValidationField, isAuthTypeSupported, isHeaderNameInvalid]);
 
   const onChangeAuthType = useCallback(
     (type: string) => {
@@ -289,11 +236,15 @@ const Endpoint: FC<Props> = ({
               id={`upstream-id-${index}`}
               value={endpoint.id}
               placeholder={t(EntityPlaceholdersI18nKey.UpstreamId)}
-              labelProps={{ label: t(UpstreamEndpointsI18nKey.Id), required: !!endpoint.responsesEndpoint }}
+              aria-required={!!endpoint.responsesEndpoint || !!requireId}
+              labelProps={{
+                label: t(UpstreamEndpointsI18nKey.Id),
+                required: !!endpoint.responsesEndpoint || requireId,
+              }}
               containerClassName={isTablet ? 'w-full' : 'w-[200px] shrink-0'}
               onChange={(id?: string) => updateEndpoint({ ...endpoint, id })}
-              error={isIdRequiredForResponses ? t(ErrorI18nKey.RequiredField) : undefined}
-              invalid={isIdRequiredForResponses}
+              error={isIdInvalid ? t(ErrorI18nKey.RequiredField) : undefined}
+              invalid={isIdInvalid}
             />
           )}
 

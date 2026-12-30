@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { AssetModel } from '@/src/models/dial/deployment-asset';
+import { EntityFieldsI18nKey } from '@/src/constants/i18n';
 import { ApplicationRoute } from '@/src/types/routes';
 import { EntityViewTab } from '@/src/utils/tabs/utils';
 import TabsContent from '../TabsContent';
@@ -54,6 +55,15 @@ const renderTabs = (
  * assertion has to run through this component to be worth anything.
  */
 describe('Model asset TabsContent :: a removed field stays removed', () => {
+  test('propagates disabled web search affinity as false', async () => {
+    const onChange = vi.fn();
+    renderTabs(onChange, { webSearchAffinity: true });
+
+    await userEvent.click(screen.getByRole('switch', { name: new RegExp(EntityFieldsI18nKey.webSearchAffinity) }));
+
+    expect(onChange.mock.lastCall?.[0]).toHaveProperty('webSearchAffinity', false);
+  });
+
   test('Should propagate a cleared tokenizer as an absent property, not restore the old value', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();

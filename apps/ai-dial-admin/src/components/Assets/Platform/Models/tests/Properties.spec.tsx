@@ -1,4 +1,5 @@
 import { appContextMock } from '@/test-mocks/app-context';
+import { saveValidationMock } from '@/test-mocks/save-validation';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -10,6 +11,7 @@ import {
   EntityFieldsI18nKey,
   ErrorI18nKey,
   InterfacesI18nKey,
+  UpstreamEndpointsI18nKey,
 } from '@/src/constants/i18n';
 import { DeploymentInterfaceType } from '@/src/models/dial/interfaces';
 import { DialModelResource, DialModelResourceType } from '@/src/models/dial/resource';
@@ -29,6 +31,113 @@ const renderProperties = (asset: Partial<DialModelResource> = {}) =>
  * matched by prefix rather than equality.
  */
 const defaultsHeading = (title: string) => screen.queryByRole('heading', { name: (name) => name.startsWith(title) });
+
+describe('Model asset Properties :: web search affinity', () => {
+  const getSwitch = () => screen.getByRole('switch', { name: new RegExp(EntityFieldsI18nKey.webSearchAffinity) });
+
+  test.each([undefined, false, true])('displays the stored value %s', (webSearchAffinity) => {
+    renderProperties({ webSearchAffinity });
+
+    expect(getSwitch()).toHaveProperty('checked', webSearchAffinity === true);
+    expect(screen.getByRole('button', { name: EntityFieldsI18nKey.webSearchAffinityHint })).toBeInTheDocument();
+  });
+
+  test('enables affinity without altering other model fields', async () => {
+    const onChange = vi.fn();
+    render(<ModelAssetProperties asset={baseAsset} onChange={onChange} />);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange).toHaveBeenCalledWith({ ...baseAsset, webSearchAffinity: true });
+    expect(baseAsset).not.toHaveProperty('webSearchAffinity');
+  });
+
+  test('writes false when turned off and reflects a discarded edit', async () => {
+    const onChange = vi.fn();
+    const asset = { ...baseAsset, webSearchAffinity: true };
+    const { rerender } = render(<ModelAssetProperties asset={asset} onChange={onChange} />);
+
+    await userEvent.click(getSwitch());
+
+    expect(onChange.mock.lastCall?.[0]).toEqual({ ...asset, webSearchAffinity: false });
+    rerender(<ModelAssetProperties asset={onChange.mock.lastCall?.[0]} onChange={onChange} />);
+    expect(getSwitch()).not.toBeChecked();
+    rerender(<ModelAssetProperties asset={asset} onChange={onChange} />);
+    expect(getSwitch()).toBeChecked();
+  });
+
+  test.each([undefined, false])('preserves %s on an unrelated edit', async (webSearchAffinity) => {
+    const onChange = vi.fn();
+    const asset = webSearchAffinity === undefined ? baseAsset : { ...baseAsset, webSearchAffinity };
+    render(<ModelAssetProperties asset={asset} onChange={onChange} />);
+
+    await userEvent.type(screen.getByRole('textbox', { name: EntityFieldsI18nKey.provider }), 'A');
+
+    expect(onChange.mock.lastCall?.[0]).toEqual({ ...asset, provider: 'A' });
+  });
+
+  test('is disabled for a read-only administrator', () => {
+    appContextMock.set({ isReadOnlyAdmin: true });
+    renderProperties({ webSearchAffinity: true });
+
+    expect(getSwitch()).toBeChecked();
+    expect(getSwitch()).toBeDisabled();
+    appContextMock.set({ isReadOnlyAdmin: false });
+  });
+
+  test('validates a configured upstream even while its section is collapsed', () => {
+    const asset = { ...baseAsset, webSearchAffinity: true, upstreams: [{ baseUrl: 'https://example.test' }] };
+    const { rerender } = render(<ModelAssetProperties asset={asset} onChange={vi.fn()} />);
+
+    expect(
+      screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Endpoints}: 1, ${ErrorI18nKey.Error}` }),
+    ).toBeInTheDocument();
+
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: false,
+    });
+
+    rerender(
+      <ModelAssetProperties
+        asset={{ ...asset, upstreams: [{ baseUrl: 'https://example.test', id: 'upstream' }] }}
+        onChange={vi.fn()}
+      />,
+    );
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: true,
+    });
+    expect(screen.getByRole('button', { name: `${UpstreamEndpointsI18nKey.Endpoints}: 1` })).toBeInTheDocument();
+  });
+
+  test('clears affinity ID validation when the final upstream is removed or affinity is disabled', () => {
+    const asset = { ...baseAsset, webSearchAffinity: true, upstreams: [{ baseUrl: 'https://example.test' }] };
+    const { rerender } = render(<ModelAssetProperties asset={asset} onChange={vi.fn()} />);
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: false,
+    });
+
+    saveValidationMock.dispatch.mockClear();
+    rerender(<ModelAssetProperties asset={{ ...asset, upstreams: [] }} onChange={vi.fn()} />);
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: true,
+    });
+
+    rerender(<ModelAssetProperties asset={{ ...asset, webSearchAffinity: false }} onChange={vi.fn()} />);
+    expect(saveValidationMock.dispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: true,
+    });
+  });
+});
 
 describe('Model asset Properties :: routing-critical fields', () => {
   test('Should render an endpoint field, so a model is routable without the JSON editor', () => {

@@ -35,6 +35,106 @@ describe('Endpoint', () => {
     removeEndpoint = vi.fn();
   });
 
+  test('validates a configured upstream ID for affinity and updates when the ID or requirement changes', () => {
+    const endpoint = { baseUrl: 'https://example.test' };
+    const { rerender, unmount } = render(
+      <Endpoint
+        index={0}
+        endpoint={endpoint}
+        view={ApplicationRoute.PlatformModels}
+        requireId
+        updateEndpoint={updateEndpoint}
+        removeEndpoint={removeEndpoint}
+      />,
+    );
+
+    expect(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamId)).toBeRequired();
+    expect(saveValidationDispatch).toHaveBeenLastCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-interfaces-0',
+      isValid: true,
+    });
+    expect(saveValidationDispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: false,
+    });
+
+    rerender(
+      <Endpoint
+        index={0}
+        endpoint={{ ...endpoint, id: 'upstream' }}
+        view={ApplicationRoute.PlatformModels}
+        requireId
+        updateEndpoint={updateEndpoint}
+        removeEndpoint={removeEndpoint}
+      />,
+    );
+    expect(saveValidationDispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: true,
+    });
+
+    rerender(
+      <Endpoint
+        index={0}
+        endpoint={endpoint}
+        view={ApplicationRoute.PlatformModels}
+        updateEndpoint={updateEndpoint}
+        removeEndpoint={removeEndpoint}
+      />,
+    );
+    expect(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamId)).not.toBeRequired();
+    expect(saveValidationDispatch).toHaveBeenLastCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: true,
+    });
+
+    unmount();
+    expect(saveValidationDispatch).toHaveBeenCalledWith({ type: 'REMOVE_FIELD_VALIDATION', field: 'upstream-id-0' });
+  });
+
+  test('keeps response endpoint ID validation when affinity is off', () => {
+    render(
+      <Endpoint
+        index={0}
+        endpoint={{ responsesEndpoint: 'https://example.test/responses' }}
+        view={ApplicationRoute.PlatformModels}
+        withResponses
+        updateEndpoint={updateEndpoint}
+        removeEndpoint={removeEndpoint}
+      />,
+    );
+
+    expect(saveValidationDispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: false,
+    });
+    expect(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamId)).toBeRequired();
+  });
+
+  test('does not add affinity ID validation to an entity model without the opt-in', () => {
+    render(
+      <Endpoint
+        index={0}
+        endpoint={{ baseUrl: 'https://example.test' }}
+        view={ApplicationRoute.Models}
+        updateEndpoint={updateEndpoint}
+        removeEndpoint={removeEndpoint}
+      />,
+    );
+
+    expect(saveValidationDispatch).toHaveBeenCalledWith({
+      type: 'SET_FIELD_VALIDATION',
+      field: 'upstream-id-0',
+      isValid: true,
+    });
+    expect(screen.getByPlaceholderText(EntityPlaceholdersI18nKey.UpstreamId)).not.toBeRequired();
+  });
+
   test('renders line 1 fields and remove button by default', () => {
     render(
       <Endpoint
