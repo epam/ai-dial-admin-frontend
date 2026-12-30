@@ -136,6 +136,7 @@
     "yaml": "2.8.3"
   },
   "overrides": {
+    "@grpc/grpc-js": "1.14.6",
     "@hono/node-server": "2.1.6",
     "smol-toml": "^1.9.0",
     "cross-spawn@^7": "7.1.2",
@@ -158,16 +159,16 @@
     },
     "nx": {
       "brace-expansion": "^5.0.12",
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@nx/devkit": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@nx/react": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "monaco-editor": {
       "dompurify": "$dompurify"
