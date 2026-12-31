@@ -23,7 +23,7 @@ const systemTable: AnalyticsTable = {
   name: 'dial_usage_log',
   type: AnalyticsTableType.Source,
   columns: [],
-  permissions: { get: true, read: true, sensitive: false, write: false, modify: false, rows_restricted: false },
+  permissions: { get: true, read: true, write: false, modify: false, rows_restricted: false },
 };
 const allTables = [enrichment, rollupTarget, systemTable];
 const renderForm = (params?: Parameters<typeof useAggregateForm>[0]) => renderHook(() => useAggregateForm(params));

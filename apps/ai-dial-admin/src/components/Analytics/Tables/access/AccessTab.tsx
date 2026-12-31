@@ -1,231 +1,251 @@
 'use client';
 
+import { Button, ButtonVariant, Notification, NotificationType, NotificationVariant } from '@epam/ai-dial-ui-kit';
+import { IconPlus, IconUsersGroup } from '@tabler/icons-react';
 import {
-  Button,
-  ButtonVariant,
-  EllipsisTooltip,
-  Notification,
-  NotificationType,
-  NotificationVariant,
-  Search,
-  Tooltip,
-} from '@epam/ai-dial-ui-kit';
-import { IconAlertTriangle, IconPlus, IconUsers, IconUsersGroup } from '@tabler/icons-react';
-import { ColDef, ICellRendererParams } from 'ag-grid-community';
-import classNames from 'classnames';
+  CellKeyDownEvent,
+  ColDef,
+  GridApi,
+  GridOptions,
+  GridReadyEvent,
+  ICellRendererParams,
+  IRowNode,
+  ValueGetterParams,
+} from 'ag-grid-community';
 import Link from 'next/link';
-import { FC, useMemo, useState } from 'react';
+import { FC, useCallback, useEffect, useMemo, useRef } from 'react';
 
-import FilterToggle from '@/src/components/Analytics/Tables/access/FilterToggle';
+import BooleanFilter from '@/src/components/Analytics/Tables/access/BooleanFilter';
+import ColumnsAccessCell from '@/src/components/Analytics/Tables/access/ColumnsAccessCell';
+import NoMatchingRoles from '@/src/components/Analytics/Tables/access/NoMatchingRoles';
 import PrivilegeMarkCell from '@/src/components/Analytics/Tables/access/PrivilegeMarkCell';
 import RemoveRoleDialog from '@/src/components/Analytics/Tables/access/RemoveRoleDialog';
-import RoleDrawer from '@/src/components/Analytics/Tables/access/RoleDrawer';
-import { EVERYONE_ROLE, MARKED_PRIVILEGES } from '@/src/components/Analytics/Tables/access/constants';
-import { AccessStatus, PrivilegeMark, RoleRow, RowsCellKind } from '@/src/components/Analytics/Tables/access/models';
+import RoleTextFloatingFilter from '@/src/components/Analytics/Tables/access/RoleTextFloatingFilter';
+import RoleCell from '@/src/components/Analytics/Tables/access/RoleCell';
+import RowsAccessCell from '@/src/components/Analytics/Tables/access/RowsAccessCell';
+import { EVERYONE_ROLE, PRIVILEGE_COLUMNS } from '@/src/components/Analytics/Tables/access/constants';
+import {
+  AccessChangeOutcome,
+  AccessStatus,
+  PrivilegeMark,
+  RoleRow,
+} from '@/src/components/Analytics/Tables/access/models';
+import { RolePanelState } from '@/src/components/Analytics/Tables/access/use-role-panel';
 import { TableAccessState } from '@/src/components/Analytics/Tables/access/use-table-access';
-import { roleLabel, summarizeFilter } from '@/src/components/Analytics/Tables/access/utils';
+import {
+  columnsSearchText,
+  passesBooleanFilter,
+  readableFields,
+  roleLabel,
+  rowsSearchText,
+} from '@/src/components/Analytics/Tables/access/utils';
 import { tableDetailHref } from '@/src/components/Analytics/Tables/utils';
-import SensitiveIndicator from '@/src/components/Common/SensitiveIndicator/SensitiveIndicator';
+import EmptyFloatingFilter from '@/src/components/Grid/FloatingFilter/EmptyFloatingFilter';
 import GridView from '@/src/components/Grid/GridView/GridView';
-import { ACTION_COLUMN, ACTIONS_COLUMN_CEL_ID } from '@/src/constants/ag-grid';
-import { getEditOperation, getRemoveOperation } from '@/src/constants/grid-columns/actions';
+import { ACTIONS_COLUMN_CEL_ID, NO_BORDER_CLASS, ONE_ACTION_COLUMN } from '@/src/constants/ag-grid';
+import { getDeleteOperation } from '@/src/constants/grid-columns/actions';
 import { AnalyticsTableAccessI18nKey } from '@/src/constants/i18n';
+import { BASE_BUTTON_ICON_PROPS } from '@/src/constants/main-layout';
 import { useI18n } from '@/src/locales/client';
-import { ActionMenuOperationDeclaration } from '@/src/models/action-menu-operations';
 import { AnalyticsTable, AnalyticsTableColumn } from '@/src/models/analytics/table';
+import { GridFilterType } from '@/src/types/grid-filter';
 
 interface Props {
   tableName: string;
   columns: AnalyticsTableColumn[];
-  isSystem: boolean;
-  // Set for an enrichment: the table whose access decides who reads it.
   sourceTable?: string;
   enrichments: AnalyticsTable[];
-  hasEnrichmentsFailed: boolean;
   access: TableAccessState;
+  panel: RolePanelState;
 }
 
-const AccessTab: FC<Props> = ({
-  tableName,
-  columns,
-  isSystem,
-  sourceTable,
-  enrichments,
-  hasEnrichmentsFailed,
-  access,
-}) => {
-  const t = useI18n();
-  // `undefined` is closed, `null` adds a role, a name edits that role.
-  const [drawerRole, setDrawerRole] = useState<string | null | undefined>(undefined);
-  const [removedRow, setRemovedRow] = useState<RoleRow | null>(null);
-  const [search, setSearch] = useState('');
-  const [isCanReadOnly, setIsCanReadOnly] = useState(false);
-  const [isRowsLimitedOnly, setIsRowsLimitedOnly] = useState(false);
+const ROLE_COLUMN_ID = 'role';
+const TEXT_FILTER: ColDef = {
+  floatingFilterComponent: RoleTextFloatingFilter,
+  filterParams: {
+    maxNumConditions: 1,
+    buttons: ['reset', 'apply'],
+    closeOnApply: true,
+    filterOptions: [GridFilterType.CONTAINS, GridFilterType.NOT_CONTAINS],
+  },
+};
 
+const findRowNode = (api: GridApi, role: string): IRowNode | undefined => {
+  let found: IRowNode | undefined;
+  api.forEachNode((node) => {
+    if (node.data?.role === role) found = node;
+  });
+  return found;
+};
+
+const AccessTab: FC<Props> = ({ tableName, columns, sourceTable, enrichments, access, panel }) => {
+  const t = useI18n();
+  const gridApiRef = useRef<GridApi | null>(null);
+  const lastSelectedRoleRef = useRef<string | null>(null);
+  const gridContainerRef = useRef<HTMLDivElement>(null);
+
+  const { rows } = access;
+  const { openRole, requestRemoval, removedRole } = panel;
+  const selectedRole = panel.target?.role ?? null;
   const isReady = access.status === AccessStatus.Ready;
-  const isEmptyTable = isReady && access.rows.length === 0;
-  const everyoneLabel = t(AnalyticsTableAccessI18nKey.EveryoneLabel);
+  const isEmptyTable = isReady && rows.length === 0;
   const isEnrichment = sourceTable != null;
   const everyoneWarnings = access.warnings.filter((warning) => warning.role === EVERYONE_ROLE);
+  const removedRow = rows.find((row) => row.role === removedRole);
 
-  const rows = useMemo(
-    () =>
-      access.rows.filter(
-        (row) =>
-          roleLabel(row.role, everyoneLabel).toLowerCase().includes(search.trim().toLowerCase()) &&
-          (!isCanReadOnly || row.marks.read !== PrivilegeMark.None) &&
-          (!isRowsLimitedOnly || row.filter != null),
-      ),
-    [access.rows, search, isCanReadOnly, isRowsLimitedOnly, everyoneLabel],
+  const fields = useMemo(() => readableFields(tableName, columns, enrichments), [tableName, columns, enrichments]);
+
+  useEffect(() => {
+    const api = gridApiRef.current;
+    if (!api) return;
+    api.deselectAll();
+    if (selectedRole) {
+      lastSelectedRoleRef.current = selectedRole;
+      findRowNode(api, selectedRole)?.setSelected(true);
+      return;
+    }
+    const previousRole = lastSelectedRoleRef.current;
+    lastSelectedRoleRef.current = null;
+    const rowIndex = previousRole ? findRowNode(api, previousRole)?.rowIndex : null;
+    if (rowIndex == null) return;
+    api.setFocusedCell(rowIndex, ROLE_COLUMN_ID);
+    gridContainerRef.current?.querySelector<HTMLElement>(`[role="row"][row-index="${rowIndex}"]`)?.focus();
+  }, [selectedRole, rows]);
+
+  const onOpenRow = useCallback(
+    (row: RoleRow | undefined) => {
+      if (row && isReady) openRole(row.role);
+    },
+    [isReady, openRole],
   );
 
-  const rowActions: ActionMenuOperationDeclaration<RoleRow>[] = useMemo(
-    () => [
-      getEditOperation<RoleRow>(
-        (row) => row && setDrawerRole(row.role),
-        () => !isReady,
-      ),
-      getRemoveOperation<RoleRow>(
-        (row) => row && setRemovedRow(row),
-        () => !isReady,
-      ),
-    ],
-    [isReady],
+  useEffect(() => {
+    const container = gridContainerRef.current;
+    if (!container) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
+      if (event.key !== 'Enter' || target.getAttribute('role') !== 'row') return;
+      onOpenRow(gridApiRef.current?.getDisplayedRowAtIndex(Number(target.getAttribute('row-index')))?.data);
+    };
+    container.addEventListener('keydown', onKeyDown);
+    return () => container.removeEventListener('keydown', onKeyDown);
+  }, [onOpenRow, isEmptyTable]);
+
+  const onGridReady = useCallback(
+    (event: GridReadyEvent) => {
+      gridApiRef.current = event.api;
+      if (selectedRole) findRowNode(event.api, selectedRole)?.setSelected(true);
+    },
+    [selectedRole],
   );
 
-  const columnDefs: ColDef[] = useMemo(
-    () => [
+  const columnDefs = useMemo<ColDef[]>(() => {
+    const setOnSource = t(AnalyticsTableAccessI18nKey.SetOnSource);
+
+    return [
       {
+        ...TEXT_FILTER,
         headerName: t(AnalyticsTableAccessI18nKey.ColRole),
-        field: 'role',
-        flex: 2,
-        cellRenderer: ({ data }: ICellRendererParams<RoleRow>) =>
-          data && (
-            <span className="flex items-center gap-2">
-              {data.role === EVERYONE_ROLE ? (
-                <>
-                  <IconUsers size={16} className="text-secondary" aria-hidden />
-                  <span>{everyoneLabel}</span>
-                </>
-              ) : (
-                <span className="font-mono">{data.role}</span>
-              )}
-              {data.isSensitive && <SensitiveIndicator />}
-              {data.role !== EVERYONE_ROLE && data.warnings.length > 0 && (
-                <Tooltip tooltip={data.warnings.join(' ')}>
-                  <span
-                    role="img"
-                    aria-label={`${t(AnalyticsTableAccessI18nKey.RoleWarnings)}: ${data.warnings.join(' ')}`}
-                    className="flex text-warning"
-                  >
-                    <IconAlertTriangle size={16} aria-hidden />
-                  </span>
-                </Tooltip>
-              )}
-            </span>
-          ),
+        colId: ROLE_COLUMN_ID,
+        flex: 3,
+        minWidth: 180,
+        valueGetter: ({ data }: ValueGetterParams<RoleRow>) =>
+          data && roleLabel(data.role, t(AnalyticsTableAccessI18nKey.EveryoneLabel)),
+        cellRenderer: ({ data }: ICellRendererParams<RoleRow>) => data && <RoleCell row={data} />,
       },
-      ...MARKED_PRIVILEGES.map(
+      ...PRIVILEGE_COLUMNS.map(
         ({ key, label }): ColDef => ({
           headerName: t(label),
           colId: key,
-          width: 88,
+          flex: 1,
+          minWidth: 80,
+          cellDataType: false,
+          filter: { component: BooleanFilter, doesFilterPass: passesBooleanFilter },
+          floatingFilterComponent: EmptyFloatingFilter,
+          valueGetter: ({ data }: ValueGetterParams<RoleRow>) =>
+            String(!!data && data.marks[key] !== PrivilegeMark.None),
           cellRenderer: ({ data }: ICellRendererParams<RoleRow>) =>
             data && <PrivilegeMarkCell privilege={t(label)} mark={data.marks[key]} />,
         }),
       ),
       {
+        ...TEXT_FILTER,
+        headerName: t(AnalyticsTableAccessI18nKey.ColColumns),
+        colId: 'columns',
+        flex: 3,
+        minWidth: 180,
+        valueGetter: ({ data }: ValueGetterParams<RoleRow>) =>
+          data && (isEnrichment ? setOnSource : columnsSearchText(data, fields, t)),
+        cellRenderer: ({ data }: ICellRendererParams<RoleRow>) =>
+          data &&
+          (isEnrichment ? <span className="text-secondary">{setOnSource}</span> : <ColumnsAccessCell row={data} />),
+      },
+      {
+        ...TEXT_FILTER,
         headerName: t(AnalyticsTableAccessI18nKey.ColRows),
         colId: 'rows',
         flex: 3,
-        cellRenderer: ({ data }: ICellRendererParams<RoleRow>) => {
-          if (!data) return null;
-          if (isEnrichment) return <span className="text-secondary">{t(AnalyticsTableAccessI18nKey.SetOnSource)}</span>;
-          if (data.rowsKind === RowsCellKind.Policy && data.filter) {
-            return <EllipsisTooltip className="font-mono" text={summarizeFilter(data.filter)} />;
-          }
-
-          if (data.rowsKind === RowsCellKind.None && data.filter) {
-            return (
-              <EllipsisTooltip
-                className="text-secondary"
-                text={t(AnalyticsTableAccessI18nKey.CannotReadRowsFilterKept, { filter: summarizeFilter(data.filter) })}
-              />
-            );
-          }
-
-          return (
-            <span className={classNames(data.rowsKind === RowsCellKind.None && 'text-secondary')}>
-              {t(
-                data.rowsKind === RowsCellKind.All
-                  ? AnalyticsTableAccessI18nKey.AllRows
-                  : AnalyticsTableAccessI18nKey.CannotReadRows,
-              )}
-            </span>
-          );
-        },
+        minWidth: 180,
+        valueGetter: ({ data }: ValueGetterParams<RoleRow>) =>
+          data && (isEnrichment ? setOnSource : rowsSearchText(data, fields, t)),
+        cellRenderer: ({ data }: ICellRendererParams<RoleRow>) =>
+          data &&
+          (isEnrichment ? (
+            <span className="text-secondary">{setOnSource}</span>
+          ) : (
+            <RowsAccessCell row={data} fields={fields} />
+          )),
       },
       {
-        headerName: t(AnalyticsTableAccessI18nKey.ColColumns),
-        colId: 'columns',
-        flex: 1,
-        cellRenderer: ({ data }: ICellRendererParams<RoleRow>) => {
-          if (!data) return null;
-          if (isEnrichment) return <span className="text-secondary">{t(AnalyticsTableAccessI18nKey.SetOnSource)}</span>;
-          if (!data.columns) return <span>{t(AnalyticsTableAccessI18nKey.AllColumns)}</span>;
-
-          return (
-            <EllipsisTooltip
-              text={t(AnalyticsTableAccessI18nKey.ColumnsCount, {
-                count: data.columns.length,
-                names: data.columns.join(', '),
-              })}
-            />
-          );
-        },
+        ...ONE_ACTION_COLUMN(
+          getDeleteOperation<RoleRow>(
+            (row) => row && requestRemoval(row.role),
+            () => !isReady,
+            'text-error',
+          ),
+        ),
+        cellClass: [NO_BORDER_CLASS, '[&_button]:flex [&_button]:justify-center'],
       },
-      ACTION_COLUMN(rowActions),
-    ],
-    [t, rowActions, everyoneLabel, isEnrichment],
+    ];
+  }, [t, fields, isEnrichment, isReady, requestRemoval]);
+
+  const additionalGridOptions = useMemo<GridOptions<RoleRow>>(
+    () => ({
+      enableFilterHandlers: true,
+      rowSelection: { mode: 'singleRow', checkboxes: false, enableClickSelection: false },
+      overlayComponentSelector: ({ overlayType }) =>
+        overlayType === 'noMatchingRows' ? { component: NoMatchingRoles } : undefined,
+      onCellClicked: (event) => {
+        if (event.column.getColId() !== ACTIONS_COLUMN_CEL_ID) onOpenRow(event.data);
+      },
+      onCellKeyDown: (event) => {
+        const { event: keyboardEvent, column } = event as CellKeyDownEvent<RoleRow>;
+        const target = keyboardEvent?.target as HTMLElement | null;
+        const isCellFocused = target?.getAttribute('role') === 'gridcell';
+        const isEnter = (keyboardEvent as KeyboardEvent | null)?.key === 'Enter';
+        if (isEnter && isCellFocused && column.getColId() !== ACTIONS_COLUMN_CEL_ID) onOpenRow(event.data);
+      },
+    }),
+    [onOpenRow],
   );
 
-  const onOpenRow = (field: string | undefined, row: RoleRow | undefined) => {
-    if (field === ACTIONS_COLUMN_CEL_ID || !row || !isReady) return;
-    setDrawerRole(row.role);
+  const onRemove = async (role: string): Promise<AccessChangeOutcome> => {
+    const outcome = await access.removeRole(role);
+    if (outcome === AccessChangeOutcome.Done && selectedRole === role) panel.close();
+
+    return outcome;
   };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex items-center gap-3">
-        {!isEmptyTable && (
-          <>
-            <div className="w-[260px]">
-              <Search
-                aria-label={t(AnalyticsTableAccessI18nKey.SearchRoles)}
-                placeholder={t(AnalyticsTableAccessI18nKey.SearchRoles)}
-                value={search}
-                onChange={(value) => setSearch(value ?? '')}
-              />
-            </div>
-            <FilterToggle
-              label={t(AnalyticsTableAccessI18nKey.FilterCanRead)}
-              isPressed={isCanReadOnly}
-              onToggle={() => setIsCanReadOnly((prev) => !prev)}
-            />
-            <FilterToggle
-              label={t(AnalyticsTableAccessI18nKey.FilterRowsLimited)}
-              isPressed={isRowsLimitedOnly}
-              onToggle={() => setIsRowsLimitedOnly((prev) => !prev)}
-            />
-          </>
-        )}
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="dial-h3-text">{t(AnalyticsTableAccessI18nKey.RolesTitle)}</h2>
         <Button
-          className="ml-auto"
           variant={ButtonVariant.Primary}
-          iconBefore={<IconPlus size={16} aria-hidden />}
+          iconBefore={<IconPlus {...BASE_BUTTON_ICON_PROPS} aria-hidden />}
           label={t(AnalyticsTableAccessI18nKey.AddRole)}
           disabled={!isReady}
-          onClick={() => setDrawerRole(null)}
+          onClick={panel.openAdd}
         />
       </div>
 
@@ -255,43 +275,23 @@ const AccessTab: FC<Props> = ({
           <span className="dial-small-text text-secondary">{t(AnalyticsTableAccessI18nKey.EmptyDescription)}</span>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div ref={gridContainerRef} className="flex min-h-0 flex-1 flex-col overflow-auto">
           <GridView
             columnDefs={columnDefs}
             rowData={rows}
-            getRowId={(params) => params.data.role}
-            additionalGridOptions={{
-              rowClassRules: { 'ag-activity-row-clickable': () => true },
-              onCellClicked: (e) => onOpenRow(e.colDef.field, e.data),
-              onCellKeyDown: (e) => {
-                if ((e.event as KeyboardEvent | null)?.key !== 'Enter') return;
-                onOpenRow('colDef' in e ? e.colDef.field : undefined, e.data);
-              },
-            }}
-            emptyDataProps={{ title: t(AnalyticsTableAccessI18nKey.NoMatches) }}
+            onGridReady={onGridReady}
+            additionalGridOptions={additionalGridOptions}
           />
         </div>
       )}
 
-      {drawerRole !== undefined && (
-        <RoleDrawer
-          tableName={tableName}
-          columns={columns}
-          isSystem={isSystem}
-          isEnrichment={isEnrichment}
-          enrichments={enrichments}
-          hasEnrichmentsFailed={hasEnrichmentsFailed}
-          access={access}
-          role={drawerRole}
-          onClose={() => setDrawerRole(undefined)}
-        />
-      )}
       {removedRow && (
         <RemoveRoleDialog
           tableName={tableName}
           row={removedRow}
-          onRemove={access.removeRole}
-          onClose={() => setRemovedRow(null)}
+          fields={fields}
+          onRemove={onRemove}
+          onClose={panel.closeRemoval}
         />
       )}
     </div>

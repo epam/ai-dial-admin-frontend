@@ -1,22 +1,24 @@
 import { describe, expect, test, vi } from 'vitest';
 
 import {
-  columnsToFields,
   findFieldMatches,
   findNamedField,
-  hasUnfinishedCondition,
+  isRowFilterChippable,
   parseFilterJson,
+  rowsCellKind,
+  summarizeFilter,
 } from '@/src/components/Analytics/Tables/access/row-limit';
+import { RowsCellKind } from '@/src/components/Analytics/Tables/access/models';
 import { AnalyticsFieldType } from '@/src/models/analytics/entity';
 import {
   CallerValueName,
   QueryExprType,
+  QueryExpr,
   QueryFilterNode,
+  QueryLogicalOperator,
   QueryOperator,
   QueryValueType,
 } from '@/src/models/analytics/query';
-import { FilterOperandKind } from '@/src/models/analytics/query-builder';
-import { createGroup, createPredicate } from '@/src/components/Analytics/QueryBuilder/utils/state';
 
 const filter: QueryFilterNode = {
   op: QueryOperator.Eq,
@@ -25,32 +27,6 @@ const filter: QueryFilterNode = {
     { type: QueryExprType.Value, value_type: QueryValueType.String, value: 'EU' },
   ],
 };
-
-describe('columnsToFields', () => {
-  test('maps every stored column to a field of the table, sensitive ones included', () => {
-    const fields = columnsToFields('events', [
-      {
-        source_name: 'p',
-        name: 'project_id',
-        type: AnalyticsFieldType.String,
-        tag: 'dimension',
-        display_name: 'Project',
-      },
-      { source_name: 'e', name: 'user_email', type: AnalyticsFieldType.String, sensitive: true },
-      { source_name: 'k', name: 'kind', type: AnalyticsFieldType.Enum, enum_values: ['a', 'b'] },
-    ]);
-
-    expect(fields).toEqual([
-      expect.objectContaining({ name: 'project_id', source: 'events', tag: 'dimension', display_name: 'Project' }),
-      expect.objectContaining({ name: 'user_email', sensitive: true }),
-      expect.objectContaining({ name: 'kind', type: AnalyticsFieldType.Enum, enum_values: ['a', 'b'] }),
-    ]);
-  });
-
-  test('maps no columns to no fields', () => {
-    expect(columnsToFields('events', [])).toEqual([]);
-  });
-});
 
 describe('parseFilterJson', () => {
   test('reads a filter object with an operator and arguments', () => {
@@ -115,83 +91,105 @@ describe('findFieldMatches', () => {
   });
 });
 
-describe('hasUnfinishedCondition', () => {
-  const filled = () => ({ ...createPredicate(), field: 'project_id', value: 'X' });
+const field = (name: string): QueryExpr => ({ type: QueryExprType.Field, name });
+const value = (text: string | null, value_type = QueryValueType.String) => ({
+  type: QueryExprType.Value as const,
+  value_type,
+  value: text,
+});
+const param: QueryExpr = { type: QueryExprType.Param, name: CallerValueName.Project };
+const eq = (name: string, text: string): QueryFilterNode => ({
+  op: QueryOperator.Eq,
+  args: [field(name), value(text)],
+});
+const inList = (...items: string[]): QueryFilterNode => ({
+  op: QueryOperator.In,
+  args: [field('region'), { type: QueryExprType.Array, items: items.map((item) => value(item)) }],
+});
+const isNull: QueryFilterNode = { op: QueryOperator.Eq, args: [field('region'), value(null, QueryValueType.Null)] };
+const group = (op: QueryLogicalOperator, ...args: QueryFilterNode[]): QueryFilterNode => ({ op, args });
+const { And, Or, Not } = QueryLogicalOperator;
 
-  test('is false for an empty root, which has nothing to store', () => {
-    expect(hasUnfinishedCondition(createGroup())).toBe(false);
+describe('isRowFilterChippable', () => {
+  test.each<[string, QueryFilterNode]>([
+    ['a bare condition', eq('region', 'EU')],
+    ['a condition wrapped in a group', group(And, eq('region', 'EU'))],
+    ['conditions joined by and', group(And, eq('a', '1'), eq('b', '2'))],
+    ['conditions joined by or', group(Or, eq('a', '1'), eq('b', '2'))],
+    ['a negated condition', group(Not, eq('a', '1'))],
+    ['negated conditions', group(Not, group(And, eq('a', '1'), eq('b', '2')))],
+    ['a list', inList('EU', 'US')],
+    ['an is-empty check', isNull],
+    ['a caller value on the right', { op: QueryOperator.Eq, args: [field('a'), param] }],
+    ['a caller value on the left', { op: QueryOperator.Ne, args: [param, field('a')] }],
+  ])('holds %s', (_name, node) => {
+    expect(isRowFilterChippable(node)).toBe(true);
   });
 
-  test('is false when every condition names a column', () => {
-    const root = createGroup();
-    root.children.push(filled(), filled());
-
-    expect(hasUnfinishedCondition(root)).toBe(false);
+  test.each<[string, QueryFilterNode]>([
+    ['a nested group', group(And, eq('a', '1'), group(Or, eq('b', '2'), eq('c', '3')))],
+    ['a negated or', group(Not, group(Or, eq('a', '1'), eq('b', '2')))],
+    ['a comma inside a list item', inList('EU, west', 'US')],
+    ['a list item with outer blanks', inList(' EU', 'US')],
+    ['a case-sensitive contains', { op: QueryOperator.Co, args: [field('a'), value('x')] }],
+    [
+      'a function call',
+      { op: QueryOperator.Ge, args: [field('t'), { type: QueryExprType.Fn, name: 'now', args: [] }] },
+    ],
+    ['a blank literal', eq('region', '')],
+    ['an empty group', group(And)],
+    ['a caller value under another operator', { op: QueryOperator.Lt, args: [field('a'), param] }],
+  ])('refuses %s', (_name, node) => {
+    expect(isRowFilterChippable(node)).toBe(false);
   });
 
-  test.each([
-    ['an empty value', ''],
-    ['a blank value', '   '],
-  ])('is true for a condition with %s', (_name, value) => {
-    const root = createGroup();
-    root.children.push({ ...filled(), value });
+  test('refuses arguments that are not operands instead of failing', () => {
+    expect(isRowFilterChippable({ op: 'eq', args: [null, 3] } as unknown as QueryFilterNode)).toBe(false);
+    expect(isRowFilterChippable({ op: 'and', args: [null] } as unknown as QueryFilterNode)).toBe(false);
+  });
+});
 
-    expect(hasUnfinishedCondition(root)).toBe(true);
+describe('rowsCellKind', () => {
+  test.each<[RowsCellKind, QueryFilterNode | undefined]>([
+    [RowsCellKind.All, undefined],
+    [RowsCellKind.Condition, eq('a', '1')],
+    [RowsCellKind.Conditions, group(Or, eq('a', '1'), eq('b', '2'))],
+    [RowsCellKind.Custom, group(Not, eq('a', '1'))],
+    [RowsCellKind.Custom, group(And, eq('a', '1'), group(Or, eq('b', '2'), eq('c', '3')))],
+  ])('is %s', (kind, node) => {
+    expect(rowsCellKind(node)).toBe(kind);
+  });
+});
+
+describe('summarizeFilter', () => {
+  const t = (key: string) => key.split('.')[1];
+  const summary = (node: QueryFilterNode) => summarizeFilter(node, [], t);
+
+  test.each<[string, QueryFilterNode, string]>([
+    ['a comparison', eq('a', 'X'), "a operatoreq 'X'"],
+    ['a list', inList('A', 'B'), "region operatorin 'A', 'B'"],
+    ['an is-empty check', isNull, 'region operatorisempty'],
+    ['a group', group(And, eq('a', '1'), eq('b', '2')), "a operatoreq '1' and b operatoreq '2'"],
+    [
+      'a nested group',
+      group(And, eq('a', '1'), group(Or, eq('b', '2'), eq('c', '3'))),
+      "a operatoreq '1' and (b operatoreq '2' or c operatoreq '3')",
+    ],
+    ['a negation', group(Not, eq('a', '1')), "not a operatoreq '1'"],
+    [
+      'a function call',
+      { op: QueryOperator.Ge, args: [field('t'), { type: QueryExprType.Fn, name: 'now', args: [] }] },
+      't operatorge now()',
+    ],
+    ['a caller value', { op: QueryOperator.Eq, args: [field('a'), param] }, 'a operatoreq caller.project'],
+    ['a caller value on the left', { op: QueryOperator.Eq, args: [param, field('a')] }, 'a operatoreq caller.project'],
+  ])('reads %s', (_name, node, expected) => {
+    expect(summary(node)).toBe(expected);
   });
 
-  test('is true for a caller-value condition with no value picked, and false once one is', () => {
-    const root = createGroup();
-    const condition = { ...filled(), value: '', rightKind: FilterOperandKind.Param };
-    root.children.push(condition);
+  test('uses the display name of a column', () => {
+    const fields = [{ name: 'a', display_name: 'Project', source: 'events', type: AnalyticsFieldType.String }];
 
-    expect(hasUnfinishedCondition(root)).toBe(true);
-
-    condition.rightParam = CallerValueName.Project;
-
-    expect(hasUnfinishedCondition(root)).toBe(false);
-  });
-
-  test('is true for an is-one-of condition with no non-blank item', () => {
-    const root = createGroup();
-    root.children.push({ ...filled(), op: QueryOperator.In, value: ' , ,' });
-
-    expect(hasUnfinishedCondition(root)).toBe(true);
-  });
-
-  test('is false for an is-one-of condition with an item', () => {
-    const root = createGroup();
-    root.children.push({ ...filled(), op: QueryOperator.In, value: 'a, b' });
-
-    expect(hasUnfinishedCondition(root)).toBe(false);
-  });
-
-  test('is false for an explicit null comparison, which carries no typed value', () => {
-    const root = createGroup();
-    root.children.push({ ...filled(), value: '', isNull: true });
-
-    expect(hasUnfinishedCondition(root)).toBe(false);
-  });
-
-  test('is true for a condition with no column', () => {
-    const root = createGroup();
-    root.children.push(filled(), createPredicate());
-
-    expect(hasUnfinishedCondition(root)).toBe(true);
-  });
-
-  test('is true for an unfinished condition inside a nested group', () => {
-    const root = createGroup();
-    const nested = createGroup();
-    nested.children.push(createPredicate());
-    root.children.push(filled(), nested);
-
-    expect(hasUnfinishedCondition(root)).toBe(true);
-  });
-
-  test('is true for a nested group with no members, which serialization would drop', () => {
-    const root = createGroup();
-    root.children.push(filled(), createGroup());
-
-    expect(hasUnfinishedCondition(root)).toBe(true);
+    expect(summarizeFilter(eq('a', '1'), fields, t)).toBe("Project operatoreq '1'");
   });
 });

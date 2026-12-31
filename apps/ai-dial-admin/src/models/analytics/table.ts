@@ -63,13 +63,12 @@ export interface AnalyticsTableGrain {
   cardinality?: Cardinality;
 }
 
-// The caller's effective per-table permissions, after implication (Read and Modify include Get). `sensitive`
-// is the clearance for sensitive columns, not a verb; `rows_restricted` says a row policy confines the caller.
+// The caller's effective per-table permissions, after implication (Modify includes Get). `rows_restricted`
+// says a row policy confines the caller.
 // A system table reports `write` and `modify` false for everyone.
 export interface TablePermissions {
   get: boolean;
   read: boolean;
-  sensitive: boolean;
   write: boolean;
   modify: boolean;
   grant?: boolean;
@@ -99,14 +98,12 @@ export interface AnalyticsTable {
 export enum TableGrantKey {
   Get = 'get',
   Read = 'read',
-  Sensitive = 'sensitive',
   Write = 'write',
   Modify = 'modify',
 }
 
 export enum IneffectiveGrantReason {
   AlreadyGlobal = 'already_global',
-  SensitiveWithoutVerb = 'sensitive_without_verb',
   LiftsRowPolicies = 'lifts_row_policies',
   LiftsColumnPolicies = 'lifts_column_policies',
   EveryoneReadsAllRows = 'everyone_reads_all_rows',
@@ -123,10 +120,22 @@ export interface RowPolicy {
   filter: QueryFilterNode;
 }
 
+export enum ColumnSelector {
+  All = 'all',
+  NonSensitive = 'non_sensitive',
+}
+
+export interface ColumnSelectorPolicy {
+  selector: ColumnSelector;
+}
+
+export type TableColumnPolicy = ColumnSelectorPolicy | string[];
+
+// The service requires `columns` beside `read`; without `read` it may be null.
 export interface TableAccessEntry {
   privileges: TableGrantKey[];
   rows: RowPolicy | null;
-  columns: string[] | null;
+  columns: TableColumnPolicy | null;
 }
 
 export interface TableAccessConfig {

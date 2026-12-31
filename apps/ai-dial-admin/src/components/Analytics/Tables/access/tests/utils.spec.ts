@@ -1,40 +1,52 @@
 import { describe, expect, test } from 'vitest';
 
 import {
-  ColumnsMode,
+  ColumnsAccess,
   EntryDraft,
+  EntryLocks,
   PrivilegeMark,
-  RoleSelection,
-  RowsCellKind,
-  RowsMode,
+  RowsAccess,
+  SchemaAccess,
 } from '@/src/components/Analytics/Tables/access/models';
 import {
   buildEntry,
   buildRoleRows,
-  hasAnyPrivilege,
-  isColumnsStepOffered,
+  columnsSearchText,
+  columnsToFields,
+  draftFromEntry,
+  isDraftChanged,
+  isDraftComplete,
   isEntryEmpty,
-  isGetHeld,
   isOpenToEveryone,
-  isRowsStepOffered,
-  isSensitiveStepOffered,
+  readableFields,
   roleLabel,
-  selectionFromEntry,
-  summarizeFilter,
+  rowsSearchText,
+  withLocks,
 } from '@/src/components/Analytics/Tables/access/utils';
+import { AnalyticsTableAccessI18nKey } from '@/src/constants/i18n';
+import { AnalyticsFieldType } from '@/src/models/analytics/entity';
+import { QueryExprType, QueryFilterNode, QueryOperator, QueryValueType } from '@/src/models/analytics/query';
 import {
-  QueryExprType,
-  QueryFilterNode,
-  QueryLogicalOperator,
-  QueryOperator,
-  QueryValueType,
-} from '@/src/models/analytics/query';
-import {
+  AnalyticsTableColumn,
+  AnalyticsTableType,
+  ColumnSelector,
   IneffectiveGrant,
   IneffectiveGrantReason,
   TableAccessEntry,
   TableGrantKey,
 } from '@/src/models/analytics/table';
+
+const { Get, Read, Write, Modify } = TableGrantKey;
+const ALL = { selector: ColumnSelector.All };
+const NON_SENSITIVE = { selector: ColumnSelector.NonSensitive };
+
+const filter: QueryFilterNode = {
+  op: QueryOperator.Eq,
+  args: [
+    { type: QueryExprType.Field, name: 'region' },
+    { type: QueryExprType.Value, value_type: QueryValueType.String, value: 'EU' },
+  ],
+};
 
 const entry = (privileges: TableGrantKey[], over: Partial<TableAccessEntry> = {}): TableAccessEntry => ({
   privileges,
@@ -43,330 +55,184 @@ const entry = (privileges: TableGrantKey[], over: Partial<TableAccessEntry> = {}
   ...over,
 });
 
-const selection = (over: Partial<RoleSelection> = {}): RoleSelection => ({
-  get: false,
-  read: false,
-  write: false,
-  modify: false,
-  sensitive: false,
-  ...over,
-});
+const NO_LOCKS: EntryLocks = { isSystem: false, isEveryone: false, isEnrichment: false };
 
-const draft = (over: Partial<EntryDraft> = {}): EntryDraft => ({
-  selection: selection(),
-  rowsMode: RowsMode.All,
-  filter: null,
-  columnsMode: ColumnsMode.All,
-  columns: [],
-  ...over,
-});
+const draft = (over: Partial<EntryDraft> = {}): EntryDraft => ({ ...draftFromEntry(undefined, NO_LOCKS), ...over });
 
-const warning = (role: string, message: string, over: Partial<IneffectiveGrant> = {}): IneffectiveGrant => ({
-  key: TableGrantKey.Read,
-  role,
-  reason: IneffectiveGrantReason.AlreadyGlobal,
-  message,
-  ...over,
-});
+const COLUMNS: AnalyticsTableColumn[] = [
+  { source_name: 'r', name: 'region', type: AnalyticsFieldType.String, tag: 'dimension', display_name: 'Region' },
+  { source_name: 'e', name: 'user_email', type: AnalyticsFieldType.String, sensitive: true },
+];
 
-const field = (name: string) => ({ type: QueryExprType.Field as const, name });
-const value = (v: string | null) => ({
-  type: QueryExprType.Value as const,
-  value_type: QueryValueType.String,
-  value: v,
-});
-const eq = (name: string, v: string | null): QueryFilterNode => ({
-  op: QueryOperator.Eq,
-  args: [field(name), value(v)],
-});
+const FIELDS = readableFields('events', COLUMNS, [
+  {
+    name: 'owners',
+    type: AnalyticsTableType.Enrichment,
+    columns: [{ source_name: 'o', name: 'owner', type: AnalyticsFieldType.String }],
+  },
+]);
+
+const t = (key: string) => key;
 
 describe('buildRoleRows', () => {
   test('lists one row per role entry, sorted by name', () => {
-    const rows = buildRoleRows(
-      {
-        'ingest-bot': entry([TableGrantKey.Write]),
-        'Team-x': entry([TableGrantKey.Read]),
-        analysts: entry([TableGrantKey.Sensitive]),
-      },
-      [],
-    );
+    const rows = buildRoleRows({ b: entry([Read]), A: entry([Get]), '*': entry([Get]) }, []);
 
-    expect(rows.map((row) => row.role)).toEqual(['analysts', 'ingest-bot', 'Team-x']);
+    expect(rows.map((row) => row.role)).toEqual(['*', 'A', 'b']);
   });
 
-  test('marks a stored privilege as stored and get as implied by read', () => {
-    const [row] = buildRoleRows({ 'team-x': entry([TableGrantKey.Read]) }, []);
+  test('marks Get as included in Modify, and never as held through Read', () => {
+    const [modifier, reader] = buildRoleRows({ a: entry([Modify]), b: entry([Read]) }, []);
 
-    expect(row.marks).toEqual({
-      get: PrivilegeMark.Implied,
-      read: PrivilegeMark.Stored,
-      write: PrivilegeMark.None,
-      modify: PrivilegeMark.None,
-    });
+    expect(modifier.marks[Get]).toBe(PrivilegeMark.Included);
+    expect(modifier.marks[Modify]).toBe(PrivilegeMark.Granted);
+    expect(reader.marks[Get]).toBe(PrivilegeMark.None);
+    expect(reader.marks[Read]).toBe(PrivilegeMark.Granted);
   });
 
-  test('marks get as implied by modify', () => {
-    const [row] = buildRoleRows({ editors: entry([TableGrantKey.Modify]) }, []);
+  test('carries the limits of a role that lost Read', () => {
+    const [row] = buildRoleRows({ a: entry([Write], { rows: { filter }, columns: ['region'] }) }, []);
 
-    expect(row.marks.get).toBe(PrivilegeMark.Implied);
-  });
-
-  test('keeps a stored get as stored even when read also implies it', () => {
-    const [row] = buildRoleRows({ 'team-x': entry([TableGrantKey.Get, TableGrantKey.Read]) }, []);
-
-    expect(row.marks.get).toBe(PrivilegeMark.Stored);
-  });
-
-  test('does not imply read, write or modify from anything', () => {
-    const [row] = buildRoleRows({ browsers: entry([TableGrantKey.Get]) }, []);
-
-    expect(row.marks).toEqual({
-      get: PrivilegeMark.Stored,
-      read: PrivilegeMark.None,
-      write: PrivilegeMark.None,
-      modify: PrivilegeMark.None,
-    });
-  });
-
-  test('flags a role whose entry holds the clearance', () => {
-    const [row] = buildRoleRows({ pii: entry([TableGrantKey.Read, TableGrantKey.Sensitive]) }, []);
-
-    expect(row.isSensitive).toBe(true);
-  });
-
-  test('reads all rows for a role that holds read and has no row limit', () => {
-    const [row] = buildRoleRows({ pii: entry([TableGrantKey.Read]) }, []);
-
-    expect(row.rowsKind).toBe(RowsCellKind.All);
-    expect(row.filter).toBeUndefined();
-  });
-
-  test('cannot read rows for a role without read', () => {
-    const [row] = buildRoleRows({ 'ingest-bot': entry([TableGrantKey.Write]) }, []);
-
-    expect(row.rowsKind).toBe(RowsCellKind.None);
-  });
-
-  test('shows the row limit of a role that holds read', () => {
-    const filter = eq('project_id', 'X-PRJ-1');
-    const [row] = buildRoleRows({ 'team-x': entry([TableGrantKey.Read], { rows: { filter } }) }, []);
-
-    expect(row.rowsKind).toBe(RowsCellKind.Policy);
-    expect(row.filter).toBe(filter);
-  });
-
-  test('lists a role that holds only a row limit, with every mark neutral and the limit kept', () => {
-    const filter = eq('a', 'b');
-    const [row] = buildRoleRows({ lonely: entry([], { rows: { filter } }) }, []);
-
-    expect(row.role).toBe('lonely');
-    expect(Object.values(row.marks).every((mark) => mark === PrivilegeMark.None)).toBe(true);
-    expect(row.rowsKind).toBe(RowsCellKind.None);
-    expect(row.filter).toBe(filter);
-  });
-
-  test('keeps the row limit of a role that lost Read, as a role that cannot read rows', () => {
-    const filter = eq('a', 'b');
-    const [row] = buildRoleRows({ analysts: entry([TableGrantKey.Modify], { rows: { filter } }) }, []);
-
-    expect(row.rowsKind).toBe(RowsCellKind.None);
-    expect(row.filter).toBe(filter);
-  });
-
-  test('carries the column limit of a role and null for a role without one', () => {
-    const rows = buildRoleRows(
-      {
-        limited: entry([TableGrantKey.Read], { columns: ['region', 'project_id'] }),
-        open: entry([TableGrantKey.Read]),
-      },
-      [],
-    );
-
-    expect(rows.map((row) => row.columns)).toEqual([['region', 'project_id'], null]);
+    expect(row).toMatchObject({ isReader: false, filter, columns: ['region'] });
   });
 
   test('gives each role the messages of its own ineffective grants only', () => {
-    const rows = buildRoleRows({ '*': entry([TableGrantKey.Read]), 'team-x': entry([TableGrantKey.Read]) }, [
-      warning('*', 'everyone reads all rows', { reason: IneffectiveGrantReason.EveryoneReadsAllRows }),
-      warning('team-x', 'already global'),
-      warning('team-x', 'lifts column policies', { reason: IneffectiveGrantReason.LiftsColumnPolicies }),
-      warning('absent', 'not listed'),
-    ]);
+    const grant = (role: string): IneffectiveGrant => ({
+      role,
+      key: Read,
+      reason: IneffectiveGrantReason.AlreadyGlobal,
+      message: `about ${role}`,
+    });
 
-    expect(rows.map((row) => [row.role, row.warnings])).toEqual([
-      ['*', ['everyone reads all rows']],
-      ['team-x', ['already global', 'lifts column policies']],
-    ]);
-  });
+    const rows = buildRoleRows({ a: entry([Read]), b: entry([Read]) }, [grant('a')]);
 
-  test('returns no rows for a table with no entries', () => {
-    expect(buildRoleRows({}, [])).toEqual([]);
+    expect(rows.map((row) => row.warnings)).toEqual([['about a'], []]);
   });
 });
 
-describe('selectionFromEntry', () => {
-  test('reads each privilege the entry holds', () => {
-    expect(selectionFromEntry(entry([TableGrantKey.Get, TableGrantKey.Read, TableGrantKey.Sensitive]))).toEqual(
-      selection({ get: true, read: true, sensitive: true }),
-    );
+describe('draftFromEntry', () => {
+  test('starts a new role at None, no data permission and non-sensitive columns', () => {
+    expect(draftFromEntry(undefined, NO_LOCKS)).toEqual({
+      schemaAccess: SchemaAccess.None,
+      canRead: false,
+      canWrite: false,
+      columnsAccess: ColumnsAccess.NonSensitive,
+      columns: [],
+      rowsAccess: RowsAccess.All,
+      filter: null,
+    });
   });
 
-  test('is empty for a role with no entry', () => {
-    expect(selectionFromEntry()).toEqual(selection());
-    expect(selectionFromEntry(undefined)).toEqual(selection());
+  test('shows an entry with get and modify as Modify', () => {
+    expect(draftFromEntry(entry([Get, Modify]), NO_LOCKS).schemaAccess).toBe(SchemaAccess.Modify);
+    expect(draftFromEntry(entry([Get]), NO_LOCKS).schemaAccess).toBe(SchemaAccess.Get);
+  });
+
+  test.each([
+    [ColumnsAccess.All, ALL, []],
+    [ColumnsAccess.NonSensitive, NON_SENSITIVE, []],
+    [ColumnsAccess.Specific, ['region'], ['region']],
+  ])('reads the %s column access', (columnsAccess, columns, chosen) => {
+    expect(draftFromEntry(entry([Read], { columns }), NO_LOCKS)).toMatchObject({ columnsAccess, columns: chosen });
   });
 });
 
-describe('selection rules', () => {
-  test('holds get when it is stored or implied by read or modify', () => {
-    expect(isGetHeld(selection({ get: true }))).toBe(true);
-    expect(isGetHeld(selection({ read: true }))).toBe(true);
-    expect(isGetHeld(selection({ modify: true }))).toBe(true);
-    expect(isGetHeld(selection({ write: true }))).toBe(false);
+describe('withLocks', () => {
+  const full = draft({ schemaAccess: SchemaAccess.Modify, canRead: true, canWrite: true });
+
+  test.each([['isSystem'], ['isEveryone']] as const)('%s takes Modify and Write away', (lock) => {
+    expect(withLocks(full, { ...NO_LOCKS, [lock]: true })).toMatchObject({
+      schemaAccess: SchemaAccess.None,
+      canRead: true,
+      canWrite: false,
+    });
   });
 
-  test('offers the sensitive step only beside a verb that shows the table', () => {
-    expect(isSensitiveStepOffered(selection(), false)).toBe(false);
-    expect(isSensitiveStepOffered(selection({ write: true }), false)).toBe(false);
-    expect(isSensitiveStepOffered(selection({ get: true }), false)).toBe(true);
-    expect(isSensitiveStepOffered(selection({ modify: true }), false)).toBe(true);
-  });
+  test('an enrichment takes Get and Read away', () => {
+    const locks = { ...NO_LOCKS, isEnrichment: true };
 
-  test('offers the rows step only for read', () => {
-    expect(isRowsStepOffered(selection({ get: true, write: true, modify: true }), false)).toBe(false);
-    expect(isRowsStepOffered(selection({ read: true }), false)).toBe(true);
-  });
-
-  test('offers the columns step beside get, read or modify, and never for write alone', () => {
-    expect(isColumnsStepOffered(selection({ get: true }), false)).toBe(true);
-    expect(isColumnsStepOffered(selection({ read: true }), false)).toBe(true);
-    expect(isColumnsStepOffered(selection({ modify: true }), false)).toBe(true);
-    expect(isColumnsStepOffered(selection({ write: true }), false)).toBe(false);
-    expect(isColumnsStepOffered(selection(), false)).toBe(false);
-  });
-
-  test('offers none of the sensitive, rows and columns steps on an enrichment table', () => {
-    const held = selection({ get: true, read: true, modify: true });
-
-    expect(isSensitiveStepOffered(held, true)).toBe(false);
-    expect(isRowsStepOffered(held, true)).toBe(false);
-    expect(isColumnsStepOffered(held, true)).toBe(false);
-  });
-
-  test('has a privilege when anything is held, the clearance included', () => {
-    expect(hasAnyPrivilege(selection())).toBe(false);
-    expect(hasAnyPrivilege(selection({ write: true }))).toBe(true);
-    expect(hasAnyPrivilege(selection({ sensitive: true }))).toBe(true);
+    expect(withLocks(full, locks)).toMatchObject({ schemaAccess: SchemaAccess.Modify, canRead: false, canWrite: true });
+    expect(withLocks(draft({ schemaAccess: SchemaAccess.Get }), locks).schemaAccess).toBe(SchemaAccess.None);
   });
 });
 
 describe('buildEntry', () => {
-  const filter = eq('project_id', 'X-PRJ-1');
-
-  test('lists the chosen privileges and never stores a get that read only implies', () => {
-    const built = buildEntry(undefined, draft({ selection: selection({ read: true, sensitive: true }) }), false);
-
-    expect(built).toEqual({ privileges: [TableGrantKey.Read, TableGrantKey.Sensitive], rows: null, columns: null });
+  test('stores Read without Get and Modify without Get', () => {
+    expect(buildEntry(undefined, draft({ canRead: true }), false).privileges).toEqual([Read]);
+    expect(buildEntry(undefined, draft({ schemaAccess: SchemaAccess.Modify }), false).privileges).toEqual([Modify]);
   });
 
-  test('sends the row limit and the column limit chosen in their steps', () => {
-    const built = buildEntry(
-      undefined,
-      draft({
-        selection: selection({ read: true }),
-        rowsMode: RowsMode.Some,
-        filter,
-        columnsMode: ColumnsMode.Some,
-        columns: ['region'],
-      }),
-      false,
+  test.each([
+    [ColumnsAccess.All, ALL],
+    [ColumnsAccess.NonSensitive, NON_SENSITIVE],
+    [ColumnsAccess.Specific, ['region', 'dropped']],
+  ])('always sends columns with Read: %s', (columnsAccess, expected) => {
+    const built = buildEntry(undefined, draft({ canRead: true, columnsAccess, columns: ['region', 'dropped'] }), false);
+
+    expect(built.columns).toEqual(expected);
+  });
+
+  test('sends the row limit of Specific rows and null for All rows', () => {
+    const stored = entry([Read], { rows: { filter }, columns: ALL });
+
+    expect(buildEntry(stored, draft({ canRead: true, rowsAccess: RowsAccess.Specific, filter }), false).rows).toEqual({
+      filter,
+    });
+    expect(buildEntry(stored, draft({ canRead: true, filter }), false).rows).toBeNull();
+  });
+
+  test('sends the stored limits back while Read is off', () => {
+    const stored = entry([Read], { rows: { filter }, columns: ['region'] });
+
+    expect(buildEntry(stored, draft({ canWrite: true, columnsAccess: ColumnsAccess.All }), false)).toEqual(
+      entry([Write], { rows: { filter }, columns: ['region'] }),
     );
-
-    expect(built).toEqual({ privileges: [TableGrantKey.Read], rows: { filter }, columns: ['region'] });
+    expect(buildEntry(undefined, draft({ canWrite: true }), false)).toEqual(entry([Write]));
   });
 
-  test('sends null rows and columns for All rows and All columns, dropping what was stored', () => {
-    const stored = entry([TableGrantKey.Read], { rows: { filter }, columns: ['region'] });
+  test('sends no limits for an enrichment', () => {
+    const stored = entry([Write], { rows: { filter }, columns: ['region'] });
 
-    expect(buildEntry(stored, draft({ selection: selection({ read: true }) }), false)).toEqual(
-      entry([TableGrantKey.Read]),
-    );
-  });
-
-  test('sends null rows for Only some rows with no filter built', () => {
-    const built = buildEntry(
-      undefined,
-      draft({ selection: selection({ read: true }), rowsMode: RowsMode.Some }),
-      false,
-    );
-
-    expect(built.rows).toBeNull();
-  });
-
-  test('keeps the stored rows while the row step is hidden', () => {
-    const stored = entry([TableGrantKey.Read], { rows: { filter } });
-    const built = buildEntry(stored, draft({ selection: selection({ modify: true }) }), false);
-
-    expect(built).toEqual({ privileges: [TableGrantKey.Modify], rows: { filter }, columns: null });
-  });
-
-  test('keeps the stored columns while the column step is hidden', () => {
-    const stored = entry([TableGrantKey.Read], { columns: ['region'] });
-    const built = buildEntry(
-      stored,
-      draft({ selection: selection({ write: true }), columnsMode: ColumnsMode.Some, columns: ['other'] }),
-      false,
-    );
-
-    expect(built).toEqual({ privileges: [TableGrantKey.Write], rows: null, columns: ['region'] });
-  });
-
-  test('sends null rows and columns for a new role whose steps are hidden', () => {
-    expect(buildEntry(undefined, draft({ selection: selection({ write: true }) }), false)).toEqual(
-      entry([TableGrantKey.Write]),
+    expect(buildEntry(stored, draft({ schemaAccess: SchemaAccess.Modify, canWrite: true }), true)).toEqual(
+      entry([Modify, Write]),
     );
   });
+});
 
-  test('keeps a column name the table no longer has', () => {
-    const built = buildEntry(
-      entry([TableGrantKey.Read], { columns: ['region', 'dropped_column'] }),
-      draft({
-        selection: selection({ read: true }),
-        columnsMode: ColumnsMode.Some,
-        columns: ['region', 'dropped_column'],
-      }),
-      false,
-    );
+describe('isDraftComplete', () => {
+  test.each<[string, Partial<EntryDraft>, boolean]>([
+    ['no permission', {}, false],
+    ['Get alone', { schemaAccess: SchemaAccess.Get }, true],
+    ['Read with the defaults', { canRead: true }, true],
+    ['Specific columns with none chosen', { canRead: true, columnsAccess: ColumnsAccess.Specific }, false],
+    ['Specific rows with no filter', { canRead: true, rowsAccess: RowsAccess.Specific }, false],
+    ['an unfinished limit hidden without Read', { canWrite: true, rowsAccess: RowsAccess.Specific }, true],
+  ])('%s', (_name, over, expected) => {
+    expect(isDraftComplete(draft(over))).toBe(expected);
+  });
+});
 
-    expect(built.columns).toEqual(['region', 'dropped_column']);
+describe('isDraftChanged', () => {
+  const stored = entry([Read], { columns: ['region', 'user_email'] });
+  const initial = draftFromEntry(stored, NO_LOCKS);
+  const isChanged = (over: Partial<EntryDraft>) => isDraftChanged(stored, initial, { ...initial, ...over }, false);
+
+  test('sees no change in the same choices or in another order of columns', () => {
+    expect(isChanged({})).toBe(false);
+    expect(isChanged({ columns: ['user_email', 'region'] })).toBe(false);
   });
 
-  test('holds only write and modify with null rows and columns on an enrichment table', () => {
-    const stored = entry([TableGrantKey.Read], { rows: { filter }, columns: ['region'] });
-    const built = buildEntry(
-      stored,
-      draft({
-        selection: selection({ get: true, read: true, sensitive: true, write: true, modify: true }),
-        rowsMode: RowsMode.Some,
-        filter,
-        columnsMode: ColumnsMode.Some,
-        columns: ['region'],
-      }),
-      true,
-    );
-
-    expect(built).toEqual({ privileges: [TableGrantKey.Write, TableGrantKey.Modify], rows: null, columns: null });
+  test('sees a changed permission and a changed column', () => {
+    expect(isChanged({ canWrite: true })).toBe(true);
+    expect(isChanged({ columns: ['region'] })).toBe(true);
   });
 });
 
 describe('isOpenToEveryone', () => {
-  test('is true for an entry that holds read with no row limit', () => {
-    expect(isOpenToEveryone(entry([TableGrantKey.Read]))).toBe(true);
-  });
-
-  test('is false for a read confined by a row limit, an entry without read and a missing entry', () => {
-    expect(isOpenToEveryone(entry([TableGrantKey.Read], { rows: { filter: eq('a', 'b') } }))).toBe(false);
-    expect(isOpenToEveryone(entry([TableGrantKey.Get]))).toBe(false);
+  test('is true only for an entry that holds read with no row limit', () => {
+    expect(isOpenToEveryone(entry([Read]))).toBe(true);
+    expect(isOpenToEveryone(entry([Read], { rows: { filter } }))).toBe(false);
+    expect(isOpenToEveryone(entry([Get]))).toBe(false);
     expect(isOpenToEveryone()).toBe(false);
   });
 });
@@ -374,70 +240,43 @@ describe('isOpenToEveryone', () => {
 describe('isEntryEmpty', () => {
   test('is true only when no privilege, row limit or column limit is left', () => {
     expect(isEntryEmpty(entry([]))).toBe(true);
-    expect(isEntryEmpty(entry([TableGrantKey.Get]))).toBe(false);
-    expect(isEntryEmpty(entry([], { rows: { filter: eq('a', 'b') } }))).toBe(false);
+    expect(isEntryEmpty(entry([Get]))).toBe(false);
+    expect(isEntryEmpty(entry([], { rows: { filter } }))).toBe(false);
     expect(isEntryEmpty(entry([], { columns: ['region'] }))).toBe(false);
   });
 });
 
-describe('summarizeFilter', () => {
-  test('reads a comparison as field, operator and value', () => {
-    expect(summarizeFilter(eq('project_id', 'X-PRJ-1'))).toBe('project_id = X-PRJ-1');
+describe('fields', () => {
+  test('maps every stored column to a field of the table, sensitive ones included', () => {
+    expect(columnsToFields('events', COLUMNS)).toEqual([
+      expect.objectContaining({ name: 'region', source: 'events', tag: 'dimension', display_name: 'Region' }),
+      expect.objectContaining({ name: 'user_email', sensitive: true }),
+    ]);
   });
 
-  test('reads an in-list with its values', () => {
-    const filter: QueryFilterNode = {
-      op: QueryOperator.In,
-      args: [field('project_id'), { type: QueryExprType.Array, items: [value('A'), value('B')] }],
-    };
-
-    expect(summarizeFilter(filter)).toBe('project_id in A, B');
-  });
-
-  test('reads a null value as null', () => {
-    expect(summarizeFilter(eq('region', null))).toBe('region = null');
-  });
-
-  test('joins group members with the logical operator', () => {
-    const filter: QueryFilterNode = { op: QueryLogicalOperator.And, args: [eq('a', '1'), eq('b', '2')] };
-
-    expect(summarizeFilter(filter)).toBe('a = 1 and b = 2');
-  });
-
-  test('parenthesizes a nested group with several members', () => {
-    const filter: QueryFilterNode = {
-      op: QueryLogicalOperator.And,
-      args: [eq('a', '1'), { op: QueryLogicalOperator.Or, args: [eq('b', '2'), eq('c', '3')] }],
-    };
-
-    expect(summarizeFilter(filter)).toBe('a = 1 and (b = 2 or c = 3)');
-  });
-
-  test('prefixes a negated group with not', () => {
-    const filter: QueryFilterNode = { op: QueryLogicalOperator.Not, args: [eq('a', '1')] };
-
-    expect(summarizeFilter(filter)).toBe('not a = 1');
-  });
-
-  test('reads a function call with its arguments', () => {
-    const filter: QueryFilterNode = {
-      op: QueryOperator.Ge,
-      args: [field('t'), { type: QueryExprType.Fn, name: 'now', args: [] }],
-    };
-
-    expect(summarizeFilter(filter)).toBe('t ≥ now()');
+  test('adds enrichment columns under the name and the tag of their enrichment', () => {
+    expect(FIELDS.at(-1)).toMatchObject({ name: 'owners.owner', source: 'owners', tag: 'owners' });
   });
 });
 
-describe('summarizeFilter — caller values', () => {
-  const field = { type: QueryExprType.Field as const, name: 'project_id' };
-  const param = { type: QueryExprType.Param as const, name: 'caller.project' };
+describe('search text', () => {
+  const rowOf = (over: Partial<TableAccessEntry>, privileges = [Read]) =>
+    buildRoleRows({ a: entry(privileges, over) }, [])[0];
 
-  test.each([
-    ['on the right', [field, param], 'project_id = caller.project'],
-    ['on the left', [param, field], 'caller.project = project_id'],
-  ])('names the caller value %s', (_name, args, expected) => {
-    expect(summarizeFilter({ op: QueryOperator.Eq, args })).toBe(expected);
+  test('finds every column behind All columns and only non-sensitive ones behind the other selector', () => {
+    const all = columnsSearchText(rowOf({ columns: ALL }), FIELDS, t);
+    const nonSensitive = columnsSearchText(rowOf({ columns: NON_SENSITIVE }), FIELDS, t);
+
+    expect(all).toContain('user_email');
+    expect(all).toContain('owners.owner');
+    expect(nonSensitive).toContain('region');
+    expect(nonSensitive).not.toContain('user_email');
+  });
+
+  test('says All rows for a reader without a limit and nothing for a role that does not read', () => {
+    expect(rowsSearchText(rowOf({}), FIELDS, t)).toBe(AnalyticsTableAccessI18nKey.AllRows);
+    expect(rowsSearchText(rowOf({}, [Write]), FIELDS, t)).toBe('');
+    expect(rowsSearchText(rowOf({ rows: { filter } }), FIELDS, t)).toContain("Region querybuilder.operatoreq 'EU'");
   });
 });
 

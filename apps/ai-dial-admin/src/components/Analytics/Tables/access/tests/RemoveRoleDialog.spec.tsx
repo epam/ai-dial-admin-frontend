@@ -3,28 +3,23 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import {
-  AccessChangeOutcome,
-  PrivilegeMark,
-  RoleRow,
-  RowsCellKind,
-} from '@/src/components/Analytics/Tables/access/models';
+import { AccessChangeOutcome, PrivilegeMark, RoleRow } from '@/src/components/Analytics/Tables/access/models';
 import RemoveRoleDialog from '@/src/components/Analytics/Tables/access/RemoveRoleDialog';
 import { AnalyticsTableAccessI18nKey } from '@/src/constants/i18n';
 import { QueryExprType, QueryOperator, QueryValueType } from '@/src/models/analytics/query';
+import { ColumnSelector } from '@/src/models/analytics/table';
 
 const { showNotification } = notificationMock;
 
 const row = (over: Partial<RoleRow> = {}): RoleRow => ({
   role: 'team-x',
   marks: {
-    get: PrivilegeMark.Implied,
-    read: PrivilegeMark.Stored,
+    get: PrivilegeMark.None,
+    read: PrivilegeMark.Granted,
     write: PrivilegeMark.None,
     modify: PrivilegeMark.None,
   },
-  isSensitive: false,
-  rowsKind: RowsCellKind.All,
+  isReader: true,
   columns: null,
   warnings: [],
   ...over,
@@ -43,6 +38,7 @@ const renderDialog = (props: Partial<React.ComponentProps<typeof RemoveRoleDialo
     <RemoveRoleDialog
       tableName="project_costs_daily"
       row={row()}
+      fields={[]}
       onRemove={vi.fn().mockResolvedValue(AccessChangeOutcome.Done)}
       onClose={vi.fn()}
       {...props}
@@ -60,62 +56,30 @@ describe('RemoveRoleDialog', () => {
     expect(screen.getByText(AnalyticsTableAccessI18nKey.RemoveWarning)).toBeInTheDocument();
   });
 
-  test('describes a read-only role as Read with Get', () => {
-    renderDialog();
-
-    expect(screen.getByText(AnalyticsTableAccessI18nKey.RemoveReadWithGet)).toBeInTheDocument();
-  });
-
   test('lists every privilege a role with more than read holds', () => {
     renderDialog({
       row: row({
         marks: {
-          get: PrivilegeMark.Implied,
-          read: PrivilegeMark.Stored,
-          write: PrivilegeMark.Stored,
-          modify: PrivilegeMark.None,
-        },
-      }),
-    });
-
-    expect(screen.getByText(/ColGet.*ColRead.*ColWrite/)).toBeInTheDocument();
-  });
-
-  test('lists the sensitive clearance among what is removed', () => {
-    renderDialog({ row: row({ isSensitive: true }) });
-
-    expect(
-      screen.getByText(
-        `${AnalyticsTableAccessI18nKey.RemoveReadWithGet}, ${AnalyticsTableAccessI18nKey.SummarySensitive}`,
-      ),
-    ).toBeInTheDocument();
-  });
-
-  test('lists the sensitive clearance of a role that holds nothing else', () => {
-    renderDialog({
-      row: row({
-        marks: {
-          get: PrivilegeMark.None,
-          read: PrivilegeMark.None,
+          get: PrivilegeMark.Included,
+          read: PrivilegeMark.Granted,
           write: PrivilegeMark.None,
-          modify: PrivilegeMark.None,
+          modify: PrivilegeMark.Granted,
         },
-        isSensitive: true,
       }),
     });
 
-    expect(screen.getByText(AnalyticsTableAccessI18nKey.SummarySensitive)).toBeInTheDocument();
+    expect(screen.getByText(/ColGet.*ColModify.*ColRead/)).toBeInTheDocument();
   });
 
   test('lists the row limit when the role has one', () => {
-    renderDialog({ row: row({ rowsKind: RowsCellKind.Policy, filter: policyFilter }) });
+    renderDialog({ row: row({ filter: policyFilter }) });
 
     expect(screen.getByText(AnalyticsTableAccessI18nKey.RemoveRowLimit)).toBeInTheDocument();
-    expect(screen.getByText('project_id = X-PRJ-1')).toBeInTheDocument();
+    expect(screen.getByText("project_id querybuilder.operatoreq 'X-PRJ-1'")).toBeInTheDocument();
   });
 
   test('lists the row limit a role keeps without Read, because removing the role deletes it', () => {
-    renderDialog({ row: row({ rowsKind: RowsCellKind.None, filter: policyFilter }) });
+    renderDialog({ row: row({ filter: policyFilter }) });
 
     expect(screen.getByText(AnalyticsTableAccessI18nKey.RemoveRowLimit)).toBeInTheDocument();
   });
@@ -129,14 +93,25 @@ describe('RemoveRoleDialog', () => {
   test('lists the column limit when the role has one', () => {
     renderDialog({ row: row({ columns: ['project_id', 'region'] }) });
 
-    expect(screen.getByText(AnalyticsTableAccessI18nKey.RemoveColumnLimit)).toBeInTheDocument();
+    expect(screen.getByText(AnalyticsTableAccessI18nKey.ColumnAccess)).toBeInTheDocument();
     expect(screen.getByText('project_id, region')).toBeInTheDocument();
+  });
+
+  test('lists non-sensitive column access, and not All columns, which limits nothing', () => {
+    const { unmount } = renderDialog({ row: row({ columns: { selector: ColumnSelector.NonSensitive } }) });
+
+    expect(screen.getByText(AnalyticsTableAccessI18nKey.NonSensitiveColumns)).toBeInTheDocument();
+    unmount();
+
+    renderDialog({ row: row({ columns: { selector: ColumnSelector.All } }) });
+
+    expect(screen.queryByText(AnalyticsTableAccessI18nKey.ColumnAccess)).toBeNull();
   });
 
   test('lists no column limit for a role without one', () => {
     renderDialog();
 
-    expect(screen.queryByText(AnalyticsTableAccessI18nKey.RemoveColumnLimit)).toBeNull();
+    expect(screen.queryByText(AnalyticsTableAccessI18nKey.ColumnAccess)).toBeNull();
   });
 
   test('lists no access for a role that has only a row policy', () => {
@@ -148,7 +123,6 @@ describe('RemoveRoleDialog', () => {
           write: PrivilegeMark.None,
           modify: PrivilegeMark.None,
         },
-        rowsKind: RowsCellKind.Policy,
         filter: policyFilter,
       }),
     });

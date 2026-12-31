@@ -1,45 +1,42 @@
-import { ALL_GRANT_KEYS, EVERYONE_ROLE } from '@/src/components/Analytics/Tables/access/constants';
+import { DoesFilterPassParams } from 'ag-grid-community';
+
+import { isEqual } from 'lodash';
+
+import { ChipTranslate } from '@/src/components/Analytics/QueryBuilder/Chips/models';
+import { EVERYONE_ROLE } from '@/src/components/Analytics/Tables/access/constants';
 import {
-  ColumnsMode,
+  ColumnsAccess,
   EntryDraft,
-  MarkedPrivilege,
+  EntryLocks,
   PrivilegeMark,
   RoleRow,
-  RoleSelection,
-  RowsCellKind,
-  RowsMode,
+  RowsAccess,
+  SchemaAccess,
 } from '@/src/components/Analytics/Tables/access/models';
+import { summarizeFilter } from '@/src/components/Analytics/Tables/access/row-limit';
+import { AnalyticsTableAccessI18nKey } from '@/src/constants/i18n';
+import { AnalyticsEntityField } from '@/src/models/analytics/entity';
 import {
-  QueryExpr,
-  QueryExprType,
-  QueryFilterNode,
-  QueryGroup,
-  QueryLogicalOperator,
-  QueryOperator,
-  QueryPredicate,
-} from '@/src/models/analytics/query';
-import { IneffectiveGrant, RowPolicy, TableAccessEntry, TableGrantKey } from '@/src/models/analytics/table';
+  AnalyticsTable,
+  AnalyticsTableColumn,
+  ColumnSelector,
+  IneffectiveGrant,
+  TableAccessEntry,
+  TableColumnPolicy,
+  TableGrantKey,
+} from '@/src/models/analytics/table';
 
 export const roleLabel = (role: string, everyoneLabel: string): string =>
   role === EVERYONE_ROLE ? everyoneLabel : role;
 
 const compareRoles = (a: string, b: string): number => a.localeCompare(b, undefined, { sensitivity: 'base' });
 
-// Implication is derived when a check runs and never stored: `get` follows `read` and `modify`, nothing else
-// follows anything.
-const markOf = (key: MarkedPrivilege, privileges: TableGrantKey[]): PrivilegeMark => {
-  if (privileges.includes(key)) return PrivilegeMark.Stored;
+const markOf = (key: TableGrantKey, privileges: TableGrantKey[]): PrivilegeMark => {
+  if (privileges.includes(key)) return PrivilegeMark.Granted;
 
-  const isImplied =
-    key === TableGrantKey.Get && (privileges.includes(TableGrantKey.Read) || privileges.includes(TableGrantKey.Modify));
-
-  return isImplied ? PrivilegeMark.Implied : PrivilegeMark.None;
-};
-
-const rowsKindOf = (entry: TableAccessEntry): RowsCellKind => {
-  if (!entry.privileges.includes(TableGrantKey.Read)) return RowsCellKind.None;
-
-  return entry.rows ? RowsCellKind.Policy : RowsCellKind.All;
+  return key === TableGrantKey.Get && privileges.includes(TableGrantKey.Modify)
+    ? PrivilegeMark.Included
+    : PrivilegeMark.None;
 };
 
 export const buildRoleRows = (
@@ -59,121 +56,187 @@ export const buildRoleRows = (
           [TableGrantKey.Write]: markOf(TableGrantKey.Write, entry.privileges),
           [TableGrantKey.Modify]: markOf(TableGrantKey.Modify, entry.privileges),
         },
-        isSensitive: entry.privileges.includes(TableGrantKey.Sensitive),
-        rowsKind: rowsKindOf(entry),
+        isReader: entry.privileges.includes(TableGrantKey.Read),
         filter: entry.rows?.filter,
         columns: entry.columns,
         warnings: ineffectiveGrants.filter((grant) => grant.role === role).map((grant) => grant.message),
       };
     });
 
-export const selectionFromEntry = (entry?: TableAccessEntry): RoleSelection => ({
-  get: !!entry?.privileges.includes(TableGrantKey.Get),
-  read: !!entry?.privileges.includes(TableGrantKey.Read),
-  write: !!entry?.privileges.includes(TableGrantKey.Write),
-  modify: !!entry?.privileges.includes(TableGrantKey.Modify),
-  sensitive: !!entry?.privileges.includes(TableGrantKey.Sensitive),
+const schemaAccessOf = (privileges: TableGrantKey[]): SchemaAccess => {
+  if (privileges.includes(TableGrantKey.Modify)) return SchemaAccess.Modify;
+
+  return privileges.includes(TableGrantKey.Get) ? SchemaAccess.Get : SchemaAccess.None;
+};
+
+const columnsAccessOf = (columns?: TableColumnPolicy | null): ColumnsAccess => {
+  if (!columns) return ColumnsAccess.NonSensitive;
+  if (Array.isArray(columns)) return ColumnsAccess.Specific;
+
+  return columns.selector === ColumnSelector.All ? ColumnsAccess.All : ColumnsAccess.NonSensitive;
+};
+
+export const isSchemaAccessLocked = (access: SchemaAccess, locks: EntryLocks): boolean => {
+  if (access === SchemaAccess.Modify) return locks.isSystem || locks.isEveryone;
+
+  return access === SchemaAccess.Get && locks.isEnrichment;
+};
+
+export const isReadLocked = ({ isEnrichment }: EntryLocks): boolean => isEnrichment;
+
+export const isWriteLocked = ({ isSystem, isEveryone }: EntryLocks): boolean => isSystem || isEveryone;
+
+export const withLocks = (draft: EntryDraft, locks: EntryLocks): EntryDraft => ({
+  ...draft,
+  schemaAccess: isSchemaAccessLocked(draft.schemaAccess, locks) ? SchemaAccess.None : draft.schemaAccess,
+  canRead: draft.canRead && !isReadLocked(locks),
+  canWrite: draft.canWrite && !isWriteLocked(locks),
 });
 
-export const isGetHeld = (selection: RoleSelection): boolean => selection.get || selection.read || selection.modify;
+export const draftFromEntry = (entry: TableAccessEntry | undefined, locks: EntryLocks): EntryDraft => {
+  const privileges = entry?.privileges ?? [];
 
-// The clearance authorizes nothing by itself, so it is offered only beside a verb that shows the table.
-export const isSensitiveStepOffered = (selection: RoleSelection, isEnrichment: boolean): boolean =>
-  !isEnrichment && isGetHeld(selection);
+  return withLocks(
+    {
+      schemaAccess: schemaAccessOf(privileges),
+      canRead: privileges.includes(TableGrantKey.Read),
+      canWrite: privileges.includes(TableGrantKey.Write),
+      columnsAccess: columnsAccessOf(entry?.columns),
+      columns: Array.isArray(entry?.columns) ? entry.columns : [],
+      rowsAccess: entry?.rows ? RowsAccess.Specific : RowsAccess.All,
+      filter: entry?.rows?.filter ?? null,
+    },
+    locks,
+  );
+};
 
-export const isRowsStepOffered = (selection: RoleSelection, isEnrichment: boolean): boolean =>
-  !isEnrichment && selection.read;
+const SCHEMA_PRIVILEGES: Record<SchemaAccess, TableGrantKey[]> = {
+  [SchemaAccess.None]: [],
+  [SchemaAccess.Get]: [TableGrantKey.Get],
+  [SchemaAccess.Modify]: [TableGrantKey.Modify],
+};
 
-export const isColumnsStepOffered = (selection: RoleSelection, isEnrichment: boolean): boolean =>
-  !isEnrichment && isGetHeld(selection);
+const draftColumns = ({ columnsAccess, columns }: EntryDraft): TableColumnPolicy => {
+  if (columnsAccess === ColumnsAccess.Specific) return columns;
 
-export const hasAnyPrivilege = (selection: RoleSelection): boolean =>
-  isGetHeld(selection) || selection.write || selection.sensitive;
-
-export const isOpenToEveryone = (entry?: TableAccessEntry): boolean =>
-  !!entry?.privileges.includes(TableGrantKey.Read) && !entry.rows;
-
-const ENRICHMENT_PRIVILEGES: TableGrantKey[] = [TableGrantKey.Write, TableGrantKey.Modify];
-
-const draftRows = ({ rowsMode, filter }: EntryDraft): RowPolicy | null =>
-  rowsMode === RowsMode.Some && filter ? { filter } : null;
-
-const draftColumns = ({ columnsMode, columns }: EntryDraft): string[] | null =>
-  columnsMode === ColumnsMode.Some ? columns : null;
+  return { selector: columnsAccess === ColumnsAccess.All ? ColumnSelector.All : ColumnSelector.NonSensitive };
+};
 
 export const buildEntry = (
   stored: TableAccessEntry | undefined,
   draft: EntryDraft,
   isEnrichment: boolean,
 ): TableAccessEntry => {
-  const privileges = ALL_GRANT_KEYS.filter((key) => draft.selection[key]);
-
-  if (isEnrichment) {
-    return {
-      privileges: privileges.filter((key) => ENRICHMENT_PRIVILEGES.includes(key)),
-      rows: null,
-      columns: null,
-    };
-  }
+  const privileges = [
+    ...SCHEMA_PRIVILEGES[draft.schemaAccess],
+    ...(draft.canRead ? [TableGrantKey.Read] : []),
+    ...(draft.canWrite ? [TableGrantKey.Write] : []),
+  ];
+  if (isEnrichment) return { privileges, rows: null, columns: null };
+  if (!draft.canRead) return { privileges, rows: stored?.rows ?? null, columns: stored?.columns ?? null };
 
   return {
     privileges,
-    rows: isRowsStepOffered(draft.selection, false) ? draftRows(draft) : (stored?.rows ?? null),
-    columns: isColumnsStepOffered(draft.selection, false) ? draftColumns(draft) : (stored?.columns ?? null),
+    rows: draft.rowsAccess === RowsAccess.Specific && draft.filter ? { filter: draft.filter } : null,
+    columns: draftColumns(draft),
   };
 };
+
+export const isDraftComplete = (draft: EntryDraft): boolean => {
+  if (draft.schemaAccess === SchemaAccess.None && !draft.canRead && !draft.canWrite) return false;
+  if (!draft.canRead) return true;
+
+  return (
+    (draft.columnsAccess !== ColumnsAccess.Specific || draft.columns.length > 0) &&
+    (draft.rowsAccess !== RowsAccess.Specific || !!draft.filter)
+  );
+};
+
+const comparable = (entry: TableAccessEntry): TableAccessEntry => ({
+  ...entry,
+  columns: Array.isArray(entry.columns) ? [...entry.columns].sort() : entry.columns,
+});
+
+export const isDraftChanged = (
+  stored: TableAccessEntry | undefined,
+  initial: EntryDraft,
+  draft: EntryDraft,
+  isEnrichment: boolean,
+): boolean =>
+  !isEqual(comparable(buildEntry(stored, initial, isEnrichment)), comparable(buildEntry(stored, draft, isEnrichment)));
+
+export const isOpenToEveryone = (entry?: TableAccessEntry): boolean =>
+  !!entry?.privileges.includes(TableGrantKey.Read) && !entry.rows;
 
 export const isEntryEmpty = (entry: TableAccessEntry): boolean =>
   !entry.privileges.length && !entry.rows && !entry.columns;
 
-const OPERATOR_SYMBOLS: Record<QueryOperator, string> = {
-  [QueryOperator.Eq]: '=',
-  [QueryOperator.Ne]: '≠',
-  [QueryOperator.Co]: 'contains',
-  [QueryOperator.Nc]: 'not contains',
-  [QueryOperator.Ico]: 'contains',
-  [QueryOperator.Inc]: 'not contains',
-  [QueryOperator.Lt]: '<',
-  [QueryOperator.Gt]: '>',
-  [QueryOperator.Le]: '≤',
-  [QueryOperator.Ge]: '≥',
-  [QueryOperator.In]: 'in',
+const toField = (column: AnalyticsTableColumn, source: string, name: string, tag?: string): AnalyticsEntityField => ({
+  name,
+  type: column.type,
+  enum_values: column.enum_values,
+  source,
+  tag,
+  display_name: name === column.name ? column.display_name : undefined,
+  description: column.description,
+  sensitive: column.sensitive,
+});
+
+export const columnsToFields = (tableName: string, columns: AnalyticsTableColumn[]): AnalyticsEntityField[] =>
+  columns.map((column) => toField(column, tableName, column.name, column.tag));
+
+export const readableFields = (
+  tableName: string,
+  columns: AnalyticsTableColumn[],
+  enrichments: AnalyticsTable[],
+): AnalyticsEntityField[] => [
+  ...columnsToFields(tableName, columns),
+  ...enrichments.flatMap(({ name, columns: enriched }) =>
+    (enriched ?? []).map((column) => toField(column, name, `${name}.${column.name}`, name)),
+  ),
+];
+
+const readableColumnNames = (policy: TableColumnPolicy | null, fields: AnalyticsEntityField[]): string[] => {
+  if (!policy) return [];
+  if (Array.isArray(policy)) return policy;
+
+  return fields
+    .filter((field) => policy.selector === ColumnSelector.All || !field.sensitive)
+    .map((field) => field.name);
 };
 
-const summarizeExpr = (expr: QueryExpr): string => {
-  switch (expr.type) {
-    case QueryExprType.Field:
-    case QueryExprType.Param:
-      return expr.name;
-    case QueryExprType.Value:
-      return expr.value ?? 'null';
-    case QueryExprType.Array:
-      return expr.items.map((item) => item.value ?? 'null').join(', ');
-    default:
-      return `${expr.name}(${(expr.args ?? []).map(summarizeExpr).join(', ')})`;
-  }
+const COLUMN_SELECTOR_LABELS: Record<ColumnSelector, AnalyticsTableAccessI18nKey> = {
+  [ColumnSelector.All]: AnalyticsTableAccessI18nKey.AllColumns,
+  [ColumnSelector.NonSensitive]: AnalyticsTableAccessI18nKey.NonSensitiveColumns,
 };
 
-const isGroupNode = (node: QueryFilterNode): node is QueryGroup =>
-  Object.values(QueryLogicalOperator).includes(node.op as QueryLogicalOperator);
+export const columnsPolicyText = (policy: TableColumnPolicy, t: ChipTranslate): string =>
+  Array.isArray(policy) ? policy.join(', ') : t(COLUMN_SELECTOR_LABELS[policy.selector]);
 
-export const summarizeFilter = (node: QueryFilterNode): string => {
-  if (!isGroupNode(node)) {
-    const { op, args } = node as QueryPredicate;
-    const [left, right] = args;
+export const columnsSearchText = (
+  { columns, isReader }: RoleRow,
+  fields: AnalyticsEntityField[],
+  t: ChipTranslate,
+): string => {
+  if (!columns) return '';
+  if (!isReader) return `${t(AnalyticsTableAccessI18nKey.LimitKept)} ${columnsPolicyText(columns, t)}`;
 
-    return [left && summarizeExpr(left), OPERATOR_SYMBOLS[op] ?? op, right && summarizeExpr(right)]
-      .filter(Boolean)
-      .join(' ');
-  }
-
-  const parts = node.args.map((child) => {
-    const summary = summarizeFilter(child);
-
-    return isGroupNode(child) && child.args.length > 1 ? `(${summary})` : summary;
-  });
-
-  if (node.op === QueryLogicalOperator.Not) return `not ${parts.join(' ')}`;
-
-  return parts.join(` ${node.op} `);
+  return [columnsPolicyText(columns, t), ...readableColumnNames(columns, fields)].join(' ');
 };
+
+export const rowsSearchText = (
+  { filter, isReader }: RoleRow,
+  fields: AnalyticsEntityField[],
+  t: ChipTranslate,
+): string => {
+  if (filter) return summarizeFilter(filter, fields, t);
+
+  return isReader ? t(AnalyticsTableAccessI18nKey.AllRows) : '';
+};
+
+export const passesBooleanFilter = ({
+  model,
+  node,
+  handlerParams,
+}: DoesFilterPassParams<RoleRow, unknown, string[]>): boolean =>
+  !model?.length || model.includes(String(handlerParams.getValue(node)));

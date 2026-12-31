@@ -21,10 +21,9 @@ interface Props {
   live: ReturnType<typeof useLiveColumnsForm>;
   keyedEnrichments: KeyedEnrichments;
   canModify: boolean;
-  canChangeSensitive: boolean;
 }
 
-const TableColumnPanel: FC<Props> = ({ table, live, keyedEnrichments, canModify, canChangeSensitive }) => {
+const TableColumnPanel: FC<Props> = ({ table, live, keyedEnrichments, canModify }) => {
   const t = useI18n();
   const { showNotification } = useNotification();
   const { panel, columns } = live;
@@ -57,7 +56,6 @@ const TableColumnPanel: FC<Props> = ({ table, live, keyedEnrichments, canModify,
       isNameLocked={selectedColumn ? isRenameRestricted(table, selectedColumn, keyedEnrichments) : false}
       keyedByEnrichment={selectedColumn ? keyedEnrichments[selectedColumn.source_name] : undefined}
       isSensitiveDisabled={selectedColumn ? isScanMetadataColumn(table, selectedColumn) : false}
-      isSensitiveLocked={!canChangeSensitive}
       canDelete={selectedColumn ? !isDropRestrictedColumn(table, selectedColumn, keyedEnrichments) : false}
       onAdd={onAddColumn}
       onApply={(values) => selectedId && live.editColumn(selectedId, values)}

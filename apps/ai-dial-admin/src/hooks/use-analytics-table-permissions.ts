@@ -12,7 +12,6 @@ export interface AnalyticsTablePermissions {
   canWrite: boolean;
   /** Change schema/description — the backend-reported per-table modify capability. */
   canModify: boolean;
-  canChangeSensitive: boolean;
   isRowsRestricted: boolean;
   isColumnsRestricted: boolean;
 }
@@ -24,15 +23,13 @@ export interface AnalyticsTablePermissions {
 // caller is confined only when the service says so.
 export const useAnalyticsTablePermissions = (table?: AnalyticsTable): AnalyticsTablePermissions => {
   const { isFullAdmin, isEnableAuth } = useAppContext();
-  const canModify = table?.permissions?.modify ?? !isEnableAuth;
 
   return {
     canCreate: isFullAdmin,
     canDelete: isFullAdmin && !table?.system,
     canManageRoles: table?.permissions?.grant ?? !isEnableAuth,
     canWrite: table?.permissions?.write ?? !isEnableAuth,
-    canModify,
-    canChangeSensitive: canModify && (table?.permissions?.sensitive ?? !isEnableAuth),
+    canModify: table?.permissions?.modify ?? !isEnableAuth,
     isRowsRestricted: table?.permissions?.rows_restricted ?? false,
     isColumnsRestricted: table?.permissions?.columns_restricted ?? false,
   };

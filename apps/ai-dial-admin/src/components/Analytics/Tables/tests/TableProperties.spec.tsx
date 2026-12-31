@@ -147,11 +147,10 @@ const draftStub = {} as ReturnType<typeof useDraftSchemaForm>;
 
 type HarnessProps = Partial<Omit<ComponentProps<typeof TableProperties>, 'live' | 'table'>> & {
   tbl: AnalyticsTable;
-  canChangeSensitive?: boolean;
   onLive?: (live: ReturnType<typeof useLiveColumnsForm>) => void;
 };
 
-const Harness = ({ tbl, onLive, canChangeSensitive = true, ...props }: HarnessProps) => {
+const Harness = ({ tbl, onLive, ...props }: HarnessProps) => {
   const live = useLiveColumnsForm(tbl.columns);
   onLive?.(live);
   const keyedEnrichments = props.keyedEnrichments ?? {};
@@ -167,13 +166,7 @@ const Harness = ({ tbl, onLive, canChangeSensitive = true, ...props }: HarnessPr
         canModify
         {...props}
       />
-      <TableColumnPanel
-        table={tbl}
-        live={live}
-        keyedEnrichments={keyedEnrichments}
-        canModify={canModify}
-        canChangeSensitive={canChangeSensitive}
-      />
+      <TableColumnPanel table={tbl} live={live} keyedEnrichments={keyedEnrichments} canModify={canModify} />
     </>
   );
 };
@@ -371,15 +364,6 @@ describe('TableProperties details panel', () => {
 
     expect(screen.getByRole('textbox', { name: /ColumnName/ })).toBeDisabled();
     expect(screen.getByText(AnalyticsTablesI18nKey.ColumnKeysEnrichment)).toBeInTheDocument();
-  });
-
-  test('the sensitive switch is locked without the clearance', async () => {
-    const user = userEvent.setup();
-    renderWithColumns({ canChangeSensitive: false });
-
-    await user.click(screen.getByRole('button', { name: 'click a' }));
-
-    expect(screen.getByRole('switch', { name: /Sensitive/ })).toBeDisabled();
   });
 
   test('Cancel closes the panel and returns to an unchanged table', async () => {

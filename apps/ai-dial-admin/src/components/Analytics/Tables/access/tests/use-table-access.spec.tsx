@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { deleteTableAccessEntry, getTableAccess, putTableAccessEntry } from '@/src/app/[lang]/tables/actions';
-import { AccessChangeOutcome, AccessStatus, RowsCellKind } from '@/src/components/Analytics/Tables/access/models';
+import { AccessChangeOutcome, AccessStatus } from '@/src/components/Analytics/Tables/access/models';
 import { SaveEntryResult, useTableAccess } from '@/src/components/Analytics/Tables/access/use-table-access';
 import { AnalyticsTableAccessI18nKey, AnalyticsTablesI18nKey } from '@/src/constants/i18n';
 import { QueryExprType, QueryFilterNode, QueryOperator, QueryValueType } from '@/src/models/analytics/query';
@@ -87,7 +87,7 @@ describe('useTableAccess — loading', () => {
     expect(result.current.status).toBe(AccessStatus.Ready);
     expect(result.current.isTabOffered).toBe(true);
     expect(result.current.rows.map((row) => row.role)).toEqual(['*', 'team-x']);
-    expect(result.current.rows[1]).toMatchObject({ rowsKind: RowsCellKind.Policy, columns: ['region'] });
+    expect(result.current.rows[1]).toMatchObject({ isReader: true, filter, columns: ['region'] });
     expect(result.current.rows[0].warnings).toEqual([everyoneWarning.message]);
     expect(result.current.roles['*']).toEqual(READ_ENTRY);
     expect(result.current.warnings).toEqual([everyoneWarning]);
@@ -205,7 +205,18 @@ describe('useTableAccess — saveEntry', () => {
 
     const outcome = await save(result, '*');
 
-    expect(outcome).toEqual({ outcome: AccessChangeOutcome.Done, result: answer });
+    expect(outcome).toEqual({ outcome: AccessChangeOutcome.Done, result: answer, stored: undefined });
+  });
+
+  test('hands back the entry as the second read shows it', async () => {
+    const { result } = await renderLoaded();
+    const reread = entry([TableGrantKey.Get]);
+    vi.mocked(putTableAccessEntry).mockResolvedValue({ success: true, response: stored('team-z', 6) });
+    mockLoad({ generation: 7, roles: { 'team-z': reread } });
+
+    const outcome = await save(result, 'team-z');
+
+    expect(outcome?.stored).toEqual(reread);
   });
 
   test('drops a role whose stored entry came back with nothing left', async () => {

@@ -62,7 +62,6 @@ interface RenderOptions {
   isNameLocked?: boolean;
   keyedByEnrichment?: string;
   isSensitiveDisabled?: boolean;
-  isSensitiveLocked?: boolean;
   canDelete?: boolean;
 }
 
@@ -267,12 +266,15 @@ describe('ColumnPanel — details mode', () => {
     expect(screen.getByText(AnalyticsTablesI18nKey.ScanColumnNotSensitive)).toBeInTheDocument();
   });
 
-  test('Sensitive is locked without the clearance but keeps its value', () => {
-    renderPanel({ column: { ...COLUMN, sensitive: true }, isSensitiveLocked: true });
+  test('Sensitive can be turned off for a stored sensitive column', async () => {
+    const { user, onApply } = renderPanel({ column: { ...COLUMN, sensitive: true } });
 
     const sensitive = screen.getByRole('switch', { name: /Sensitive/ });
-    expect(sensitive).toBeChecked();
-    expect(sensitive).toBeDisabled();
+    expect(sensitive).toBeEnabled();
+    await user.click(sensitive);
+    await user.click(screen.getByRole('button', { name: ButtonsI18nKey.Apply }));
+
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ sensitive: false }));
   });
 
   test('an enum column lists its values read-only with the immutability note', () => {
